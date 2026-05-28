@@ -3826,10 +3826,13 @@ public class AsstProxy
         /// <summary>更换主题</summary>
         SwitchTheme,
 
+        /// <summary>Side Story</summary>
+        SideStory,
+
         /// <summary>小游戏</summary>
         MiniGame,
 
-        /// <summary>自定义任务s</summary>
+        /// <summary>自定义任务</summary>
         Custom,
     }
 
