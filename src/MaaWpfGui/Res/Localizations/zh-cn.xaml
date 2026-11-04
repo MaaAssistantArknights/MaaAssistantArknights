@@ -2692,7 +2692,7 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
     <system:String x:Key="TutorialChallenge.Level.InventoryTarget.Title">库存目标</system:String>
     <system:String x:Key="TutorialChallenge.Level.StagePriority.Goal">希望优先刷 AP-5，AP-5 没开时刷 CE-6，两者都没开就刷 1-7。</system:String>
     <system:String x:Key="TutorialChallenge.Level.StagePriority.Title">备选关卡优先级</system:String>
-    <system:String x:Key="TutorialChallenge.Level.TargetDrop.Goal">想要 10 个固源岩，准备去 1-7 刷 10 回来。</system:String>
+    <system:String x:Key="TutorialChallenge.Level.TargetDrop.Goal">想要 10 个固源岩，准备去 1-7 刷 10 个回来。</system:String>
     <system:String x:Key="TutorialChallenge.Level.TargetDrop.Title">指定掉落</system:String>
     <system:String x:Key="TutorialChallenge.NoSimulatedPanel">该任务类型暂无模拟设置</system:String>
     <system:String x:Key="TutorialChallenge.Reset">重置</system:String>
