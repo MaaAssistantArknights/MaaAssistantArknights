@@ -37,7 +37,10 @@ protected:
 
     std::optional<std::string> handle_single_event(const std::string& event_name);
     static bool satisfies_condition(const Config::ChoiceRequire& requirement, int special_val);
-    static size_t process_task(const Config::RoguelikeEvent& event, int special_val);
+    static std::optional<size_t> process_task(
+        const Config::RoguelikeEvent& event,
+        int special_val,
+        std::optional<size_t> option_num = std::nullopt);
     int hp(const cv::Mat& image) const;
 
 private:
@@ -58,11 +61,11 @@ private:
         bool used_fallback = false;
     };
 
-    static SelectionPlan plan_from_event(const Config::RoguelikeEvent& event, size_t choose_option);
+    SelectionPlan plan_from_event(const Config::RoguelikeEvent& event, int special_val) const;
     static SelectionPlan plan_from_rule(const blackflow::EncounterRule& rule);
 
     bool update_option_list();
-    std::optional<std::string> select_blackflow_option(const Config::RoguelikeEvent& event, size_t choose_option);
+    std::optional<std::string> select_blackflow_option(const Config::RoguelikeEvent& event, int special_val);
     std::optional<SelectedOption> select_event_option(const SelectionPlan& plan, std::string_view event_name);
     bool select_analyzed_option(size_t index);
     bool click_analyzed_option(size_t index);

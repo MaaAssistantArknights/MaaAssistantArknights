@@ -112,6 +112,7 @@ bool asst::RoguelikeStageEncounterConfig::parse(const json::value& json)
                 ChoiceRequire choice;
                 choice.name = choice_json.at("name").as_string();
                 choice.choose = choice_json.get("choose", -1);
+                choice.option_num = choice_json.get("option_num", event.option_num);
                 if (auto requirements_opt = choice_json.find("requirements");
                     requirements_opt && requirements_opt->is_array()) {
                     for (const auto& requirement_json : requirements_opt->as_array()) {

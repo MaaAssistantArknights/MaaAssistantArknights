@@ -47,6 +47,7 @@ public:
     {
         std::string name;
         int choose = -1;
+        size_t option_num = 0;
         Vision vision; // 现在只有Vision解析，之后要改成requirements且支持多个条件判断同一个选择
     };
 

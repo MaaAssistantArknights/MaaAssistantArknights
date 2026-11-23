@@ -148,7 +148,7 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         }
     }
 
-    size_t choose_option = process_task(event, special_val);
+    const size_t choose_option = process_task(event, special_val).value_or(event.default_choose);
     Log.info("Event:", event.name, "special_val", special_val, "choose option", choose_option);
 
     // 连续单选项事件会按页重复进入本函数，同一事件只向界面报告一次。
@@ -203,14 +203,14 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
     }
 
     if (theme == RoguelikeTheme::BlackFlow) {
-        return select_blackflow_option(event, choose_option);
+        return select_blackflow_option(event, special_val);
     }
 
     // 界园只操作本次识别的选项，失败后结束当前事件处理。
     if (theme == RoguelikeTheme::JieGarden) {
         reset_option_list_and_view_data();
         if (update_option_list()) {
-            if (const auto selected = select_event_option(plan_from_event(event, choose_option), event.name)) {
+            if (const auto selected = select_event_option(plan_from_event(event, special_val), event.name)) {
                 report_selected_option(event, *selected, nullptr);
                 return next_event(event);
             }
@@ -327,17 +327,20 @@ bool asst::RoguelikeStageEncounterTaskPlugin::satisfies_condition(
     return true;
 }
 
-size_t asst::RoguelikeStageEncounterTaskPlugin::process_task(const Config::RoguelikeEvent& event, const int special_val)
+std::optional<size_t> asst::RoguelikeStageEncounterTaskPlugin::process_task(
+    const Config::RoguelikeEvent& event,
+    int special_val,
+    std::optional<size_t> option_num)
 {
     for (const auto& requirement : event.choice_require) {
-        if (requirement.choose == -1) {
+        if (requirement.choose == -1 || (option_num && requirement.option_num != *option_num)) {
             continue;
         }
         if (satisfies_condition(requirement, special_val)) {
-            return requirement.choose;
+            return static_cast<size_t>(requirement.choose);
         }
     }
-    return event.default_choose;
+    return std::nullopt;
 }
 
 int asst::RoguelikeStageEncounterTaskPlugin::hp(const cv::Mat& image) const
@@ -416,16 +419,24 @@ bool asst::RoguelikeStageEncounterTaskPlugin::update_option_list()
 }
 
 asst::RoguelikeStageEncounterTaskPlugin::SelectionPlan
-    asst::RoguelikeStageEncounterTaskPlugin::plan_from_event(const Config::RoguelikeEvent& event, size_t choose_option)
+    asst::RoguelikeStageEncounterTaskPlugin::plan_from_event(const Config::RoguelikeEvent& event, int special_val) const
 {
-    return SelectionPlan {
+    SelectionPlan plan {
         .option_text = event.option_text,
         .option_num = event.option_num,
-        .choose = choose_option,
+        .choose = event.default_choose,
         .fallback_choices = event.fallback_choices,
         .allow_fallback = true,
         .continue_single_option = event.continue_single_option,
     };
+    if (plan.option_text.empty()) {
+        const size_t option_num = m_option_list.size();
+        if (const auto choose = process_task(event, special_val, option_num)) {
+            plan.option_num = option_num;
+            plan.choose = *choose;
+        }
+    }
+    return plan;
 }
 
 asst::RoguelikeStageEncounterTaskPlugin::SelectionPlan
@@ -465,7 +476,7 @@ void asst::RoguelikeStageEncounterTaskPlugin::report_selected_option(
 
 std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_blackflow_option(
     const Config::RoguelikeEvent& event,
-    size_t choose_option)
+    int special_val)
 {
     reset_option_list_and_view_data();
     if (!update_option_list()) {
@@ -497,7 +508,7 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_black
         return std::nullopt;
     }
     const blackflow::EncounterRule* rule = context->rule.has_value() ? &*context->rule : nullptr;
-    SelectionPlan plan = rule != nullptr ? plan_from_rule(*rule) : plan_from_event(event, choose_option);
+    SelectionPlan plan = rule != nullptr ? plan_from_rule(*rule) : plan_from_event(event, special_val);
     plan.continue_single_option = event.continue_single_option;
 
     const auto selected = select_event_option(plan, event.name);
