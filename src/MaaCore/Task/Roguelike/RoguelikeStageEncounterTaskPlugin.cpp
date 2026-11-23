@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <ranges>
 
 #include "Config/Roguelike/RoguelikeStageEncounterConfig.h"
 #include "Config/TaskData.h"
@@ -293,38 +294,59 @@ bool asst::RoguelikeStageEncounterTaskPlugin::satisfies_condition(
     const Config::ChoiceRequire& requirement,
     const int special_val)
 {
-    int value = 0;
-    bool ret = utils::chars_to_number(requirement.vision.value, value);
-    Log.trace("special_val: ", special_val, "value: ", value);
-    switch (requirement.vision.type) {
-    case Config::ComparisonType::GreaterThan:
-        ret &= special_val > value;
-        Log.trace("special_val > value: ", special_val > value ? "true" : "false");
-        break;
-    case Config::ComparisonType::LessThan:
-        ret &= special_val < value;
-        Log.trace("special_val < value: ", special_val < value ? "true" : "false");
-        break;
-    case Config::ComparisonType::Equal:
-        ret &= special_val == value;
-        Log.trace("special_val == value: ", special_val == value ? "true" : "false");
-        break;
-    case Config::ComparisonType::None:
-        Log.warn("no vision type");
-        break;
-    case Config::ComparisonType::Unsupported:
-        Log.warn("unsupported vision type");
+    if (requirement.vision.type == Config::ComparisonType::None) {
+        LogTrace << __FUNCTION__ << "No Vision condition" << requirement.name;
         return false;
     }
-    /*
-    switch (requirement.hp.type) {
-        // ...
-    }
-    */
-    if (!ret) {
+    if (requirement.vision.type == Config::ComparisonType::Unsupported) {
+        LogWarn << __FUNCTION__ << "Unsupported Vision comparison" << requirement.name << requirement.vision.value;
         return false;
     }
-    return true;
+
+    const auto compare = [comparison = requirement.vision.type, current = special_val](int value) {
+        switch (comparison) {
+        case Config::ComparisonType::GreaterThan:
+            return std::pair { ">", current > value };
+        case Config::ComparisonType::GreaterOrEqual:
+            return std::pair { ">=", current >= value };
+        case Config::ComparisonType::LessThan:
+            return std::pair { "<", current < value };
+        case Config::ComparisonType::LessOrEqual:
+            return std::pair { "<=", current <= value };
+        case Config::ComparisonType::Equal:
+            return std::pair { "=", current == value };
+        case Config::ComparisonType::NotEqual:
+            return std::pair { "!=", current != value };
+        case Config::ComparisonType::None:
+        case Config::ComparisonType::Unsupported:
+            return std::pair { "", false };
+        }
+        return std::pair { "", false };
+    };
+
+    bool matched = false;
+    for (auto part : std::string_view(requirement.vision.value) | std::views::split(std::string_view("||"))) {
+        std::string_view operand = utils::make_string_view(part);
+        const auto first = operand.find_first_not_of(" \t\r\n");
+        if (first == std::string_view::npos) {
+            LogWarn << __FUNCTION__ << "Missing operand in numeric condition" << requirement.name
+                    << requirement.vision.value;
+            return false;
+        }
+        operand = operand.substr(first, operand.find_last_not_of(" \t\r\n") - first + 1);
+        int value = 0;
+        if (!utils::chars_to_number<int, true>(operand, value)) {
+            LogWarn << __FUNCTION__ << "Invalid operand in numeric condition" << requirement.name << operand
+                    << requirement.vision.value;
+            return false;
+        }
+        const auto [op, operand_matches] = compare(value);
+        LogTrace << __FUNCTION__ << requirement.name << "special_val" << special_val << op << value << "matched"
+                 << operand_matches;
+        matched |= operand_matches;
+    }
+    LogTrace << __FUNCTION__ << requirement.name << "expression" << requirement.vision.value << "matched" << matched;
+    return matched;
 }
 
 std::optional<size_t> asst::RoguelikeStageEncounterTaskPlugin::process_task(

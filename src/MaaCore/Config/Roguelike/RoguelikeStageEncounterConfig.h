@@ -31,8 +31,11 @@ public:
     enum class ComparisonType
     {
         GreaterThan,
+        GreaterOrEqual,
         LessThan,
+        LessOrEqual,
         Equal,
+        NotEqual,
         None,        // 没有配置
         Unsupported, // 配置错误或其他
     };

@@ -146,11 +146,20 @@ asst::RoguelikeStageEncounterConfig::ComparisonType
     if (type_str == ">") {
         return ComparisonType::GreaterThan;
     }
+    if (type_str == ">=") {
+        return ComparisonType::GreaterOrEqual;
+    }
     if (type_str == "<") {
         return ComparisonType::LessThan;
     }
+    if (type_str == "<=") {
+        return ComparisonType::LessOrEqual;
+    }
     if (type_str == "=") {
         return ComparisonType::Equal;
+    }
+    if (type_str == "!=") {
+        return ComparisonType::NotEqual;
     }
     return ComparisonType::Unsupported;
 }
