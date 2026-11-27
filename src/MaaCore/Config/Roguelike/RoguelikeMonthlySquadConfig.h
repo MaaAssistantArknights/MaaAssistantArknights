@@ -24,7 +24,7 @@ struct MonthlySquadTask
     std::string squad_key; // "1"～"8" 或 "default"
     std::string oper_name;
     int required_count = 0;
-    int skill = 0; // 使用几技能，0 表示未指定
+    int skill = 0; // 技能任务使用几技能
 };
 
 class RoguelikeMonthlySquadConfig final :
