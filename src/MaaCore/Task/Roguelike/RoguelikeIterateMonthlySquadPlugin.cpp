@@ -51,8 +51,9 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::_run()
 
     m_completed = true;
     const int monthly_squad_count = monthlySquadCount[m_config->get_theme()];
-    const bool squad_page_opened =
-        monthly_squad_count > 0 && ProcessTask(*this, { m_config->get_theme() + "@Roguelike@MonthlySquad" }).run();
+    if (monthly_squad_count > 0) {
+        ProcessTask(*this, { m_config->get_theme() + "@Roguelike@MonthlySquad" }).run();
+    }
 
     const int squads_to_check = m_iterateMS ? monthly_squad_count : 1;
     for (int i = 0; i < squads_to_check; i++) {
@@ -70,16 +71,7 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::_run()
             apply_monthly_squad_task_strategy();
         }
 
-        auto& task = m_config->get_monthly_squad_task();
-        const bool recheck_count = task && task->required_count > 0 && task->completed_count >= task->required_count &&
-                                   (m_monthly_squad_index || (squad_page_opened && task->squad_key == "default"));
-        const bool reward_completed =
-            (!m_iterateMS || m_checkComms || recheck_count) && is_monthly_squad_reward_completed();
-        if (recheck_count && !reward_completed && !need_exit()) {
-            LogWarn << __FUNCTION__ << "monthly squad reward incomplete, resetting local progress:"
-                    << task->theme << task->squad_key << task->completed_count << "/" << task->required_count;
-            task->completed_count = 0;
-        }
+        const bool reward_completed = (!m_iterateMS || m_checkComms) && is_monthly_squad_reward_completed();
         if (!m_iterateMS) {
             if (reward_completed) {
                 LogInfo << __FUNCTION__ << "current monthly squad reward completed, finishing Roguelike task";
@@ -120,27 +112,19 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::_run()
 void asst::RoguelikeIterateMonthlySquadPlugin::update_monthly_squad_task()
 {
     auto task = RoguelikeMonthlySquad.get_task(m_config->get_theme(), m_monthly_squad_index);
-    auto& current_task = m_config->get_monthly_squad_task();
-    if (!task.has_value() && !m_monthly_squad_index.has_value() && current_task.has_value() &&
-        current_task->theme == m_config->get_theme()) {
+    if (!task.has_value() && !m_monthly_squad_index.has_value() && m_config->get_monthly_squad_task().has_value()) {
         LogWarn << __FUNCTION__ << "keep current monthly squad task after index recognition failed";
         return;
-    }
-    if (task.has_value() && current_task.has_value() && task->theme == current_task->theme &&
-        task->squad_key == current_task->squad_key) {
-        task->completed_count = current_task->completed_count;
     }
     m_config->set_monthly_squad_task(std::move(task));
 }
 
 void asst::RoguelikeIterateMonthlySquadPlugin::apply_monthly_squad_task_strategy() const
 {
-    const auto& monthly_squad_task = m_config->get_monthly_squad_task();
     const std::string prefix = m_config->get_theme() + "@Roguelike@";
     const std::string strategy_task = prefix + "StrategyChange";
-    const bool reach_third_floor =
-        monthly_squad_task && monthly_squad_task->type == MonthlySquadTaskType::ReachThirdFloor;
-    const std::string strategy_base = strategy_task + (reach_third_floor ? "_ReachThirdFloor" : "_mode6");
+    const std::string strategy_base =
+        strategy_task + (m_config->monthly_squad_reach_third_floor() ? "_ReachThirdFloor" : "_mode6");
     if (Task.get(strategy_base) == nullptr) {
         LogError << __FUNCTION__ << "monthly squad strategy does not exist:" << strategy_base;
         return;

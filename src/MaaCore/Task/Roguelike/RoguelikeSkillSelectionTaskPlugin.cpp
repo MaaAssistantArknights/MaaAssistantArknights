@@ -53,11 +53,8 @@ bool asst::RoguelikeSkillSelectionTaskPlugin::_run()
             owned_opers.try_emplace(name, RoguelikeOper { .elite = 1, .level = 80 });
         }
         const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), name);
-        const bool override_skill = is_monthly_target &&
-                                    (monthly_squad_task->type == MonthlySquadTaskType::UseOperatorSkill ||
-                                     monthly_squad_task->type == MonthlySquadTaskType::DeployOperatorSummon) &&
-                                    monthly_squad_task->skill.has_value() &&
-                                    monthly_squad_task->completed_count < monthly_squad_task->required_count;
+        const int task_skill = m_config->monthly_squad_selected_skill(name);
+        const bool override_skill = task_skill > 0;
         if (oper_info.name.empty() && !override_skill) {
             Log.warn("Unknown oper", name);
             continue;
@@ -66,9 +63,9 @@ bool asst::RoguelikeSkillSelectionTaskPlugin::_run()
         int skill = oper_info.skill;
         int alternate_skill = oper_info.alternate_skill;
         if (override_skill) {
-            skill = static_cast<int>(*monthly_squad_task->skill);
+            skill = task_skill;
             // 事件晋升可能没有记录。尝试三技能前先选精一可用的技能。
-            if (monthly_squad_task->skill != MonthlySquadSkill::Skill3) {
+            if (task_skill != 3) {
                 alternate_skill = 0;
             }
             else if (alternate_skill != 1 && alternate_skill != 2) {
