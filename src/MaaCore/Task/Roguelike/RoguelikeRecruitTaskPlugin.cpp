@@ -128,7 +128,27 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         }
     }
 
+    if (m_initail_recruit) {
+        // 开局指定招募：顺位无论成败都消耗，本次没招到则落入下方默认优先级遍历
+        const RoguelikeStartOper* start_oper = m_config->get_current_start_oper();
+        if (start_oper != nullptr) {
+            const int max_refresh = Task.get("RoguelikeRefreshSupportBtnOcr")->special_params.front();
+            const bool recruited = start_oper->use_support ? recruit_support_char(start_oper->name, max_refresh)
+                                                           : recruit_own_char(start_oper->name);
+            m_config->advance_start_oper_index();
+            if (recruited) {
+                m_starts_complete = true;
+                return true;
+            }
+        }
+    }
+
+    bool team_full_without_rookie = m_config->status().team_full_without_rookie;
+    // Log.info("team_full_without_rookie", team_full_without_rookie);
+
+    // 编队信息 (已有角色)
     const auto& chars_map = m_config->status().opers;
+
     // 月度干员随队入场，第一张券可能早于编队识别。确认精二前都要为晋升留希望。
     const std::optional<std::string> monthly_promotion_target = m_config->monthly_squad_promotion_target();
     const bool reserve_hope_for_monthly = monthly_promotion_target.has_value();
@@ -136,14 +156,6 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         LogInfo << __FUNCTION__ << "reserve hope for monthly squad operator:" << *monthly_promotion_target;
     }
 
-    if (const auto* start_oper = m_initail_recruit ? m_config->get_current_start_oper() : nullptr) {
-        m_config->advance_start_oper_index();
-        if (recruit_start_oper(*start_oper)) {
-            return true;
-        }
-    }
-
-    const bool team_full_without_rookie = m_config->status().team_full_without_rookie;
     if (!m_starts_complete) {
         for (const auto& oper : chars_map) {
             auto& recruit_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), oper.first);
@@ -411,6 +423,12 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         sleep(Task.get("RoguelikeCustom-HijackCoChar")->post_delay);
     }
 
+    bool recruited = false;
+    auto recruit_oper = [&](const battle::roguelike::Recruitment& info) {
+        select_oper(info);
+        recruited = true;
+    };
+
     // 没有候选干员，进入后备逻辑
     if (recruit_list.empty()) {
         Log.trace(__FUNCTION__, "| No oper in recruit list.");
@@ -438,7 +456,7 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
                 continue;
             }
             Log.trace(__FUNCTION__, "| Choose temporary recruitment elite 2:", info.name, info.elite, info.level);
-            select_oper(info);
+            recruit_oper(info);
             return true;
         }
 
@@ -448,7 +466,7 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         //         continue;
         //     }
         //     Log.trace(__FUNCTION__, "| Choose random elite 1:", info.name, info.elite, info.level);
-        //     select_oper(info);
+        //     recruit_oper(info);
         //     return true;
         // }
 
@@ -687,15 +705,11 @@ bool asst::RoguelikeRecruitTaskPlugin::recruit_support_char(const std::string& n
     return true;
 }
 
-bool asst::RoguelikeRecruitTaskPlugin::recruit_start_oper(const RoguelikeStartOper& oper)
+bool asst::RoguelikeRecruitTaskPlugin::recruit_own_char(const std::string& name)
 {
-    const int max_refresh = Task.get("RoguelikeRefreshSupportBtnOcr")->special_params.front();
-    const bool recruited =
-        oper.use_support ? recruit_support_char(oper.name, max_refresh) : recruit_appointed_char(oper.name);
-    if (recruited) {
-        m_starts_complete = true;
-    }
-    return recruited;
+    LogTraceFunction;
+
+    return recruit_appointed_char(name);
 }
 
 bool asst::RoguelikeRecruitTaskPlugin::is_zero_hope_recruit(const std::string& name) const
