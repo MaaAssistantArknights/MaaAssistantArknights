@@ -98,27 +98,19 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
             return false;
         }
 
-        if (task.type == MonthlySquadTaskType::UseOperatorSkill ||
-            task.type == MonthlySquadTaskType::DeployOperatorSummon) {
+        if (task.type == MonthlySquadTaskType::UseOperatorSkill) {
             const auto skill_opt = task_json.find<int>("skill");
-            if (task_json.contains("skill") && !skill_opt.has_value()) {
-                LogError << __FUNCTION__ << "monthly squad skill must be an integer, theme:" << theme
-                         << "squad:" << squad_key;
-                return false;
-            }
-            if (!skill_opt.has_value() && task.type == MonthlySquadTaskType::UseOperatorSkill) {
+            if (!skill_opt.has_value()) {
                 LogError << __FUNCTION__ << "monthly squad skill is required, theme:" << theme
                          << "squad:" << squad_key;
                 return false;
             }
-            if (skill_opt.has_value()) {
-                if (*skill_opt < 1 || *skill_opt > 3) {
-                    LogError << __FUNCTION__ << "monthly squad skill must be 1, 2, or 3, theme:" << theme
-                             << "squad:" << squad_key;
-                    return false;
-                }
-                task.skill = *skill_opt;
+            if (*skill_opt < 1 || *skill_opt > 3) {
+                LogError << __FUNCTION__ << "monthly squad skill must be 1, 2, or 3, theme:" << theme
+                         << "squad:" << squad_key;
+                return false;
             }
+            task.skill = *skill_opt;
         }
 
         tasks.emplace(squad_key, std::move(task));
