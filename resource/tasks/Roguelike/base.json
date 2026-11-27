@@ -935,7 +935,8 @@
         "template": "Roguelike@MonthlySquad.png",
         "action": "ClickSelf",
         "roi": [520, 630, 270, 85],
-        "maskRange": [1, 255]
+        "maskRange": [1, 255],
+        "postDelay": 800
     },
     "Roguelike@MonthlySquadComms": {
         "Doc": "base_task 月度小队通信",
