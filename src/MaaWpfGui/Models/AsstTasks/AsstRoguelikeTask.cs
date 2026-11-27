@@ -325,37 +325,34 @@ public class AsstRoguelikeTask : AsstBaseTask
             taskParams["stop_when_investment_full"] = InvestmentStopWhenFull;
         }
 
-        if (Mode == RoguelikeMode.Squad)
+        if (expFlight)
         {
-            taskParams["squad"] = "指挥分队";
+            taskParams["squad"] = BlackFlowFlightSquad;
         }
-        else
+        else if (Squad.Length > 0)
         {
-            var squad = expFlight ? BlackFlowFlightSquad : Squad;
-            if (squad.Length > 0)
-            {
-                taskParams["squad"] = squad;
-            }
+            taskParams["squad"] = Squad;
+        }
 
-            var roles = expFlight ? BlackFlowFlightRoles : Roles;
-            if (roles.Length > 0)
-            {
-                taskParams["roles"] = roles;
-            }
+        if (expFlight)
+        {
+            taskParams["roles"] = BlackFlowFlightRoles;
+        }
+        else if (Roles.Length > 0)
+        {
+            taskParams["roles"] = Roles;
+        }
 
-            List<AsstRoguelikeCoreChar> coreCharList = expFlight
-                ? [new() { Name = BlackFlowFlightCoreChar, UseSupport = false }]
-                : CoreCharList;
-            if (coreCharList.Count > 0)
+        List<AsstRoguelikeCoreChar> coreCharList = expFlight
+            ? [new() { Name = BlackFlowFlightCoreChar, UseSupport = false }]
+            : CoreCharList;
+        if (coreCharList.Count > 0)
+        {
+            taskParams["core_char_list"] = new JArray(coreCharList.Select(i => new JObject
             {
-                taskParams["core_char_list"] = new JArray(coreCharList.Select(i => new JObject
-                {
-                    ["name"] = i.Name,
-                    ["use_support"] = i.UseSupport,
-                }));
-            }
-
-            taskParams["use_nonfriend_support"] = UseSupportNonFriend;
+                ["name"] = i.Name,
+                ["use_support"] = i.UseSupport,
+            }));
         }
 
         if (Mode == RoguelikeMode.Exp)
@@ -404,6 +401,7 @@ public class AsstRoguelikeTask : AsstBaseTask
             taskParams["expected_collapsal_paradigms"] = JArray.FromObject(ExpectedCollapsalParadigms);
         }
 
+        taskParams["use_nonfriend_support"] = UseSupportNonFriend;
         taskParams["refresh_trader_with_dice"] = Theme == RoguelikeTheme.Mizuki && RefreshTraderWithDice;
         if (!string.IsNullOrEmpty(StartWithSeed))
         {
