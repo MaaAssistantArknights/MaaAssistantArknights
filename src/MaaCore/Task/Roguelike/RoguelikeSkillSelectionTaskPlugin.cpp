@@ -42,16 +42,8 @@ bool asst::RoguelikeSkillSelectionTaskPlugin::_run()
     }
 
     int delay = Task.get("RoguelikeSkillSelectionMove1")->post_delay;
-    const auto& monthly_squad_task = m_config->get_monthly_squad_task();
-    auto& owned_opers = m_config->status().opers;
-    const bool restore_team = owned_opers.empty();
     bool has_rookie = false;
     for (const auto& [name, skill_vec] : analyzer.get_result()) {
-        const bool is_monthly_target = monthly_squad_task && monthly_squad_task->oper_name == name;
-        if (restore_team || is_monthly_target) {
-            // 编队页只能识别名字。补录自带干员时沿用精一估值，保留招募页已识别的精英阶段。
-            owned_opers.try_emplace(name, RoguelikeOper { .elite = 1, .level = 80 });
-        }
         const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), name);
         const int task_skill = m_config->monthly_squad_selected_skill(name);
         const bool override_skill = task_skill > 0;
@@ -87,6 +79,15 @@ bool asst::RoguelikeSkillSelectionTaskPlugin::_run()
         if (!oper_info.name.empty() && oper_info.promote_priority < RookieStd) {
             has_rookie = true;
         }
+    }
+
+    if (m_config->status().opers.empty()) {
+        std::unordered_map<std::string, RoguelikeOper> opers;
+        for (const auto& [name, skill_vec] : analyzer.get_result()) {
+            opers[name] = { .elite = 1, .level = 80 };
+            // 不知道是啥等级随便填一个
+        }
+        m_config->status().opers = std::move(opers);
     }
 
     if (analyzer.get_team_full() && !has_rookie) {
