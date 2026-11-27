@@ -129,15 +129,11 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     }
 
     const auto& chars_map = m_config->status().opers;
-    const auto& monthly_squad_task = m_config->get_monthly_squad_task();
     // 月度干员随队入场，第一张券可能早于编队识别。确认精二前都要为晋升留希望。
-    const bool reserve_hope_for_monthly =
-        monthly_squad_task.has_value() && monthly_squad_task->type == MonthlySquadTaskType::UseOperatorSkill &&
-        monthly_squad_task->skill == MonthlySquadSkill::Skill3 && !monthly_squad_task->oper_name.empty() &&
-        monthly_squad_task->completed_count < monthly_squad_task->required_count &&
-        (!chars_map.contains(monthly_squad_task->oper_name) || chars_map.at(monthly_squad_task->oper_name).elite < 2);
+    const std::string* monthly_promotion_target = m_config->monthly_squad_promotion_target();
+    const bool reserve_hope_for_monthly = monthly_promotion_target != nullptr;
     if (reserve_hope_for_monthly) {
-        LogInfo << __FUNCTION__ << "reserve hope for monthly squad operator:" << monthly_squad_task->oper_name;
+        LogInfo << __FUNCTION__ << "reserve hope for monthly squad operator:" << *monthly_promotion_target;
     }
 
     if (const auto* start_oper = m_initail_recruit ? m_config->get_current_start_oper() : nullptr) {
@@ -229,7 +225,7 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         const auto& oper_list = analyzer.get_result();
         if (reserve_hope_for_monthly) {
             const auto promotion = std::ranges::find_if(oper_list, [&](const auto& oper) {
-                return oper.name == monthly_squad_task->oper_name && oper.elite == 2;
+                return oper.name == *monthly_promotion_target && oper.elite == 2;
             });
             if (promotion != oper_list.end()) {
                 LogInfo << __FUNCTION__ << "promote monthly squad operator:" << promotion->name;

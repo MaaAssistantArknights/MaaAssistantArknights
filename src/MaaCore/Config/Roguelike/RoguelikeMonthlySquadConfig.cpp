@@ -65,7 +65,6 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
         }
 
         MonthlySquadTask task;
-        task.theme = theme;
         task.squad_key = squad_key;
         const std::string type = task_json.get("type", "");
         if (type == "ReachThirdFloor") {
@@ -118,7 +117,7 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
                              << "squad:" << squad_key;
                     return false;
                 }
-                task.skill = static_cast<MonthlySquadSkill>(*skill_opt);
+                task.skill = *skill_opt;
             }
         }
 

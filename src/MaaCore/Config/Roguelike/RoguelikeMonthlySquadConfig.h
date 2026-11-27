@@ -18,23 +18,13 @@ enum class MonthlySquadTaskType
     UseOperatorSkill,
 };
 
-enum class MonthlySquadSkill
-{
-    Skill1 = 1,
-    Skill2 = 2,
-    Skill3 = 3,
-};
-
 struct MonthlySquadTask
 {
     MonthlySquadTaskType type = MonthlySquadTaskType::ReachThirdFloor;
+    std::string squad_key; // "1"～"8" 或 "default"
     std::string oper_name;
     int required_count = 0;
-    int completed_count = 0;
-    std::optional<MonthlySquadSkill> skill;
-
-    std::string theme;
-    std::string squad_key;
+    int skill = 0; // 使用几技能，0 表示未指定
 };
 
 class RoguelikeMonthlySquadConfig final :

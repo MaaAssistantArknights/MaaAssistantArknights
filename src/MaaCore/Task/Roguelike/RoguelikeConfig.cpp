@@ -193,6 +193,52 @@ void asst::RoguelikeConfig::apply_run_strategy() const
     Task.set_task_base(drops, drops + (only_collect_ingots ? "_mode1" : "_default"));
 }
 
+bool asst::RoguelikeConfig::monthly_squad_reach_third_floor() const
+{
+    return m_monthly_squad_task && m_monthly_squad_task->type == MonthlySquadTaskType::ReachThirdFloor;
+}
+
+const asst::MonthlySquadTask* asst::RoguelikeConfig::monthly_squad_deploy_task() const
+{
+    if (!m_monthly_squad_task) {
+        return nullptr;
+    }
+    const auto type = m_monthly_squad_task->type;
+    return type == MonthlySquadTaskType::DeployOperator || type == MonthlySquadTaskType::DeployOperatorSummon
+               ? &*m_monthly_squad_task
+               : nullptr;
+}
+
+const asst::MonthlySquadTask* asst::RoguelikeConfig::monthly_squad_skill_task() const
+{
+    return m_monthly_squad_task && m_monthly_squad_task->type == MonthlySquadTaskType::UseOperatorSkill
+               ? &*m_monthly_squad_task
+               : nullptr;
+}
+
+bool asst::RoguelikeConfig::monthly_squad_target_elite_two() const
+{
+    if (!m_monthly_squad_task) {
+        return false;
+    }
+    const auto iter = m_status.opers.find(m_monthly_squad_task->oper_name);
+    return iter != m_status.opers.cend() && iter->second.elite >= 2;
+}
+
+const std::string* asst::RoguelikeConfig::monthly_squad_promotion_target() const
+{
+    const auto* task = monthly_squad_skill_task();
+    if (task == nullptr || task->skill != 3 || monthly_squad_target_elite_two()) {
+        return nullptr;
+    }
+    return &task->oper_name;
+}
+
+int asst::RoguelikeConfig::monthly_squad_selected_skill(const std::string& oper_name) const
+{
+    return m_monthly_squad_task && m_monthly_squad_task->oper_name == oper_name ? m_monthly_squad_task->skill : 0;
+}
+
 void asst::RoguelikeConfig::clear()
 {
     m_status = RoguelikeStatus();

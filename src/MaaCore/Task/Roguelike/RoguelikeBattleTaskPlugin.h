@@ -57,7 +57,6 @@ protected:
     bool do_best_deploy();
     bool try_run_monthly_squad_deploy_task();
     bool try_run_monthly_squad_summon_task();
-    bool use_all_ready_skill_and_track_monthly_task(const cv::Mat& image);
     void configure_skill_usage(const battle::OperNameTag& oper_tag, battle::SkillUsage usage, int times);
     bool calc_stage_info();
 
