@@ -772,6 +772,9 @@
     "JieGarden@Roguelike@SelectTheme": {
         "text": ["游园纪念"]
     },
+    "JieGarden@Roguelike@EncounterIngots": {
+        "roi": [1060, 16, 80, 36]
+    },
     "JieGarden@Roguelike@SpecialValRecognition": {
         "Doc": "特殊值识别，构想数量",
         "text": [],

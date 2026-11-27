@@ -116,14 +116,30 @@ bool asst::RoguelikeStageEncounterConfig::parse(const json::value& json)
                 if (auto requirements_opt = choice_json.find("requirements");
                     requirements_opt && requirements_opt->is_array()) {
                     for (const auto& requirement_json : requirements_opt->as_array()) {
-                        auto name = requirement_json.get("name", "");
+                        const auto name = requirement_json.get("name", "");
+                        const auto type = requirement_json.get("type", "");
+                        auto value = requirement_json.get("value", "");
+                        if (name == "Relic" && type == "get") {
+                            if (!value.empty()) {
+                                choice.granted_relics.emplace_back(std::move(value));
+                            }
+                            continue;
+                        }
+
+                        Requirement requirement;
                         if (name == "Vision") {
-                            choice.vision.value = requirement_json.get("value", "");
-                            choice.vision.type = parse_comparison_type(requirement_json.get("type", ""));
+                            requirement.type = RequirementType::Vision;
+                            requirement.comparison = parse_comparison_type(type);
                         }
-                        else if (name == "Relic") {
-                            // not supported
+                        else if (name == "OriginiumIngot") {
+                            requirement.type = RequirementType::OriginiumIngot;
+                            requirement.comparison = parse_comparison_type(type);
                         }
+                        else if (name == "Relic" && type == "have") {
+                            requirement.type = RequirementType::Relic;
+                        }
+                        requirement.value = std::move(value);
+                        choice.requirements.emplace_back(std::move(requirement));
                     }
                 }
                 event.choice_require.emplace_back(std::move(choice));

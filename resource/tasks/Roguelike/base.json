@@ -1137,6 +1137,13 @@
         "roi": [0, 400, 1280, 30],
         "next": ["#self", "Roguelike@FromIntegratedStrategies"]
     },
+    "Roguelike@EncounterIngots": {
+        "doc": "事件界面右上角的源石锭",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "isAscii": true,
+        "roi": [1180, 16, 84, 36]
+    },
     "Roguelike@SpecialValRecognition": {
         "algorithm": "OcrDetect",
         "Doc": "特殊值识别，如抗干扰值，需修改对应主题的roi",

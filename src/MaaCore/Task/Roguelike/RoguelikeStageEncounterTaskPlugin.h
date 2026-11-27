@@ -36,11 +36,10 @@ protected:
     virtual bool _run() override;
 
     std::optional<std::string> handle_single_event(const std::string& event_name);
-    static bool satisfies_condition(const Config::ChoiceRequire& requirement, int special_val);
-    static std::optional<size_t> process_task(
-        const Config::RoguelikeEvent& event,
-        int special_val,
-        std::optional<size_t> option_num = std::nullopt);
+    bool satisfies_condition(
+        const Config::Requirement& requirement,
+        std::optional<int> vision,
+        std::optional<int> ingots) const;
     int hp(const cv::Mat& image) const;
 
 private:
@@ -61,15 +60,20 @@ private:
         bool used_fallback = false;
     };
 
-    SelectionPlan plan_from_event(const Config::RoguelikeEvent& event, int special_val) const;
+    SelectionPlan plan_from_event(
+        const Config::RoguelikeEvent& event,
+        const std::vector<const Config::ChoiceRequire*>& matching_choices) const;
     static SelectionPlan plan_from_rule(const blackflow::EncounterRule& rule);
 
     bool update_option_list();
-    std::optional<std::string> select_blackflow_option(const Config::RoguelikeEvent& event, int special_val);
+    std::optional<std::string> select_blackflow_option(
+        const Config::RoguelikeEvent& event,
+        const std::vector<const Config::ChoiceRequire*>& matching_choices);
     std::optional<SelectedOption> select_event_option(const SelectionPlan& plan, std::string_view event_name);
     bool select_analyzed_option(size_t index);
     bool click_analyzed_option(size_t index);
     cv::Mat get_event_image();
+    void record_option_relics(const Config::RoguelikeEvent& event, size_t option_num, size_t choose);
     void report_selected_option(
         const Config::RoguelikeEvent& event,
         const SelectedOption& selected,

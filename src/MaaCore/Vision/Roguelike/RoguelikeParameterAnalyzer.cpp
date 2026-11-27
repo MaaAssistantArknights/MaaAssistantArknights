@@ -24,17 +24,21 @@ int asst::RoguelikeParameterAnalyzer::update_idea_count(const cv::Mat& image)
 
 int asst::RoguelikeParameterAnalyzer::get_number(const cv::Mat& image, const std::string& task_name)
 {
+    return read_number(image, task_name).value_or(0);
+}
+
+std::optional<int> asst::RoguelikeParameterAnalyzer::read_number(const cv::Mat& image, const std::string& task_name)
+{
     int val = 0;
     OCRer analyzer(image);
     analyzer.set_task_info(task_name);
     analyzer.set_replace(Task.get<OcrTaskInfo>("NumberOcrReplace")->replace_map);
     analyzer.set_use_char_model(true);
 
-    if (!analyzer.analyze()) {
-        return 0;
+    const auto result = analyzer.analyze();
+    if (!result || result->empty() || !utils::chars_to_number(result->front().text, val)) {
+        return std::nullopt;
     }
-    utils::chars_to_number(analyzer.get_result().front().text, val);
-
     return val;
 }
 
