@@ -55,8 +55,15 @@ protected:
     };
 
     bool do_best_deploy();
-    bool try_run_monthly_squad_deploy_task();
-    bool try_run_monthly_squad_summon_task();
+    enum class MonthlySquadStep
+    {
+        None,       // 交给普通部署
+        Wait,       // 等目标或召唤物，不放其他干员
+        BattleOver, // 已放弃战斗
+    };
+    MonthlySquadStep run_monthly_squad_battle_task();
+    bool deploy_monthly_squad_target(const MonthlySquadTask& task);
+    bool deploy_monthly_squad_summon(const MonthlySquadTask& task); // 召唤物没有对应关系时返回 false
     void configure_skill_usage(const battle::OperNameTag& oper_tag, battle::SkillUsage usage, int times);
     bool calc_stage_info();
 
@@ -133,11 +140,15 @@ protected:
 
     size_t m_cur_home_index = 0;
     bool m_first_deploy = true;
-    bool m_monthly_squad_task_pending_abandon = false;
-    bool m_monthly_squad_task_battle_abandoned = false;
-    bool m_monthly_squad_task_oper_deployed = false;
-    int m_monthly_squad_task_summon_count_in_battle = 0;
-    std::optional<std::chrono::steady_clock::time_point> m_monthly_squad_task_no_summon_since;
+    struct MonthlySquadBattleState
+    {
+        bool target_deployed = false; // 目标（召唤物任务里是召唤者）本场已部署
+        int summon_count = 0;         // 本场部署的召唤物数
+        std::optional<std::chrono::steady_clock::time_point> no_summon_card_since;
+        bool abandon_requested = false;
+    };
+
+    MonthlySquadBattleState m_monthly_squad;
     bool m_melee_full = false;
     bool m_ranged_full = false;
 

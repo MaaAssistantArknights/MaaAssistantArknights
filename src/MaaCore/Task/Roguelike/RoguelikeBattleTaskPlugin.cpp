@@ -74,10 +74,9 @@ bool asst::RoguelikeBattleTaskPlugin::_run()
     auto start_time = std::chrono::steady_clock::now();
     cv::Mat image, image_prev;
     while (!need_exit()) {
+        // 不在战斗场景，且已使用过了干员，说明已经打完了，就结束循环
         image = ctrler()->get_image();
-        const bool run_result = do_once(image, image_prev);
-        const bool deploy_task_active = m_config->monthly_squad_deploy_task() != nullptr;
-        if (m_monthly_squad_task_battle_abandoned || (!run_result && (deploy_task_active || !m_first_deploy))) {
+        if (!do_once(image, image_prev) && !m_first_deploy) {
             break;
         }
         image_prev = std::move(image);
@@ -432,91 +431,71 @@ bool asst::RoguelikeBattleTaskPlugin::do_best_deploy()
     return is_success;
 }
 
-bool asst::RoguelikeBattleTaskPlugin::try_run_monthly_squad_deploy_task()
+asst::RoguelikeBattleTaskPlugin::MonthlySquadStep asst::RoguelikeBattleTaskPlugin::run_monthly_squad_battle_task()
 {
-    const auto* monthly_squad_task = m_config->monthly_squad_deploy_task();
-    if (monthly_squad_task == nullptr || monthly_squad_task->type != MonthlySquadTaskType::DeployOperator) {
-        return false;
+    auto& state = m_monthly_squad;
+    if (!state.abandon_requested) {
+        const auto* task = m_config->monthly_squad_deploy_task();
+        if (task == nullptr) {
+            return MonthlySquadStep::None;
+        }
+        if (!state.target_deployed) {
+            // 目标在开局编队里，战斗结束前一定部署得了。部署前只等它，不放其他干员。
+            if (!deploy_monthly_squad_target(*task)) {
+                return MonthlySquadStep::Wait;
+            }
+            state.target_deployed = true;
+            state.abandon_requested = task->type == MonthlySquadTaskType::DeployOperator;
+        }
+        else if (!deploy_monthly_squad_summon(*task)) {
+            return MonthlySquadStep::None;
+        }
+        if (!state.abandon_requested) {
+            return MonthlySquadStep::Wait;
+        }
     }
+    // 放弃只在这里，失败时下一帧再来。目标已部署过，放弃后 _run 按“已使用过了干员”退出循环。
+    return abandon() ? MonthlySquadStep::BattleOver : MonthlySquadStep::Wait;
+}
 
-    if (m_monthly_squad_task_pending_abandon) {
-        m_monthly_squad_task_battle_abandoned = abandon();
-        return true;
-    }
-
+bool asst::RoguelikeBattleTaskPlugin::deploy_monthly_squad_target(const MonthlySquadTask& task)
+{
     const auto oper_iter = std::ranges::find_if(m_cur_deployment_opers, [&](const battle::DeploymentOper& oper) {
-        return oper.name == monthly_squad_task->oper_name;
+        return oper.role != battle::Role::Drone && oper.name == task.oper_name;
     });
-    if (oper_iter == m_cur_deployment_opers.cend()) {
+    if (oper_iter == m_cur_deployment_opers.cend() || !oper_iter->available) {
         return false;
-    }
-    if (!oper_iter->available) {
-        return true;
     }
 
     const auto deploy_info = calc_best_loc(*oper_iter);
-    if (!deploy_info.has_value()) {
+    if (!deploy_info.has_value() ||
+        !deploy_oper(oper_iter->role, oper_iter->name, deploy_info->placed, deploy_info->direction)) {
         return false;
     }
 
-    if (!deploy_oper(oper_iter->role, oper_iter->name, deploy_info->placed, deploy_info->direction)) {
-        return true;
-    }
-
+    const battle::OperNameTag oper_tag { oper_iter->role, oper_iter->name };
+    const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), oper_tag);
+    m_deployed_time.insert_or_assign(oper_tag, std::chrono::steady_clock::now());
+    configure_skill_usage(oper_tag, oper_info.skill_usage, oper_info.skill_times);
     m_first_deploy = false;
-    m_monthly_squad_task_pending_abandon = true;
-    LogInfo << __FUNCTION__ << "deployed monthly squad task operator:" << oper_iter->name;
-    m_monthly_squad_task_battle_abandoned = abandon();
+    LogInfo << __FUNCTION__ << "deployed monthly squad operator:" << oper_iter->name;
     return true;
 }
 
-bool asst::RoguelikeBattleTaskPlugin::try_run_monthly_squad_summon_task()
+bool asst::RoguelikeBattleTaskPlugin::deploy_monthly_squad_summon(const MonthlySquadTask& task)
 {
-    const auto* task = m_config->monthly_squad_deploy_task();
-    if (task == nullptr || task->type != MonthlySquadTaskType::DeployOperatorSummon) {
-        return false;
-    }
-
-    if (m_monthly_squad_task_pending_abandon) {
-        m_monthly_squad_task_battle_abandoned = abandon();
-        return true;
-    }
-
-    if (!m_monthly_squad_task_oper_deployed) {
-        const auto oper_iter = std::ranges::find_if(m_cur_deployment_opers, [&](const battle::DeploymentOper& oper) {
-            return oper.role != battle::Role::Drone && oper.name == task->oper_name;
-        });
-        if (oper_iter == m_cur_deployment_opers.cend() || !oper_iter->available) {
-            return true;
-        }
-
-        const auto deploy_info = calc_best_loc(*oper_iter);
-        if (!deploy_info.has_value() ||
-            !deploy_oper(oper_iter->role, oper_iter->name, deploy_info->placed, deploy_info->direction)) {
-            return true;
-        }
-
-        const battle::OperNameTag oper_tag { oper_iter->role, oper_iter->name };
-        const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), oper_tag);
-        m_deployed_time.insert_or_assign(oper_tag, std::chrono::steady_clock::now());
-        configure_skill_usage(oper_tag, oper_info.skill_usage, oper_info.skill_times);
-        m_monthly_squad_task_oper_deployed = true;
-        m_first_deploy = false;
-        LogInfo << __FUNCTION__ << "deployed monthly squad summoner:" << oper_iter->name;
-        return true;
-    }
-
+    auto& state = m_monthly_squad;
     const auto oper_iter = std::ranges::find_if(m_battlefield_opers, [&](const auto& oper) {
-        return oper.first.role != battle::Role::Drone && oper.first.name == task->oper_name;
+        return oper.first.role != battle::Role::Drone && oper.first.name == task.oper_name;
     });
     if (oper_iter == m_battlefield_opers.cend()) {
         // The operator retreated. Wait for the battle to fail or end rather than deploying an unrelated summon.
         return true;
     }
 
-    const auto tokens = BattleData.get_related_tokens(oper_iter->first.role, task->oper_name);
+    const auto tokens = BattleData.get_related_tokens(oper_iter->first.role, task.oper_name);
     if (tokens.empty()) {
-        LogError << __FUNCTION__ << "monthly squad operator has no summon mapping:" << task->oper_name;
+        LogError << __FUNCTION__ << "monthly squad operator has no summon mapping:" << task.oper_name;
         return false;
     }
 
@@ -538,37 +517,35 @@ bool asst::RoguelikeBattleTaskPlugin::try_run_monthly_squad_summon_task()
             return true;
         }
 
-        ++m_monthly_squad_task_summon_count_in_battle;
-        m_monthly_squad_task_no_summon_since.reset();
-        LogInfo << __FUNCTION__ << "deployed monthly squad summon:" << summon.name << "in battle:"
-                << m_monthly_squad_task_summon_count_in_battle << "/" << task->required_count;
+        ++state.summon_count;
+        state.no_summon_card_since.reset();
+        LogInfo << __FUNCTION__ << "deployed monthly squad summon:" << summon.name << "in battle:" << state.summon_count
+                << "/" << task.required_count;
         if (!retreat_oper(deploy_info->placed)) {
             LogWarn << __FUNCTION__ << "failed to retreat monthly squad summon:" << summon.name << deploy_info->placed;
             cancel_oper_selection();
         }
-        if (m_monthly_squad_task_summon_count_in_battle >= task->required_count) {
-            m_monthly_squad_task_pending_abandon = true;
-            m_monthly_squad_task_battle_abandoned = abandon();
+        if (state.summon_count >= task.required_count) {
+            state.abandon_requested = true;
         }
         return true;
     }
 
     if (has_summon_card) {
-        m_monthly_squad_task_no_summon_since.reset();
+        state.no_summon_card_since.reset();
         return true; // A summon is still waiting for cost, cooldown, or a free tile.
     }
 
-    if (m_monthly_squad_task_summon_count_in_battle == 0) {
+    if (state.summon_count == 0) {
         return true; // The operator may not have generated a summon card yet.
     }
 
     const auto now = std::chrono::steady_clock::now();
-    if (!m_monthly_squad_task_no_summon_since.has_value()) {
-        m_monthly_squad_task_no_summon_since = now;
+    if (!state.no_summon_card_since.has_value()) {
+        state.no_summon_card_since = now;
     }
-    if (now - *m_monthly_squad_task_no_summon_since >= std::chrono::seconds(60)) {
-        m_monthly_squad_task_pending_abandon = true;
-        m_monthly_squad_task_battle_abandoned = abandon();
+    if (now - *state.no_summon_card_since >= std::chrono::seconds(60)) {
+        state.abandon_requested = true;
     }
     return true;
 }
@@ -663,8 +640,13 @@ bool asst::RoguelikeBattleTaskPlugin::do_once(const cv::Mat& image, const cv::Ma
         }
     }
 
-    if (try_run_monthly_squad_summon_task() || try_run_monthly_squad_deploy_task()) {
+    switch (run_monthly_squad_battle_task()) {
+    case MonthlySquadStep::Wait:
         return true;
+    case MonthlySquadStep::BattleOver:
+        return false;
+    case MonthlySquadStep::None:
+        break;
     }
 
     if (do_best_deploy()) { // 这是新的部署逻辑，更加精确
@@ -988,11 +970,7 @@ void asst::RoguelikeBattleTaskPlugin::clear()
 
     m_cur_home_index = 0;
     m_first_deploy = true;
-    m_monthly_squad_task_pending_abandon = false;
-    m_monthly_squad_task_battle_abandoned = false;
-    m_monthly_squad_task_oper_deployed = false;
-    m_monthly_squad_task_summon_count_in_battle = 0;
-    m_monthly_squad_task_no_summon_since.reset();
+    m_monthly_squad = decltype(m_monthly_squad)();
     m_melee_full = false;
     m_ranged_full = false;
     m_homes_status.clear();
