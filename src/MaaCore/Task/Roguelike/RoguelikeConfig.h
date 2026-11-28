@@ -7,6 +7,8 @@
 #include <unordered_set>
 #include <vector>
 
+#include "Config/Roguelike/RoguelikeMonthlySquadConfig.h"
+
 namespace asst
 {
 class RoguelikeTheme
@@ -119,6 +121,7 @@ public:
     }
 
     bool verify_and_load_params(const json::value& params);
+    void apply_run_strategy() const;
     void clear(); // 重置肉鸽局内数据
 
     const std::vector<std::string>& get_blackflow_start_animals() const { return m_blackflow_start_animals; }
@@ -148,6 +151,29 @@ public:
     void set_squad(std::string squad) { m_squad = std::move(squad); }
 
     const std::string& get_squad() const { return m_squad; }
+
+    // ------------------ 月度小队 ------------------
+    // 任务由月度小队插件在每次开始探索时设置。任务是否完成以小队页的奖励标记为准，这里不记跨探索的进度。
+    void set_monthly_squad_task(std::optional<MonthlySquadTask> task) { m_monthly_squad_task = std::move(task); }
+
+    const std::optional<MonthlySquadTask>& get_monthly_squad_task() const { return m_monthly_squad_task; }
+
+    bool monthly_squad_reach_third_floor() const;
+
+    // 部署任务或召唤物任务
+    const MonthlySquadTask* monthly_squad_deploy_task() const;
+
+    // 技能任务
+    const MonthlySquadTask* monthly_squad_skill_task() const;
+
+    // 任务目标已在干员表里精二
+    bool monthly_squad_target_elite_two() const;
+
+    // 三技能任务的目标还没精二（含还没进干员表）时返回目标名，招募为它的晋升留希望
+    const std::string* monthly_squad_promotion_target() const;
+
+    // 选技能页为这个干员选的任务技能，没有时为 0
+    int monthly_squad_selected_skill(const std::string& oper_name) const;
 
     // ------------------ 开局 ------------------
     void set_start_with_elite_two(bool value) { m_start_with_elite_two = value; }
@@ -185,6 +211,8 @@ private:
     RoguelikeMode m_mode = RoguelikeMode::Exp; // 模式
     int m_difficulty = 0;                      // 难度
     std::string m_squad;                       // 分队
+    std::optional<MonthlySquadTask> m_monthly_squad_task;
+    std::string m_strategy_squad;              // 入队时指定的策略分队，独立于每局识别的分队。
 
     // ------------------ 开局 ------------------
     bool m_start_with_elite_two = false;      // 在刷开局模式下凹开局干员精二直升

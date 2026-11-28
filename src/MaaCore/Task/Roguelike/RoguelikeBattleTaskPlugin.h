@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <queue>
 #include <stack>
 
@@ -56,6 +57,16 @@ protected:
     };
 
     bool do_best_deploy();
+    enum class MonthlySquadStep
+    {
+        None,       // 交给普通部署
+        Wait,       // 等目标或召唤物，不放其他干员
+        BattleOver, // 已放弃战斗
+    };
+    MonthlySquadStep run_monthly_squad_battle_task();
+    bool deploy_monthly_squad_target(const MonthlySquadTask& task);
+    bool deploy_monthly_squad_summon(const MonthlySquadTask& task); // 召唤物没有对应关系时返回 false
+    void configure_skill_usage(const battle::OperNameTag& oper_tag, battle::SkillUsage usage, int times);
     bool calc_stage_info();
 
     void all_melee_retreat();
@@ -131,6 +142,15 @@ protected:
 
     size_t m_cur_home_index = 0;
     bool m_first_deploy = true;
+    struct MonthlySquadBattleState
+    {
+        bool target_deployed = false; // 目标（召唤物任务里是召唤者）本场已部署
+        int summon_count = 0;         // 本场部署的召唤物数
+        std::optional<std::chrono::steady_clock::time_point> no_summon_card_since;
+        bool abandon_requested = false;
+    };
+
+    MonthlySquadBattleState m_monthly_squad;
     bool m_melee_full = false;
     bool m_ranged_full = false;
 

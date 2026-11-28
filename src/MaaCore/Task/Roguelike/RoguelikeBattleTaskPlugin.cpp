@@ -427,13 +427,146 @@ bool asst::RoguelikeBattleTaskPlugin::do_best_deploy()
             m_deployed_time.insert_or_assign(oper_tag, deployed_time);
             // 获取技能用法和使用次数
             const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), oper_tag);
-            m_skill_usage[oper_tag] = oper_info.skill_usage;
-            m_skill_times[oper_tag] = oper_info.skill_times;
+            configure_skill_usage(oper_tag, oper_info.skill_usage, oper_info.skill_times);
             Log.trace("    best deploy is", deploy_plan.oper_name, "with rank", deploy_plan.rank);
             return true;
         }
     }
     return is_success;
+}
+
+asst::RoguelikeBattleTaskPlugin::MonthlySquadStep asst::RoguelikeBattleTaskPlugin::run_monthly_squad_battle_task()
+{
+    auto& state = m_monthly_squad;
+    if (!state.abandon_requested) {
+        const auto* task = m_config->monthly_squad_deploy_task();
+        if (task == nullptr) {
+            return MonthlySquadStep::None;
+        }
+        if (!state.target_deployed) {
+            // 目标在开局编队里，战斗结束前一定部署得了。部署前只等它，不放其他干员。
+            if (!deploy_monthly_squad_target(*task)) {
+                return MonthlySquadStep::Wait;
+            }
+            state.target_deployed = true;
+            state.abandon_requested = task->type == MonthlySquadTaskType::DeployOperator;
+        }
+        else if (!deploy_monthly_squad_summon(*task)) {
+            return MonthlySquadStep::None;
+        }
+        if (!state.abandon_requested) {
+            return MonthlySquadStep::Wait;
+        }
+    }
+    // 放弃只在这里，失败时下一帧再来。目标已部署过，放弃后 _run 按“已使用过了干员”退出循环。
+    return abandon() ? MonthlySquadStep::BattleOver : MonthlySquadStep::Wait;
+}
+
+bool asst::RoguelikeBattleTaskPlugin::deploy_monthly_squad_target(const MonthlySquadTask& task)
+{
+    const auto oper_iter = std::ranges::find_if(m_cur_deployment_opers, [&](const battle::DeploymentOper& oper) {
+        return oper.role != battle::Role::Drone && oper.name == task.oper_name;
+    });
+    if (oper_iter == m_cur_deployment_opers.cend() || !oper_iter->available) {
+        return false;
+    }
+
+    const auto deploy_info = calc_best_loc(*oper_iter);
+    if (!deploy_info.has_value() ||
+        !deploy_oper(oper_iter->role, oper_iter->name, deploy_info->placed, deploy_info->direction)) {
+        return false;
+    }
+
+    const battle::OperNameTag oper_tag { oper_iter->role, oper_iter->name };
+    const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), oper_tag);
+    m_deployed_time.insert_or_assign(oper_tag, std::chrono::steady_clock::now());
+    configure_skill_usage(oper_tag, oper_info.skill_usage, oper_info.skill_times);
+    m_first_deploy = false;
+    LogInfo << __FUNCTION__ << "deployed monthly squad operator:" << oper_iter->name;
+    return true;
+}
+
+bool asst::RoguelikeBattleTaskPlugin::deploy_monthly_squad_summon(const MonthlySquadTask& task)
+{
+    auto& state = m_monthly_squad;
+    const auto oper_iter = std::ranges::find_if(m_battlefield_opers, [&](const auto& oper) {
+        return oper.first.role != battle::Role::Drone && oper.first.name == task.oper_name;
+    });
+    if (oper_iter == m_battlefield_opers.cend()) {
+        // The operator retreated. Wait for the battle to fail or end rather than deploying an unrelated summon.
+        return true;
+    }
+
+    const auto tokens = BattleData.get_related_tokens(oper_iter->first.role, task.oper_name);
+    if (tokens.empty()) {
+        LogError << __FUNCTION__ << "monthly squad operator has no summon mapping:" << task.oper_name;
+        return false;
+    }
+
+    bool has_summon_card = false;
+    for (const auto& summon : m_cur_deployment_opers) {
+        if (summon.role != battle::Role::Drone || std::ranges::find(tokens, summon.name) == tokens.cend()) {
+            continue;
+        }
+        has_summon_card = true;
+        if (summon.cooling || !summon.available) {
+            continue;
+        }
+
+        const auto deploy_info = calc_best_loc(summon);
+        if (!deploy_info.has_value()) {
+            continue; // Occupied tiles may become available after a summon retreats.
+        }
+        if (!deploy_oper(summon.role, summon.name, deploy_info->placed, deploy_info->direction)) {
+            return true;
+        }
+
+        ++state.summon_count;
+        state.no_summon_card_since.reset();
+        LogInfo << __FUNCTION__ << "deployed monthly squad summon:" << summon.name << "in battle:" << state.summon_count
+                << "/" << task.required_count;
+        if (!retreat_oper(deploy_info->placed)) {
+            LogWarn << __FUNCTION__ << "failed to retreat monthly squad summon:" << summon.name << deploy_info->placed;
+            cancel_oper_selection();
+        }
+        if (state.summon_count >= task.required_count) {
+            state.abandon_requested = true;
+        }
+        return true;
+    }
+
+    if (has_summon_card) {
+        state.no_summon_card_since.reset();
+        return true; // A summon is still waiting for cost, cooldown, or a free tile.
+    }
+
+    if (state.summon_count == 0) {
+        return true; // The operator may not have generated a summon card yet.
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    if (!state.no_summon_card_since.has_value()) {
+        state.no_summon_card_since = now;
+    }
+    if (now - *state.no_summon_card_since >= std::chrono::seconds(60)) {
+        state.abandon_requested = true;
+    }
+    return true;
+}
+
+void asst::RoguelikeBattleTaskPlugin::configure_skill_usage(
+    const battle::OperNameTag& oper_tag,
+    battle::SkillUsage usage,
+    int times)
+{
+    const auto* monthly_squad_task = m_config->monthly_squad_skill_task();
+    if (monthly_squad_task != nullptr && m_config->monthly_squad_selected_skill(oper_tag.name) > 0) {
+        usage = battle::SkillUsage::Times;
+        times = monthly_squad_task->required_count;
+    }
+
+    m_skill_usage[oper_tag] = usage;
+    m_skill_times[oper_tag] = times;
 }
 
 bool asst::RoguelikeBattleTaskPlugin::do_once(const cv::Mat& image, const cv::Mat& image_prev)
@@ -502,6 +635,15 @@ bool asst::RoguelikeBattleTaskPlugin::do_once(const cv::Mat& image, const cv::Ma
         if (oper.available) {
             ++cur_available_count;
         }
+    }
+
+    switch (run_monthly_squad_battle_task()) {
+    case MonthlySquadStep::Wait:
+        return true;
+    case MonthlySquadStep::BattleOver:
+        return false;
+    case MonthlySquadStep::None:
+        break;
     }
 
     if (do_best_deploy()) { // 这是新的部署逻辑，更加精确
@@ -575,8 +717,7 @@ bool asst::RoguelikeBattleTaskPlugin::do_once(const cv::Mat& image, const cv::Ma
         m_deployed_time.insert_or_assign(oper_tag, deployed_time);
         // 获取技能用法和使用次数
         const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), oper_tag);
-        m_skill_usage[oper_tag] = oper_info.skill_usage;
-        m_skill_times[oper_tag] = oper_info.skill_times;
+        configure_skill_usage(oper_tag, oper_info.skill_usage, oper_info.skill_times);
 
         if (urgent_home_opt) {
             m_urgent_home_index.pop_front();
@@ -827,6 +968,7 @@ void asst::RoguelikeBattleTaskPlugin::clear()
 
     m_cur_home_index = 0;
     m_first_deploy = true;
+    m_monthly_squad = decltype(m_monthly_squad)();
     m_melee_full = false;
     m_ranged_full = false;
     m_homes_status.clear();

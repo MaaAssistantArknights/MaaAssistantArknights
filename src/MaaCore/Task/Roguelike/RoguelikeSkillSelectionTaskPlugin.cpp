@@ -45,23 +45,32 @@ bool asst::RoguelikeSkillSelectionTaskPlugin::_run()
     bool has_rookie = false;
     for (const auto& [name, skill_vec] : analyzer.get_result()) {
         const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), name);
-        if (oper_info.name.empty()) {
+        const int task_skill = m_config->monthly_squad_selected_skill(name);
+        const bool override_skill = task_skill > 0;
+        if (oper_info.name.empty() && !override_skill) {
             Log.warn("Unknown oper", name);
             continue;
         }
 
-        if (oper_info.alternate_skill > 0) {
-            Log.info(__FUNCTION__, name, " select alternate skill:", oper_info.alternate_skill);
-            ctrler()->click(skill_vec.at(oper_info.alternate_skill - 1));
+        if (override_skill) {
+            LogInfo << __FUNCTION__ << name << "select monthly squad task skill:" << task_skill;
+            ctrler()->click(skill_vec.at(task_skill - 1));
             sleep(delay);
         }
-        if (oper_info.skill > 0) {
-            Log.info(__FUNCTION__, name, " select main skill:", oper_info.skill);
-            ctrler()->click(skill_vec.at(oper_info.skill - 1));
-            sleep(delay);
+        else {
+            if (oper_info.alternate_skill > 0) {
+                Log.info(__FUNCTION__, name, " select alternate skill:", oper_info.alternate_skill);
+                ctrler()->click(skill_vec.at(oper_info.alternate_skill - 1));
+                sleep(delay);
+            }
+            if (oper_info.skill > 0) {
+                Log.info(__FUNCTION__, name, " select main skill:", oper_info.skill);
+                ctrler()->click(skill_vec.at(oper_info.skill - 1));
+                sleep(delay);
+            }
         }
         constexpr int RookieStd = 200;
-        if (oper_info.promote_priority < RookieStd) {
+        if (!oper_info.name.empty() && oper_info.promote_priority < RookieStd) {
             has_rookie = true;
         }
     }
