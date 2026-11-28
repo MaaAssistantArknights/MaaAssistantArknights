@@ -5,9 +5,6 @@
     xmlns:c="clr-namespace:CalcBinding;assembly=CalcBinding"
     xmlns:controls="clr-namespace:MaaWpfGui.Styles.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:dd="urn:gong-wpf-dragdrop"
-    xmlns:hc="https://handyorg.github.io/handycontrol"
-    xmlns:helper="clr-namespace:MaaWpfGui.Helper"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:s="https://github.com/canton7/Stylet"
     xmlns:taskQueue_vms="clr-namespace:MaaWpfGui.ViewModels.UserControl.TaskQueue"
@@ -55,8 +52,7 @@
                     <StackPanel Orientation="Horizontal">
                         <controls:TextBlock
                             Margin="2.5,0,7.5,0"
-                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
-                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Opacity="{c:Binding 'IsQueueIdle ? 1 : 0.5'}"
                             Text="├" />
                         <CheckBox MaxWidth="202" IsChecked="{Binding GreenTicketFloor1}">
                             <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketFloor1}" TextWrapping="Wrap" />
@@ -65,8 +61,7 @@
                     <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
                         <controls:TextBlock
                             Margin="2.5,0,7.5,0"
-                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
-                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Opacity="{c:Binding 'IsQueueIdle ? 1 : 0.5'}"
                             Text="├" />
                         <CheckBox
                             MaxWidth="202"
@@ -78,8 +73,7 @@
                     <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
                         <controls:TextBlock
                             Margin="2.5,0,7.5,0"
-                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
-                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Opacity="{c:Binding 'IsQueueIdle ? 1 : 0.5'}"
                             Text="└" />
                         <CheckBox
                             MaxWidth="202"
@@ -98,8 +92,7 @@
                     <StackPanel Orientation="Horizontal">
                         <controls:TextBlock
                             Margin="2.5,0,7.5,0"
-                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
-                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Opacity="{c:Binding 'IsQueueIdle ? 1 : 0.5'}"
                             Text="├" />
                         <CheckBox MaxWidth="202" IsChecked="{Binding YellowTicketHeadhuntingPermit}">
                             <controls:TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketHeadhuntingPermit}" TextWrapping="Wrap" />
@@ -108,8 +101,7 @@
                     <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
                         <controls:TextBlock
                             Margin="2.5,0,7.5,0"
-                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
-                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Opacity="{c:Binding 'IsQueueIdle ? 1 : 0.5'}"
                             Text="└" />
                         <CheckBox MaxWidth="202" IsChecked="{Binding YellowTicketModuleDataBlock}">
                             <controls:TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketModuleDataBlock}" TextWrapping="Wrap" />
