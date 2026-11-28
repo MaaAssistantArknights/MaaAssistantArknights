@@ -29,6 +29,7 @@ private:
     bool m_completed;
     bool m_iterateMS;
     std::optional<int> m_monthly_squad_index;
+    bool switch_to_next_monthly_squad();
     void update_monthly_squad_task();
     void apply_monthly_squad_task_strategy() const;
     bool is_monthly_squad_reward_completed() const;
