@@ -4,6 +4,7 @@
 
 #include "Common/AsstBattleDef.h"
 #include "Config/Miscellaneous/TilePack.h"
+#include "Config/OnnxSessions.h"
 #include "InstHelper.h"
 #include "MaaUtils/NoWarningCVMat.hpp"
 #include "Utils/Platform.hpp"
@@ -157,5 +158,6 @@ protected:
 
 private:
     InstHelper m_inst_helper;
+    std::optional<OnnxSessions::SessionLease> m_skill_ready_lease;
 };
 } // namespace asst

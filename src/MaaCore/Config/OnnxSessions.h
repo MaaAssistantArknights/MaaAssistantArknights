@@ -7,6 +7,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -80,6 +81,7 @@ public:
     // when the loaded onnxruntime build lacks the OpenVINO provider or the
     // requested OpenVINO device cannot be initialized.
     static bool probe_openvino(OpenVINODevice device);
+    static std::optional<std::string> openvino_cache_dir_utf8(std::string_view subdir);
 
     // True while sessions are configured to run on the OpenVINO NPU. Callers
     // use this to take the shared NPU inference lock around Ort::Session::Run.

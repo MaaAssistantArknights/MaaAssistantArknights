@@ -12,6 +12,7 @@
 
 #include "Utils/Logger.hpp"
 #include "Utils/Platform.hpp"
+#include "Utils/StringMisc.hpp"
 #include "Utils/WorkingDir.hpp"
 #include "WebGpuDevice.h"
 
@@ -337,7 +338,7 @@ void asst::OnnxSessions::release(const std::string& name)
         const auto [retired_begin, retired_end] = m_retired_sessions.equal_range(name);
         m_retired_sessions.erase(retired_begin, retired_end);
         // 不依据缓存内容清除 NPU 标志：在途引用可能仍在 NPU 上运行，串行锁必须保持生效。
-        LogInfo << __FUNCTION__ << "released" << name;
+        LogTrace << __FUNCTION__ << "released" << name;
     }
 }
 
@@ -509,6 +510,9 @@ bool asst::OnnxSessions::initialize_gpu_options()
             // batch dimensions (skill_ready_cls / BlackFlow_corridor_net) to 1.
             if (npu) {
                 ep_options.emplace("disable_dynamic_shapes", "true");
+            }
+            if (const auto cache_dir = openvino_cache_dir_utf8("onnx"); cache_dir) {
+                ep_options.emplace("cache_dir", *cache_dir);
             }
 
             try {
@@ -704,6 +708,24 @@ bool asst::OnnxSessions::probe_openvino(OpenVINODevice device)
 
     LogInfo << __FUNCTION__ << "| OpenVINO" << (npu ? "NPU" : "CPU") << "available";
     return true;
+}
+
+std::optional<std::string> asst::OnnxSessions::openvino_cache_dir_utf8(std::string_view subdir)
+{
+    if (UserDir.empty() || subdir.empty()) {
+        return std::nullopt;
+    }
+
+    using namespace asst::utils::path_literals;
+    const auto cache_dir = UserDir.get() / "cache"_p / "openvino"_p / utils::path(std::string(subdir));
+    std::error_code ec;
+    std::filesystem::create_directories(cache_dir, ec);
+    if (ec) {
+        LogWarn << __FUNCTION__ << "| failed to create OpenVINO cache dir" << cache_dir << ec.message();
+        return std::nullopt;
+    }
+
+    return utils::path_to_utf8_string(cache_dir);
 }
 
 bool asst::OnnxSessions::npu_inference_enabled() noexcept

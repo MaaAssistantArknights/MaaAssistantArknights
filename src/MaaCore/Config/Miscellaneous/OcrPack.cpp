@@ -97,6 +97,24 @@ struct DetBucketSize
     }
 };
 
+struct DetInputScratch
+{
+    cv::Mat canvas;
+    cv::Mat resized;
+    cv::Mat float_image;
+    cv::Mat normalised;
+    std::vector<cv::Mat> channels { 3 };
+    cv::Mat bitmap;
+};
+
+struct RecInputScratch
+{
+    cv::Mat resized;
+    cv::Mat padded;
+    cv::Mat float_image;
+    std::vector<cv::Mat> channels { 3 };
+};
+
 constexpr DetBucketSize DefaultDetBucket { 960, 544 };
 // Compact static buckets prevent upscaling small UI ROIs onto the 960x544
 // canvas, which enlarges text boxes and triggers prefix misreads. Larger
@@ -224,7 +242,12 @@ DetBucketSize select_det_bucket(int cols, int rows) noexcept
     return DefaultDetBucket;
 }
 
-void fill_det_input(const cv::Mat& image, const DetBucketSize& bucket, std::vector<float>& dst, float& out_scale)
+void fill_det_input(
+    const cv::Mat& image,
+    const DetBucketSize& bucket,
+    DetInputScratch& scratch,
+    std::vector<float>& dst,
+    float& out_scale)
 {
     // Clamp scale <= 1.0 to match FastDeploy DBDetectorPreprocessor and avoid
     // upscaling small ROIs, which inflates text boxes and hurts prefix accuracy.
@@ -237,28 +260,31 @@ void fill_det_input(const cv::Mat& image, const DetBucketSize& bucket, std::vect
     const int resized_w = std::max(1, static_cast<int>(static_cast<float>(image.cols) * scale));
     const int resized_h = std::max(1, static_cast<int>(static_cast<float>(image.rows) * scale));
 
-    cv::Mat canvas(bucket.height, bucket.width, CV_8UC3, cv::Scalar(114, 114, 114));
+    scratch.canvas.create(bucket.height, bucket.width, CV_8UC3);
+    scratch.canvas.setTo(cv::Scalar(114, 114, 114));
     if (resized_w == image.cols && resized_h == image.rows) {
-        image.copyTo(canvas(cv::Rect(0, 0, resized_w, resized_h)));
+        image.copyTo(scratch.canvas(cv::Rect(0, 0, resized_w, resized_h)));
     }
     else {
-        cv::Mat resized;
-        cv::resize(image, resized, cv::Size(resized_w, resized_h), 0, 0, cv::INTER_LINEAR);
-        resized.copyTo(canvas(cv::Rect(0, 0, resized_w, resized_h)));
+        cv::resize(image, scratch.resized, cv::Size(resized_w, resized_h), 0, 0, cv::INTER_LINEAR);
+        scratch.resized.copyTo(scratch.canvas(cv::Rect(0, 0, resized_w, resized_h)));
     }
 
-    cv::Mat float_image;
-    canvas.convertTo(float_image, CV_32FC3, 1.0 / 255.0);
+    scratch.canvas.convertTo(scratch.float_image, CV_32FC3, 1.0 / 255.0);
     // PaddleOCR/FastDeploy/NCNN feed the OpenCV BGR image as-is and apply the
     // ImageNet constants in BGR order; do not swap to RGB here.
-    cv::Mat normalised = (float_image - cv::Scalar(0.485, 0.456, 0.406)) / cv::Scalar(0.229, 0.224, 0.225);
+    cv::subtract(scratch.float_image, cv::Scalar(0.485, 0.456, 0.406), scratch.normalised);
+    cv::divide(scratch.normalised, cv::Scalar(0.229, 0.224, 0.225), scratch.normalised);
 
     const std::size_t plane = static_cast<std::size_t>(bucket.height) * static_cast<std::size_t>(bucket.width);
     dst.resize(plane * 3);
-    std::vector<cv::Mat> channels(3);
-    cv::split(normalised, channels);
+    scratch.channels.resize(3);
+    cv::split(scratch.normalised, scratch.channels);
     for (int c = 0; c < 3; ++c) {
-        std::memcpy(dst.data() + static_cast<std::size_t>(c) * plane, channels[c].ptr<float>(), sizeof(float) * plane);
+        std::memcpy(
+            dst.data() + static_cast<std::size_t>(c) * plane,
+            scratch.channels[c].ptr<float>(),
+            sizeof(float) * plane);
     }
     out_scale = scale;
 }
@@ -268,33 +294,36 @@ int rec_scaled_width(const cv::Mat& crop)
     return std::max(1, static_cast<int>(static_cast<float>(crop.cols) * RecHeight / static_cast<float>(crop.rows)));
 }
 
-void fill_rec_input(const cv::Mat& crop, std::vector<float>& dst, int bucket_width)
+void fill_rec_input(const cv::Mat& crop, RecInputScratch& scratch, std::vector<float>& dst, int bucket_width)
 {
     const float scale = static_cast<float>(RecHeight) / static_cast<float>(crop.rows);
-    cv::Mat resized_crop;
     cv::resize(
         crop,
-        resized_crop,
+        scratch.resized,
         cv::Size(std::max(1, static_cast<int>(static_cast<float>(crop.cols) * scale)), RecHeight),
         0,
         0,
         cv::INTER_LINEAR);
 
     // Match the NCNN/FastDeploy preprocessing: neutral gray padding, not black.
-    cv::Mat padded(RecHeight, bucket_width, CV_8UC3, cv::Scalar(127, 127, 127));
-    const int copy_w = std::min(bucket_width, resized_crop.cols);
-    resized_crop(cv::Rect(0, 0, copy_w, RecHeight)).copyTo(padded(cv::Rect(0, 0, copy_w, RecHeight)));
+    scratch.padded.create(RecHeight, bucket_width, CV_8UC3);
+    scratch.padded.setTo(cv::Scalar(127, 127, 127));
+    const int copy_w = std::min(bucket_width, scratch.resized.cols);
+    scratch.resized(cv::Rect(0, 0, copy_w, RecHeight)).copyTo(scratch.padded(cv::Rect(0, 0, copy_w, RecHeight)));
 
-    cv::Mat float_image;
-    padded.convertTo(float_image, CV_32FC3, 1.0 / 255.0);
-    float_image = (float_image - 0.5F) / 0.5F;
+    scratch.padded.convertTo(scratch.float_image, CV_32FC3, 1.0 / 255.0);
+    cv::subtract(scratch.float_image, cv::Scalar::all(0.5), scratch.float_image);
+    cv::divide(scratch.float_image, cv::Scalar::all(0.5), scratch.float_image);
 
     const std::size_t plane = static_cast<std::size_t>(RecHeight) * static_cast<std::size_t>(bucket_width);
     dst.resize(plane * 3);
-    std::vector<cv::Mat> channels(3);
-    cv::split(float_image, channels);
+    scratch.channels.resize(3);
+    cv::split(scratch.float_image, scratch.channels);
     for (int c = 0; c < 3; ++c) {
-        std::memcpy(dst.data() + static_cast<std::size_t>(c) * plane, channels[c].ptr<float>(), sizeof(float) * plane);
+        std::memcpy(
+            dst.data() + static_cast<std::size_t>(c) * plane,
+            scratch.channels[c].ptr<float>(),
+            sizeof(float) * plane);
     }
 }
 
@@ -431,6 +460,8 @@ struct OcrPack::Impl
     std::vector<std::string> ov_keys;
     std::vector<float> ov_det_in;
     std::vector<float> ov_rec_in;
+    ocr_ov::DetInputScratch ov_det_scratch;
+    ocr_ov::RecInputScratch ov_rec_scratch;
 #endif
 };
 
@@ -1037,6 +1068,9 @@ bool OcrPack::create_openvino_pipeline()
 
     m_impl->ov_props.clear();
     m_impl->ov_props.emplace(ov::hint::performance_mode(ov::hint::PerformanceMode::LATENCY));
+    if (const auto cache_dir = OnnxSessions::openvino_cache_dir_utf8("ocr"); cache_dir) {
+        m_impl->ov_props.emplace(ov::cache_dir(*cache_dir));
+    }
 
     // OpenVINO has no cancellable compile API. The capability probe runs before
     // resource loading, so a broken or hung device is rejected before reaching
@@ -1085,7 +1119,7 @@ bool OcrPack::create_openvino_pipeline()
         float scale = 1.0F;
         const cv::Mat det_dummy =
             cv::Mat::zeros(ocr_ov::DefaultDetBucket.height, ocr_ov::DefaultDetBucket.width, CV_8UC3);
-        ocr_ov::fill_det_input(det_dummy, ocr_ov::DefaultDetBucket, m_impl->ov_det_in, scale);
+        ocr_ov::fill_det_input(det_dummy, ocr_ov::DefaultDetBucket, m_impl->ov_det_scratch, m_impl->ov_det_in, scale);
         ov::Tensor det_tensor(
             ov::element::f32,
             ov::Shape {
@@ -1100,7 +1134,7 @@ bool OcrPack::create_openvino_pipeline()
         det_request.infer();
 
         const cv::Mat rec_dummy = cv::Mat::zeros(ocr_ov::RecHeight, ocr_ov::RecWidthShort, CV_8UC3);
-        ocr_ov::fill_rec_input(rec_dummy, m_impl->ov_rec_in, ocr_ov::RecWidthShort);
+        ocr_ov::fill_rec_input(rec_dummy, m_impl->ov_rec_scratch, m_impl->ov_rec_in, ocr_ov::RecWidthShort);
         ov::Tensor rec_tensor(
             ov::element::f32,
             ov::Shape { 1, 3, ocr_ov::RecHeight, ocr_ov::RecWidthShort },
@@ -1241,7 +1275,7 @@ OcrPack::ResultsVec
         }
     };
 
-    const auto run_rec = [this](int bucket, float& out_score) -> std::string {
+    const auto run_rec = [this](int bucket, float& out_score, bool lock_held) -> std::string {
         const auto bucket_iter = m_impl->ov_rec_buckets.find(bucket);
         if (bucket_iter == m_impl->ov_rec_buckets.end()) {
             out_score = 0.0F;
@@ -1252,7 +1286,7 @@ OcrPack::ResultsVec
             ov::Shape { 1, 3, ocr_ov::RecHeight, static_cast<std::size_t>(bucket) },
             m_impl->ov_rec_in.data());
         {
-            const auto npu_lock = acquire_ocr_npu_lock(m_impl->ov_device);
+            const auto npu_lock = lock_held ? OcrNpuLock {} : acquire_ocr_npu_lock(m_impl->ov_device);
             if (npu_lock.timed_out) {
                 m_impl->ov_lock_timeout = true;
                 out_score = 0.0F;
@@ -1269,13 +1303,24 @@ OcrPack::ResultsVec
         return ocr_ov::ctc_decode(output.data<const float>(), steps, classes, m_impl->ov_keys, out_score);
     };
 
-    const auto run_line = [&](const cv::Mat& crop, float& out_score) -> std::string {
+    const auto select_rec_bucket = [&](const cv::Mat& crop) -> std::optional<int> {
         const int scaled_width = ocr_ov::rec_scaled_width(crop);
         for (int bucket : ocr_ov::RecWidthBuckets) {
             if (scaled_width <= bucket && ensure_bucket(bucket)) {
-                ocr_ov::fill_rec_input(crop, m_impl->ov_rec_in, bucket);
-                return run_rec(bucket, out_score);
+                return bucket;
             }
+        }
+        if (ensure_bucket(ocr_ov::RecChunkWidth)) {
+            return ocr_ov::RecChunkWidth;
+        }
+        return std::nullopt;
+    };
+
+    const auto run_line_with_bucket =
+        [&](const cv::Mat& crop, int selected_bucket, float& out_score, bool lock_held) -> std::string {
+        if (ocr_ov::rec_scaled_width(crop) <= selected_bucket) {
+            ocr_ov::fill_rec_input(crop, m_impl->ov_rec_scratch, m_impl->ov_rec_in, selected_bucket);
+            return run_rec(selected_bucket, out_score, lock_held);
         }
 
         // Wider than every bucket: split into overlapping chunks instead of
@@ -1290,12 +1335,6 @@ OcrPack::ResultsVec
             0,
             cv::INTER_LINEAR);
 
-        if (!ensure_bucket(ocr_ov::RecChunkWidth)) {
-            // No usable recognition bucket: let recognize() fall back to
-            // FastDeploy CPU instead of silently dropping this line.
-            throw std::runtime_error("no OpenVINO recognition bucket available");
-        }
-
         std::string text;
         double score_sum = 0.0;
         int score_count = 0;
@@ -1307,9 +1346,9 @@ OcrPack::ResultsVec
             }
 
             const cv::Mat chunk = resized(cv::Rect(x, 0, width, ocr_ov::RecHeight));
-            ocr_ov::fill_rec_input(chunk, m_impl->ov_rec_in, ocr_ov::RecChunkWidth);
+            ocr_ov::fill_rec_input(chunk, m_impl->ov_rec_scratch, m_impl->ov_rec_in, ocr_ov::RecChunkWidth);
             float chunk_score = 0.0F;
-            std::string part = run_rec(ocr_ov::RecChunkWidth, chunk_score);
+            std::string part = run_rec(ocr_ov::RecChunkWidth, chunk_score, lock_held);
             if (!part.empty()) {
                 if (!text.empty()) {
                     const auto text_offsets = ocr_ov::utf8_char_offsets(text);
@@ -1341,6 +1380,16 @@ OcrPack::ResultsVec
         return text;
     };
 
+    const auto run_line = [&](const cv::Mat& crop, float& out_score) -> std::string {
+        const auto selected = select_rec_bucket(crop);
+        if (!selected) {
+            // No usable recognition bucket: let recognize() fall back to
+            // FastDeploy CPU instead of silently dropping this line.
+            throw std::runtime_error("no OpenVINO recognition bucket available");
+        }
+        return run_line_with_bucket(crop, *selected, out_score, false);
+    };
+
     try {
         if (without_det) {
             float score = 0.0F;
@@ -1363,7 +1412,7 @@ OcrPack::ResultsVec
             }
 
             float det_scale = 1.0F;
-            ocr_ov::fill_det_input(image, det_bucket, m_impl->ov_det_in, det_scale);
+            ocr_ov::fill_det_input(image, det_bucket, m_impl->ov_det_scratch, m_impl->ov_det_in, det_scale);
             ov::Tensor det_tensor(
                 ov::element::f32,
                 ov::Shape {
@@ -1393,7 +1442,8 @@ OcrPack::ResultsVec
             // Match the NCNN detector: quantize to 8-bit first (truncating),
             // then threshold at 0.2 * 255 so borderline probabilities produce
             // the same contours on both backends.
-            cv::Mat bitmap(prob_h, prob_w, CV_8UC1);
+            m_impl->ov_det_scratch.bitmap.create(prob_h, prob_w, CV_8UC1);
+            cv::Mat& bitmap = m_impl->ov_det_scratch.bitmap;
             for (int y = 0; y < prob_h; ++y) {
                 const float* src = prob.ptr<float>(y);
                 unsigned char* dst = bitmap.ptr<unsigned char>(y);
@@ -1426,6 +1476,16 @@ OcrPack::ResultsVec
             const float prob_to_input_x = static_cast<float>(det_bucket.width) / static_cast<float>(prob_w);
             const float prob_to_input_y = static_cast<float>(det_bucket.height) / static_cast<float>(prob_h);
 
+            struct PendingCrop
+            {
+                Rect rect;
+                cv::Mat crop;
+                int bucket = 0;
+            };
+
+            std::vector<PendingCrop> pending;
+            pending.reserve(boxes.size());
+
             for (auto quad : boxes) {
                 for (auto& point : quad) {
                     point.x = point.x * prob_to_input_x / det_scale;
@@ -1457,12 +1517,35 @@ OcrPack::ResultsVec
                     continue;
                 }
 
-                float score = 0.0F;
-                std::string text = run_line(crop, score);
-                if (text.empty()) {
-                    continue;
+                const auto selected = select_rec_bucket(crop);
+                if (!selected) {
+                    if (m_impl->ov_lock_timeout) {
+                        return {};
+                    }
+                    throw std::runtime_error("no OpenVINO recognition bucket available");
                 }
-                raw_results.emplace_back(Rect(left, top, right - left, bottom - top), score, std::move(text));
+                pending.push_back(
+                    PendingCrop { Rect(left, top, right - left, bottom - top), std::move(crop), *selected });
+            }
+
+            if (!pending.empty()) {
+                // Pre-compiled buckets are already ready above, so one NPU lock
+                // covers all crops in this frame without re-entering the mutex.
+                const auto rec_lock = acquire_ocr_npu_lock(m_impl->ov_device);
+                if (rec_lock.timed_out) {
+                    m_impl->ov_lock_timeout = true;
+                    return {};
+                }
+                for (const auto& item : pending) {
+                    float score = 0.0F;
+                    std::string text = run_line_with_bucket(item.crop, item.bucket, score, true);
+                    if (m_impl->ov_lock_timeout) {
+                        return {};
+                    }
+                    if (!text.empty()) {
+                        raw_results.emplace_back(item.rect, score, std::move(text));
+                    }
+                }
             }
         }
     }
