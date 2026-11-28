@@ -76,11 +76,14 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
         }
     }
 
-    auto memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
+    static thread_local Ort::MemoryInfo memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
     constexpr int64_t batch_size = 1;
 
-    auto lease = OnnxSessions::get_instance().acquire_lease("skill_ready_cls");
-    auto& session = lease.session();
+    std::optional<OnnxSessions::SessionLease> local_lease;
+    Ort::Session& session = m_skill_ready_session != nullptr
+                                ? *m_skill_ready_session
+                                : (local_lease.emplace(OnnxSessions::get_instance().acquire_lease("skill_ready_cls")),
+                                   local_lease->session());
 
     std::array<int64_t, 4> input_shape { batch_size, cropped_image.channels(), cropped_image.rows, cropped_image.cols };
 
@@ -111,10 +114,10 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
         return {};
     }
     session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
-    Log.info(__FUNCTION__, "raw results:", raw_results);
+    Log.trace(__FUNCTION__, "raw results:", raw_results);
 
     SkillReadyResult::Prob prob = softmax(raw_results);
-    Log.info(__FUNCTION__, "prob:", prob);
+    Log.trace(__FUNCTION__, "prob:", prob);
     // 类别顺序为 c, n, y
     int class_id = static_cast<int>(std::ranges::max_element(prob) - prob.begin());
     bool ready = class_id == 2; // 只有当class_id为2（代表y）时，才认为是ready
@@ -267,10 +270,10 @@ BattlefieldClassifier::DeployDirectionResult BattlefieldClassifier::deploy_direc
         return {};
     }
     session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
-    Log.info(__FUNCTION__, "raw result:", raw_results);
+    Log.trace(__FUNCTION__, "raw result:", raw_results);
 
     DeployDirectionResult::Prob prob = softmax(raw_results);
-    Log.info(__FUNCTION__, "after softmax:", prob);
+    Log.trace(__FUNCTION__, "after softmax:", prob);
 
     size_t class_id = std::max_element(prob.begin(), prob.end()) - prob.begin();
 

@@ -6,6 +6,7 @@
 #include <string>
 
 #include "Common/AsstBattleDef.h"
+#include "Config/OnnxSessions.h"
 #include "Vision/OnnxHelper.h"
 #include "Vision/VisionHelper.h"
 
@@ -69,6 +70,8 @@ public:
 
     void set_base_point(const Point& pt) { m_base_point = pt; }
 
+    void set_skill_ready_session(Ort::Session* session) noexcept { m_skill_ready_session = session; }
+
     ResultOpt analyze() const;
 
 protected:
@@ -93,5 +96,6 @@ protected:
 
     ObjectOfInterest m_object_of_interest; // 待识别的目标
     Point m_base_point;
+    Ort::Session* m_skill_ready_session = nullptr;
 };
 } // namespace asst
