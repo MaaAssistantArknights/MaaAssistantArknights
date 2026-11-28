@@ -84,8 +84,28 @@ ov::Core& shared_core()
     return *core;
 }
 
-constexpr int DetHeight = 544;
-constexpr int DetWidth = 960;
+struct DetBucketSize
+{
+    int width = 0;
+    int height = 0;
+
+    bool operator==(const DetBucketSize&) const = default;
+
+    bool operator<(const DetBucketSize& rhs) const noexcept
+    {
+        return width != rhs.width ? width < rhs.width : height < rhs.height;
+    }
+};
+
+constexpr DetBucketSize DefaultDetBucket { 960, 544 };
+// Compact static buckets prevent upscaling small UI ROIs onto the 960x544
+// canvas, which enlarges text boxes and triggers prefix misreads. Larger
+// buckets come last; DefaultDetBucket is precompiled and serves as fallback.
+constexpr std::array<DetBucketSize, 3> DetBuckets { {
+    { 320, 192 },
+    { 640, 384 },
+    DefaultDetBucket,
+} };
 constexpr int RecHeight = 48;
 // Recognition buckets are compiled lazily. Lines wider than the largest bucket
 // are split into overlapping chunks instead of being clipped.
@@ -194,18 +214,38 @@ std::vector<std::size_t> utf8_char_offsets(const std::string& text)
     return offsets;
 }
 
-void fill_det_input(const cv::Mat& image, std::vector<float>& dst, float& out_scale)
+DetBucketSize select_det_bucket(int cols, int rows) noexcept
 {
+    for (const auto& bucket : DetBuckets) {
+        if (cols <= bucket.width && rows <= bucket.height) {
+            return bucket;
+        }
+    }
+    return DefaultDetBucket;
+}
+
+void fill_det_input(const cv::Mat& image, const DetBucketSize& bucket, std::vector<float>& dst, float& out_scale)
+{
+    // Clamp scale <= 1.0 to match FastDeploy DBDetectorPreprocessor and avoid
+    // upscaling small ROIs, which inflates text boxes and hurts prefix accuracy.
     const float scale = std::min(
-        static_cast<float>(DetWidth) / static_cast<float>(image.cols),
-        static_cast<float>(DetHeight) / static_cast<float>(image.rows));
+        {
+            1.0F,
+            static_cast<float>(bucket.width) / static_cast<float>(image.cols),
+            static_cast<float>(bucket.height) / static_cast<float>(image.rows),
+        });
     const int resized_w = std::max(1, static_cast<int>(static_cast<float>(image.cols) * scale));
     const int resized_h = std::max(1, static_cast<int>(static_cast<float>(image.rows) * scale));
 
-    cv::Mat canvas(DetHeight, DetWidth, CV_8UC3, cv::Scalar(114, 114, 114));
-    cv::Mat resized;
-    cv::resize(image, resized, cv::Size(resized_w, resized_h), 0, 0, cv::INTER_LINEAR);
-    resized.copyTo(canvas(cv::Rect(0, 0, resized_w, resized_h)));
+    cv::Mat canvas(bucket.height, bucket.width, CV_8UC3, cv::Scalar(114, 114, 114));
+    if (resized_w == image.cols && resized_h == image.rows) {
+        image.copyTo(canvas(cv::Rect(0, 0, resized_w, resized_h)));
+    }
+    else {
+        cv::Mat resized;
+        cv::resize(image, resized, cv::Size(resized_w, resized_h), 0, 0, cv::INTER_LINEAR);
+        resized.copyTo(canvas(cv::Rect(0, 0, resized_w, resized_h)));
+    }
 
     cv::Mat float_image;
     canvas.convertTo(float_image, CV_32FC3, 1.0 / 255.0);
@@ -213,7 +253,7 @@ void fill_det_input(const cv::Mat& image, std::vector<float>& dst, float& out_sc
     // ImageNet constants in BGR order; do not swap to RGB here.
     cv::Mat normalised = (float_image - cv::Scalar(0.485, 0.456, 0.406)) / cv::Scalar(0.229, 0.224, 0.225);
 
-    const std::size_t plane = static_cast<std::size_t>(DetHeight) * static_cast<std::size_t>(DetWidth);
+    const std::size_t plane = static_cast<std::size_t>(bucket.height) * static_cast<std::size_t>(bucket.width);
     dst.resize(plane * 3);
     std::vector<cv::Mat> channels(3);
     cv::split(normalised, channels);
@@ -321,6 +361,27 @@ std::string device_summary(const ov::CompiledModel& model, const std::string& de
 
     return execution + " [" + full_name + "]";
 }
+
+template <typename Key, typename BucketMap>
+void compile_static_bucket_locked(
+    const std::filesystem::path& model_path,
+    const ov::Shape& shape,
+    const std::string& device,
+    const ov::AnyMap& props,
+    BucketMap& buckets,
+    const Key& key,
+    std::string_view log_label)
+{
+    auto model = read_static_model(shared_core(), model_path, shape);
+    auto compiled = shared_core().compile_model(model, device, props);
+    // Store the model in the map before creating the request: if request
+    // creation throws, abandon_openvino_objects() can still leak it.
+    buckets.erase(key);
+    auto& bucket = buckets[key];
+    bucket.model = std::move(compiled);
+    LogInfo << log_label << "execution devices" << device_summary(bucket.model, device);
+    bucket.request = bucket.model.create_infer_request();
+}
 } // namespace ocr_ov
 #endif
 
@@ -350,19 +411,19 @@ struct OcrPack::Impl
     std::unordered_map<std::string, std::string> webgpu_options;
 
 #ifdef MAA_WITH_OPENVINO
-    ov::CompiledModel ov_det_model;
-    ov::InferRequest ov_det_req;
-    bool ov_det_ready = false;
     // NPU 锁等待超时：让 recognize() 放弃 OpenVINO 结果并回退 FastDeploy CPU
     bool ov_lock_timeout = false;
 
-    struct RecBucket
+    struct ModelBucket
     {
         ov::CompiledModel model;
         ov::InferRequest request;
     };
 
-    std::map<int, RecBucket> ov_rec_buckets;
+    std::map<ocr_ov::DetBucketSize, ModelBucket> ov_det_buckets;
+    std::set<ocr_ov::DetBucketSize> ov_failed_det_buckets;
+
+    std::map<int, ModelBucket> ov_rec_buckets;
     std::set<int> ov_failed_buckets;
 
     std::string ov_device;
@@ -644,7 +705,7 @@ bool OcrPack::pipeline_ready() const
 {
 #ifdef MAA_WITH_OPENVINO
     if (m_ov_active) {
-        return m_impl->ov_det_ready && !m_impl->ov_rec_buckets.empty();
+        return !m_impl->ov_det_buckets.empty() && !m_impl->ov_rec_buckets.empty();
     }
 #endif
     return m_impl->det && m_impl->det->Initialized() && m_impl->rec && m_impl->rec->Initialized() && m_impl->ocr &&
@@ -884,7 +945,7 @@ bool OcrPack::warmup()
 #ifdef MAA_WITH_OPENVINO
 void OcrPack::release_openvino()
 {
-    if (m_impl->ov_device.starts_with("NPU") && (m_impl->ov_det_ready || !m_impl->ov_rec_buckets.empty())) {
+    if (m_impl->ov_device.starts_with("NPU") && (!m_impl->ov_det_buckets.empty() || !m_impl->ov_rec_buckets.empty())) {
         // Destroying compiled NPU objects outside of process teardown can also
         // crash in the plugin; abandon them instead of releasing.
         abandon_openvino_objects();
@@ -893,9 +954,8 @@ void OcrPack::release_openvino()
     }
 
     m_ov_active = false;
-    m_impl->ov_det_ready = false;
-    m_impl->ov_det_req = ov::InferRequest();
-    m_impl->ov_det_model = ov::CompiledModel();
+    m_impl->ov_det_buckets.clear();
+    m_impl->ov_failed_det_buckets.clear();
     m_impl->ov_rec_buckets.clear();
     m_impl->ov_failed_buckets.clear();
     m_impl->ov_det_in.clear();
@@ -905,6 +965,14 @@ void OcrPack::release_openvino()
 
 void OcrPack::abandon_openvino_objects()
 {
+    const bool is_npu = m_impl->ov_device.starts_with("NPU");
+    if (!is_npu) {
+        // Only NPU plugin objects crash on teardown; release CPU objects normally
+        // without incrementing the NPU abandonment threshold.
+        release_openvino();
+        return;
+    }
+
     static std::atomic<int> leak_count { 0 };
     if (leak_count.fetch_add(1) >= 32) {
         static std::atomic<bool> warned { false };
@@ -919,23 +987,22 @@ void OcrPack::abandon_openvino_objects()
     // holder so the CPU/FastDeploy fallback can proceed safely.
     struct LeakedObjects
     {
-        ov::CompiledModel det_model;
-        ov::InferRequest det_req;
+        std::vector<std::pair<ov::CompiledModel, ov::InferRequest>> det;
         std::vector<std::pair<ov::CompiledModel, ov::InferRequest>> rec;
     };
 
     auto* leaked = new LeakedObjects();
-    leaked->det_model = std::move(m_impl->ov_det_model);
-    leaked->det_req = std::move(m_impl->ov_det_req);
+    for (auto& [size, bucket] : m_impl->ov_det_buckets) {
+        leaked->det.emplace_back(std::move(bucket.model), std::move(bucket.request));
+    }
     for (auto& [width, bucket] : m_impl->ov_rec_buckets) {
         leaked->rec.emplace_back(std::move(bucket.model), std::move(bucket.request));
     }
 
+    m_impl->ov_det_buckets.clear();
+    m_impl->ov_failed_det_buckets.clear();
     m_impl->ov_rec_buckets.clear();
     m_impl->ov_failed_buckets.clear();
-    m_impl->ov_det_ready = false;
-    m_impl->ov_det_model = ov::CompiledModel();
-    m_impl->ov_det_req = ov::InferRequest();
     m_impl->ov_det_in.clear();
     m_impl->ov_rec_in.clear();
     m_ov_active = false;
@@ -981,23 +1048,30 @@ bool OcrPack::create_openvino_pipeline()
             LogError << __FUNCTION__ << "| skip OpenVINO compile on" << device << "because the NPU lock is busy";
             return false;
         }
-        const ov::Shape det_shape { 1, 3, ocr_ov::DetHeight, ocr_ov::DetWidth };
-        auto det_model = ocr_ov::read_static_model(ocr_ov::shared_core(), m_impl->det_model_path, det_shape);
-        m_impl->ov_det_model = ocr_ov::shared_core().compile_model(det_model, device, m_impl->ov_props);
-        m_impl->ov_det_req = m_impl->ov_det_model.create_infer_request();
-        m_impl->ov_det_ready = true;
-        LogInfo << "OpenVINO det execution devices" << ocr_ov::device_summary(m_impl->ov_det_model, device);
+        const ov::Shape det_shape {
+            1,
+            3,
+            static_cast<std::size_t>(ocr_ov::DefaultDetBucket.height),
+            static_cast<std::size_t>(ocr_ov::DefaultDetBucket.width),
+        };
+        ocr_ov::compile_static_bucket_locked(
+            m_impl->det_model_path,
+            det_shape,
+            device,
+            m_impl->ov_props,
+            m_impl->ov_det_buckets,
+            ocr_ov::DefaultDetBucket,
+            "OpenVINO det");
 
         const ov::Shape rec_shape { 1, 3, ocr_ov::RecHeight, ocr_ov::RecWidthShort };
-        auto rec_model = ocr_ov::read_static_model(ocr_ov::shared_core(), m_impl->rec_model_path, rec_shape);
-        auto compiled = ocr_ov::shared_core().compile_model(rec_model, device, m_impl->ov_props);
-        // Store the model in the map before creating the request: if request
-        // creation throws, abandon_openvino_objects() can still leak it.
-        m_impl->ov_rec_buckets.erase(ocr_ov::RecWidthShort);
-        auto& bucket = m_impl->ov_rec_buckets[ocr_ov::RecWidthShort];
-        bucket.model = std::move(compiled);
-        LogInfo << "OpenVINO rec execution devices" << ocr_ov::device_summary(bucket.model, device);
-        bucket.request = bucket.model.create_infer_request();
+        ocr_ov::compile_static_bucket_locked(
+            m_impl->rec_model_path,
+            rec_shape,
+            device,
+            m_impl->ov_props,
+            m_impl->ov_rec_buckets,
+            ocr_ov::RecWidthShort,
+            "OpenVINO rec");
         return true;
     };
 
@@ -1009,14 +1083,21 @@ bool OcrPack::create_openvino_pipeline()
         }
 
         float scale = 1.0F;
-        const cv::Mat det_dummy = cv::Mat::zeros(ocr_ov::DetHeight, ocr_ov::DetWidth, CV_8UC3);
-        ocr_ov::fill_det_input(det_dummy, m_impl->ov_det_in, scale);
+        const cv::Mat det_dummy =
+            cv::Mat::zeros(ocr_ov::DefaultDetBucket.height, ocr_ov::DefaultDetBucket.width, CV_8UC3);
+        ocr_ov::fill_det_input(det_dummy, ocr_ov::DefaultDetBucket, m_impl->ov_det_in, scale);
         ov::Tensor det_tensor(
             ov::element::f32,
-            ov::Shape { 1, 3, ocr_ov::DetHeight, ocr_ov::DetWidth },
+            ov::Shape {
+                1,
+                3,
+                static_cast<std::size_t>(ocr_ov::DefaultDetBucket.height),
+                static_cast<std::size_t>(ocr_ov::DefaultDetBucket.width),
+            },
             m_impl->ov_det_in.data());
-        m_impl->ov_det_req.set_input_tensor(det_tensor);
-        m_impl->ov_det_req.infer();
+        auto& det_request = m_impl->ov_det_buckets.at(ocr_ov::DefaultDetBucket).request;
+        det_request.set_input_tensor(det_tensor);
+        det_request.infer();
 
         const cv::Mat rec_dummy = cv::Mat::zeros(ocr_ov::RecHeight, ocr_ov::RecWidthShort, CV_8UC3);
         ocr_ov::fill_rec_input(rec_dummy, m_impl->ov_rec_in, ocr_ov::RecWidthShort);
@@ -1040,7 +1121,10 @@ bool OcrPack::create_openvino_pipeline()
         requested_device += "." + std::to_string(*device_id);
     }
 
-    const auto bring_up = [&](const std::string& device) -> bool {
+    const auto bring_up = [this, &compile_all, &warmup](const std::string& device) -> bool {
+        // Set ov_device before compiling so abandon_openvino_objects() knows
+        // whether partial models belong to NPU on failure.
+        m_impl->ov_device = device;
         try {
             return compile_all(device) && warmup(device);
         }
@@ -1051,21 +1135,21 @@ bool OcrPack::create_openvino_pipeline()
     };
 
     if (bring_up(requested_device)) {
-        m_impl->ov_device = requested_device;
         m_ov_active = true;
-        LogInfo << __FUNCTION__ << "OpenVINO OCR ready on" << requested_device << "det bucket" << ocr_ov::DetWidth
-                << "x" << ocr_ov::DetHeight << "rec bucket" << ocr_ov::RecWidthShort << "x" << ocr_ov::RecHeight
-                << "keys" << m_impl->ov_keys.size();
+        LogInfo << __FUNCTION__ << "OpenVINO OCR ready on" << requested_device << "det bucket"
+                << ocr_ov::DefaultDetBucket.width << "x" << ocr_ov::DefaultDetBucket.height << "rec bucket"
+                << ocr_ov::RecWidthShort << "x" << ocr_ov::RecHeight << "keys" << m_impl->ov_keys.size();
         return true;
     }
 
-    LogWarn << __FUNCTION__ << "OpenVINO" << requested_device << "unavailable; falling back to OpenVINO CPU";
-    abandon_openvino_objects();
-    if (bring_up("CPU")) {
-        m_impl->ov_device = "CPU";
-        m_ov_active = true;
-        LogInfo << __FUNCTION__ << "OpenVINO OCR ready on CPU after fallback";
-        return true;
+    if (requested_device != "CPU") {
+        LogWarn << __FUNCTION__ << "OpenVINO" << requested_device << "unavailable; falling back to OpenVINO CPU";
+        abandon_openvino_objects();
+        if (bring_up("CPU")) {
+            m_ov_active = true;
+            LogInfo << __FUNCTION__ << "OpenVINO OCR ready on CPU after fallback";
+            return true;
+        }
     }
 
     LogError << __FUNCTION__ << "OpenVINO CPU fallback failed";
@@ -1084,6 +1168,46 @@ OcrPack::ResultsVec
     const auto start_time = std::chrono::steady_clock::now();
     ResultsVec raw_results;
 
+    const auto ensure_det_bucket = [this](const ocr_ov::DetBucketSize& size) -> bool {
+        if (m_impl->ov_det_buckets.contains(size) && !m_impl->ov_failed_det_buckets.contains(size)) {
+            return true;
+        }
+        if (m_impl->ov_failed_det_buckets.contains(size)) {
+            return false;
+        }
+        try {
+            const auto npu_lock = acquire_ocr_npu_lock(m_impl->ov_device);
+            if (npu_lock.timed_out) {
+                m_impl->ov_lock_timeout = true;
+                m_impl->ov_failed_det_buckets.insert(size);
+                return false;
+            }
+            const ov::Shape shape {
+                1,
+                3,
+                static_cast<std::size_t>(size.height),
+                static_cast<std::size_t>(size.width),
+            };
+            const std::string label =
+                "OpenVINO extra det bucket " + std::to_string(size.width) + "x" + std::to_string(size.height);
+            ocr_ov::compile_static_bucket_locked(
+                m_impl->det_model_path,
+                shape,
+                m_impl->ov_device,
+                m_impl->ov_props,
+                m_impl->ov_det_buckets,
+                size,
+                label);
+            return true;
+        }
+        catch (const std::exception& e) {
+            LogWarn << __FUNCTION__ << "failed to compile det bucket" << size.width << "x" << size.height << ":"
+                    << e.what();
+            m_impl->ov_failed_det_buckets.insert(size);
+            return false;
+        }
+    };
+
     const auto ensure_bucket = [this](int width) -> bool {
         if (m_impl->ov_rec_buckets.contains(width) && !m_impl->ov_failed_buckets.contains(width)) {
             return true;
@@ -1099,14 +1223,15 @@ OcrPack::ResultsVec
                 return false;
             }
             const ov::Shape shape { 1, 3, ocr_ov::RecHeight, static_cast<std::size_t>(width) };
-            auto model = ocr_ov::read_static_model(ocr_ov::shared_core(), m_impl->rec_model_path, shape);
-            auto compiled = ocr_ov::shared_core().compile_model(model, m_impl->ov_device, m_impl->ov_props);
-            m_impl->ov_rec_buckets.erase(width);
-            auto& bucket = m_impl->ov_rec_buckets[width];
-            bucket.model = std::move(compiled);
-            LogInfo << "OpenVINO extra rec bucket" << width << "execution devices"
-                    << ocr_ov::device_summary(bucket.model, m_impl->ov_device);
-            bucket.request = bucket.model.create_infer_request();
+            const std::string label = "OpenVINO extra rec bucket " + std::to_string(width);
+            ocr_ov::compile_static_bucket_locked(
+                m_impl->rec_model_path,
+                shape,
+                m_impl->ov_device,
+                m_impl->ov_props,
+                m_impl->ov_rec_buckets,
+                width,
+                label);
             return true;
         }
         catch (const std::exception& e) {
@@ -1223,23 +1348,43 @@ OcrPack::ResultsVec
             raw_results.emplace_back(Rect(0, 0, image.cols, image.rows), score, std::move(text));
         }
         else {
+            ocr_ov::DetBucketSize det_bucket = ocr_ov::select_det_bucket(image.cols, image.rows);
+            if (!ensure_det_bucket(det_bucket)) {
+                if (m_impl->ov_lock_timeout) {
+                    return {};
+                }
+                det_bucket = ocr_ov::DefaultDetBucket;
+                if (!ensure_det_bucket(det_bucket)) {
+                    if (m_impl->ov_lock_timeout) {
+                        return {};
+                    }
+                    throw std::runtime_error("no OpenVINO detection bucket available");
+                }
+            }
+
             float det_scale = 1.0F;
-            ocr_ov::fill_det_input(image, m_impl->ov_det_in, det_scale);
+            ocr_ov::fill_det_input(image, det_bucket, m_impl->ov_det_in, det_scale);
             ov::Tensor det_tensor(
                 ov::element::f32,
-                ov::Shape { 1, 3, ocr_ov::DetHeight, ocr_ov::DetWidth },
+                ov::Shape {
+                    1,
+                    3,
+                    static_cast<std::size_t>(det_bucket.height),
+                    static_cast<std::size_t>(det_bucket.width),
+                },
                 m_impl->ov_det_in.data());
+            auto& det_request = m_impl->ov_det_buckets.at(det_bucket).request;
             {
                 const auto npu_lock = acquire_ocr_npu_lock(m_impl->ov_device);
                 if (npu_lock.timed_out) {
                     m_impl->ov_lock_timeout = true;
                     return {};
                 }
-                m_impl->ov_det_req.set_input_tensor(det_tensor);
-                m_impl->ov_det_req.infer();
+                det_request.set_input_tensor(det_tensor);
+                det_request.infer();
             }
 
-            const ov::Tensor det_output = m_impl->ov_det_req.get_output_tensor(0);
+            const ov::Tensor det_output = det_request.get_output_tensor(0);
             const ov::Shape det_shape = det_output.get_shape();
             const int prob_h = static_cast<int>(det_shape[det_shape.size() - 2]);
             const int prob_w = static_cast<int>(det_shape[det_shape.size() - 1]);
@@ -1276,10 +1421,10 @@ OcrPack::ResultsVec
             }
 
             // The probability map may be smaller than the network input; map
-            // its coordinates back to the 960x544 input before undoing the
+            // its coordinates back to the selected det bucket before undoing the
             // letterbox scale.
-            const float prob_to_input_x = static_cast<float>(ocr_ov::DetWidth) / static_cast<float>(prob_w);
-            const float prob_to_input_y = static_cast<float>(ocr_ov::DetHeight) / static_cast<float>(prob_h);
+            const float prob_to_input_x = static_cast<float>(det_bucket.width) / static_cast<float>(prob_w);
+            const float prob_to_input_y = static_cast<float>(det_bucket.height) / static_cast<float>(prob_h);
 
             for (auto quad : boxes) {
                 for (auto& point : quad) {

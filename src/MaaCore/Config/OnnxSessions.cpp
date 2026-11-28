@@ -609,6 +609,10 @@ bool asst::OnnxSessions::probe_openvino(OpenVINODevice device)
     static Ort::Session* npu_probe_session = nullptr;
 
     const bool npu = device == OpenVINODevice::NPU;
+    if (npu && npu_unavailable()) {
+        LogWarn << __FUNCTION__ << "| OpenVINO NPU already disabled for this process";
+        return false;
+    }
 
     using namespace asst::utils::path_literals;
     std::filesystem::path model_path;
