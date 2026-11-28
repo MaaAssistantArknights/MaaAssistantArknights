@@ -53,8 +53,8 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::_run()
     }
 
     const int squads_to_check = m_iterateMS ? monthly_squad_count : 1;
+    m_monthly_squad_index = recognize_monthly_squad_index();
     for (int i = 0; i < squads_to_check; i++) {
-        m_monthly_squad_index = recognize_monthly_squad_index();
         update_monthly_squad_task();
         apply_monthly_squad_task_strategy();
 
@@ -79,9 +79,7 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::_run()
                 break;
             }
         }
-        const bool switched_squad =
-            ProcessTask(*this, { m_config->get_theme() + "@Roguelike@MonthlySquadRewardCompleted" }).run();
-        if (!switched_squad) {
+        if (!switch_to_next_monthly_squad()) {
             m_completed = false;
             break;
         }
@@ -94,6 +92,33 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::_run()
     }
 
     return true;
+}
+
+bool asst::RoguelikeIterateMonthlySquadPlugin::switch_to_next_monthly_squad()
+{
+    // 点右箭头后 0.1 秒内切到下一项，原序号随即消失；读到原序号再等 1.5 秒确认，防止游戏卡顿时多切一项
+    constexpr unsigned SwitchRecheckDelay = 1500;
+    constexpr int SwitchRetryLimit = 3;
+
+    const auto previous_index = m_monthly_squad_index;
+    const std::string switch_task = m_config->get_theme() + "@Roguelike@MonthlySquadRewardCompleted";
+    for (int retry = 0;; ++retry) {
+        // 奖励已领才点右箭头
+        if (!ProcessTask(*this, { switch_task }).run()) {
+            return false;
+        }
+        m_monthly_squad_index = recognize_monthly_squad_index();
+        if (!previous_index.has_value() || m_monthly_squad_index != previous_index) {
+            return true;
+        }
+        // 箭头多点一下会跳过一项，确认上一下没生效才再点
+        sleep(SwitchRecheckDelay);
+        m_monthly_squad_index = recognize_monthly_squad_index();
+        if (m_monthly_squad_index != previous_index || retry >= SwitchRetryLimit) {
+            return true;
+        }
+        LogWarn << __FUNCTION__ << "monthly squad index unchanged after switching, click again:" << *previous_index;
+    }
 }
 
 void asst::RoguelikeIterateMonthlySquadPlugin::update_monthly_squad_task()
