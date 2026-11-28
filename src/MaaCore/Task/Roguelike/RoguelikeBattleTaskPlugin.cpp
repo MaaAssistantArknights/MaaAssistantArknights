@@ -556,16 +556,9 @@ void asst::RoguelikeBattleTaskPlugin::configure_skill_usage(
     int times)
 {
     const auto* monthly_squad_task = m_config->monthly_squad_skill_task();
-    if (monthly_squad_task != nullptr && monthly_squad_task->oper_name == oper_tag.name) {
-        const auto elite = m_oper_elite.find(oper_tag.name);
-        if (monthly_squad_task->skill == 3 && (elite == m_oper_elite.end() || elite->second < 2)) {
-            // 精二未确认时也尝试释放，过渡技能的释放次数不能计入三技能进度。
-            usage = battle::SkillUsage::Possibly;
-        }
-        else {
-            usage = battle::SkillUsage::Times;
-            times = monthly_squad_task->required_count;
-        }
+    if (monthly_squad_task != nullptr && m_config->monthly_squad_selected_skill(oper_tag.name) > 0) {
+        usage = battle::SkillUsage::Times;
+        times = monthly_squad_task->required_count;
     }
 
     m_skill_usage[oper_tag] = usage;

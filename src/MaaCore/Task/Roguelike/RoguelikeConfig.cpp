@@ -236,7 +236,12 @@ const std::string* asst::RoguelikeConfig::monthly_squad_promotion_target() const
 
 int asst::RoguelikeConfig::monthly_squad_selected_skill(const std::string& oper_name) const
 {
-    return m_monthly_squad_task && m_monthly_squad_task->oper_name == oper_name ? m_monthly_squad_task->skill : 0;
+    const auto* task = monthly_squad_skill_task();
+    if (task == nullptr || task->oper_name != oper_name) {
+        return 0;
+    }
+    // 三技能要等招募记录确认精二，之前按原配置选技能和释放。
+    return task->skill != 3 || monthly_squad_target_elite_two() ? task->skill : 0;
 }
 
 void asst::RoguelikeConfig::clear()

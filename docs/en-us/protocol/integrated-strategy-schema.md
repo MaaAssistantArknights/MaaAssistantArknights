@@ -849,7 +849,7 @@ Whether a task is complete is decided by the reward completion mark on the squad
 
 `count` must be a positive integer. `skill` must be from `1` to `3`.
 
-When a monthly squad task requires skill 3, MAA first selects a fallback skill at formation, then tries skill 3. Once the recruitment record confirms Elite 2, the target uses its skill `count` times; before that, MAA attempts to use the equipped skill whenever it is ready.
+When a monthly squad task requires skill 3, MAA selects skill 3 and uses it `count` times only after the recruitment record confirms Elite 2; before that, the operator's skill selection and usage follow its existing configuration.
 
 A `UseOperatorSkill` task that requires skill 3 reserves Hope to promote the target operator to Elite 2. While saving Hope, MAA can recruit operators of 3 stars or lower. In `JieGarden` and `Sarkaz`, it can also recruit a 4-star operator for the first time at zero Hope. It skips promotions for 4-star operators already on the roster and other higher-rarity recruits, including temporary recruits.
 
