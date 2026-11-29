@@ -1033,12 +1033,12 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 ::: field monthly_squad_auto_iterate  
 @type boolean
 @optional
-월간 스쿼드 자동 전환 활성화 여부  
+월간 소대 자동 전환 활성화 여부  
 :::  
 ::: field monthly_squad_check_comms  
 @type boolean
 @optional
-월간 스쿼드 통신 완료 여부도 전환 기준으로 삼을지 여부  
+월간 소대 통신 완료 여부도 전환 기준으로 삼을지 여부  
 :::  
 ::: field deep_exploration_auto_iterate  
 @type boolean
