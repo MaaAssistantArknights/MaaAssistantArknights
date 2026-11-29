@@ -808,7 +808,12 @@
         "colorScales": [[0, 200]],
         "colorWithClose": false,
         "roi": [770, 141, 100, 117],
-        "next": ["Sarkaz@Roguelike@StageRefreshConfirm", "Sarkaz@Roguelike@StageRefreshUpperLimit"]
+        "next": ["Sarkaz@Roguelike@StageRefreshConfirm", "Sarkaz@Roguelike@StageRefreshUpperLimit"],
+        "exceededNext": [
+            "Sarkaz@Roguelike@StageCombatOpsEnter",
+            "Sarkaz@Roguelike@StageEmergencyOpsEnter",
+            "Sarkaz@Roguelike@Stages#next"
+        ]
     },
     "Sarkaz@Roguelike@StageRefreshClickLeft": {
         "action": "ClickRect",
