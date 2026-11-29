@@ -809,12 +809,12 @@ icon: ri:game-fill
 
 支援以下任務類型：
 
-| `type`                 | 必填欄位                     | 說明                                                                    |
+| `type` | 必填欄位 | 說明 |
 | ---------------------- | ---------------------------- | ----------------------------------------------------------------------- |
-| `ReachThirdFloor`      | 無                           | 進入第三層時結束本次探索                                                |
-| `DeployOperator`       | `operator`、`count`          | 部署指定幹員後放棄本場戰鬥                                              |
-| `DeployOperatorSummon` | `operator`、`count`          | 部署指定幹員，再部署其召喚物並立即撤回；本場部署滿 `count` 個後放棄戰鬥 |
-| `UseOperatorSkill`     | `operator`、`count`、`skill` | 選擇並使用指定幹員的一、二或三技能                                      |
+| `ReachThirdFloor` | 無 | 進入第三層時結束本次探索 |
+| `DeployOperator` | `operator`、`count` | 部署指定幹員後放棄本場戰鬥 |
+| `DeployOperatorSummon` | `operator`、`count` | 部署指定幹員，再部署其召喚物並立即撤回；本場部署滿 `count` 個後放棄戰鬥 |
+| `UseOperatorSkill` | `operator`、`count`、`skill` | 選擇並使用指定幹員的一、二或三技能 |
 
 任務是否完成以小隊頁面的獎勵完成標記為準，MAA 不累計跨探索的次數。每次開始探索前，獎勵已完成時，關閉自動切隊會結束目前的肉鴿任務並執行佇列中的下一項，開啟自動切隊則切換至下一支小隊；若同時開啟通訊檢查，還須先解鎖目前小隊的全部通訊。
 

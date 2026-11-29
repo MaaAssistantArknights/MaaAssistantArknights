@@ -227,8 +227,7 @@ bool asst::ResourceLoader::load(const std::filesystem::path& path)
         const auto monthly_squad_path = roguelike_path(theme, "monthly_squad.json"_p);
         if (std::filesystem::exists(path / monthly_squad_path) &&
             !load_resource<RoguelikeMonthlySquadConfig>(path / monthly_squad_path)) {
-            LogError << __FUNCTION__ << "RoguelikeMonthlySquadConfig load failed, path:"
-                     << path / monthly_squad_path;
+            LogError << __FUNCTION__ << "RoguelikeMonthlySquadConfig load failed, path:" << path / monthly_squad_path;
             return false;
         }
     }

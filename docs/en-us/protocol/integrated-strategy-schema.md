@@ -839,12 +839,12 @@ If multiple rules match, the rule with the lowest `rank` is selected; ties are r
 
 The following task types are supported:
 
-| `type`                 | Required fields              | Description                                                                                                                             |
+| `type` | Required fields | Description |
 | ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `ReachThirdFloor`      | None                         | End the run upon entering the third floor                                                                                               |
-| `DeployOperator`       | `operator`, `count`          | Deploy the specified operator, then abandon the battle                                                                                  |
-| `DeployOperatorSummon` | `operator`, `count`          | Deploy the specified operator, then deploy and immediately retreat each summon; abandon the battle after `count` summons in that battle |
-| `UseOperatorSkill`     | `operator`, `count`, `skill` | Select and use the specified operator's first, second, or third skill                                                                   |
+| `ReachThirdFloor` | None | End the run upon entering the third floor |
+| `DeployOperator` | `operator`, `count` | Deploy the specified operator, then abandon the battle |
+| `DeployOperatorSummon` | `operator`, `count` | Deploy the specified operator, then deploy and immediately retreat each summon; abandon the battle after `count` summons in that battle |
+| `UseOperatorSkill` | `operator`, `count`, `skill` | Select and use the specified operator's first, second, or third skill |
 
 Whether a task is complete is decided by the reward completion mark on the squad screen; MAA does not keep a count across runs. Before each exploration, if the reward is complete and automatic squad rotation is off, MAA ends the current Integrated Strategies task and continues with the next task in the queue. With rotation on, MAA moves to the next squad once the reward is complete and, if communications checks are enabled, all of the current squad's communications are unlocked.
 

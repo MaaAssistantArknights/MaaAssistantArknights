@@ -12,9 +12,8 @@ bool asst::RoguelikeMonthlySquadConfig::tasks_by_index(const std::string& theme)
     return theme_iter != m_tasks.cend() && !theme_iter->second.by_index.empty();
 }
 
-std::optional<asst::MonthlySquadTask> asst::RoguelikeMonthlySquadConfig::get_task(
-    const std::string& theme,
-    const std::optional<int>& squad_index) const
+std::optional<asst::MonthlySquadTask>
+    asst::RoguelikeMonthlySquadConfig::get_task(const std::string& theme, const std::optional<int>& squad_index) const
 {
     const auto theme_iter = m_tasks.find(theme);
     if (theme_iter == m_tasks.cend()) {
@@ -42,11 +41,7 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
 
     const std::string theme = m_path.parent_path().filename().string();
     static const std::unordered_set<std::string> MonthlySquadThemes = {
-        "Phantom",
-        "Mizuki",
-        "Sami",
-        "Sarkaz",
-        "JieGarden",
+        "Phantom", "Mizuki", "Sami", "Sarkaz", "JieGarden",
     };
     if (!MonthlySquadThemes.contains(theme)) {
         LogError << __FUNCTION__ << "invalid monthly squad theme:" << theme;
@@ -112,8 +107,7 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
         if (task.type == MonthlySquadTaskType::UseOperatorSkill) {
             const auto skill_opt = task_json.find<int>("skill");
             if (!skill_opt.has_value()) {
-                LogError << __FUNCTION__ << "monthly squad skill is required, theme:" << theme
-                         << "squad:" << squad_key;
+                LogError << __FUNCTION__ << "monthly squad skill is required, theme:" << theme << "squad:" << squad_key;
                 return false;
             }
             if (*skill_opt < 1 || *skill_opt > 3) {

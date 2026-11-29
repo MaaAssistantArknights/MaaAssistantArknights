@@ -107,8 +107,7 @@ std::vector<std::string> asst::BattleDataConfig::get_related_tokens(battle::Role
 
     std::vector<std::string> result;
     for (const auto& [id, props] : m_chars) {
-        if (id.starts_with("token_") && id.find(oper_code) != std::string::npos &&
-            props->role == battle::Role::Drone &&
+        if (id.starts_with("token_") && id.find(oper_code) != std::string::npos && props->role == battle::Role::Drone &&
             std::ranges::find(result, props->name) == result.cend()) {
             result.emplace_back(props->name);
         }

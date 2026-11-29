@@ -238,8 +238,8 @@ std::optional<std::string> asst::RoguelikeConfig::monthly_squad_promotion_target
     return m_monthly_squad_task->oper_name;
 }
 
-std::optional<asst::MonthlySquadTask> asst::RoguelikeConfig::monthly_squad_skill_task(
-    const std::string& oper_name) const
+std::optional<asst::MonthlySquadTask>
+    asst::RoguelikeConfig::monthly_squad_skill_task(const std::string& oper_name) const
 {
     if (!m_monthly_squad_task || m_monthly_squad_task->type != MonthlySquadTaskType::UseOperatorSkill ||
         m_monthly_squad_task->oper_name != oper_name) {

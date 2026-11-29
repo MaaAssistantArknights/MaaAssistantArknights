@@ -143,6 +143,7 @@ protected:
 
     size_t m_cur_home_index = 0;
     bool m_first_deploy = true;
+
     struct MonthlySquadBattleState
     {
         bool target_deployed = false;          // 目标（召唤物任务里是召唤者）本场已部署

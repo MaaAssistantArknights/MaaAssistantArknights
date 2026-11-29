@@ -37,9 +37,7 @@ public:
     bool tasks_by_index(const std::string& theme) const;
 
     // 按序号取任务；没有序号或这个序号没配置时取 default
-    std::optional<MonthlySquadTask> get_task(
-        const std::string& theme,
-        const std::optional<int>& squad_index) const;
+    std::optional<MonthlySquadTask> get_task(const std::string& theme, const std::optional<int>& squad_index) const;
 
 protected:
     virtual bool parse(const json::value& json) override;

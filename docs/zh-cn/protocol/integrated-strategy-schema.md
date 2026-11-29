@@ -812,12 +812,12 @@ OCR 识别不期而遇事件名称，但是选项是操作固定的位置
 
 支持以下任务类型：
 
-| `type`                 | 必填字段                     | 说明                                                                    |
+| `type` | 必填字段 | 说明 |
 | ---------------------- | ---------------------------- | ----------------------------------------------------------------------- |
-| `ReachThirdFloor`      | 无                           | 进入第三层时结束本次探索                                                |
-| `DeployOperator`       | `operator`、`count`          | 部署指定干员后放弃本场战斗                                              |
-| `DeployOperatorSummon` | `operator`、`count`          | 部署指定干员，再部署其召唤物并立即撤回；本场部署满 `count` 个后放弃战斗 |
-| `UseOperatorSkill`     | `operator`、`count`、`skill` | 选择并使用指定干员的一、二或三技能                                      |
+| `ReachThirdFloor` | 无 | 进入第三层时结束本次探索 |
+| `DeployOperator` | `operator`、`count` | 部署指定干员后放弃本场战斗 |
+| `DeployOperatorSummon` | `operator`、`count` | 部署指定干员，再部署其召唤物并立即撤回；本场部署满 `count` 个后放弃战斗 |
+| `UseOperatorSkill` | `operator`、`count`、`skill` | 选择并使用指定干员的一、二或三技能 |
 
 任务是否完成以小队页面的奖励完成标记为准，MAA 不累计跨探索的次数。每次开始探索前，奖励已完成时，关闭自动切队会结束当前肉鸽任务并执行队列下一项，开启自动切队则转到下一支小队；若同时开启通讯检查，还须先解锁当前小队的全部通讯。
 

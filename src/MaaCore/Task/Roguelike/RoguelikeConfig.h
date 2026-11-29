@@ -200,10 +200,10 @@ public:
 private:
     bool monthly_squad_target_elite_two() const; // 月度小队任务目标已在干员表里精二
 
-    std::string m_theme;                       // 主题
-    RoguelikeMode m_mode = RoguelikeMode::Exp; // 模式
-    int m_difficulty = 0;                      // 难度
-    std::string m_squad;                       // 分队
+    std::string m_theme;                         // 主题
+    RoguelikeMode m_mode = RoguelikeMode::Exp;   // 模式
+    int m_difficulty = 0;                        // 难度
+    std::string m_squad;                         // 分队
     std::optional<MonthlySquadTask> m_monthly_squad_task;
 
     // ------------------ 开局 ------------------
