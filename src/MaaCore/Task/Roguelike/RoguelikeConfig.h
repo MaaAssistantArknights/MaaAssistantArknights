@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "Config/Roguelike/RoguelikeMonthlySquadConfig.h"
@@ -121,6 +122,10 @@ public:
     }
 
     bool verify_and_load_params(const json::value& params);
+    // 任务表是全局的，设参时直接改会被队列里后设参的肉鸽任务覆盖。
+    // 设参时先记下要改的 baseTask，轮到这个任务运行时再按记录顺序写入
+    void add_task_base(std::string task_name, std::string base_task_name);
+    void apply_task_bases() const;
     void clear(); // 重置肉鸽局内数据
 
     const std::vector<std::string>& get_blackflow_start_animals() const { return m_blackflow_start_animals; }
@@ -205,6 +210,8 @@ private:
     int m_difficulty = 0;                      // 难度
     std::string m_squad;                       // 分队
     std::optional<MonthlySquadTask> m_monthly_squad_task;
+    // 任务名、baseTask，按设参时的顺序
+    std::vector<std::pair<std::string, std::string>> m_task_bases;
 
     // ------------------ 开局 ------------------
     bool m_start_with_elite_two = false;      // 在刷开局模式下凹开局干员精二直升
