@@ -128,6 +128,15 @@ protected:
     // 任务失败后由上层整体重连（重连时重新探测并重建全部输入映射）
     void invalidate_connection(std::string_view reason, int width, int height);
 
+    // 截图尺寸帧间变化时的钩子：默认视为「模拟器分辨率被外部修改」→ 连接失效；
+    // WSA 子类返回 true 接管该事件（宿主窗口缩放由 WsaController 自动回正，无需整体重连）
+    virtual bool on_screencap_size_changed(int width, int height)
+    {
+        (void)width;
+        (void)height;
+        return false;
+    }
+
     // 显示方向旋转（截图宽高互换）时回调，方向相关的输入子类重写以重建映射
     virtual void on_display_rotated() {}
 

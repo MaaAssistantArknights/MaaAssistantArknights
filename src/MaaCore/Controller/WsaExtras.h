@@ -18,11 +18,37 @@ struct WsaWindowRect
     int top = 0;
     int right = 0;
     int bottom = 0;
+    int task_id = 0;
 
     int width() const noexcept { return right - left; }
     int height() const noexcept { return bottom - top; }
     bool valid() const noexcept { return right > left && bottom > top; }
     bool operator==(const WsaWindowRect&) const noexcept = default;
+};
+
+// WSA 窗口的物理像素几何（全部在 PER_MONITOR_AWARE_V2 线程上下文中测得，
+// 避免 MaaCore 工作线程非 DPI 感知时拿到 DIP 尺寸导致 SetWindowPos 偏移）。
+struct WsaWindowMetrics
+{
+    int win_x = 0;      // 外框（GetWindowRect）
+    int win_y = 0;
+    int win_w = 0;
+    int win_h = 0;
+    int client_w = 0;   // 客户区（GetClientRect）
+    int client_h = 0;
+    int client_x = 0;   // 客户区左上角在屏幕坐标中的位置（ClientToScreen(0,0)）
+    int client_y = 0;
+    int nc_w = 0;       // 窗口外框 - 客户区（WsaClient 的左右边框 + 底部边框）
+    int nc_h = 0;
+    unsigned int dpi = 96;
+    bool iconic = false;
+    bool zoomed = false;
+    int work_x = 0;     // 所在显示器的 rcWork（物理像素，已排除任务栏）
+    int work_y = 0;
+    int work_w = 0;
+    int work_h = 0;
+
+    bool valid() const noexcept { return win_w > 0 && win_h > 0 && client_w > 0 && client_h > 0; }
 };
 
 // WSA 窗口级高速截图与输入增强（复用 MaaWin32ControlUnit.dll 的 WGC FramePool）
@@ -55,6 +81,20 @@ public:
     // 目标窗口当前客户区尺寸（像素）与屏幕外框位置（用于检测拖动/缩放）
     std::optional<std::pair<int, int>> client_size() const;
     std::optional<WsaWindowRect> window_rect() const;
+
+    // 一次性读取外框/客户区/DPI/所在显示器工作区（物理像素），用于自动 16:9 校正
+    std::optional<WsaWindowMetrics> window_metrics() const;
+
+    bool is_iconic() const noexcept;
+    bool is_zoomed() const noexcept;
+    // 最小化或最大化时先用 SW_RESTORE 退出该状态，避免最大化把窗口锁在非 16:9 的工作区里
+    bool restore_window();
+
+    // 按「外框」物理像素设置窗口位置与大小（不抢焦点、不改变 Z 序）
+    bool set_window_outer_rect(int x, int y, int w, int h);
+
+    // 将客户区调整为指定像素尺寸（用于把游戏内容校正成 16:9），返回是否已达成
+    bool resize_client(int client_w, int client_h);
 
     // 宿主侧 Win32 输入（可选）
     bool input_available() const noexcept { return m_input_available; }

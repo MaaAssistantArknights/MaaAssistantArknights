@@ -1083,7 +1083,10 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
                 image_payload.cols == m_last_screencap_size.second && image_payload.rows == m_last_screencap_size.first;
             if (m_last_screencap_size.first != 0) {
                 if (!rotated) {
-                    invalidate_connection("Screencap size changed", image_payload.cols, image_payload.rows);
+                    // 子类可接管尺寸变化（WSA：窗口缩放由自动 16:9 校正处理，不能把连接判死）
+                    if (!on_screencap_size_changed(image_payload.cols, image_payload.rows)) {
+                        invalidate_connection("Screencap size changed", image_payload.cols, image_payload.rows);
+                    }
                 }
                 else {
                     on_display_rotated();

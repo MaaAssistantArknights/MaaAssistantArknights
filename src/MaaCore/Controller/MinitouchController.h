@@ -53,6 +53,24 @@ protected:
 
     bool probe_minitouch();
 
+    // 只做资源探测（push + chmod，minitouch 与 maatouch 两个程序都放好），**不启动任何进程**。
+    // 冷连时 WSA 窗口还没出现、Task 落在哪个 Display 上未知；这时起后端只会在 Display 0
+    // 起一个错屏的进程，等首击再热切换，白白吃掉一次 interactive_shell。
+    bool install_touch_backend();
+
+    // 触控后端（minitouch / MaaTouch）启动时追加的命令行参数，子类可覆盖。
+    // 例：WSA 的 freeform Task 跑在 Display #N 上时，minitouch 写的 virtual_touchscreen
+    // 只属于主屏，必须改用带 displayId 的 MaaTouch，这里就是那个 displayId。
+    virtual std::string touch_backend_args() const { return {}; }
+
+    // 触控后端最近一次启动的设备回显（含 MaaTouch 的 "inject display id N"），供子类校验能力
+    const std::string& touch_backend_report() const noexcept { return m_touch_backend_report; }
+    bool touch_backend_alive() const noexcept { return m_minitoucher != nullptr; }
+    // 按当前 m_use_maa_touch 选择程序并重启触控后端（不重复 push/chmod）
+    bool restart_touch_backend();
+    // 把 touch_backend_args() 塞进 shell 命令行（落在最外层引号内）
+    std::string with_touch_backend_args(std::string cmd) const;
+
     // 读取设备当前屏幕方向，仅在输出为 0-3 时更新，失败或解析失败时保留旧值
     void read_orientation();
 
@@ -61,13 +79,25 @@ protected:
 
     bool use_swipe_with_pause() const noexcept;
 
+    // 触控坐标空间上限（用于边界校验/起点 clamp），默认就是设备分辨率。
+    // 子类若注入的是「某个 Display 的绝对像素」（WSA 副屏 2560x1600 比主屏 2560x1440 更高），
+    // 必须覆盖它，否则底部干员卡（y 最大 1517）会被 clamp 到 1439 而拖错位置。
+    virtual std::pair<int, int> touch_space_size() const { return { m_width, m_height }; }
+
     virtual void clear_info() noexcept override;
 
     bool m_minitouch_available = false;
+    // 触控程序是否已经 push/chmod 到设备上（Display 归属未知时只有它，没有进程）
+    bool m_minitouch_installed = false;
     bool m_use_maa_touch = false;
     bool m_swipe_with_pause_enabled = false;
+    // 子类若已经把坐标换算成「设备/Display 绝对像素」（如 WsaController 按 Task bounds 换算），
+    // 置位后不再按截图分辨率二次缩放，MaaTouch/Minitouch 收到的坐标即最终注入坐标。
+    bool m_use_raw_touch_coordinates = false;
 
     std::shared_ptr<IOHandler> m_minitouch_handler = nullptr;
+    // 触控后端启动时的回显，recorded for capability probing (e.g. MaaTouch displayId)
+    std::string m_touch_backend_report;
 
     class Minitoucher;
     std::unique_ptr<Minitoucher> m_minitoucher = nullptr;
