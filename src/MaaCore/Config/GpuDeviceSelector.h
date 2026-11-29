@@ -2,17 +2,12 @@
 
 #include <charconv>
 #include <cstdint>
-#include <mutex>
 #include <optional>
 #include <string_view>
 #include <system_error>
 
 namespace asst
 {
-// Serializes all inference that can reach an Intel NPU: the OpenVINO NPU
-// plugin is not safe when native OCR and ORT sessions issue requests together.
-std::timed_mutex& openvino_npu_mutex();
-
 enum class InferenceBackend
 {
     Auto = 0,

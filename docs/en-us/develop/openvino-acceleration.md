@@ -15,24 +15,24 @@ MAA supports Intel OpenVINO as an optional inference backend for ONNX sessions a
 
 ## Enabling
 
-Select OpenVINO as the inference backend in ｢Settings - Performance｣, then choose the device. Device capability is probed at startup; an unavailable selection falls back to an available inference backend.
+Select OpenVINO as the inference backend in ｢Settings - Performance｣, then choose the device. Device capability is probed at startup; an unavailable selection falls back to an available inference backend. When the extension pack is not installed, OpenVINO remains visible in the dropdown as disabled (grayed out) with an installation hint. The extension is also treated as unavailable and the selected backend falls back automatically when `manifest.json` is missing or invalid, the ABI does not match, or runtime components fail to load; the reason is recorded in the log.
 
-## Dependencies and acceleration pack
+## Dependencies and extension pack
 
-The main release does not ship the OpenVINO runtime. Install the separate acceleration pack:
+The main release does not ship the OpenVINO runtime, and both `MaaCore` and `onnxruntime_maa` have no OpenVINO or TBB dependencies. Install the standalone extension pack `MAA-OpenVINO-<tag>-<platform>.zip` (or `.tar.gz` on Linux) from the GitHub Release page:
 
-1. Build MaaDeps with the OpenVINO feature (`--openvino`)
-2. Package with `openvino-pack/package.sh` in the MaaDeps repository, then install or roll back with `install.ps1` (these scripts are not part of the main MAA repository)
+1. Extract the archive into the MAA installation directory so `extensions/openvino/` is placed alongside `MaaCore.dll` (or `libMaaCore.so` on Linux)
+2. Restart MAA
 
-The pack contains ONNX Runtime with the OpenVINO execution provider, the OpenVINO CPU/NPU runtime, and an optional MaaCore build with native OCR.
+The extension pack contains only `MaaOpenVino.dll` (`libMaaOpenVino.so`), `manifest.json`, `plugins.xml`, and the trimmed OpenVINO CPU/NPU + ONNX runtime libraries (`openvino.dll`, `openvino_onnx_frontend.dll`, `openvino_intel_cpu_plugin.dll`, `openvino_intel_npu_plugin.dll`, `openvino_intel_npu_compiler.dll`, `tbb12.dll`, `tbbbind_2_5.dll`). It does **not** overwrite `MaaCore.dll` or `onnxruntime_maa.dll`, and the `extensions/` directory is automatically preserved across both full-package and OTA updates.
 
 ## Limitations
 
 - Windows / Linux x64 only; the NPU requires a working Intel NPU driver
 - Experimental: some models or driver versions may be incompatible and fall back to CPU
-- Native OpenVINO OCR is unavailable in Debug builds; OCR falls back to FastDeploy
 - If the probe times out or abandoned NPU objects reach the threshold, the process disables the NPU and falls back to CPU
-- The pack is large (about 170 MB uncompressed)
+- CPU uses a dynamic batch so multiple candidates can be inferred in one request; NPU uses a fixed batch of 1 and processes candidates one by one
+- The extension pack is about 148 MB uncompressed (trimmed to CPU, NPU, and ONNX components only)
 
 ## Known issues
 

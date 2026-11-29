@@ -15,24 +15,24 @@ MAA は Intel OpenVINO をオプションの推論バックエンドとしてサ
 
 ## 有効化
 
-｢設定 - パフォーマンス設定｣ で推論バックエンドを OpenVINO にし、デバイスを選択します。起動時にデバイス能力を検出し、選択したバックエンドが利用できない場合は利用可能な推論バックエンドにフォールバックします。
+｢設定 - パフォーマンス設定｣ で推論バックエンドを OpenVINO にし、デバイスを選択します。起動時にデバイス能力を検出し、選択したバックエンドが利用できない場合は利用可能な推論バックエンドにフォールバックします。拡張パックが未導入の場合、OpenVINO 項目は一覧に表示されたまま無効（グレーアウト）となり、拡張パック未検出の案内が表示されます。拡張パックが存在しても `manifest.json` の欠落・破損、ABI の不一致、ランタイムコンポーネントの読み込み失敗がある場合は利用不可として扱われ、自動的にフォールバックします。詳細はログに記録されます。
 
-## 依存関係とアクセラレーションパック
+## 依存関係と拡張パック
 
-メインのリリースには OpenVINO ランタイムが含まれません。別途アクセラレーションパックが必要です：
+メインのリリースには OpenVINO ランタイムが含まれず、`MaaCore` および `onnxruntime_maa` にも OpenVINO / TBB への依存はありません。GitHub Release から独立した拡張パック `MAA-OpenVINO-<tag>-<platform>.zip`（Linux では `.tar.gz`）を入手してください：
 
-1. MaaDeps を OpenVINO 機能付き（`--openvino`）でビルド
-2. MaaDeps リポジトリの `openvino-pack/package.sh` でパッケージ化し、`install.ps1` でインストールまたはロールバックします（これらのスクリプトは MAA 本体リポジトリには含まれません）
+1. アーカイブを MAA のルートディレクトリに展開し、`MaaCore.dll`（Linux は `libMaaCore.so`）と同階層に `extensions/openvino/` が配置されるようにします
+2. MAA を再起動します
 
-パックには OpenVINO 実行プロバイダー付き ONNX Runtime、OpenVINO CPU/NPU ランタイム、ネイティブ OCR を有効にした MaaCore が含まれます。
+拡張パックには `MaaOpenVino.dll`（`libMaaOpenVino.so`）、`manifest.json`、`plugins.xml` および最小構成の CPU/NPU + ONNX ランタイム（`openvino.dll`、`openvino_onnx_frontend.dll`、`openvino_intel_cpu_plugin.dll`、`openvino_intel_npu_plugin.dll`、`openvino_intel_npu_compiler.dll`、`tbb12.dll`、`tbbbind_2_5.dll`）のみが含まれます。`MaaCore.dll` や `onnxruntime_maa.dll` を上書きすることはなく、`extensions/` ディレクトリはフル更新・OTA 更新時にも自動的に保持されます。
 
 ## 制限事項
 
 - Windows / Linux x64 のみ。NPU には動作する Intel NPU ドライバーが必要
 - 実験的：一部のモデルやドライバーバージョンでは互換性がなく、CPU にフォールバックする場合があります
-- Debug ビルドではネイティブ OpenVINO OCR は利用できず、OCR は FastDeploy にフォールバックします
 - プローブがタイムアウトした場合、または破棄された NPU オブジェクトがしきい値に達した場合、プロセスは NPU を無効化して CPU にフォールバックします
-- パックのサイズは大きめです（非圧縮で約 170 MB）
+- CPU は動的バッチを使用し、複数の候補を一度に推論できます。NPU は固定バッチ 1 のため、候補を 1 件ずつ推論します
+- 拡張パックのサイズは非圧縮で約 148 MB です（GPU プラグインおよび未使用フロントエンドを除外済み）
 
 ## 既知の問題
 

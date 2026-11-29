@@ -12,14 +12,6 @@
 #include <nlohmann/json.hpp>
 #include <opencv2/imgproc.hpp>
 
-#if __has_include(<onnxruntime_cxx_api.h>)
-#include <onnxruntime_cxx_api.h>
-#elif __has_include(<onnxruntime/onnxruntime_cxx_api.h>)
-#include <onnxruntime/onnxruntime_cxx_api.h>
-#else
-#include <onnxruntime/core/session/onnxruntime_cxx_api.h>
-#endif
-
 #include "Config/OnnxSessions.h"
 #include "MaaUtils/ImageIo.h"
 #include "Utils/Logger.hpp"
@@ -210,8 +202,7 @@ void draw_dashed_line(cv::Mat& image, cv::Point2f a, cv::Point2f b, const cv::Sc
 struct EdgeDetector::Impl
 {
     std::string session_name;
-    Ort::Session* session = nullptr;
-    bool session_acquired = false;
+    std::optional<OnnxSessions::SessionLease> lease;
     std::filesystem::path runtime_manifest_path;
     std::string input_name = "input";
     std::string output_name = "logit";
@@ -229,23 +220,18 @@ struct EdgeDetector::Impl
     double probability_threshold = 0.5;
     double raw_logit_threshold = 0.0;
 
-    ~Impl()
-    {
-        if (session_acquired) {
-            OnnxSessions::get_instance().release(session_name);
-        }
-    }
+    ~Impl() = default;
 
     std::vector<float> run(const std::vector<cv::Mat>& crops) const
     {
-        if (!session) {
+        if (!lease) {
             throw std::runtime_error("CorridorNet session is not loaded");
         }
         if (crops.empty()) {
             return {};
         }
-        if (crops.size() > 1 && OnnxSessions::npu_inference_enabled()) {
-            // The NPU session is compiled with a static batch of one.
+        if (crops.size() > 1 && !OnnxSessions::get_instance().supports_variable_batch(session_name)) {
+            // OpenVINO NPU compiles a static batch of one for cache reuse.
             std::vector<float> results;
             results.reserve(crops.size());
             for (const auto& crop : crops) {
@@ -285,27 +271,15 @@ struct EdgeDetector::Impl
                                                   input_channels,
                                                   input_height,
                                                   input_width };
-        Ort::MemoryInfo memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
-        Ort::Value tensor =
-            Ort::Value::CreateTensor<float>(memory, input.data(), input.size(), shape.data(), shape.size());
-        const std::array<const char*, 1> input_names { input_name.c_str() };
-        const std::array<const char*, 1> output_names { output_name.c_str() };
-        auto npu_lock = OnnxSessions::acquire_npu_inference_lock();
-        if (npu_lock.timed_out) {
-            LogError << __FUNCTION__ << "| timed out waiting for NPU lock";
+        OnnxSessions::InferOutput output;
+        if (!lease->infer(input, shape, output)) {
+            LogError << __FUNCTION__ << "| CorridorNet inference failed";
             return std::vector<float>(crops.size(), -1.0e9F);
         }
-        auto outputs =
-            session->Run(Ort::RunOptions { nullptr }, input_names.data(), &tensor, 1, output_names.data(), 1);
-        if (outputs.size() != 1 || !outputs.front().IsTensor()) {
-            throw std::runtime_error("CorridorNet returned an invalid output");
-        }
-        const auto info = outputs.front().GetTensorTypeAndShapeInfo();
-        if (info.GetElementCount() != crops.size()) {
+        if (output.data.size() != crops.size()) {
             throw std::runtime_error("CorridorNet output count does not match candidate edges");
         }
-        const float* values = outputs.front().GetTensorData<float>();
-        return std::vector<float>(values, values + crops.size());
+        return std::move(output.data);
     }
 };
 
@@ -384,16 +358,11 @@ bool EdgeDetector::load(const std::filesystem::path& runtime_manifest_path, std:
             return false;
         }
 
-        next->session = &OnnxSessions::get_instance().acquire(next->session_name);
-        next->session_acquired = true;
+        next->lease.emplace(OnnxSessions::get_instance().acquire_lease(next->session_name));
         const cv::Mat warmup(next->input_height, next->input_width, CV_8UC3, cv::Scalar());
         next->run({ warmup });
         m_impl = std::move(next);
         return true;
-    }
-    catch (const Ort::Exception& exception) {
-        error = "CorridorNet ONNX Runtime error: " + std::string(exception.what());
-        return false;
     }
     catch (const std::exception& exception) {
         error = "CorridorNet cannot be loaded: " + std::string(exception.what());
@@ -407,7 +376,7 @@ bool EdgeDetector::load(const std::filesystem::path& runtime_manifest_path, std:
 
 bool EdgeDetector::ready() const noexcept
 {
-    return m_impl && m_impl->session != nullptr;
+    return m_impl && m_impl->lease.has_value();
 }
 
 EdgeDetectionResult

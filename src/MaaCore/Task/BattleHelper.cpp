@@ -623,7 +623,7 @@ bool asst::BattleHelper::is_skill_ready(const Point& loc, const cv::Mat& reusabl
     BattlefieldClassifier skill_analyzer(image);
     skill_analyzer.set_object_of_interest({ .skill_ready = true });
     skill_analyzer.set_base_point(battlefield_point);
-    skill_analyzer.set_skill_ready_session(&m_skill_ready_lease->session());
+    skill_analyzer.set_skill_ready_lease(&*m_skill_ready_lease);
 
     return skill_analyzer.analyze()->skill_ready.ready;
 }

@@ -15,24 +15,24 @@ MAA 支持 Intel OpenVINO 作为可选推理后端，可加速 ONNX 会话与 OC
 
 ## 启用
 
-在 ｢设置 - 性能设置｣ 中将推理后端选择为 OpenVINO，再选择设备。启动时会探测设备能力；所选后端不可用时回退到仍可用的推理后端。
+在 ｢设置 - 性能设置｣ 中将推理后端选择为 OpenVINO，再选择设备。启动时会探测设备能力；所选后端不可用时回退到仍可用的推理后端。若未安装扩展包，下拉列表中仍会保留 OpenVINO 选项并显示为置灰不可用状态，同时提示缺少扩展包。扩展包存在但 `manifest.json` 缺失或损坏、ABI 不匹配或运行时组件加载失败时，同样视为不可用并自动回退，具体原因见日志。
 
-## 依赖与加速包
+## 依赖与扩展包
 
-主发布包不包含 OpenVINO 运行时，需要额外的加速包：
+主发布包不包含 OpenVINO 运行时，`MaaCore` 与 `onnxruntime_maa` 也不带任何 OpenVINO 或 TBB 依赖。请从 GitHub Release 页面下载独立扩展包 `MAA-OpenVINO-<tag>-<platform>.zip`（Linux 为 `.tar.gz`）：
 
-1. 使用 MaaDeps 的 OpenVINO 可选构建（`--openvino`）生成运行时
-2. 使用 MaaDeps 仓库中的 `openvino-pack/package.sh` 打包，`install.ps1` 安装或回滚（脚本不随 MAA 主仓库发布）
+1. 将压缩包直接解压到 MAA 安装根目录，使 `extensions/openvino/` 与 `MaaCore.dll`（Linux 为 `libMaaCore.so`）处于同级目录
+2. 重启 MAA
 
-加速包包含带 OpenVINO 执行提供器的 ONNX Runtime、OpenVINO CPU/NPU 运行时，以及启用原生 OCR 的 MaaCore 变体。
+扩展包仅包含 `MaaOpenVino.dll`（`libMaaOpenVino.so`）、`manifest.json`、`plugins.xml`，以及裁剪后的 CPU/NPU + ONNX 运行时组件（`openvino.dll`、`openvino_onnx_frontend.dll`、`openvino_intel_cpu_plugin.dll`、`openvino_intel_npu_plugin.dll`、`openvino_intel_npu_compiler.dll`、`tbb12.dll`、`tbbbind_2_5.dll`）。安装过程不会覆盖 `MaaCore.dll` 或 `onnxruntime_maa.dll`，且主程序全量更新或 OTA 更新时会自动保留 `extensions/` 目录。
 
 ## 限制
 
 - 仅 Windows / Linux x64，NPU 需要可用的 Intel NPU 驱动
 - 实验性：部分模型或驱动版本可能不兼容，失败时自动回退 CPU
-- Debug 构建不支持原生 OpenVINO OCR，OCR 回退 FastDeploy
 - 探针超时或已放弃的 NPU 对象达到阈值时，本进程自动禁用 NPU 并回退 CPU
-- 加速包体积较大（约 170 MB，未压缩）
+- CPU 使用动态 batch，可一次推理多个候选；NPU 使用固定 batch=1，多个候选逐个推理
+- 扩展包体积约 148 MB（未压缩；已移除 GPU 插件及无关前端）
 
 ## 已知问题
 

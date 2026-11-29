@@ -76,44 +76,23 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
         }
     }
 
-    static thread_local Ort::MemoryInfo memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
     constexpr int64_t batch_size = 1;
 
     std::optional<OnnxSessions::SessionLease> local_lease;
-    Ort::Session& session = m_skill_ready_session != nullptr
-                                ? *m_skill_ready_session
-                                : (local_lease.emplace(OnnxSessions::get_instance().acquire_lease("skill_ready_cls")),
-                                   local_lease->session());
+    const OnnxSessions::SessionLease& lease =
+        m_skill_ready_lease != nullptr
+            ? *m_skill_ready_lease
+            : (local_lease.emplace(OnnxSessions::get_instance().acquire_lease("skill_ready_cls")), *local_lease);
 
     std::array<int64_t, 4> input_shape { batch_size, cropped_image.channels(), cropped_image.rows, cropped_image.cols };
-
-    Ort::Value input_tensor = Ort::Value::CreateTensor<float>(
-        memory_info,
-        input.data(),
-        input.size(),
-        input_shape.data(),
-        input_shape.size());
-
-    SkillReadyResult::Raw raw_results;
-    std::array<int64_t, 2> output_shape { batch_size, SkillReadyResult::ClsSize };
-    Ort::Value output_tensor = Ort::Value::CreateTensor<float>(
-        memory_info,
-        raw_results.data(),
-        raw_results.size(),
-        output_shape.data(),
-        output_shape.size());
-
-    // 这俩是hardcode在模型里的
-    constexpr const char* input_names[] = { "input" };   // session.GetInputName()
-    constexpr const char* output_names[] = { "output" }; // session.GetOutputName()
-
-    Ort::RunOptions run_options;
-    auto npu_lock = OnnxSessions::acquire_npu_inference_lock();
-    if (npu_lock.timed_out) {
-        LogError << __FUNCTION__ << "| timed out waiting for NPU lock";
+    OnnxSessions::InferOutput output;
+    if (!lease.infer(input, input_shape, output) || output.data.size() < SkillReadyResult::ClsSize) {
+        LogError << __FUNCTION__ << "| skill_ready_cls inference failed";
         return {};
     }
-    session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
+
+    SkillReadyResult::Raw raw_results {};
+    std::copy_n(output.data.begin(), SkillReadyResult::ClsSize, raw_results.begin());
     Log.trace(__FUNCTION__, "raw results:", raw_results);
 
     SkillReadyResult::Prob prob = softmax(raw_results);
@@ -237,39 +216,18 @@ BattlefieldClassifier::DeployDirectionResult BattlefieldClassifier::deploy_direc
     cv::Mat image = make_roi(m_image, correct_rect(roi, m_image));
     std::vector<float> input = image_to_tensor(image);
 
-    auto memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
     constexpr int64_t batch_size = 1;
     std::array<int64_t, 4> input_shape { batch_size, image.channels(), image.cols, image.rows };
 
-    Ort::Value input_tensor = Ort::Value::CreateTensor<float>(
-        memory_info,
-        input.data(),
-        input.size(),
-        input_shape.data(),
-        input_shape.size());
-
-    DeployDirectionResult::Raw raw_results;
-    std::array<int64_t, 2> output_shape { batch_size, DeployDirectionResult::ClsSize };
-    Ort::Value output_tensor = Ort::Value::CreateTensor<float>(
-        memory_info,
-        raw_results.data(),
-        raw_results.size(),
-        output_shape.data(),
-        output_shape.size());
-
     auto lease = OnnxSessions::get_instance().acquire_lease("deploy_direction_cls");
-    auto& session = lease.session();
-    // 这俩是 hardcode 在模型里的
-    constexpr const char* input_names[] = { "input" };   // session.GetInputName()
-    constexpr const char* output_names[] = { "output" }; // session.GetOutputName()
-
-    Ort::RunOptions run_options;
-    auto npu_lock = OnnxSessions::acquire_npu_inference_lock();
-    if (npu_lock.timed_out) {
-        LogError << __FUNCTION__ << "| timed out waiting for NPU lock";
+    OnnxSessions::InferOutput output;
+    if (!lease.infer(input, input_shape, output) || output.data.size() < DeployDirectionResult::ClsSize) {
+        LogError << __FUNCTION__ << "| deploy_direction_cls inference failed";
         return {};
     }
-    session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
+
+    DeployDirectionResult::Raw raw_results {};
+    std::copy_n(output.data.begin(), DeployDirectionResult::ClsSize, raw_results.begin());
     Log.trace(__FUNCTION__, "raw result:", raw_results);
 
     DeployDirectionResult::Prob prob = softmax(raw_results);
