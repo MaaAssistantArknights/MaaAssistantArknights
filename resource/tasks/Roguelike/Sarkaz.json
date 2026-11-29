@@ -409,6 +409,14 @@
     "Sarkaz@Roguelike@MonthlySquad": {
         "template": "Roguelike@MonthlySquad.png"
     },
+    "Sarkaz@Roguelike@MonthlySquadComms": {
+        "template": "Roguelike@MonthlySquadComms.png",
+        "roi": [560, 420, 190, 60]
+    },
+    "Sarkaz@Roguelike@MonthlySquadCommsCompleted": {
+        "template": "Roguelike@CommsCompleted.png",
+        "roi": [390, 480, 160, 50]
+    },
     "Sarkaz@Roguelike@MonthlySquadIndex": {
         "Doc": "识别当前月度小队序号",
         "algorithm": "OcrDetect",
@@ -417,14 +425,6 @@
         "fullMatch": true,
         "isAscii": true,
         "withoutDet": true
-    },
-    "Sarkaz@Roguelike@MonthlySquadComms": {
-        "template": "Roguelike@MonthlySquadComms.png",
-        "roi": [560, 420, 190, 60]
-    },
-    "Sarkaz@Roguelike@MonthlySquadCommsCompleted": {
-        "template": "Roguelike@CommsCompleted.png",
-        "roi": [390, 480, 160, 50]
     },
     "Sarkaz@Roguelike@MonthlySquadRewardCompleted": {
         "template": "Roguelike@RewardCompleted.png",

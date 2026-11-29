@@ -657,6 +657,14 @@
     "JieGarden@Roguelike@MonthlySquad": {
         "template": "Roguelike@MonthlySquad.png"
     },
+    "JieGarden@Roguelike@MonthlySquadComms": {
+        "template": "Roguelike@MonthlySquadComms.png",
+        "roi": [560, 420, 190, 60]
+    },
+    "JieGarden@Roguelike@MonthlySquadCommsCompleted": {
+        "template": "Roguelike@CommsCompleted.png",
+        "roi": [390, 480, 160, 50]
+    },
     "JieGarden@Roguelike@MonthlySquadIndex": {
         "Doc": "识别当前月度小队序号",
         "algorithm": "OcrDetect",
@@ -665,14 +673,6 @@
         "fullMatch": true,
         "isAscii": true,
         "withoutDet": true
-    },
-    "JieGarden@Roguelike@MonthlySquadComms": {
-        "template": "Roguelike@MonthlySquadComms.png",
-        "roi": [560, 420, 190, 60]
-    },
-    "JieGarden@Roguelike@MonthlySquadCommsCompleted": {
-        "template": "Roguelike@CommsCompleted.png",
-        "roi": [390, 480, 160, 50]
     },
     "JieGarden@Roguelike@MonthlySquadRewardCompleted": {
         "template": "Roguelike@RewardCompleted.png",

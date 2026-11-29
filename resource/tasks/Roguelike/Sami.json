@@ -556,6 +556,14 @@
     "Sami@Roguelike@MonthlySquad": {
         "template": "Roguelike@MonthlySquad.png"
     },
+    "Sami@Roguelike@MonthlySquadComms": {
+        "template": "Roguelike@MonthlySquadComms.png",
+        "roi": [560, 420, 190, 60]
+    },
+    "Sami@Roguelike@MonthlySquadCommsCompleted": {
+        "template": "Roguelike@CommsCompleted.png",
+        "roi": [390, 480, 160, 50]
+    },
     "Sami@Roguelike@MonthlySquadIndex": {
         "Doc": "识别当前月度小队序号",
         "algorithm": "OcrDetect",
@@ -564,14 +572,6 @@
         "fullMatch": true,
         "isAscii": true,
         "withoutDet": true
-    },
-    "Sami@Roguelike@MonthlySquadComms": {
-        "template": "Roguelike@MonthlySquadComms.png",
-        "roi": [560, 420, 190, 60]
-    },
-    "Sami@Roguelike@MonthlySquadCommsCompleted": {
-        "template": "Roguelike@CommsCompleted.png",
-        "roi": [390, 480, 160, 50]
     },
     "Sami@Roguelike@MonthlySquadRewardCompleted": {
         "template": "Roguelike@RewardCompleted.png",
