@@ -6,6 +6,12 @@
 #include "Utils/Logger.hpp"
 #include "Utils/StringMisc.hpp"
 
+bool asst::RoguelikeMonthlySquadConfig::tasks_by_index(const std::string& theme) const
+{
+    const auto theme_iter = m_tasks.find(theme);
+    return theme_iter != m_tasks.cend() && !theme_iter->second.by_index.empty();
+}
+
 std::optional<asst::MonthlySquadTask> asst::RoguelikeMonthlySquadConfig::get_task(
     const std::string& theme,
     const std::optional<int>& squad_index) const
@@ -15,16 +21,14 @@ std::optional<asst::MonthlySquadTask> asst::RoguelikeMonthlySquadConfig::get_tas
         return std::nullopt;
     }
 
+    const auto& tasks = theme_iter->second;
     if (squad_index.has_value()) {
-        const auto task_iter = theme_iter->second.find(std::to_string(*squad_index));
-        if (task_iter != theme_iter->second.cend()) {
+        const auto task_iter = tasks.by_index.find(*squad_index);
+        if (task_iter != tasks.by_index.cend()) {
             return task_iter->second;
         }
     }
-
-    const auto default_iter = theme_iter->second.find("default");
-    return default_iter == theme_iter->second.cend() ? std::nullopt
-                                                     : std::optional<MonthlySquadTask>(default_iter->second);
+    return tasks.default_task;
 }
 
 bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
@@ -49,7 +53,7 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
         return false;
     }
 
-    std::unordered_map<std::string, MonthlySquadTask> tasks;
+    ThemeTasks tasks;
     for (const auto& [squad_key, task_json] : json.as_object()) {
         if (!task_json.is_object()) {
             LogError << __FUNCTION__ << "monthly squad task must be an object, theme:" << theme
@@ -57,15 +61,22 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
             return false;
         }
 
+        const bool is_default = squad_key == "default";
         int squad_index = 0;
-        if (squad_key != "default" &&
-            (!utils::chars_to_number(squad_key, squad_index) || squad_index < 1 || squad_index > 8)) {
+        if (!is_default && (!utils::chars_to_number(squad_key, squad_index) || squad_index < 1 || squad_index > 8)) {
             LogError << __FUNCTION__ << "invalid monthly squad key, theme:" << theme << "squad:" << squad_key;
             return false;
         }
+        const auto add_task = [&](MonthlySquadTask&& task) {
+            if (is_default) {
+                tasks.default_task = std::move(task);
+            }
+            else {
+                tasks.by_index.insert_or_assign(squad_index, std::move(task));
+            }
+        };
 
         MonthlySquadTask task;
-        task.squad_key = squad_key;
         const std::string type = task_json.get("type", "");
         if (type == "ReachThirdFloor") {
             task.type = MonthlySquadTaskType::ReachThirdFloor;
@@ -86,7 +97,7 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
         }
 
         if (task.type == MonthlySquadTaskType::ReachThirdFloor) {
-            tasks.emplace(squad_key, std::move(task));
+            add_task(std::move(task));
             continue;
         }
 
@@ -113,7 +124,7 @@ bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
             task.skill = *skill_opt;
         }
 
-        tasks.emplace(squad_key, std::move(task));
+        add_task(std::move(task));
     }
 
     m_tasks.insert_or_assign(theme, std::move(tasks));

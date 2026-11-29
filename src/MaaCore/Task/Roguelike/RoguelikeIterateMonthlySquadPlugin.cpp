@@ -137,6 +137,11 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::is_monthly_squad_reward_completed
 
 std::optional<int> asst::RoguelikeIterateMonthlySquadPlugin::recognize_monthly_squad_index() const
 {
+    // 傀影、水月的任务不按序号区分，小队页上不读序号
+    if (!RoguelikeMonthlySquad.tasks_by_index(m_config->get_theme())) {
+        return std::nullopt;
+    }
+
     const std::string task_name = m_config->get_theme() + "@Roguelike@MonthlySquadIndex";
     const auto task_info = Task.get<OcrTaskInfo>(task_name);
     if (task_info == nullptr) {

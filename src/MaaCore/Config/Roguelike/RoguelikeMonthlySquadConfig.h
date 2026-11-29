@@ -21,7 +21,6 @@ enum class MonthlySquadTaskType
 struct MonthlySquadTask
 {
     MonthlySquadTaskType type = MonthlySquadTaskType::ReachThirdFloor;
-    std::string squad_key; // "1"～"8" 或 "default"
     std::string oper_name;
     int required_count = 0;
     int skill = 0; // 技能任务使用几技能
@@ -34,6 +33,10 @@ class RoguelikeMonthlySquadConfig final :
 public:
     virtual ~RoguelikeMonthlySquadConfig() override = default;
 
+    // 这个主题的任务是否按小队序号区分。不区分的主题只有 default 一条，小队页上不用读序号
+    bool tasks_by_index(const std::string& theme) const;
+
+    // 按序号取任务；没有序号或这个序号没配置时取 default
     std::optional<MonthlySquadTask> get_task(
         const std::string& theme,
         const std::optional<int>& squad_index) const;
@@ -42,7 +45,13 @@ protected:
     virtual bool parse(const json::value& json) override;
 
 private:
-    std::unordered_map<std::string, std::unordered_map<std::string, MonthlySquadTask>> m_tasks;
+    struct ThemeTasks
+    {
+        std::optional<MonthlySquadTask> default_task;
+        std::unordered_map<int, MonthlySquadTask> by_index;
+    };
+
+    std::unordered_map<std::string, ThemeTasks> m_tasks;
 };
 
 inline static auto& RoguelikeMonthlySquad = RoguelikeMonthlySquadConfig::get_instance();
