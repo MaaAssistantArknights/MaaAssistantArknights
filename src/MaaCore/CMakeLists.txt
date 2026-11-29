@@ -152,6 +152,24 @@ maadeps_install(.)
 install(TARGETS MaaUtils ${MaaCore_install_flatten_args})
 install(TARGETS MaaCore ${MaaCore_install_flatten_args})
 
+# The bundled MaaDeps runtime carries a full OpenVINO/TBB set next to MaaCore.
+# The split distribution keeps those binaries inside extensions/openvino instead,
+# so strip them from the main install root. Subdirectories are untouched, which
+# keeps a locally installed extensions/openvino intact.
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/purge_openvino_runtime.cmake" "
+file(GLOB _maa_ov_runtime_files
+    \"\${CMAKE_INSTALL_PREFIX}/openvino*.dll\"
+    \"\${CMAKE_INSTALL_PREFIX}/tbb*.dll\"
+    \"\${CMAKE_INSTALL_PREFIX}/libopenvino*.so*\"
+    \"\${CMAKE_INSTALL_PREFIX}/libtbb*.so*\"
+)
+if(_maa_ov_runtime_files)
+    message(STATUS \"Removing OpenVINO/TBB runtime from the main install: \${_maa_ov_runtime_files}\")
+    file(REMOVE \${_maa_ov_runtime_files})
+endif()
+")
+install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/purge_openvino_runtime.cmake")
+
 if(WIN32)
     add_custom_command(
         TARGET MaaCore

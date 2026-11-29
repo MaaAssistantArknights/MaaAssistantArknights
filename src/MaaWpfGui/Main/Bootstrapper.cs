@@ -99,6 +99,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                 "libloader.dll",
 
                 "DirectML.dll",
+                "ViGEmClient.dll",
                 "fastdeploy_ppocr_maa.dll",
                 "MaaCore.dll",
                 "onnxruntime_maa.dll",
