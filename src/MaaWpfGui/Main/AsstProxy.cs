@@ -641,6 +641,11 @@ public class AsstProxy
 
         if (PerformanceUserControlModel.IsOpenVino(SettingsViewModel.PerformanceSettings.ActiveBackend))
         {
+            if (SettingsViewModel.PerformanceSettings.ActiveBackend is InferenceBackend.OpenVINONpu or InferenceBackend.OpenVINOHybrid)
+            {
+                LogNpuStatus();
+            }
+
             return;
         }
 
@@ -686,6 +691,63 @@ public class AsstProxy
         }
     }
 
+    /// <summary>
+    /// 校验当前系统的 Intel NPU 驱动版本与发布日期，并在日志与任务队列中输出提示。
+    /// </summary>
+    public void LogNpuStatus()
+    {
+        if (Bootstrapper.IsDemoMode)
+        {
+            return;
+        }
+
+        var info = GpuOption.GetNpuDriverInformation();
+        if (info is null)
+        {
+            var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverInfoUnavailableMessage", "Intel NPU");
+            Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+            _logger.Warning("Using OpenVINO NPU without detectable ComputeAccelerator driver info");
+            return;
+        }
+
+        var description = info.Description;
+        var version = info.DriverVersion;
+        var date = info.DriverDate?.ToString("yyyy-MM-dd");
+        _logger.Information("Using NPU {0} (Driver {1} {2})", description, version ?? "Unknown", date ?? "Unknown");
+
+        if (info.DriverDate is null || string.IsNullOrWhiteSpace(version))
+        {
+            var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverInfoUnavailableMessage", description);
+            Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+            _logger.Warning("Using NPU {0} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
+            return;
+        }
+
+        if (GpuOption.IsNpuDriverVersionSupported(version) == false)
+        {
+            var minVer = GpuOption.MinimumOpenVinoNpuDriverVersion.ToString();
+            var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverVersionTooOldMessage", description, version, minVer);
+            Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+            _logger.Warning("Intel NPU {0} driver {1} is below recommended minimum {2}", description, version, minVer);
+            return;
+        }
+
+        if (info.DriverDate is { } driverDate)
+        {
+            var twoYearsAgo = DateTime.Now.AddYears(-2);
+            if (driverDate < twoYearsAgo)
+            {
+                var dateStr = driverDate.ToString("yyyy-MM-dd");
+                var driverAgeYears = Math.Round((DateTime.Now - driverDate).TotalDays / 365.25, 1);
+                var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverOutdatedMessage", description, version, dateStr, driverAgeYears);
+                Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+                _logger.Warning("Using NPU {0} with outdated driver {1} (release date: {2}, over {3} years old)", description, version, dateStr, driverAgeYears);
+            }
+        }
+    }
+
+    public static bool OpenVinoExtensionInstalled { get; private set; }
+
     public static bool OpenVinoCpuAvailable { get; private set; }
 
     public static bool OpenVinoNpuAvailable { get; private set; }
@@ -705,31 +767,40 @@ public class AsstProxy
 
         try
         {
-            // Probe both devices in parallel with one shared deadline. Waiting
-            // independently keeps one faulting probe from discarding the other
-            // probe's successful result without doubling the startup delay.
-            var cpuTask = Task.Run(() => AsstSetStaticOption(AsstStaticOptionKey.OpenVINOProbe, "cpu"));
-            var npuTask = Task.Run(() => AsstSetStaticOption(AsstStaticOptionKey.OpenVINOProbe, "npu"));
-            var deadline = DateTime.UtcNow.AddSeconds(6);
-
-            void WaitProbe(Task task, string device)
+            OpenVinoExtensionInstalled = AsstSetStaticOption(AsstStaticOptionKey.OpenVINOProbe, "extension");
+            if (!OpenVinoExtensionInstalled)
             {
-                var remaining = deadline - DateTime.UtcNow;
-                try
-                {
-                    task.Wait(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
-                }
-                catch (AggregateException ex)
-                {
-                    _logger.Warning(ex, "OpenVINO {Device} probe failed", device);
-                }
+                OpenVinoCpuAvailable = false;
+                OpenVinoNpuAvailable = false;
             }
+            else
+            {
+                // Probe both devices in parallel with one shared deadline. Waiting
+                // independently keeps one faulting probe from discarding the other
+                // probe's successful result without doubling the startup delay.
+                var cpuTask = Task.Run(() => AsstSetStaticOption(AsstStaticOptionKey.OpenVINOProbe, "cpu"));
+                var npuTask = Task.Run(() => AsstSetStaticOption(AsstStaticOptionKey.OpenVINOProbe, "npu"));
+                var deadline = DateTime.UtcNow.AddSeconds(6);
 
-            WaitProbe(cpuTask, "CPU");
-            WaitProbe(npuTask, "NPU");
+                void WaitProbe(Task task, string device)
+                {
+                    var remaining = deadline - DateTime.UtcNow;
+                    try
+                    {
+                        task.Wait(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
+                    }
+                    catch (AggregateException ex)
+                    {
+                        _logger.Warning(ex, "OpenVINO {Device} probe failed", device);
+                    }
+                }
 
-            OpenVinoCpuAvailable = cpuTask.IsCompletedSuccessfully && cpuTask.Result;
-            OpenVinoNpuAvailable = npuTask.IsCompletedSuccessfully && npuTask.Result;
+                WaitProbe(cpuTask, "CPU");
+                WaitProbe(npuTask, "NPU");
+
+                OpenVinoCpuAvailable = cpuTask.IsCompletedSuccessfully && cpuTask.Result;
+                OpenVinoNpuAvailable = npuTask.IsCompletedSuccessfully && npuTask.Result;
+            }
         }
         catch (Exception ex)
         {
@@ -738,7 +809,8 @@ public class AsstProxy
 
         OpenVinoProbed = true;
         _logger.Information(
-            "OpenVINO availability: CPU={Cpu}, NPU={Npu}",
+            "OpenVINO availability: Extension={Extension}, CPU={Cpu}, NPU={Npu}",
+            OpenVinoExtensionInstalled,
             OpenVinoCpuAvailable,
             OpenVinoNpuAvailable);
         Execute.OnUIThread(() => OpenVinoAvailabilityChanged?.Invoke());
@@ -781,7 +853,10 @@ public class AsstProxy
                 OpenVinoNpuAvailable);
             if (fallback != backend)
             {
-                var warning = LocalizationHelper.GetString("InferenceBackend.Unavailable.Warning");
+                var warningKey = !OpenVinoExtensionInstalled
+                    ? "InferenceBackend.OpenVinoExtensionMissing.Warning"
+                    : "InferenceBackend.Unavailable.Warning";
+                var warning = LocalizationHelper.GetString(warningKey);
                 _logger.Warning(
                     "Saved OpenVINO backend {Backend} is unavailable; falling back to {Fallback}. {Warning}",
                     backend,
@@ -819,6 +894,7 @@ public class AsstProxy
 
         if (backend is InferenceBackend.OpenVINONpu or InferenceBackend.OpenVINOHybrid)
         {
+            LogNpuStatus();
             var warning = LocalizationHelper.GetString(
                 backend == InferenceBackend.OpenVINOHybrid
                     ? "InferenceBackend.OpenVinoHybrid.Warning"

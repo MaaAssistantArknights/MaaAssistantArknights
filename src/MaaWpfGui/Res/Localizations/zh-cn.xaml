@@ -1319,6 +1319,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="InferenceBackend.OpenVinoDevice.Cpu">CPU</system:String>
     <system:String x:Key="InferenceBackend.OpenVinoDevice.Hybrid">Hybrid（CPU+NPU）</system:String>
     <system:String x:Key="InferenceBackend.OpenVinoDevice.Npu">NPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoExtensionMissing.Warning">未检测到 OpenVINO 扩展包（extensions/openvino/）。如需使用 OpenVINO，请下载并解压对应扩展包到 MAA 目录后重启。</system:String>
     <system:String x:Key="InferenceBackend.OpenVinoHybrid.Warning">OpenVINO Hybrid 为实验性后端：OCR 使用 OpenVINO CPU，NPU 仅加速 ONNX 会话（Only ONNX），并非全链路 NPU 加速。需要可用的 Intel NPU 驱动；部分模型或驱动版本可能不兼容，可能崩溃或自动回退到 CPU。建议先小规模验证任务。</system:String>
     <system:String x:Key="InferenceBackend.OpenVinoNpu.Warning">OpenVINO NPU 为实验性后端：需要可用的 Intel NPU 驱动；部分模型或驱动版本可能不兼容，可能崩溃或自动回退到 CPU。建议先小规模验证任务。</system:String>
     <system:String x:Key="InferenceBackend.Unavailable.Warning">所选的 OpenVINO 后端在当前构建或设备上不可用，已回退到可用的推理后端。</system:String>
@@ -1836,6 +1837,9 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">当前选择的推理加速 GPU（{0}）的驱动信息无法读取，驱动可能未正确安装或状态异常，可能存在兼容性问题。\n建议更新或重新安装显卡驱动，或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">当前选择的推理加速 GPU（{0}）的驱动版本（{1}，发布日期：{2}）距今已超过约 {3} 年，可能存在兼容性问题。\n建议更新显卡驱动或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">系统默认 GPU</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverInfoUnavailableMessage">当前选择的 Intel NPU（{0}）的驱动信息无法读取，驱动可能未正确安装或状态异常。\n建议更新或重新安装 Intel NPU 驱动，或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 切换至 OpenVINO CPU 或其他后端。</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverOutdatedMessage">当前选择的 Intel NPU（{0}）的驱动版本（{1}，发布日期：{2}）距今已超过约 {3} 年，可能存在兼容性问题。\n建议更新 Intel NPU 驱动或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 切换其他后端。</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverVersionTooOldMessage">当前选择的 Intel NPU（{0}）的驱动版本（{1}）低于 OpenVINO 2026.1 推荐的最低版本（{2}），可能出现模型编译失败、卡死或自动回退 CPU。\n建议前往 Intel 官网或电脑厂商更新 Intel NPU 驱动。</system:String>
     <system:String x:Key="Settings.Performance.Title">性能设置</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">使用 GPU 加速推理</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">使用 GPU 推理能够以极低的 GPU 占用显著降低 CPU 的负担</system:String>
