@@ -11,6 +11,7 @@
 #include "Config/GpuDeviceSelector.h"
 #include "Config/Miscellaneous/OcrPack.h"
 #include "Config/OnnxSessions.h"
+#include "Config/OpenVinoPlugin.h"
 #include "Config/ResourceLoader.h"
 #include "Controller/Controller.h"
 #include "Status.h"
@@ -120,6 +121,9 @@ bool ::AsstExtAPI::set_static_option(StaticOptionKey key, const std::string& val
         return true;
     } break;
     case StaticOptionKey::OpenVINOProbe: {
+        if (value == "extension") {
+            return OpenVinoPlugin::instance().is_installed();
+        }
         if (value == "npu") {
             return OnnxSessions::probe_openvino(OpenVINODevice::NPU);
         }

@@ -11,12 +11,6 @@
 
 #endif
 
-std::timed_mutex& asst::openvino_npu_mutex()
-{
-    static std::timed_mutex mutex;
-    return mutex;
-}
-
 std::optional<int> asst::GpuDeviceSelector::resolve_device_id() const
 {
     if (m_backend == InferenceBackend::OpenVINO || !m_adapter_luid) {

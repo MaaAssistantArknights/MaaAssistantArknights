@@ -42,43 +42,19 @@ std::vector<BattlefieldDetector::OperatorResult> BattlefieldDetector::operator_a
     cv::resize(m_image, image, cv::Size(), x_scale, y_scale, cv::INTER_AREA);
     std::vector<float> input = image_to_tensor(image);
 
-    auto memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
     constexpr int64_t batch_size = 1;
     std::array<int64_t, 4> input_shape { batch_size, image.channels(), image.cols, image.rows };
 
-    Ort::Value input_tensor = Ort::Value::CreateTensor<float>(
-        memory_info,
-        input.data(),
-        input.size(),
-        input_shape.data(),
-        input_shape.size());
-
     auto lease = OnnxSessions::get_instance().acquire_lease("operators_det");
-    auto& session = lease.session();
-
-    Ort::AllocatorWithDefaultOptions allocator;
-    std::string input_name = session.GetInputNameAllocated(0, allocator).get();
-    std::string output_name = session.GetOutputNameAllocated(0, allocator).get();
-    std::vector input_names = { input_name.c_str() };
-    std::vector output_names = { output_name.c_str() };
-
-    Ort::RunOptions run_options;
-    auto npu_lock = OnnxSessions::acquire_npu_inference_lock();
-    if (npu_lock.timed_out) {
-        LogError << __FUNCTION__ << "| timed out waiting for NPU lock";
+    OnnxSessions::InferOutput infer_output;
+    if (!lease.infer(input, input_shape, infer_output) || infer_output.shape.size() < 3) {
+        LogError << __FUNCTION__ << "| operators_det inference failed";
         return {};
     }
-    auto output_tensors = session.Run(
-        run_options,
-        input_names.data(),
-        &input_tensor,
-        input_names.size(),
-        output_names.data(),
-        output_names.size());
 
-    const float* raw_output = output_tensors[0].GetTensorData<float>();
+    const float* raw_output = infer_output.data.data();
     // output_shape is { 1, 5, 8400 }
-    std::vector<int64_t> output_shape = output_tensors[0].GetTensorTypeAndShapeInfo().GetShape();
+    const std::vector<int64_t>& output_shape = infer_output.shape;
 
     // yolov8 的 onnx 输出和前面的 v5, v7 等似乎不太一样，目前网上 yolov8 的 demo 较少，文档也没找到
     // 这里的输出解析是我跟着数据推测的：

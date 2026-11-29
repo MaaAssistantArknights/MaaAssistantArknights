@@ -70,7 +70,7 @@ public:
 
     void set_base_point(const Point& pt) { m_base_point = pt; }
 
-    void set_skill_ready_session(Ort::Session* session) noexcept { m_skill_ready_session = session; }
+    void set_skill_ready_lease(const OnnxSessions::SessionLease* lease) noexcept { m_skill_ready_lease = lease; }
 
     ResultOpt analyze() const;
 
@@ -96,6 +96,6 @@ protected:
 
     ObjectOfInterest m_object_of_interest; // 待识别的目标
     Point m_base_point;
-    Ort::Session* m_skill_ready_session = nullptr;
+    const OnnxSessions::SessionLease* m_skill_ready_lease = nullptr;
 };
 } // namespace asst

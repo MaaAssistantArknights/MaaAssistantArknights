@@ -135,9 +135,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             return [.. dllFiles
                 .Select(Path.GetFileName)
                 .Where(fileName => !maaDlls.Contains(fileName) &&
-                    !fileName.Contains("maa", StringComparison.OrdinalIgnoreCase) &&
-                    !fileName.StartsWith("openvino", StringComparison.OrdinalIgnoreCase) &&
-                    !fileName.StartsWith("tbb", StringComparison.OrdinalIgnoreCase))];
+                    !fileName.Contains("maa", StringComparison.OrdinalIgnoreCase))];
         }
         catch (Exception)
         {

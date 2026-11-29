@@ -14,6 +14,7 @@
 #include <unordered_map>
 
 #include "Config/OnnxSessions.h"
+#include "Config/OpenVinoPlugin.h"
 #include "Config/WebGpuDevice.h"
 #include "MaaUtils/NoWarningCV.hpp"
 MAA_SUPPRESS_CV_WARNINGS_BEGIN
@@ -26,63 +27,24 @@ MAA_SUPPRESS_CV_WARNINGS_END
 #include "Utils/Logger.hpp"
 #include "Utils/Platform.hpp"
 #include "Utils/StringMisc.hpp"
+#include <array>
+#include <cmath>
+#include <cstring>
+#include <fstream>
 #include <map>
 #include <mutex>
 #include <ranges>
 #include <set>
+#include <span>
 #include <string>
 
-#ifdef MAA_WITH_OPENVINO
-#include <cmath>
-#include <cstring>
-#include <fstream>
-#if defined(_MSC_VER)
-#pragma warning(push)
-// ov::Tensor::data<T>() keeps the mutable-pointer overload deprecated until 2026.0
-// while MaaCore builds with warnings as errors.
-#pragma warning(disable: 4996)
-#endif
-#include <openvino/openvino.hpp>
-
 #include "db_postprocess.h"
-#endif
 
 namespace asst
 {
 
-#ifdef MAA_WITH_OPENVINO
-// 探针/ONNX 可能在驱动卡死时长期持有 NPU 锁；有界等待后中止本次 OCR 调用，
-// 由上层回退到 CPU，避免识别线程被永久阻塞。
-struct OcrNpuLock
-{
-    std::unique_lock<std::timed_mutex> lock;
-    bool timed_out = false;
-};
-
-static OcrNpuLock acquire_ocr_npu_lock(std::string_view device)
-{
-    OcrNpuLock result;
-    if (device.starts_with("NPU")) {
-        result.lock = std::unique_lock<std::timed_mutex>(openvino_npu_mutex(), std::defer_lock);
-        if (!result.lock.try_lock_for(std::chrono::seconds(60))) {
-            LogError << __FUNCTION__ << "| timed out waiting for OpenVINO NPU lock";
-            result.timed_out = true;
-        }
-    }
-    return result;
-}
-
 namespace ocr_ov
 {
-// One OpenVINO Core per process: separate Core instances load the same device
-// plugin repeatedly and were observed to crash the NPU plugin under load.
-ov::Core& shared_core()
-{
-    // Intentionally leaked: OcrPack singletons may outlive a function-local
-    // static during process teardown, and the ORT side leaks its sessions too.
-    static ov::Core* core = new ov::Core();
-    return *core;
-}
 
 struct DetBucketSize
 {
@@ -327,92 +289,33 @@ void fill_rec_input(const cv::Mat& crop, RecInputScratch& scratch, std::vector<f
     }
 }
 
-std::shared_ptr<ov::Model> read_static_model(ov::Core& core, const std::filesystem::path& path, const ov::Shape& target)
-{
-    std::shared_ptr<ov::Model> model = core.read_model(path);
-    const auto input = model->input();
-    if (input.get_partial_shape().is_static() && input.get_shape() == target) {
-        return model;
-    }
-    try {
-        model->reshape({ { input.get_any_name(), target } });
-    }
-    catch (const std::exception& e) {
-        LogError << __FUNCTION__ << "reshape rejected by" << path.filename().string() << e.what();
-    }
-    return model;
-}
-
-// EXECUTION_DEVICES is the authoritative answer to "which device is this
-// compiled model actually running on"; FULL_DEVICE_NAME identifies the
-// physical unit. NPU returns a scalar string for EXECUTION_DEVICES while CPU
-// returns a string vector, so read it as ov::Any instead of the typed property.
-std::string any_to_string(const ov::Any& value)
-{
-    if (value.is<std::string>()) {
-        return value.as<std::string>();
-    }
-    if (value.is<std::vector<std::string>>()) {
-        std::string joined;
-        for (const auto& item : value.as<std::vector<std::string>>()) {
-            if (!joined.empty()) {
-                joined += ",";
-            }
-            joined += item;
-        }
-        return joined;
-    }
-    try {
-        return value.as<std::string>();
-    }
-    catch (...) {
-        return "?";
-    }
-}
-
-std::string device_summary(const ov::CompiledModel& model, const std::string& device)
-{
-    std::string execution;
-    try {
-        execution = any_to_string(model.get_property("EXECUTION_DEVICES"));
-    }
-    catch (const std::exception& e) {
-        execution = std::string("unknown: ") + e.what();
-    }
-
-    std::string full_name;
-    try {
-        full_name = shared_core().get_property(device, "FULL_DEVICE_NAME").as<std::string>();
-    }
-    catch (...) {
-        full_name = "?";
-    }
-
-    return execution + " [" + full_name + "]";
-}
-
 template <typename Key, typename BucketMap>
-void compile_static_bucket_locked(
+MaaOvStatus compile_static_bucket_locked(
     const std::filesystem::path& model_path,
-    const ov::Shape& shape,
+    std::span<const int64_t> shape,
     const std::string& device,
-    const ov::AnyMap& props,
     BucketMap& buckets,
     const Key& key,
-    std::string_view log_label)
+    std::string_view log_label,
+    std::string& error)
 {
-    auto model = read_static_model(shared_core(), model_path, shape);
-    auto compiled = shared_core().compile_model(model, device, props);
-    // Store the model in the map before creating the request: if request
-    // creation throws, abandon_openvino_objects() can still leak it.
-    buckets.erase(key);
-    auto& bucket = buckets[key];
-    bucket.model = std::move(compiled);
-    LogInfo << log_label << "execution devices" << device_summary(bucket.model, device);
-    bucket.request = bucket.model.create_infer_request();
+    MaaOvModelHandle handle = 0;
+    std::string exec_device;
+    const MaaOvStatus st =
+        OpenVinoPlugin::instance().compile_static(model_path, device, "ocr", shape, handle, exec_device, error);
+    if (st != MAA_OV_OK || handle == 0) {
+        return st;
+    }
+
+    if (const auto old_it = buckets.find(key); old_it != buckets.end()) {
+        OpenVinoPlugin::instance().release_model(old_it->second.handle, device.starts_with("NPU"));
+        buckets.erase(old_it);
+    }
+    buckets.emplace(key, typename BucketMap::mapped_type { handle });
+    LogInfo << log_label << "execution devices" << exec_device;
+    return MAA_OV_OK;
 }
 } // namespace ocr_ov
-#endif
 
 struct OcrPack::Impl
 {
@@ -439,14 +342,12 @@ struct OcrPack::Impl
     // WebGPU 的 Dawn instance/device 句柄，生命周期需覆盖会话创建（见 WebGpuDevice.h）
     std::unordered_map<std::string, std::string> webgpu_options;
 
-#ifdef MAA_WITH_OPENVINO
     // NPU 锁等待超时：让 recognize() 放弃 OpenVINO 结果并回退 FastDeploy CPU
     bool ov_lock_timeout = false;
 
     struct ModelBucket
     {
-        ov::CompiledModel model;
-        ov::InferRequest request;
+        MaaOvModelHandle handle = 0;
     };
 
     std::map<ocr_ov::DetBucketSize, ModelBucket> ov_det_buckets;
@@ -456,13 +357,13 @@ struct OcrPack::Impl
     std::set<int> ov_failed_buckets;
 
     std::string ov_device;
-    ov::AnyMap ov_props;
     std::vector<std::string> ov_keys;
     std::vector<float> ov_det_in;
     std::vector<float> ov_rec_in;
     ocr_ov::DetInputScratch ov_det_scratch;
     ocr_ov::RecInputScratch ov_rec_scratch;
-#endif
+    OpenVinoPlugin::OutputBuffer ov_det_out;
+    OpenVinoPlugin::OutputBuffer ov_rec_out;
 };
 
 OcrPack::OcrPack() :
@@ -480,14 +381,9 @@ OcrPack::~OcrPack()
         (void)m_impl->ocr.release();
     }
 
-#ifdef MAA_WITH_OPENVINO
     if (m_ov_active) {
-        // Releasing the NPU models while the process tears down crashes inside
-        // openvino_intel_npu_plugin.dll (AV in its destructor path). The OS
-        // reclaims the memory anyway; keep the objects alive to exit cleanly.
-        (void)new Impl(std::move(*m_impl));
+        release_openvino();
     }
-#endif
 }
 
 bool OcrPack::load(const std::filesystem::path& path)
@@ -593,14 +489,12 @@ bool OcrPack::load(const std::filesystem::path& path)
         }
     }
 
-#ifdef MAA_WITH_OPENVINO
     if (models_changed) {
         // Only drop compiled models when a path actually changed; reloading the
         // same resource must not abandon a healthy NPU pipeline.
         release_openvino();
         m_impl->ov_keys.clear();
     }
-#endif
 
     if (m_impl->det && m_impl->rec) {
         m_impl->ocr = std::make_unique<fastdeploy::pipeline::PPOCRv6>(m_impl->det.get(), m_impl->rec.get());
@@ -633,7 +527,6 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
         return {};
     }
 
-#ifdef MAA_WITH_OPENVINO
     if (m_ov_active) {
         m_impl->ov_lock_timeout = false;
         try {
@@ -652,7 +545,6 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
             return {};
         }
     }
-#endif
 
     fastdeploy::vision::OCRResult ocr_result;
 
@@ -734,20 +626,16 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
 
 bool OcrPack::pipeline_ready() const
 {
-#ifdef MAA_WITH_OPENVINO
     if (m_ov_active) {
         return !m_impl->ov_det_buckets.empty() && !m_impl->ov_rec_buckets.empty();
     }
-#endif
     return m_impl->det && m_impl->det->Initialized() && m_impl->rec && m_impl->rec->Initialized() && m_impl->ocr &&
            m_impl->ocr->Initialized();
 }
 
 void OcrPack::release_models()
 {
-#ifdef MAA_WITH_OPENVINO
     release_openvino();
-#endif
     // GPU 会话在进程退出时销毁会和 ORT 双重释放，和析构函数一样先泄漏。
     // 运行期退回 CPU 时也走这里，避免 reset() 立刻把刚建失败的 GPU 对象析构掉。
     if (m_gpu_active) {
@@ -815,14 +703,12 @@ bool OcrPack::create_pipeline(bool force_cpu)
     const auto backend = m_gpu_selector ? m_gpu_selector->backend() : InferenceBackend::Auto;
     const auto device_id = m_gpu_selector ? m_gpu_selector->resolve_device_id() : std::nullopt;
 
-#ifdef MAA_WITH_OPENVINO
     if (!force_cpu && backend == InferenceBackend::OpenVINO) {
         if (create_openvino_pipeline()) {
             return true;
         }
         LogError << __FUNCTION__ << "| OpenVINO OCR init failed, falling back to FastDeploy CPU";
     }
-#endif
 
     if (!force_cpu) {
         if (backend == InferenceBackend::WebGPU) {
@@ -973,7 +859,6 @@ bool OcrPack::warmup()
     return true;
 }
 
-#ifdef MAA_WITH_OPENVINO
 void OcrPack::release_openvino()
 {
     if (m_impl->ov_device.starts_with("NPU") && (!m_impl->ov_det_buckets.empty() || !m_impl->ov_rec_buckets.empty())) {
@@ -985,6 +870,12 @@ void OcrPack::release_openvino()
     }
 
     m_ov_active = false;
+    for (const auto& [size, bucket] : m_impl->ov_det_buckets) {
+        OpenVinoPlugin::instance().release_model(bucket.handle, false);
+    }
+    for (const auto& [width, bucket] : m_impl->ov_rec_buckets) {
+        OpenVinoPlugin::instance().release_model(bucket.handle, false);
+    }
     m_impl->ov_det_buckets.clear();
     m_impl->ov_failed_det_buckets.clear();
     m_impl->ov_rec_buckets.clear();
@@ -1010,24 +901,17 @@ void OcrPack::abandon_openvino_objects()
         if (!warned.exchange(true)) {
             LogWarn << __FUNCTION__ << "| too many abandoned OpenVINO OCR models; restart MAA to release NPU memory";
         }
-        OnnxSessions::mark_npu_unavailable("too many abandoned OpenVINO OCR models");
+        OpenVinoPlugin::instance().mark_npu_unavailable("too many abandoned OpenVINO OCR models");
     }
 
     // Releasing a partially initialized NPU model can crash inside
-    // openvino_intel_npu_plugin.dll. Move the objects to a deliberately leaked
-    // holder so the CPU/FastDeploy fallback can proceed safely.
-    struct LeakedObjects
-    {
-        std::vector<std::pair<ov::CompiledModel, ov::InferRequest>> det;
-        std::vector<std::pair<ov::CompiledModel, ov::InferRequest>> rec;
-    };
-
-    auto* leaked = new LeakedObjects();
-    for (auto& [size, bucket] : m_impl->ov_det_buckets) {
-        leaked->det.emplace_back(std::move(bucket.model), std::move(bucket.request));
+    // openvino_intel_npu_plugin.dll. The MaaOpenVino plugin owns the live
+    // objects and abandons them on request so CPU/FastDeploy fallback proceeds safely.
+    for (const auto& [size, bucket] : m_impl->ov_det_buckets) {
+        OpenVinoPlugin::instance().release_model(bucket.handle, true);
     }
-    for (auto& [width, bucket] : m_impl->ov_rec_buckets) {
-        leaked->rec.emplace_back(std::move(bucket.model), std::move(bucket.request));
+    for (const auto& [width, bucket] : m_impl->ov_rec_buckets) {
+        OpenVinoPlugin::instance().release_model(bucket.handle, true);
     }
 
     m_impl->ov_det_buckets.clear();
@@ -1041,16 +925,12 @@ void OcrPack::abandon_openvino_objects()
 
 bool OcrPack::create_openvino_pipeline()
 {
-#if defined(_DEBUG)
-    // OpenVINO ships a release CRT only. Passing ov::Core/Tensor objects across
-    // a /MDd MaaCore and /MD openvino.dll corrupts the heap, so debug builds
-    // keep OCR on FastDeploy. ONNX sessions still use the OpenVINO EP via ORT.
-    LogWarn << __FUNCTION__ << "native OpenVINO OCR is disabled in debug builds; using FastDeploy CPU";
-    return false;
-#else
     LogTraceFunction;
 
     if (!m_gpu_selector) {
+        return false;
+    }
+    if (!OpenVinoPlugin::instance().ensure_loaded()) {
         return false;
     }
     if (m_impl->det_model_path.empty() || m_impl->rec_model_path.empty() || m_impl->rec_label_path.empty()) {
@@ -1066,52 +946,48 @@ bool OcrPack::create_openvino_pipeline()
         }
     }
 
-    m_impl->ov_props.clear();
-    m_impl->ov_props.emplace(ov::hint::performance_mode(ov::hint::PerformanceMode::LATENCY));
-    if (const auto cache_dir = OnnxSessions::openvino_cache_dir_utf8("ocr"); cache_dir) {
-        m_impl->ov_props.emplace(ov::cache_dir(*cache_dir));
-    }
-
     // OpenVINO has no cancellable compile API. The capability probe runs before
     // resource loading, so a broken or hung device is rejected before reaching
     // this point; a driver that stalls only on a specific model remains a
     // documented limitation.
     const auto compile_all = [this](const std::string& device) -> bool {
-        const auto npu_lock = acquire_ocr_npu_lock(device);
-        if (npu_lock.timed_out) {
-            LogError << __FUNCTION__ << "| skip OpenVINO compile on" << device << "because the NPU lock is busy";
-            return false;
-        }
-        const ov::Shape det_shape {
+        const std::array<int64_t, 4> det_shape {
             1,
             3,
-            static_cast<std::size_t>(ocr_ov::DefaultDetBucket.height),
-            static_cast<std::size_t>(ocr_ov::DefaultDetBucket.width),
+            static_cast<int64_t>(ocr_ov::DefaultDetBucket.height),
+            static_cast<int64_t>(ocr_ov::DefaultDetBucket.width),
         };
-        ocr_ov::compile_static_bucket_locked(
-            m_impl->det_model_path,
-            det_shape,
-            device,
-            m_impl->ov_props,
-            m_impl->ov_det_buckets,
-            ocr_ov::DefaultDetBucket,
-            "OpenVINO det");
+        std::string err;
+        if (ocr_ov::compile_static_bucket_locked(
+                m_impl->det_model_path,
+                det_shape,
+                device,
+                m_impl->ov_det_buckets,
+                ocr_ov::DefaultDetBucket,
+                "OpenVINO det",
+                err) != MAA_OV_OK) {
+            LogWarn << __FUNCTION__ << "OpenVINO" << device << "det compile failed:" << err;
+            return false;
+        }
 
-        const ov::Shape rec_shape { 1, 3, ocr_ov::RecHeight, ocr_ov::RecWidthShort };
-        ocr_ov::compile_static_bucket_locked(
-            m_impl->rec_model_path,
-            rec_shape,
-            device,
-            m_impl->ov_props,
-            m_impl->ov_rec_buckets,
-            ocr_ov::RecWidthShort,
-            "OpenVINO rec");
+        const std::array<int64_t, 4> rec_shape { 1, 3, ocr_ov::RecHeight, ocr_ov::RecWidthShort };
+        if (ocr_ov::compile_static_bucket_locked(
+                m_impl->rec_model_path,
+                rec_shape,
+                device,
+                m_impl->ov_rec_buckets,
+                ocr_ov::RecWidthShort,
+                "OpenVINO rec",
+                err) != MAA_OV_OK) {
+            LogWarn << __FUNCTION__ << "OpenVINO" << device << "rec compile failed:" << err;
+            return false;
+        }
         return true;
     };
 
     const auto warmup = [this](const std::string& device) -> bool {
-        const auto npu_lock = acquire_ocr_npu_lock(device);
-        if (npu_lock.timed_out) {
+        const OpenVinoPlugin::NpuLockGuard npu_lock(device.starts_with("NPU"));
+        if (npu_lock.timed_out()) {
             LogError << __FUNCTION__ << "| skip OpenVINO warmup on" << device << "because the NPU lock is busy";
             return false;
         }
@@ -1120,34 +996,35 @@ bool OcrPack::create_openvino_pipeline()
         const cv::Mat det_dummy =
             cv::Mat::zeros(ocr_ov::DefaultDetBucket.height, ocr_ov::DefaultDetBucket.width, CV_8UC3);
         ocr_ov::fill_det_input(det_dummy, ocr_ov::DefaultDetBucket, m_impl->ov_det_scratch, m_impl->ov_det_in, scale);
-        ov::Tensor det_tensor(
-            ov::element::f32,
-            ov::Shape {
-                1,
-                3,
-                static_cast<std::size_t>(ocr_ov::DefaultDetBucket.height),
-                static_cast<std::size_t>(ocr_ov::DefaultDetBucket.width),
-            },
-            m_impl->ov_det_in.data());
-        auto& det_request = m_impl->ov_det_buckets.at(ocr_ov::DefaultDetBucket).request;
-        det_request.set_input_tensor(det_tensor);
-        det_request.infer();
+        const std::array<int64_t, 4> det_shape {
+            1,
+            3,
+            static_cast<int64_t>(ocr_ov::DefaultDetBucket.height),
+            static_cast<int64_t>(ocr_ov::DefaultDetBucket.width),
+        };
+        std::string err;
+        const MaaOvModelHandle det_handle = m_impl->ov_det_buckets.at(ocr_ov::DefaultDetBucket).handle;
+        if (OpenVinoPlugin::instance().infer(det_handle, m_impl->ov_det_in, det_shape, m_impl->ov_det_out, true, err) !=
+            MAA_OV_OK) {
+            LogWarn << __FUNCTION__ << "OpenVINO" << device << "det warmup failed:" << err;
+            return false;
+        }
 
         const cv::Mat rec_dummy = cv::Mat::zeros(ocr_ov::RecHeight, ocr_ov::RecWidthShort, CV_8UC3);
         ocr_ov::fill_rec_input(rec_dummy, m_impl->ov_rec_scratch, m_impl->ov_rec_in, ocr_ov::RecWidthShort);
-        ov::Tensor rec_tensor(
-            ov::element::f32,
-            ov::Shape { 1, 3, ocr_ov::RecHeight, ocr_ov::RecWidthShort },
-            m_impl->ov_rec_in.data());
-        auto& request = m_impl->ov_rec_buckets.at(ocr_ov::RecWidthShort).request;
-        request.set_input_tensor(rec_tensor);
-        request.infer();
+        const std::array<int64_t, 4> rec_shape { 1, 3, ocr_ov::RecHeight, ocr_ov::RecWidthShort };
+        const MaaOvModelHandle rec_handle = m_impl->ov_rec_buckets.at(ocr_ov::RecWidthShort).handle;
+        if (OpenVinoPlugin::instance().infer(rec_handle, m_impl->ov_rec_in, rec_shape, m_impl->ov_rec_out, true, err) !=
+            MAA_OV_OK) {
+            LogWarn << __FUNCTION__ << "OpenVINO" << device << "rec warmup failed:" << err;
+            return false;
+        }
         return true;
     };
 
     // Hybrid keeps OCR on OpenVINO CPU; the NPU is reserved for ONNX sessions.
     std::string requested_device = m_gpu_selector->openvino_ocr_device() == OpenVINODevice::NPU ? "NPU" : "CPU";
-    if (requested_device.starts_with("NPU") && OnnxSessions::npu_unavailable()) {
+    if (requested_device.starts_with("NPU") && OpenVinoPlugin::instance().npu_unavailable()) {
         LogWarn << __FUNCTION__ << "| NPU disabled after a driver stall; using OpenVINO CPU";
         requested_device = "CPU";
     }
@@ -1189,7 +1066,6 @@ bool OcrPack::create_openvino_pipeline()
     LogError << __FUNCTION__ << "OpenVINO CPU fallback failed";
     abandon_openvino_objects();
     return false;
-#endif
 }
 
 OcrPack::ResultsVec
@@ -1209,37 +1085,32 @@ OcrPack::ResultsVec
         if (m_impl->ov_failed_det_buckets.contains(size)) {
             return false;
         }
-        try {
-            const auto npu_lock = acquire_ocr_npu_lock(m_impl->ov_device);
-            if (npu_lock.timed_out) {
+        const std::array<int64_t, 4> shape {
+            1,
+            3,
+            static_cast<int64_t>(size.height),
+            static_cast<int64_t>(size.width),
+        };
+        const std::string label =
+            "OpenVINO extra det bucket " + std::to_string(size.width) + "x" + std::to_string(size.height);
+        std::string err;
+        const MaaOvStatus st = ocr_ov::compile_static_bucket_locked(
+            m_impl->det_model_path,
+            shape,
+            m_impl->ov_device,
+            m_impl->ov_det_buckets,
+            size,
+            label,
+            err);
+        if (st != MAA_OV_OK) {
+            if (st == MAA_OV_ERR_LOCK_TIMEOUT) {
                 m_impl->ov_lock_timeout = true;
-                m_impl->ov_failed_det_buckets.insert(size);
-                return false;
             }
-            const ov::Shape shape {
-                1,
-                3,
-                static_cast<std::size_t>(size.height),
-                static_cast<std::size_t>(size.width),
-            };
-            const std::string label =
-                "OpenVINO extra det bucket " + std::to_string(size.width) + "x" + std::to_string(size.height);
-            ocr_ov::compile_static_bucket_locked(
-                m_impl->det_model_path,
-                shape,
-                m_impl->ov_device,
-                m_impl->ov_props,
-                m_impl->ov_det_buckets,
-                size,
-                label);
-            return true;
-        }
-        catch (const std::exception& e) {
-            LogWarn << __FUNCTION__ << "failed to compile det bucket" << size.width << "x" << size.height << ":"
-                    << e.what();
+            LogWarn << __FUNCTION__ << "failed to compile det bucket" << size.width << "x" << size.height << ":" << err;
             m_impl->ov_failed_det_buckets.insert(size);
             return false;
         }
+        return true;
     };
 
     const auto ensure_bucket = [this](int width) -> bool {
@@ -1249,30 +1120,26 @@ OcrPack::ResultsVec
         if (m_impl->ov_failed_buckets.contains(width)) {
             return false;
         }
-        try {
-            const auto npu_lock = acquire_ocr_npu_lock(m_impl->ov_device);
-            if (npu_lock.timed_out) {
+        const std::array<int64_t, 4> shape { 1, 3, ocr_ov::RecHeight, static_cast<int64_t>(width) };
+        const std::string label = "OpenVINO extra rec bucket " + std::to_string(width);
+        std::string err;
+        const MaaOvStatus st = ocr_ov::compile_static_bucket_locked(
+            m_impl->rec_model_path,
+            shape,
+            m_impl->ov_device,
+            m_impl->ov_rec_buckets,
+            width,
+            label,
+            err);
+        if (st != MAA_OV_OK) {
+            if (st == MAA_OV_ERR_LOCK_TIMEOUT) {
                 m_impl->ov_lock_timeout = true;
-                m_impl->ov_failed_buckets.insert(width);
-                return false;
             }
-            const ov::Shape shape { 1, 3, ocr_ov::RecHeight, static_cast<std::size_t>(width) };
-            const std::string label = "OpenVINO extra rec bucket " + std::to_string(width);
-            ocr_ov::compile_static_bucket_locked(
-                m_impl->rec_model_path,
-                shape,
-                m_impl->ov_device,
-                m_impl->ov_props,
-                m_impl->ov_rec_buckets,
-                width,
-                label);
-            return true;
-        }
-        catch (const std::exception& e) {
-            LogWarn << __FUNCTION__ << "failed to compile rec bucket" << width << ":" << e.what();
+            LogWarn << __FUNCTION__ << "failed to compile rec bucket" << width << ":" << err;
             m_impl->ov_failed_buckets.insert(width);
             return false;
         }
+        return true;
     };
 
     const auto run_rec = [this](int bucket, float& out_score, bool lock_held) -> std::string {
@@ -1281,26 +1148,36 @@ OcrPack::ResultsVec
             out_score = 0.0F;
             return {};
         }
-        ov::Tensor input(
-            ov::element::f32,
-            ov::Shape { 1, 3, ocr_ov::RecHeight, static_cast<std::size_t>(bucket) },
-            m_impl->ov_rec_in.data());
+        const std::array<int64_t, 4> shape { 1, 3, ocr_ov::RecHeight, static_cast<int64_t>(bucket) };
+        std::string err;
         {
-            const auto npu_lock = lock_held ? OcrNpuLock {} : acquire_ocr_npu_lock(m_impl->ov_device);
-            if (npu_lock.timed_out) {
+            const OpenVinoPlugin::NpuLockGuard npu_lock(!lock_held && m_impl->ov_device.starts_with("NPU"));
+            if (npu_lock.timed_out()) {
                 m_impl->ov_lock_timeout = true;
                 out_score = 0.0F;
                 return {};
             }
-            bucket_iter->second.request.set_input_tensor(input);
-            bucket_iter->second.request.infer();
+            const MaaOvStatus st =
+                OpenVinoPlugin::instance()
+                    .infer(bucket_iter->second.handle, m_impl->ov_rec_in, shape, m_impl->ov_rec_out, true, err);
+            if (st == MAA_OV_ERR_LOCK_TIMEOUT) {
+                m_impl->ov_lock_timeout = true;
+                out_score = 0.0F;
+                return {};
+            }
+            if (st != MAA_OV_OK) {
+                throw std::runtime_error(err);
+            }
         }
 
-        const ov::Tensor output = bucket_iter->second.request.get_output_tensor(0);
-        const ov::Shape shape = output.get_shape();
-        const int steps = static_cast<int>(shape[shape.size() - 2]);
-        const int classes = static_cast<int>(shape[shape.size() - 1]);
-        return ocr_ov::ctc_decode(output.data<const float>(), steps, classes, m_impl->ov_keys, out_score);
+        const MaaOvOutputBuffer* output = m_impl->ov_rec_out.raw();
+        if (!output || !output->data || output->rank < 2) {
+            out_score = 0.0F;
+            return {};
+        }
+        const int steps = static_cast<int>(output->shape[output->rank - 2]);
+        const int classes = static_cast<int>(output->shape[output->rank - 1]);
+        return ocr_ov::ctc_decode(output->data, steps, classes, m_impl->ov_keys, out_score);
     };
 
     const auto select_rec_bucket = [&](const cv::Mat& crop) -> std::optional<int> {
@@ -1413,32 +1290,40 @@ OcrPack::ResultsVec
 
             float det_scale = 1.0F;
             ocr_ov::fill_det_input(image, det_bucket, m_impl->ov_det_scratch, m_impl->ov_det_in, det_scale);
-            ov::Tensor det_tensor(
-                ov::element::f32,
-                ov::Shape {
-                    1,
-                    3,
-                    static_cast<std::size_t>(det_bucket.height),
-                    static_cast<std::size_t>(det_bucket.width),
-                },
-                m_impl->ov_det_in.data());
-            auto& det_request = m_impl->ov_det_buckets.at(det_bucket).request;
+            const std::array<int64_t, 4> det_in_shape {
+                1,
+                3,
+                static_cast<int64_t>(det_bucket.height),
+                static_cast<int64_t>(det_bucket.width),
+            };
+            const MaaOvModelHandle det_handle = m_impl->ov_det_buckets.at(det_bucket).handle;
             {
-                const auto npu_lock = acquire_ocr_npu_lock(m_impl->ov_device);
-                if (npu_lock.timed_out) {
+                const OpenVinoPlugin::NpuLockGuard npu_lock(m_impl->ov_device.starts_with("NPU"));
+                if (npu_lock.timed_out()) {
                     m_impl->ov_lock_timeout = true;
                     return {};
                 }
-                det_request.set_input_tensor(det_tensor);
-                det_request.infer();
+                std::string err;
+                const MaaOvStatus st =
+                    OpenVinoPlugin::instance()
+                        .infer(det_handle, m_impl->ov_det_in, det_in_shape, m_impl->ov_det_out, true, err);
+                if (st == MAA_OV_ERR_LOCK_TIMEOUT) {
+                    m_impl->ov_lock_timeout = true;
+                    return {};
+                }
+                if (st != MAA_OV_OK) {
+                    throw std::runtime_error(err);
+                }
             }
 
-            const ov::Tensor det_output = det_request.get_output_tensor(0);
-            const ov::Shape det_shape = det_output.get_shape();
-            const int prob_h = static_cast<int>(det_shape[det_shape.size() - 2]);
-            const int prob_w = static_cast<int>(det_shape[det_shape.size() - 1]);
+            const MaaOvOutputBuffer* det_output = m_impl->ov_det_out.raw();
+            if (!det_output || !det_output->data || det_output->rank < 2) {
+                throw std::runtime_error("OpenVINO detection returned empty output");
+            }
+            const int prob_h = static_cast<int>(det_output->shape[det_output->rank - 2]);
+            const int prob_w = static_cast<int>(det_output->shape[det_output->rank - 1]);
 
-            cv::Mat prob(prob_h, prob_w, CV_32FC1, const_cast<float*>(det_output.data<const float>()));
+            cv::Mat prob(prob_h, prob_w, CV_32FC1, const_cast<float*>(det_output->data));
             // Match the NCNN detector: quantize to 8-bit first (truncating),
             // then threshold at 0.2 * 255 so borderline probabilities produce
             // the same contours on both backends.
@@ -1531,8 +1416,8 @@ OcrPack::ResultsVec
             if (!pending.empty()) {
                 // Pre-compiled buckets are already ready above, so one NPU lock
                 // covers all crops in this frame without re-entering the mutex.
-                const auto rec_lock = acquire_ocr_npu_lock(m_impl->ov_device);
-                if (rec_lock.timed_out) {
+                const OpenVinoPlugin::NpuLockGuard rec_lock(m_impl->ov_device.starts_with("NPU"));
+                if (rec_lock.timed_out()) {
                     m_impl->ov_lock_timeout = true;
                     return {};
                 }
@@ -1593,12 +1478,7 @@ OcrPack::ResultsVec
     }
     return raw_results;
 }
-#endif
 
 } // namespace asst
-
-#if defined(MAA_WITH_OPENVINO) && defined(_MSC_VER)
-#pragma warning(pop)
-#endif
 
 #endif // __ANDROID__
