@@ -949,8 +949,6 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Connection.TryToStartEmulator">正在嘗試啟動模擬器</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">正在嘗試啟動 PC 客戶端</system:String>
     <system:String x:Key="Connection.UnzipFailed.Message">無法解壓縮檔案，可能發生意外錯誤。請檢查日誌以取得更多資訊。</system:String>
-    <system:String x:Key="Connection.WindowMinimize">視窗最小化</system:String>
-    <system:String x:Key="Connection.WindowRestore">視窗復原</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled">啟用 WSA 視窗截圖增強</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">直接透過 Windows Graphics Capture (FramePool) 擷取遊戲視窗畫面，不經過 ADB 截圖，相容 Android 11/12L/13/16 等各版本 WSA。
 支援多視窗同時執行不同伺服器客戶端，無需將遊戲拉伸鋪滿整個虛擬螢幕。</system:String>
@@ -961,6 +959,8 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Connection.WSA.WindowName.Placeholder">留空自動依套件名稱 / AUMID 配對</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">通常無需填寫，MAA 會依目前客戶端套件名稱自動定位對應的 WSA 視窗。
 僅在多開同名視窗或自動配對失敗時填寫目標視窗標題。</system:String>
+    <system:String x:Key="Connection.WindowMinimize">視窗最小化</system:String>
+    <system:String x:Key="Connection.WindowRestore">視窗復原</system:String>
     <system:String x:Key="Copilot.Action.BulletTime">進入子彈時間</system:String>
     <system:String x:Key="Copilot.Action.CheckIfStartOver">檢查是否重開</system:String>
     <system:String x:Key="Copilot.Action.Click">點擊</system:String>

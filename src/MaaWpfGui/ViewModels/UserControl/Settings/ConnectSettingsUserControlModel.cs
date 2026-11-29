@@ -529,6 +529,15 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             return true;
         }
 
+        // Use the selected WSA instance's endpoint instead of an unrelated device from `adb devices`.
+        // WSA 允许用户自定义端口（如 55826），该地址未必出现在 `adb devices` 里；
+        // 若在这里丢弃，后续会一路回退到默认端口（58526）而连不上。
+        if (selectedEmulator?.EmulatorName == ConnectConfig.WSA && !string.IsNullOrEmpty(selectedEmulator.Address))
+        {
+            ConnectAddress = selectedEmulator.Address;
+            return true;
+        }
+
         var addresses = WinAdapter.GetAdbAddresses(AdbPath);
 
         switch (addresses.Count)

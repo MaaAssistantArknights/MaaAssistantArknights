@@ -948,8 +948,6 @@ Note:
     <system:String x:Key="Connection.TryToStartEmulator">Trying to start the emulator</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">Trying to start the PC client</system:String>
     <system:String x:Key="Connection.UnzipFailed.Message">Unable to unzip the file, an unexpected error occurred. Please check the logs for more information.</system:String>
-    <system:String x:Key="Connection.WindowMinimize">Minimize window</system:String>
-    <system:String x:Key="Connection.WindowRestore">Window restore</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled">Enable WSA Window Screencap Enhanced</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">Captures the WSA game window directly via Windows Graphics Capture (FramePool) without ADB screencap, compatible with Android 11/12L/13/16 WSA.
 Supports running multiple server clients in separate windows without stretching the game across the entire virtual display.</system:String>
@@ -960,6 +958,8 @@ When unchecked, uses MaaTouch with automatic WSA freeform window coordinate mapp
     <system:String x:Key="Connection.WSA.WindowName.Placeholder">Leave blank to auto-match by package / AUMID</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">Usually left blank; MAA automatically locates the WSA window for the selected client package.
 Fill this in only if multiple windows share the same title or auto-matching fails.</system:String>
+    <system:String x:Key="Connection.WindowMinimize">Minimize window</system:String>
+    <system:String x:Key="Connection.WindowRestore">Window restore</system:String>
     <system:String x:Key="Copilot.Action.BulletTime">Enter Bullet Time</system:String>
     <system:String x:Key="Copilot.Action.CheckIfStartOver">Check If Restart</system:String>
     <system:String x:Key="Copilot.Action.Click">Click</system:String>

@@ -74,14 +74,15 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
 {
     LogTraceFunction;
 
-    m_wsa_win32_input_ready = false;
     m_adb_touch_fallback = false;
     m_wsa_frame_res = { 0, 0 };
+    m_wsa_frame_cropped = false;
     m_wsa_host_inset = 0;
     m_cached_task_bounds.reset();
     m_last_win32_rect.reset();
     m_task_display_id = -1;
     m_task_bounds_stamp = std::chrono::steady_clock::time_point {};
+    m_last_wsa_probe = std::chrono::steady_clock::time_point {};
     m_last_aspect_adjust = std::chrono::steady_clock::time_point {};
     m_last_aspect_check = std::chrono::steady_clock::time_point {};
     m_client_stable_since = std::chrono::steady_clock::time_point {};
@@ -152,11 +153,13 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
         }
     }
 
-    // Win32 后台输入仅作为 minitouch 不可用时的单指兜底，不再参与双指缩放
+    // Win32 后台输入仅作为 minitouch 不可用时的单指兜底，不再参与双指缩放。
+    // 是否可用由 use_wsa_win32_input() 每次动态判定（游戏窗口可能晚于 connect() 才出现），
+    // 这里只做一次信息日志，不再锁存任何状态。
     if (m_wsa_extras.inited() && m_wsa_extras.input_available()) {
-        m_wsa_win32_input_ready = true;
         LogInfo << "WsaController Win32 input available (fallback only)" << VAR(m_width) << VAR(m_height)
-                << VAR(m_wsa_frame_res.first) << VAR(m_wsa_frame_res.second) << VAR(m_wsa_host_inset);
+                << VAR(m_wsa_frame_res.first) << VAR(m_wsa_frame_res.second) << VAR(m_wsa_host_inset)
+                << VAR(use_wsa_win32_input());
     }
 
     return true;
@@ -664,8 +667,46 @@ Point WsaController::rebase_input_point(const Point& p, const std::pair<int, int
     return Point(std::clamp(x, 0, dst_w - 1), std::clamp(y, 0, dst_h - 1));
 }
 
+void WsaController::try_promote_wsa_extras_screencap()
+{
+    using namespace std::chrono_literals;
+
+    // 已经在走 WsaExtras 就没有可升级的；WsaExtras 没 init（非 WSA / DLL 缺失）也不必探测。
+    if (!m_wsa_extras.inited() || m_adb.screencap_method == AdbProperty::ScreencapMethod::WsaExtras) {
+        return;
+    }
+
+    // 冷连时游戏窗口可能几秒~几十秒后才出现：2s 一次的低频探测既能在窗口出现后立刻升级，
+    // 又不会在窗口不存在时拖慢每帧的 ADB 截图（ensure_unit 找不到窗口会快速返回）。
+    const auto now = std::chrono::steady_clock::now();
+    if (now - m_last_wsa_probe < 2s) {
+        return;
+    }
+    m_last_wsa_probe = now;
+
+    const auto probe = m_wsa_extras.screencap();
+    if (!probe || probe->empty()) {
+        return;
+    }
+
+    // 窗口晚挂载成功：从这一帧起回到窗口级抓帧（ADB 整屏截图 + Task 裁剪只作兜底）
+    m_adb.screencap_method = AdbProperty::ScreencapMethod::WsaExtras;
+    m_wsa_frame_cropped = false;
+    LogInfo << "WsaController WSA window attached late, switch screencap back to WsaExtras" << VAR(probe->cols)
+            << VAR(probe->rows);
+
+    // 窗口是「刚出现」的，几何/触控后端都还没按它校正过：立即补齐。
+    // 校正会重建 WGC 帧池，因此上面那一帧只用于判定，真正返回给上层的是本函数返回后的新帧。
+    ensure_content_16x9("late_attach");
+    update_wsa_metrics();
+    sync_touch_backend();
+}
+
 bool WsaController::screencap(cv::Mat& image_payload, bool allow_reconnect)
 {
+    // 冷连时窗口晚于 connect() 出现 -> 先尝试升级回 WsaExtras，再走正常的抓帧流程
+    try_promote_wsa_extras_screencap();
+
     // 运行期兜底：用户手动把 WSA 窗口拉成非 16:9 后，这里在截图前自动回正（带 5s 冷却与 2 次重试上限），
     // 必须发生在真正抓帧之前，否则本帧仍是旧几何（WGC 帧池尺寸也与 ROI 不匹配）。
     maybe_auto_fix_aspect();
@@ -711,6 +752,9 @@ bool WsaController::screencap(cv::Mat& image_payload, bool allow_reconnect)
         }
         m_wsa_frame_res = { image_payload.cols, image_payload.rows };
     }
+    // 本帧的尺寸来源：只有 WsaExtras 抓帧或按 Task 裁剪过的整屏截图才与 m_wsa_frame_res 一致，
+    // 否则（原始整屏 ADB 截图）get_screen_res() 必须回退到基类的 Android 分辨率。
+    m_wsa_frame_cropped = cropped_to_task;
     // 首帧与每次几何刷新都是「确认 Display 归属」的机会：如果冷连时后端被推迟，
     // 这里立刻把新 MaaTouch/minitouch 起在该 Display 上，而不是等第一次点击。
     // 冷连时（窗口刚出现、m_task_display_id 还是 -1）先花一次 dumpsys 把归属定下来；
@@ -726,12 +770,17 @@ bool WsaController::screencap(cv::Mat& image_payload, bool allow_reconnect)
 
 std::pair<int, int> WsaController::get_screen_res() const noexcept
 {
-    // 对 ControlScaleProxy 暴露 WsaExtras 实际捕获的画面分辨率（已裁掉宿主标题栏），
-    // 避免 16:10/带鱼屏宿主机误报 Not 16:9。
-    if (m_wsa_frame_res.first > 0 && m_wsa_frame_res.second > 0) {
+    // 只有在「本帧确实是 WSA 窗口画面」时，上报 WSA 分辨率才与真实画面一致：
+    //   1) 截图走 WsaExtras（窗口级抓帧）；
+    //   2) 截图是整屏 ADB 帧，但已按 Task bounds 裁剪出游戏窗口。
+    // 若两者都不成立（窗口未出现 / 最小化到托盘，当前是原始整屏 ADB 截图），必须回退基类的
+    // Android 分辨率 —— 否则 ControlScaleProxy 会按 WSA 内容区尺寸缩放坐标，与截图尺寸不匹配。
+    const bool wsa_frame = m_adb.screencap_method == AdbProperty::ScreencapMethod::WsaExtras;
+    if ((wsa_frame || m_wsa_frame_cropped) && m_wsa_frame_res.first > 0 && m_wsa_frame_res.second > 0) {
         return m_wsa_frame_res;
     }
-    if (m_wsa_extras.inited()) {
+
+    if (wsa_frame && m_wsa_extras.inited()) {
         if (auto sz = m_wsa_extras.client_size()) {
             const int inset = compute_host_inset(sz->first, sz->second);
             const int content_h = sz->second - inset;
@@ -750,8 +799,9 @@ bool WsaController::use_wsa_win32_input() const noexcept
 {
     // 仅当 minitouch 不可用时才启用宿主消息注入：WSA AOSP16 的 WsaClient 会忽略其中的多指消息，
     // 若仍作为首选会导致双指缩放「调用成功但游戏毫无反应」。
-    return !m_minitouch_available && m_wsa_win32_input_ready && m_wsa_extras.inited() &&
-           m_wsa_extras.input_available() && m_wsa_extras.has_target_window();
+    // 窗口可能在 connect() 之后才出现，因此这里每次动态判定，不做任何锁存。
+    return !m_minitouch_available && m_wsa_extras.inited() && m_wsa_extras.input_available() &&
+           m_wsa_extras.has_target_window();
 }
 
 bool WsaController::use_touch_backend() const noexcept
@@ -1324,7 +1374,15 @@ bool WsaController::input(const std::string& text)
     if (use_wsa_win32_input() && m_wsa_extras.input_text(text)) {
         return true;
     }
-    return MinitouchController::input(text);
+    if (use_touch_backend()) {
+        return MinitouchController::input(text);
+    }
+    // 触控后端不可用（冷连窗口未出现 / Display 未解析 / MaaTouch 校验失败）时，
+    // 绝不能再盲调 MinitouchController::input()：那是一条发往不存在的后端、注定失败的命令。
+    // 这里显式回退到 adb shell input text（m_adb.input），保证输入任务仍能跑通。
+    LogInfo << "WsaController input fallback to adb" << VAR(m_adb_touch_fallback) << VAR(m_task_display_id)
+            << VAR(m_minitouch_available) << VAR(m_touch_backend_ok);
+    return AdbController::input(text);
 }
 
 bool WsaController::press_esc()
@@ -1449,9 +1507,9 @@ void WsaController::on_display_rotated()
 
 void WsaController::clear_info() noexcept
 {
-    m_wsa_win32_input_ready = false;
     m_adb_touch_fallback = false;
     m_wsa_frame_res = { 0, 0 };
+    m_wsa_frame_cropped = false;
     m_wsa_host_inset = 0;
     m_cached_task_bounds.reset();
     m_last_win32_rect.reset();
@@ -1459,6 +1517,7 @@ void WsaController::clear_info() noexcept
     m_touch_backend_display = -2;
     m_touch_backend_ok = false;
     m_task_bounds_stamp = std::chrono::steady_clock::time_point {};
+    m_last_wsa_probe = std::chrono::steady_clock::time_point {};
     m_last_aspect_adjust = std::chrono::steady_clock::time_point {};
     m_last_aspect_check = std::chrono::steady_clock::time_point {};
     m_client_stable_since = std::chrono::steady_clock::time_point {};

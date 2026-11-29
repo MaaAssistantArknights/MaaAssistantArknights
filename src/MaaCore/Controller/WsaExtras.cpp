@@ -157,7 +157,7 @@ bool is_wsa_ignored_class(const std::string& class_name)
     if (class_name.empty()) {
         return false;
     }
-    // 跳过 WSA 启动闪屏窗口（如 "com.hypergryph.arknights(splash)"）及输入法/辅助浮窗
+    // 跳过 WSA 启动闪屏窗口（如 ｢com.hypergryph.arknights(splash)｣）及输入法/辅助浮窗
     if (contains_case_insensitive(class_name, "(splash)") ||
         contains_case_insensitive(class_name, "uac_inputindicator") ||
         contains_case_insensitive(class_name, "uac input indicator")) {

@@ -151,12 +151,17 @@ private:
     Point rebase_input_point(const Point& p, const std::pair<int, int>& src_res) const;
     // 运行期截图入口调用的防抖检查（≥5s 冷却、同一目标尺寸最多重试 2 次）
     void maybe_auto_fix_aspect();
+    // 冷连时游戏窗口可能晚于 connect() 出现，AdbController 已把截图方式锁在 ADB 上。
+    // 这里按 2s 低频探测 WsaExtras，一旦能抓到有效画面就切回窗口级截图并刷新几何/触控后端。
+    void try_promote_wsa_extras_screencap();
     // 窗口尺寸被改动后，重建 WGC 帧池并按新几何刷新 ROI / 标题栏 / Task bounds
     void refresh_after_resize();
 
-    bool m_wsa_win32_input_ready = false;
     bool m_adb_touch_fallback = false;
     std::pair<int, int> m_wsa_frame_res { 0, 0 };
+    // 本帧是否为「整屏 ADB 截图按 Task bounds 裁剪」的结果：只有它与 WsaExtras 截图之一成立时，
+    // m_wsa_frame_res 才与真实画面尺寸一致，get_screen_res() 才允许上报 WSA 分辨率。
+    bool m_wsa_frame_cropped = false;
     int m_wsa_host_inset = 0;
     int m_wsa_inset_x = 0;
     // freeform 窗口所在的虚拟 Display（0 = 主屏；>0 时触控必须显式指定 display id）
@@ -169,6 +174,8 @@ private:
     std::optional<WsaWindowRect> m_last_win32_rect;
     // Task bounds 的最近查询时间（避免每帧都跑 dumpsys）
     std::chrono::steady_clock::time_point m_task_bounds_stamp = std::chrono::steady_clock::time_point {};
+    // WsaExtras 晚挂载探测的最近时间（低频 2s，窗口没出现时不做逐帧轮询）
+    std::chrono::steady_clock::time_point m_last_wsa_probe = std::chrono::steady_clock::time_point {};
 
     // 自动 16:9 的防抖状态：窗口被用户拖动时先等几何稳定，同一目标尺寸连续失败只重试 2 次
     std::chrono::steady_clock::time_point m_last_aspect_adjust = std::chrono::steady_clock::time_point {};
