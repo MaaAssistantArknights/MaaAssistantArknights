@@ -12,6 +12,7 @@ option(INSTALL_FLATTEN "do not use bin lib include directory" ON)
 option(WITH_EMULATOR_EXTRAS "build with emulator extras" ${WIN32})
 option(WITH_EXTRA_CALLERS "build with extra callers" ${APPLE})
 option(WITH_MAC_SCK "build with macOS ScreenCaptureKit" ${APPLE})
+option(WITH_WESTON_SCREENCAP "build with the Linux Weston output capture protocol" OFF)
 option(WITH_HASH_VERSION "generate version from git hash" OFF)
 option(BUILD_RESOURCE_UPDATER "build resource updater tool" OFF)
 
