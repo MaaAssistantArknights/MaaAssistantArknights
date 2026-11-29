@@ -5,6 +5,7 @@
 #include <chrono>
 #include <deque>
 #include <future>
+#include <memory>
 #include <optional>
 #include <random>
 
@@ -17,6 +18,7 @@
 #include "ModAvdExtras.h"
 #include "MumuExtras.h"
 #include "Utils/StringMisc.hpp"
+#include "WestonScreencap.h"
 
 namespace asst
 {
@@ -165,6 +167,7 @@ protected:
     void init_ld_extras(const AdbCfg& adb_cfg, const std::string& address);
     static std::optional<int> get_ld_index(const std::string& address);
     void init_modavd_extras(const AdbCfg& adb_cfg, const std::string& address);
+    void init_weston_screencap(const std::string& socket_path);
 
     // 转换 data 中的 CRLF 为 LF：有些模拟器自带的 adb，exec-out 输出的 \n 会被替换成 \r\n，
     // 导致解码错误，所以这里转一下回来（点名批评 mumu 和雷电）
@@ -225,11 +228,18 @@ protected:
             RawWithGzip,
             Encode,
             ModAvdExtras,
+#if ASST_WITH_WESTON_SCREENCAP
+            Weston,
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
             MumuExtras,
             LDExtras,
 #endif
         } screencap_method = ScreencapMethod::UnknownYet;
+
+#if ASST_WITH_WESTON_SCREENCAP
+        std::unique_ptr<WestonScreencap> weston_screencap;
+#endif
     } m_adb;
 
     std::string m_uuid;

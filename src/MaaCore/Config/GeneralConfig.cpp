@@ -78,6 +78,7 @@ bool asst::GeneralConfig::parse(const json::value& json)
         adb.press_esc = cfg_json.get("pressEsc", base_cfg.press_esc);
         adb.display = cfg_json.get("display", base_cfg.display);
         adb.screencap_raw_with_gzip = cfg_json.get("screencapRawWithGzip", base_cfg.screencap_raw_with_gzip);
+        adb.weston_socket = cfg_json.get("westonSocket", base_cfg.weston_socket);
         adb.screencap_raw_by_nc = cfg_json.get("screencapRawByNC", base_cfg.screencap_raw_by_nc);
         adb.nc_address = cfg_json.get("ncAddress", base_cfg.nc_address);
         adb.screencap_encode = cfg_json.get("screencapEncode", base_cfg.screencap_encode);

@@ -77,6 +77,7 @@ struct AdbCfg
     std::string press_esc;
     std::string display;
     std::string screencap_raw_with_gzip;
+    std::string weston_socket; // Absolute socket path for a dedicated output with fixed 1:1 Android geometry.
     std::string screencap_raw_by_nc;
     std::string nc_address;
     std::string screencap_encode;
