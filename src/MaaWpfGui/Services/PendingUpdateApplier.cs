@@ -56,6 +56,7 @@ internal static partial class PendingUpdateApplier
         "config",
         "data",
         "debug",
+        "extensions",
         "MAA.Updater.exe",
     };
 
