@@ -200,6 +200,11 @@ public class PerformanceUserControlModel : PropertyChangedBase
     [PropertyDependsOn(nameof(ActiveBackend))]
     public bool IsOpenVinoHybridSelected => ActiveBackend == InferenceBackend.OpenVINOHybrid;
 
+    public bool OpenVinoAnyAvailable => !AsstProxy.OpenVinoProbed
+        || (AsstProxy.OpenVinoExtensionInstalled && (AsstProxy.OpenVinoCpuAvailable || AsstProxy.OpenVinoNpuAvailable));
+
+    public bool IsOpenVinoExtensionMissing => AsstProxy.OpenVinoProbed && !AsstProxy.OpenVinoExtensionInstalled;
+
     public bool OpenVinoCpuAvailable => !AsstProxy.OpenVinoProbed || AsstProxy.OpenVinoCpuAvailable;
 
     public bool OpenVinoNpuAvailable => !AsstProxy.OpenVinoProbed || AsstProxy.OpenVinoNpuAvailable;
@@ -226,6 +231,8 @@ public class PerformanceUserControlModel : PropertyChangedBase
 
     private void RefreshOpenVinoAvailability()
     {
+        NotifyOfPropertyChange(nameof(OpenVinoAnyAvailable));
+        NotifyOfPropertyChange(nameof(IsOpenVinoExtensionMissing));
         NotifyOfPropertyChange(nameof(OpenVinoCpuAvailable));
         NotifyOfPropertyChange(nameof(OpenVinoNpuAvailable));
 

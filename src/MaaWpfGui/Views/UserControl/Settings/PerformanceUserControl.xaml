@@ -67,7 +67,36 @@
             PreviewMouseWheel="{s:Action DisableComboBoxScrollWhenClosed,
                                          Target={x:Type helper:MouseWheelHelper}}"
             SelectedValue="{Binding ActiveBackendFamily}"
-            SelectedValuePath="Value" />
+            SelectedValuePath="Value">
+            <hc:ComboBox.ItemContainerStyle>
+                <Style BasedOn="{StaticResource ComboBoxItemBaseStyle}" TargetType="{x:Type ComboBoxItem}">
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Value}" Value="{x:Static enums:BackendFamily.OpenVINO}" />
+                                <Condition Binding="{Binding DataContext.OpenVinoAnyAvailable, RelativeSource={RelativeSource AncestorType=hc:ComboBox}}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="IsEnabled" Value="False" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Value}" Value="{x:Static enums:BackendFamily.OpenVINO}" />
+                                <Condition Binding="{Binding DataContext.IsOpenVinoExtensionMissing, RelativeSource={RelativeSource AncestorType=hc:ComboBox}}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="ToolTip" Value="{DynamicResource InferenceBackend.OpenVinoExtensionMissing.Warning}" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </hc:ComboBox.ItemContainerStyle>
+        </hc:ComboBox>
+        <controls:TextBlock
+            MaxWidth="440"
+            Margin="8,6,8,0"
+            HorizontalAlignment="Center"
+            Foreground="{DynamicResource SecondaryTextBrush}"
+            Text="{DynamicResource InferenceBackend.OpenVinoExtensionMissing.Warning}"
+            TextWrapping="Wrap"
+            Visibility="{c:Binding IsOpenVinoExtensionMissing}" />
         <StackPanel Visibility="{c:Binding IsOpenVinoDeviceVisible}">
             <StackPanel
                 Margin="8,15,0,5"
