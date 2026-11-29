@@ -1555,7 +1555,7 @@ If this tech is not unlocked, do not select difficulty N3 or above (including �
 To enable this mechanism, make sure the selected difficulty is N3 or higher (excluding ｢{key=TaskQueue.NotSwitch} (-1)｣).</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.AutoIterate">Monthly Squad Auto-Switch</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.CheckComms">Monthly Squad Communication</system:String>
-    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">When enabled, MAA checks whether all communications for the current squad have been unlocked and only switches to the next Monthly Squad once they are all unlocked.&#10;If you only want the rewards, disable this option to reduce repeated exploration.&#10;MAA will not end the current exploration early just because this option is disabled.</system:String>
+    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">When enabled, MAA checks whether all communications for the current squad have been unlocked and only switches to the next Monthly Squad once they are all unlocked.&#10;If you only want the rewards, disable this option to reduce repeated exploration.&#10;If the reward is claimed but not all communications are unlocked, MAA will not end the exploration early for the squad task.</system:String>
     <system:String x:Key="Roguelike.OnlyStartWithEliteTwo">Only Repeat for ｢{key=Roguelike.StartingCoreChar}｣ Elite 2, No Battle</system:String>
     <system:String x:Key="Roguelike.Playtime.Ling">Ling - Resounding Words</system:String>
     <system:String x:Key="Roguelike.Playtime.Nian">Nian - Mahjong Trio</system:String>
@@ -1650,7 +1650,7 @@ To enable this mechanism, make sure the selected difficulty is N3 or higher (exc
     <system:String x:Key="Roguelike.Strategy.FindPlaytime">Farm playtime nodes, enter the cave on the first floor, restart if target node not found</system:String>
     <system:String x:Key="Roguelike.Strategy.Gold">Invests ingots, exits automatically after investment completes</system:String>
     <system:String x:Key="Roguelike.Strategy.LastReward">Grind to obtain Hot Water Kettle or Elite 2 {key=Game.Operator}s</system:String>
-    <system:String x:Key="Roguelike.Strategy.MonthlySquad">Grind Monthly Squad, clear as far as possible</system:String>
+    <system:String x:Key="Roguelike.Strategy.MonthlySquad">Grind Monthly Squad, end runs early per squad task</system:String>
     <system:String x:Key="Roguelike.Theme">I.S. Theme</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow">黑流树海 (BlackFlow)</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow.Tip" xml:space="preserve">{key=Roguelike.Theme.BlackFlow} recommended configuration:

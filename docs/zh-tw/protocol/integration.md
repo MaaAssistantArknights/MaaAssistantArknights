@@ -856,7 +856,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 <br>
 `5` - 刷坍縮範式：僅適用於 Sami 主題；透過戰鬥漏怪等方式加快累積坍縮值。若遇到的首個坍縮範式存在於 `expected_collapsal_paradigms` 清單中則停止任務，否則重啟。
 <br>
-`6` - 刷月度小隊獎勵：除了模式適配外，其餘邏輯同模式 0。月度小隊使用遊戲預設的開局職業組與幹員，忽略 `roles`、`core_char_list` 與舊版 `core_char` 參數。
+`6` - 刷月度小隊獎勵：依目前小隊的任務調整，`DeployOperator`、`DeployOperatorSummon` 任務完成本場部署後放棄戰鬥，`ReachThirdFloor` 任務進入第三層時結束本次探索，Sarkaz 主題不使用構想刷新作戰節點；其餘邏輯同模式 0。月度小隊使用遊戲預設的開局職業組與幹員，忽略 `roles`、`core_char_list` 與舊版 `core_char` 參數。
 <br>
 `7` - 刷深入調查獎勵：除了模式適配外，其餘邏輯同模式 0。
 <br>
