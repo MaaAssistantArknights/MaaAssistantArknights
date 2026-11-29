@@ -301,6 +301,28 @@ jobs:
           name: MAA-win-${{ matrix.arch }}
           path: install
 
+      - name: Install OpenVINO SDK
+        if: matrix.arch == 'x64'
+        run: |
+          python3 -m pip install --no-deps --target openvino-sdk openvino==2026.1.0
+
+      - name: Build MaaOpenVino extension
+        if: matrix.arch == 'x64'
+        run: |
+          cmake -B build --preset windows-publish-x64 -DBUILD_WPF_GUI=OFF -DMAA_HASH_VERSION='${{ steps.set_tag.outputs.tag }}' -DOpenVINO_DIR="$env:GITHUB_WORKSPACE/openvino-sdk/openvino/cmake"
+          cmake --build build --target MaaOpenVino --config RelWithDebInfo --parallel $env:NUMBER_OF_PROCESSORS
+          New-Item -ItemType Directory -Path openvino-pack/extensions -Force | Out-Null
+          Copy-Item build/bin/RelWithDebInfo/extensions/openvino openvino-pack/extensions/ -Recurse -Force
+          Compress-Archive -Path openvino-pack/extensions -DestinationPath "MAA-OpenVINO-${{ steps.set_tag.outputs.tag }}-win-${{ matrix.arch }}.zip" -Force
+
+      - name: Upload OpenVINO extension package
+        if: matrix.arch == 'x64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: MAA-OpenVINO-win-${{ matrix.arch }}
+          path: MAA-OpenVINO-*.zip
+          compression-level: 0
+
       - name: Push tag to main repo
         id: push_main_tag
         run: |
@@ -362,6 +384,12 @@ jobs:
           name: MAA-win-${{ matrix.target }}
           path: ${{ format('{0}/{1}', 'build-ota', needs.build-win-nightly.outputs.tag) }}
 
+      - name: Download OpenVINO extension from GitHub
+        uses: actions/download-artifact@v8
+        with:
+          name: MAA-OpenVINO-win-${{ matrix.target }}
+          path: build-ota/openvino-ext
+
       - name: Fetch release information
         run: |
           mkdir -pv build-ota && cd build-ota
@@ -403,6 +431,10 @@ jobs:
           mv -v ${{ needs.build-win-nightly.outputs.tag }}/*.zip ./MAA-${{ env.release_tag }}-win-${{ matrix.target }}.zip
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare OpenVINO extension asset
+        run: |
+          mv -v build-ota/openvino-ext/MAA-OpenVINO-*.zip "build-ota/MAA-OpenVINO-${{ env.release_tag }}-win-${{ matrix.target }}.zip"
 
       - name: Upload to MaaRelease
         uses: svenstaro/upload-release-action@v2
