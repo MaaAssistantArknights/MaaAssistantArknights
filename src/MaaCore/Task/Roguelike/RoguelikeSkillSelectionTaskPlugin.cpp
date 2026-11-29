@@ -45,16 +45,16 @@ bool asst::RoguelikeSkillSelectionTaskPlugin::_run()
     bool has_rookie = false;
     for (const auto& [name, skill_vec] : analyzer.get_result()) {
         const auto& oper_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), name);
-        const int task_skill = m_config->monthly_squad_selected_skill(name);
-        const bool override_skill = task_skill > 0;
+        const auto monthly_squad_task = m_config->monthly_squad_skill_task(name);
+        const bool override_skill = monthly_squad_task.has_value();
         if (oper_info.name.empty() && !override_skill) {
             Log.warn("Unknown oper", name);
             continue;
         }
 
         if (override_skill) {
-            LogInfo << __FUNCTION__ << name << "select monthly squad task skill:" << task_skill;
-            ctrler()->click(skill_vec.at(task_skill - 1));
+            LogInfo << __FUNCTION__ << name << "select monthly squad task skill:" << monthly_squad_task->skill;
+            ctrler()->click(skill_vec.at(monthly_squad_task->skill - 1));
             sleep(delay);
         }
         else {

@@ -161,17 +161,11 @@ public:
     // 部署任务或召唤物任务
     std::optional<MonthlySquadTask> monthly_squad_deploy_task() const;
 
-    // 技能任务
-    std::optional<MonthlySquadTask> monthly_squad_skill_task() const;
-
-    // 任务目标已在干员表里精二
-    bool monthly_squad_target_elite_two() const;
-
     // 三技能任务的目标还没精二（含还没进干员表）时返回目标名，招募为它的晋升留希望
     std::optional<std::string> monthly_squad_promotion_target() const;
 
-    // 选技能页为这个干员选的任务技能，没有时为 0
-    int monthly_squad_selected_skill(const std::string& oper_name) const;
+    // 这个干员的技能任务，技能可用（三技能要已精二）时才有。选技能页选它的技能，战斗按它的次数放
+    std::optional<MonthlySquadTask> monthly_squad_skill_task(const std::string& oper_name) const;
 
     // ------------------ 开局 ------------------
     void set_start_with_elite_two(bool value) { m_start_with_elite_two = value; }
@@ -205,6 +199,8 @@ public:
     int get_find_playTime_target() const { return m_find_playTime_target; }
 
 private:
+    bool monthly_squad_target_elite_two() const; // 月度小队任务目标已在干员表里精二
+
     std::string m_theme;                       // 主题
     RoguelikeMode m_mode = RoguelikeMode::Exp; // 模式
     int m_difficulty = 0;                      // 难度

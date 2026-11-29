@@ -555,8 +555,7 @@ void asst::RoguelikeBattleTaskPlugin::configure_skill_usage(
     battle::SkillUsage usage,
     int times)
 {
-    const auto monthly_squad_task = m_config->monthly_squad_skill_task();
-    if (monthly_squad_task && m_config->monthly_squad_selected_skill(oper_tag.name) > 0) {
+    if (const auto monthly_squad_task = m_config->monthly_squad_skill_task(oper_tag.name)) {
         usage = battle::SkillUsage::Times;
         times = monthly_squad_task->required_count;
     }

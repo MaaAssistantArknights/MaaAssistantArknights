@@ -209,13 +209,6 @@ std::optional<asst::MonthlySquadTask> asst::RoguelikeConfig::monthly_squad_deplo
                : std::nullopt;
 }
 
-std::optional<asst::MonthlySquadTask> asst::RoguelikeConfig::monthly_squad_skill_task() const
-{
-    return m_monthly_squad_task && m_monthly_squad_task->type == MonthlySquadTaskType::UseOperatorSkill
-               ? m_monthly_squad_task
-               : std::nullopt;
-}
-
 bool asst::RoguelikeConfig::monthly_squad_target_elite_two() const
 {
     if (!m_monthly_squad_task) {
@@ -227,21 +220,25 @@ bool asst::RoguelikeConfig::monthly_squad_target_elite_two() const
 
 std::optional<std::string> asst::RoguelikeConfig::monthly_squad_promotion_target() const
 {
-    const auto task = monthly_squad_skill_task();
-    if (!task || task->skill != 3 || monthly_squad_target_elite_two()) {
+    if (!m_monthly_squad_task || m_monthly_squad_task->type != MonthlySquadTaskType::UseOperatorSkill ||
+        m_monthly_squad_task->skill != 3 || monthly_squad_target_elite_two()) {
         return std::nullopt;
     }
-    return task->oper_name;
+    return m_monthly_squad_task->oper_name;
 }
 
-int asst::RoguelikeConfig::monthly_squad_selected_skill(const std::string& oper_name) const
+std::optional<asst::MonthlySquadTask> asst::RoguelikeConfig::monthly_squad_skill_task(
+    const std::string& oper_name) const
 {
-    const auto task = monthly_squad_skill_task();
-    if (!task || task->oper_name != oper_name) {
-        return 0;
+    if (!m_monthly_squad_task || m_monthly_squad_task->type != MonthlySquadTaskType::UseOperatorSkill ||
+        m_monthly_squad_task->oper_name != oper_name) {
+        return std::nullopt;
     }
     // 三技能要等招募记录确认精二，之前按原配置选技能和释放。
-    return task->skill != 3 || monthly_squad_target_elite_two() ? task->skill : 0;
+    if (m_monthly_squad_task->skill == 3 && !monthly_squad_target_elite_two()) {
+        return std::nullopt;
+    }
+    return m_monthly_squad_task;
 }
 
 void asst::RoguelikeConfig::clear()
