@@ -26,12 +26,11 @@ private:
                                                                { "Sarkaz", 8 },
                                                                { "JieGarden", 8 } };
     bool m_checkComms;
-    bool m_completed;
     bool m_iterateMS;
-    std::optional<int> m_monthly_squad_index;
-    bool switch_to_next_monthly_squad();
-    void update_monthly_squad_task();
-    void apply_monthly_squad_task_strategy() const;
+    // 奖励已领时点右箭头切到下一项并更新 index；奖励没领返回 false
+    bool switch_to_next_monthly_squad(std::optional<int>& index);
+    // 设置这次探索的任务和对应的选层表
+    void start_with_monthly_squad_task(std::optional<MonthlySquadTask> task);
     bool is_monthly_squad_reward_completed() const;
     std::optional<int> recognize_monthly_squad_index() const;
     virtual bool try_task(const char*) const;

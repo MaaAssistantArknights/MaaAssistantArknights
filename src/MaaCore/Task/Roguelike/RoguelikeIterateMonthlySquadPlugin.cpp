@@ -46,95 +46,78 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::_run()
 {
     LogTraceFunction;
 
-    m_completed = true;
-    const int monthly_squad_count = monthlySquadCount[m_config->get_theme()];
+    const std::string& theme = m_config->get_theme();
+    const int monthly_squad_count = monthlySquadCount[theme];
     if (monthly_squad_count > 0) {
-        ProcessTask(*this, { m_config->get_theme() + "@Roguelike@MonthlySquad" }).run();
+        ProcessTask(*this, { theme + "@Roguelike@MonthlySquad" }).run();
     }
 
-    const int squads_to_check = m_iterateMS ? monthly_squad_count : 1;
-    m_monthly_squad_index = recognize_monthly_squad_index();
-    for (int i = 0; i < squads_to_check; i++) {
-        update_monthly_squad_task();
-        apply_monthly_squad_task_strategy();
+    auto index = recognize_monthly_squad_index();
+    if (!m_iterateMS) {
+        start_with_monthly_squad_task(RoguelikeMonthlySquad.get_task(theme, index));
+        if (is_monthly_squad_reward_completed()) {
+            LogInfo << __FUNCTION__ << "current monthly squad reward completed, finishing Roguelike task";
+            m_task_ptr->set_enable(false);
+        }
+        return true;
+    }
 
-        const bool reward_completed = (!m_iterateMS || m_checkComms) && is_monthly_squad_reward_completed();
-        if (!m_iterateMS) {
-            if (reward_completed) {
-                LogInfo << __FUNCTION__ << "current monthly squad reward completed, finishing Roguelike task";
-                m_task_ptr->set_enable(false);
+    for (int i = 0; i < monthly_squad_count; i++) {
+        if (m_checkComms) {
+            // 奖励标记在小队页上，进通讯页之前先认
+            const bool reward_completed = is_monthly_squad_reward_completed();
+            ProcessTask(*this, { theme + "@Roguelike@MonthlySquadComms" }).run();
+            if (!try_task("@Roguelike@MonthlySquadCommsCompleted")) {
+                // 奖励已完成、通讯未完成：这次探索按原月度逻辑打，不带任务。
+                start_with_monthly_squad_task(
+                    reward_completed ? std::nullopt : RoguelikeMonthlySquad.get_task(theme, index));
+                try_task("@Roguelike@MonthlySquadCommsBackTwice");
+                return true;
             }
+        }
+        if (!switch_to_next_monthly_squad(index)) {
+            start_with_monthly_squad_task(RoguelikeMonthlySquad.get_task(theme, index));
             return true;
         }
-        if (m_checkComms) {
-            ProcessTask(*this, { m_config->get_theme() + "@Roguelike@MonthlySquadComms" }).run();
-            if (!try_task("@Roguelike@MonthlySquadCommsCompleted")) {
-                if (reward_completed) {
-                    // 奖励已完成、通讯未完成：这次探索按原月度逻辑打，不带任务。
-                    m_config->set_monthly_squad_task(std::nullopt);
-                    apply_monthly_squad_task_strategy();
-                }
-                try_task("@Roguelike@MonthlySquadCommsBackTwice");
-                m_completed = false;
-                break;
-            }
-        }
-        if (!switch_to_next_monthly_squad()) {
-            m_completed = false;
-            break;
-        }
-        // 领取状态匹配后会点击切队。下一次识别失败时不能沿用上一队的任务。
-        m_config->set_monthly_squad_task(std::nullopt);
-    }
-    if (m_completed) {
-        callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("MonthlySquadCompleted"));
-        m_task_ptr->set_enable(false);
     }
 
+    callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("MonthlySquadCompleted"));
+    m_task_ptr->set_enable(false);
     return true;
 }
 
-bool asst::RoguelikeIterateMonthlySquadPlugin::switch_to_next_monthly_squad()
+bool asst::RoguelikeIterateMonthlySquadPlugin::switch_to_next_monthly_squad(std::optional<int>& index)
 {
     // 点右箭头后 0.1 秒内切到下一项，原序号随即消失；读到原序号再等 1.5 秒确认，防止游戏卡顿时多切一项
     constexpr unsigned SwitchRecheckDelay = 1500;
     constexpr int SwitchRetryLimit = 3;
 
-    const auto previous_index = m_monthly_squad_index;
+    const auto previous_index = index;
     const std::string switch_task = m_config->get_theme() + "@Roguelike@MonthlySquadRewardCompleted";
     for (int retry = 0;; ++retry) {
         // 奖励已领才点右箭头
         if (!ProcessTask(*this, { switch_task }).run()) {
             return false;
         }
-        m_monthly_squad_index = recognize_monthly_squad_index();
-        if (!previous_index.has_value() || m_monthly_squad_index != previous_index) {
+        index = recognize_monthly_squad_index();
+        if (!previous_index.has_value() || index != previous_index) {
             return true;
         }
         // 箭头多点一下会跳过一项，确认上一下没生效才再点
         sleep(SwitchRecheckDelay);
-        m_monthly_squad_index = recognize_monthly_squad_index();
-        if (m_monthly_squad_index != previous_index || retry >= SwitchRetryLimit) {
+        index = recognize_monthly_squad_index();
+        if (index != previous_index || retry >= SwitchRetryLimit) {
             return true;
         }
         LogWarn << __FUNCTION__ << "monthly squad index unchanged after switching, click again:" << *previous_index;
     }
 }
 
-void asst::RoguelikeIterateMonthlySquadPlugin::update_monthly_squad_task()
+void asst::RoguelikeIterateMonthlySquadPlugin::start_with_monthly_squad_task(std::optional<MonthlySquadTask> task)
 {
-    auto task = RoguelikeMonthlySquad.get_task(m_config->get_theme(), m_monthly_squad_index);
-    if (!task.has_value() && !m_monthly_squad_index.has_value() && m_config->get_monthly_squad_task().has_value()) {
-        LogWarn << __FUNCTION__ << "keep current monthly squad task after index recognition failed";
-        return;
-    }
     m_config->set_monthly_squad_task(std::move(task));
-}
 
-void asst::RoguelikeIterateMonthlySquadPlugin::apply_monthly_squad_task_strategy() const
-{
-    const std::string prefix = m_config->get_theme() + "@Roguelike@";
-    const std::string strategy_task = prefix + "StrategyChange";
+    const std::string strategy_task = m_config->get_theme() + "@Roguelike@StrategyChange";
     const std::string strategy_base =
         strategy_task + (m_config->monthly_squad_reach_third_floor() ? "_ReachThirdFloor" : "_mode6");
     if (Task.get(strategy_base) == nullptr) {

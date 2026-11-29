@@ -156,8 +156,6 @@ public:
     // 任务由月度小队插件在每次开始探索时设置。任务是否完成以小队页的奖励标记为准，这里不记跨探索的进度。
     void set_monthly_squad_task(std::optional<MonthlySquadTask> task) { m_monthly_squad_task = std::move(task); }
 
-    const std::optional<MonthlySquadTask>& get_monthly_squad_task() const { return m_monthly_squad_task; }
-
     bool monthly_squad_reach_third_floor() const;
 
     // 部署任务或召唤物任务
