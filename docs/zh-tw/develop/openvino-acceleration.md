@@ -24,7 +24,7 @@ MAA 支援 Intel OpenVINO 作為可選推理後端，可加速 ONNX 工作階段
 1. 將壓縮檔直接解壓縮至 MAA 根目錄，使 `extensions/openvino/` 與 `MaaCore.dll`（Linux 為 `libMaaCore.so`）位於同一層級
 2. 重啟 MAA
 
-擴充套件包僅包含 `MaaOpenVino.dll`（`libMaaOpenVino.so`）、`manifest.json`、`plugins.xml`，以及精簡後的 CPU/NPU + ONNX 執行階段元件（`openvino.dll`、`openvino_onnx_frontend.dll`、`openvino_intel_cpu_plugin.dll`、`openvino_intel_npu_plugin.dll`、`openvino_intel_npu_compiler.dll`、`tbb12.dll`、`tbbbind_2_5.dll`）。發佈腳本會過濾 `*.pdb` 等除錯檔案。安裝過程不會覆蓋 `MaaCore.dll` 或 `onnxruntime_maa.dll`，且主程式進行完整包更新或 OTA 更新時會自動保留 `extensions/` 目錄。
+擴充套件包僅包含 `MaaOpenVino.dll`（`libMaaOpenVino.so`）、`manifest.json`、`plugins.xml`，以及精簡後的 CPU/NPU + ONNX 執行階段元件（`openvino.dll`、`openvino_onnx_frontend.dll`、`openvino_intel_cpu_plugin.dll`、`openvino_intel_npu_plugin.dll`、`openvino_intel_npu_compiler.dll`、`tbb12.dll`、`tbbbind_2_5.dll`）。發佈腳本會過濾 `*.pdb` 等除錯檔案。安裝過程不會覆蓋 `MaaCore.dll` 或 `onnxruntime_maa.dll`。主程式進行完整包更新時會清理並替換受管的 `extensions/openvino` 目錄，避免舊擴充與主程式版本不一致；`extensions/` 下的其他後端目錄會保留。由於主包不包含 OpenVINO 擴充，完整包更新後需要重新安裝與目前主程式相符的擴充套件包。OTA 更新不會更動 `extensions/`。
 
 `MaaOpenVino` 是獨立的 `EXCLUDE_FROM_ALL` 建置目標，主包執行 `cmake --install` 時不會產生 `extensions/openvino`；擴充套件包由發佈流水線顯式建置並單獨打包。
 

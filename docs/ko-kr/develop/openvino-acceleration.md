@@ -24,7 +24,7 @@ MAA는 Intel OpenVINO를 선택적 추론 백엔드로 지원하며 ONNX 세션�
 1. 아카이브를 MAA 설치 루트 디렉터리에 압축 해제하여 `MaaCore.dll`(Linux는 `libMaaCore.so`)과 같은 위치에 `extensions/openvino/`가 놓이도록 합니다
 2. MAA를 다시 시작합니다
 
-확장 팩에는 `MaaOpenVino.dll`(`libMaaOpenVino.so`), `manifest.json`, `plugins.xml` 및 경량화된 CPU/NPU + ONNX 런타임 라이브러리(`openvino.dll`, `openvino_onnx_frontend.dll`, `openvino_intel_cpu_plugin.dll`, `openvino_intel_npu_plugin.dll`, `openvino_intel_npu_compiler.dll`, `tbb12.dll`, `tbbbind_2_5.dll`)만 포함됩니다. 릴리스 스크립트는 `*.pdb` 등 디버그 파일을 필터링합니다. `MaaCore.dll`이나 `onnxruntime_maa.dll`을 덮어쓰지 않으며, `extensions/` 디렉터리는 전체 업데이트 및 OTA 업데이트 시에도 자동으로 유지됩니다.
+확장 팩에는 `MaaOpenVino.dll`(`libMaaOpenVino.so`), `manifest.json`, `plugins.xml` 및 경량화된 CPU/NPU + ONNX 런타임 라이브러리(`openvino.dll`, `openvino_onnx_frontend.dll`, `openvino_intel_cpu_plugin.dll`, `openvino_intel_npu_plugin.dll`, `openvino_intel_npu_compiler.dll`, `tbb12.dll`, `tbbbind_2_5.dll`)만 포함됩니다. 릴리스 스크립트는 `*.pdb` 등 디버그 파일을 필터링합니다. `MaaCore.dll`이나 `onnxruntime_maa.dll`을 덮어쓰지 않습니다. 전체 패키지 업데이트 시에는 관리 대상인 `extensions/openvino` 디렉터리를 정리하고 교체하여 오래된 확장이 메인 프로그램과 버전이 맞지 않은 채 남지 않도록 합니다. `extensions/` 아래의 다른 백엔드 디렉터리는 유지됩니다. 메인 패키지에는 OpenVINO 확장이 포함되지 않으므로 전체 업데이트 후에는 업데이트된 메인 프로그램과 일치하는 확장 팩을 다시 설치해야 합니다. OTA 업데이트는 `extensions/`를 변경하지 않습니다.
 
 `MaaOpenVino`는 별도의 `EXCLUDE_FROM_ALL` 빌드 대상이며, 메인 패키지의 `cmake --install`은 `extensions/openvino`를 생성하지 않습니다. 확장 팩은 릴리스 파이프라인에서 명시적으로 빌드하고 별도로 패키징합니다.
 

@@ -24,7 +24,7 @@ MAA は Intel OpenVINO をオプションの推論バックエンドとしてサ
 1. アーカイブを MAA のルートディレクトリに展開し、`MaaCore.dll`（Linux は `libMaaCore.so`）と同階層に `extensions/openvino/` が配置されるようにします
 2. MAA を再起動します
 
-拡張パックには `MaaOpenVino.dll`（`libMaaOpenVino.so`）、`manifest.json`、`plugins.xml` および最小構成の CPU/NPU + ONNX ランタイム（`openvino.dll`、`openvino_onnx_frontend.dll`、`openvino_intel_cpu_plugin.dll`、`openvino_intel_npu_plugin.dll`、`openvino_intel_npu_compiler.dll`、`tbb12.dll`、`tbbbind_2_5.dll`）のみが含まれます。リリーススクリプトは `*.pdb` などのデバッグファイルを除外します。`MaaCore.dll` や `onnxruntime_maa.dll` を上書きすることはなく、`extensions/` ディレクトリはフル更新・OTA 更新時にも自動的に保持されます。
+拡張パックには `MaaOpenVino.dll`（`libMaaOpenVino.so`）、`manifest.json`、`plugins.xml` および最小構成の CPU/NPU + ONNX ランタイム（`openvino.dll`、`openvino_onnx_frontend.dll`、`openvino_intel_cpu_plugin.dll`、`openvino_intel_npu_plugin.dll`、`openvino_intel_npu_compiler.dll`、`tbb12.dll`、`tbbbind_2_5.dll`）のみが含まれます。リリーススクリプトは `*.pdb` などのデバッグファイルを除外します。`MaaCore.dll` や `onnxruntime_maa.dll` を上書きすることはありません。メインパッケージの完全更新では、管理対象の `extensions/openvino` ディレクトリを削除して置き換えるため、古い拡張がメインプログラムとバージョン不一致のまま残ることはありません。`extensions/` 配下の他のバックエンドディレクトリは保持されます。メインパッケージには OpenVINO 拡張が含まれないため、完全更新後は更新後のメインプログラムに合う拡張パックを再インストールしてください。OTA 更新は `extensions/` を変更しません。
 
 `MaaOpenVino` は独立した `EXCLUDE_FROM_ALL` ビルドターゲットであり、メインパッケージの `cmake --install` では `extensions/openvino` を生成しません。拡張パックはリリースパイプラインが明示的にビルドして個別にパッケージします。
 

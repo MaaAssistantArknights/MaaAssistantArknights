@@ -68,6 +68,13 @@ internal static partial class PendingUpdateApplier
         @"Res\Backgrounds\Wallpapers",
     };
 
+    // 完整包更新时由主包管理的嵌套目录（相对安装根目录，反斜杠分隔）：
+    // 只替换这些受管目录，extensions 下的其他后端目录保持不动，避免全量更新误删用户扩展。
+    private static readonly HashSet<string> _fullPackageManagedNestedEntries = new(StringComparer.OrdinalIgnoreCase)
+    {
+        @"extensions\openvino",
+    };
+
     private static string DelegatedUpdateSuccessStatusFilePath => Path.Combine(PathsHelper.BaseDir, "pending-update-success.txt");
 
     private static string DelegatedUpdateFailureStatusFilePath => Path.Combine(PathsHelper.BaseDir, "pending-update-failure.txt");
@@ -652,17 +659,32 @@ internal static partial class PendingUpdateApplier
     {
         HashSet<string> preservedEntries = CreateFullPackagePreservedEntries(context);
 
-        // 旧安装侧：嵌套保留目录连同内容整体跳过，不进入 .old
+        // 旧安装侧：嵌套保留目录连同内容整体跳过，不进入 .old；
+        // 受管嵌套目录（extensions\openvino）单独加入 removeList，其他扩展目录保留
         return [.. ExpandFullPackageEntries(context.RootDir, string.Empty, preservedEntries, includePreserved: false)
+            .Concat(GetExistingFullPackageManagedNestedEntries(context.RootDir))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     private static string[] GetFullPackageMoveEntries(string extractDir)
     {
-        // 新包侧：嵌套保留目录只下钻输出其中的文件条目（逐文件覆盖、新增），不整体替换该目录
+        // 新包侧：嵌套保留目录只下钻输出其中的文件条目（逐文件覆盖、新增），不整体替换该目录；
+        // 受管嵌套目录单独加入 moveList，extensions 下的其他目录不从主包安装
         return [.. ExpandFullPackageEntries(extractDir, string.Empty, _fullPackagePreservedEntries, includePreserved: true)
+            .Concat(GetExistingFullPackageManagedNestedEntries(extractDir))
             .Where(entry => !IsControlFile(entry))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private static IEnumerable<string> GetExistingFullPackageManagedNestedEntries(string rootDir)
+    {
+        foreach (string relativePath in _fullPackageManagedNestedEntries)
+        {
+            if (PathExists(GetPathUnderRoot(rootDir, relativePath)))
+            {
+                yield return relativePath;
+            }
+        }
     }
 
     /// <summary>
