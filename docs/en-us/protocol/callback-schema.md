@@ -122,7 +122,7 @@ Todo
   - `height` (number, required): The current height.
 - `FastestWayToScreencap`  
   Fastest screenshot method found, `details` structure:
-  - `method` (string, required): Fastest screenshot method.
+  - `method` (string, required): Fastest screenshot method. This value is `ScreencapAgent` when the screenshot agent is enabled on a macOS host and selected by the speed test.
   - `cost` (number, required): Time cost in milliseconds.
   - `alternatives` (array`<object>`, required): All candidate methods and their costs.
 - `ScreencapCost`  

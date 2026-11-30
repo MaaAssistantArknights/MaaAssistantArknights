@@ -14,6 +14,9 @@
 #include <unistd.h>
 
 #include <chrono>
+#ifdef __APPLE__
+#include <thread>
+#endif
 
 #include "Common/AsstTypes.h"
 #include "MaaUtils/NoWarningCV.hpp"
@@ -346,9 +349,41 @@ asst::IOHandlerPosix::~IOHandlerPosix()
     if (m_read_fd != -1) {
         ::close(m_read_fd);
     }
+#ifdef __APPLE__
+    if (m_process <= 0) {
+        return;
+    }
+
+    auto reap = [&](int options) {
+        pid_t result;
+        do {
+            result = ::waitpid(m_process, nullptr, options);
+        } while (result == -1 && errno == EINTR);
+        return result;
+    };
+    // 已退出的子进程直接回收；ECHILD 时不能再发信号，PID 可能已经被复用。
+    if (reap(WNOHANG) != 0) {
+        return;
+    }
+    ::kill(m_process, SIGTERM);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
+    do {
+        if (reap(WNOHANG) != 0) {
+            return;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    } while (std::chrono::steady_clock::now() < deadline);
+
+    // 子进程可能忽略 SIGTERM，限时后强制结束，避免析构无限等待。
+    ::kill(m_process, SIGKILL);
+    if (reap(0) == -1 && errno != ECHILD) {
+        LogWarn << __FUNCTION__ << "failed to reap child process" << VAR(m_process) << std::strerror(errno);
+    }
+#else
     if (m_process > 0) {
         ::kill(m_process, SIGTERM);
     }
+#endif
 }
 
 bool asst::IOHandlerPosix::write(std::string_view data)

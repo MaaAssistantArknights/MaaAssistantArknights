@@ -142,7 +142,7 @@ Emulator updates may overwrite the ADB file. If the issue returns after an updat
 
 ### "Screenshot takes too long" message
 
-- MAA currently supports three ADB-based screenshot methods: `RawByNc`, `RawWithGzip`, and `Encode`. When average screenshot time exceeds 400/800ms, a notification appears once per task.
+- MAA currently supports three ADB-based screenshot methods: `RawByNc`, `RawWithGzip`, and `Encode`. When enabled on a macOS host, it also tries the faster [screenshot agent](./connection.md#screenshot-agent) (`ScreencapAgent`) on Android 12–13 (API 31–33) devices. Non-macOS hosts do not support this option: calling `AsstSetInstanceOption` with enum value `7` returns false and does not push, start, or speed-test the agent. When average screenshot time exceeds 400/800ms, a notification appears once per task.
 - `Settings - Connection Settings` displays min/avg/max times for the last 30 screenshots, refreshed every 10 screenshots.
 - Auto-combat features (like Integrated Strategy) are heavily affected by screenshot times.
 - Screenshot performance is unrelated to MAA but depends on computer performance, background processes, or emulator. Try clearing background tasks, changing emulators, or upgrading your computer.

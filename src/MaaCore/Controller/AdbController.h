@@ -16,6 +16,9 @@
 #include "LDExtras.h"
 #include "ModAvdExtras.h"
 #include "MumuExtras.h"
+#ifdef __APPLE__
+#include "ScreencapAgent.h"
+#endif
 #include "Utils/StringMisc.hpp"
 
 namespace asst
@@ -76,6 +79,10 @@ public:
     virtual bool connect(const std::string& adb_path, const std::string& address, const std::string& config) override;
 
     virtual void set_kill_adb_on_exit(bool enable) noexcept override;
+
+#ifdef __APPLE__
+    void set_screencap_agent_enabled(bool enable) noexcept { m_screencap_agent_enabled = enable; }
+#endif
 
     virtual bool inited() const noexcept override;
 
@@ -165,6 +172,10 @@ protected:
     void init_ld_extras(const AdbCfg& adb_cfg, const std::string& address);
     static std::optional<int> get_ld_index(const std::string& address);
     void init_modavd_extras(const AdbCfg& adb_cfg, const std::string& address);
+#ifdef __APPLE__
+    // 推送并拉起设备内的截图代理；不支持或失败时保持未初始化，测速时自然落回 adb 截图
+    void init_screencap_agent();
+#endif
 
     // 转换 data 中的 CRLF 为 LF：有些模拟器自带的 adb，exec-out 输出的 \n 会被替换成 \r\n，
     // 导致解码错误，所以这里转一下回来（点名批评 mumu 和雷电）
@@ -225,6 +236,9 @@ protected:
             RawWithGzip,
             Encode,
             ModAvdExtras,
+#ifdef __APPLE__
+            ScreencapAgent,
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
             MumuExtras,
             LDExtras,
@@ -246,6 +260,9 @@ protected:
     bool m_server_started = false;
     bool m_inited = false;
     bool m_kill_adb_on_exit = false;
+#ifdef __APPLE__
+    bool m_screencap_agent_enabled = false;
+#endif
     long long m_last_command_duration = 0;                       // 上次命令执行用时
     std::deque<long long> m_screencap_cost;                      // 截图用时
     int m_screencap_times = 0;                                   // 截图次数
@@ -254,6 +271,9 @@ protected:
 
     // 不依赖 3rdparty/EmulatorExtras，三个平台都有
     ModAvdExtras m_modavd_extras;
+#ifdef __APPLE__
+    ScreencapAgent m_screencap_agent;
+#endif
 
 #if ASST_WITH_EMULATOR_EXTRAS
     MumuExtras m_mumu_extras;

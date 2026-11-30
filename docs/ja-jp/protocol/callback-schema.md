@@ -125,7 +125,7 @@ Todo
   - `height` (number, required): 現在の高さ。
 - `FastestWayToScreencap`  
   最速のスクリーンショット方式が見つかりました、`details` 構造：
-  - `method` (string, required): 最速のスクリーンショット方式。
+  - `method` (string, required): 最速のスクリーンショット方式。macOS ホストでスクリーンショットエージェントを有効にし、速度テストで選択された場合は `ScreencapAgent` になります。
   - `cost` (number, required): 所要時間（ミリ秒）。
   - `alternatives` (array`<object>`, required): 全候補方式とその所要時間。
 

@@ -90,6 +90,10 @@ struct AdbCfg
     std::string chmod_minitouch;
     std::string call_minitouch;
     std::string call_maatouch;
+#ifdef __APPLE__
+    std::string push_screencap_agent;
+    std::string call_screencap_agent;
+#endif
     std::string event_id;
     std::string back_to_home;
     std::string fps; // 获取模拟器刷新率（SurfaceFlinger 帧间隔，单位纳秒）

@@ -1879,4 +1879,10 @@ Release Adb on exit. Options: "0" | "1". Enum value: 5.
 @optional  
 Client channel. Most connection configs do not need this option. Set it before `AsstConnect` / `AsstAsyncConnect` only when the selected `config` uses `[PackageName]` in commands executed during connect. In the built-in configs, only `Androws` and `WSA` currently require it for `displayId` lookup. This does not replace the `client_type` task parameter used by StartUp / CloseDown tasks. Enum value: 6.  
 :::  
+::: field ScreencapAgentEnabled  
+@type boolean  
+@default false  
+@optional  
+Whether to allow the on-device screenshot agent. Only available on macOS hosts with Android 12–13 (API 31–33) devices. Non-macOS hosts do not support this option; calling `AsstSetInstanceOption` with enum value `7` returns false. Accepted values: "0" or "1"; default: "0". Set it before connecting. Changes apply only to the next connection and do not affect the current connection. When disabled, the agent is not pushed, started, or included in screenshot speed tests. When enabled, it is used only if supported and selected by the speed test; otherwise the original screenshot methods remain available. This option is independent of allowing Gzip and does not add Gzip compression to agent data. Enum value: 7.  
+:::  
 ::::

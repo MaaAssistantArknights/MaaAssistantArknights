@@ -248,6 +248,18 @@ bool asst::Assistant::set_instance_option(InstanceOptionKey key, const std::stri
     case InstanceOptionKey::ClientType:
         m_ctrler->set_client_type(value);
         return true;
+#ifdef __APPLE__
+    case InstanceOptionKey::ScreencapAgentEnabled:
+        if (constexpr std::string_view Enable = "1"; value == Enable) {
+            m_ctrler->set_screencap_agent_enabled(true);
+            return true;
+        }
+        else if (constexpr std::string_view Disable = "0"; value == Disable) {
+            m_ctrler->set_screencap_agent_enabled(false);
+            return true;
+        }
+        break;
+#endif
     default:
         break;
     }

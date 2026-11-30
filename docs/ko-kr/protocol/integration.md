@@ -1880,4 +1880,10 @@ AdbLite 사용 여부. 옵션: "0" 끄기, "1" 켜기. 열거값: 4
 @optional  
 클라이언트 종류(게임 채널). 대부분의 연결 설정에서는 필요하지 않습니다. `AsstConnect` / `AsstAsyncConnect` 에 전달하는 `config` 가 연결 단계에서 실행되는 명령에 `[PackageName]` 을 사용할 때만, 연결 전에 `AsstSetInstanceOption(..., ClientType, ...)` 를 호출해 설정해야 합니다. 현재 내장 설정 중에서는 `Androws` 와 `WSA` 의 `displayId` 조회만 이 값에 의존합니다. 이 옵션은 StartUp / CloseDown 등의 작업 파라미터 `client_type` 를 대체하지 않습니다. 열거값: 6  
 :::  
+::: field ScreencapAgentEnabled  
+@type boolean  
+@default false  
+@optional  
+기기 내 스크린샷 에이전트 허용 여부입니다. macOS 호스트에서만 사용할 수 있으며 기기는 Android 12 ~ 13(API 31 ~ 33)이어야 합니다. macOS 이외의 호스트에서는 이 옵션을 지원하지 않으며, 열거값 `7`로 `AsstSetInstanceOption`을 호출하면 false를 반환합니다. 허용 값은 "0" 또는 "1"이며 기본값은 "0"입니다. 연결 전에 설정하며, 변경 사항은 다음 연결부터 적용되고 현재 연결에는 영향을 주지 않습니다. 꺼져 있으면 에이전트를 전송하거나 실행하거나 속도 테스트에 포함하지 않습니다. 켜져 있어도 지원되고 속도 테스트에서 선택된 경우에만 사용하며, 그렇지 않으면 기존 스크린샷 방식을 사용합니다. Gzip 허용 여부와는 별개이며 에이전트 데이터에 Gzip 압축을 추가하지 않습니다. 열거값: 7.  
+:::  
 ::::

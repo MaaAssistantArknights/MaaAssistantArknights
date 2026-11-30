@@ -1878,4 +1878,10 @@ AdbLite を使用するかどうか。可能な値："0" または "1"。列挙�
 @optional  
 クライアント種別（ゲームチャネル）。ほとんどの接続設定では不要です。`AsstConnect` / `AsstAsyncConnect` に渡す `config` が、接続時に実行するコマンド内で `[PackageName]` を使用する場合にのみ、接続前に `AsstSetInstanceOption(..., ClientType, ...)` を設定してください。現在の組み込み設定では、`Androws` と `WSA` の `displayId` 取得のみがこの値に依存します。このオプションは StartUp / CloseDown などのタスクパラメータ `client_type` を置き換えるものではありません。列挙値：6。  
 :::  
+::: field ScreencapAgentEnabled  
+@type boolean  
+@default false  
+@optional  
+デバイス内のスクリーンショットエージェントを許可するかどうか。macOS ホストでのみ利用でき、デバイスは Android 12 ~ 13（API 31 ~ 33）である必要があります。macOS 以外のホストはこのオプションに対応しておらず、列挙値 `7` を指定して `AsstSetInstanceOption` を呼び出すと false を返します。値は "0" または "1"、既定値は "0" です。接続前に設定します。変更は次回の接続時にのみ反映され、現在の接続には影響しません。無効時は、エージェントの転送、起動、速度テストを行いません。有効時も、対応していて速度テストで選択された場合にのみ使用し、それ以外は従来のスクリーンショット方式を使用します。Gzip の許可とは独立した設定で、エージェントのデータに Gzip 圧縮を追加するものではありません。列挙値：7。  
+:::  
 ::::

@@ -53,6 +53,9 @@ public:
     void set_touch_mode(const TouchMode& mode) noexcept;
     void set_swipe_with_pause(bool enable) noexcept;
     void set_adb_lite_enabled(bool enable) noexcept;
+#ifdef __APPLE__
+    void set_screencap_agent_enabled(bool enable) noexcept;
+#endif
     void set_kill_adb_on_exit(bool enable) noexcept;
     void set_client_type(const std::string& client_type) noexcept;
     const std::string& get_client_type() const noexcept;
@@ -137,6 +140,9 @@ private:
     std::pair<int, int> m_scale_size = { WindowWidthDefault, WindowHeightDefault };
 
     std::atomic_bool m_swipe_with_pause = false;
+#ifdef __APPLE__
+    std::atomic_bool m_screencap_agent_enabled = false;
+#endif
     bool m_kill_adb_on_exit = false;
     std::string m_client_type;
 

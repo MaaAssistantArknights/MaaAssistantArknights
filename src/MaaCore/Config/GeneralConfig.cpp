@@ -62,6 +62,17 @@ bool asst::GeneralConfig::parse(const json::value& json)
         m_package_name[client_type] = package_name.as_string();
     }
 
+#ifdef __APPLE__
+    // 截图代理的启动方式与代理自身的协议绑定，不随模拟器变化，因此默认模板内置在这里：
+    // 热更新资源里尚未包含这两个字段的 config.json 也不会把它关掉。
+    // 实例选项 ScreencapAgentEnabled 默认关闭；启用后仍可将 callScreencapAgent 显式置空来禁用某个配置
+    static const std::string DefaultPushScreencapAgent =
+        R"([Adb] -s [AdbSerial] push "[ScreencapAgentLocalPath]" "/data/local/tmp/[ScreencapAgentWorkingFile]")";
+    static const std::string DefaultCallScreencapAgent =
+        R"([Adb] -s [AdbSerial] shell "CLASSPATH=/data/local/tmp/[ScreencapAgentWorkingFile] app_process )"
+        R"(/data/local/tmp plus.maa.screencap.Agent [NcAddress] [ScreencapAgentPort] [ScreencapAgentToken]")";
+#endif
+
     for (const auto& cfg_json : json.at("connection").as_array()) {
         std::string base_name = cfg_json.get("baseConfig", std::string());
         const AdbCfg& base_cfg = base_name.empty() ? AdbCfg() : m_adb_cfg.at(base_name);
@@ -91,6 +102,14 @@ bool asst::GeneralConfig::parse(const json::value& json)
         adb.chmod_minitouch = cfg_json.get("chmodMinitouch", base_cfg.chmod_minitouch);
         adb.call_minitouch = cfg_json.get("callMinitouch", base_cfg.call_minitouch);
         adb.call_maatouch = cfg_json.get("callMaatouch", base_cfg.call_maatouch);
+#ifdef __APPLE__
+        adb.push_screencap_agent = cfg_json.get(
+            "pushScreencapAgent",
+            base_name.empty() ? DefaultPushScreencapAgent : base_cfg.push_screencap_agent);
+        adb.call_screencap_agent = cfg_json.get(
+            "callScreencapAgent",
+            base_name.empty() ? DefaultCallScreencapAgent : base_cfg.call_screencap_agent);
+#endif
         adb.event_id = cfg_json.get("eventId", base_cfg.event_id);
         adb.back_to_home = cfg_json.get("back_to_home", base_cfg.back_to_home);
         adb.fps = cfg_json.get("fps", base_cfg.fps);

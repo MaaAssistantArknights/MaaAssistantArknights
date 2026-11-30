@@ -49,6 +49,9 @@ enum class InstanceOptionKey
     KillAdbOnExit = 5,       // 退出时是否杀掉 Adb 进程， "0" | "1"
     ClientType = 6,          // 客户端类型（游戏渠道）。仅当连接配置在 connect 阶段需要 [PackageName] 时使用，
                              // 当前内置配置为 Androws / WSA；不替代 StartUpTask 的 client_type 参数。
+#ifdef __APPLE__
+    ScreencapAgentEnabled = 7, // 是否允许设备内截图代理，"0" | "1"，默认关闭，下次连接生效
+#endif
 };
 
 enum class TouchMode

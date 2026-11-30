@@ -238,6 +238,18 @@ MAA's independent ADB Client implementation that communicates directly with the 
 
 We recommend enabling it, but specific pros and cons need feedback. ~~Help us test it x3~~
 
+## Screenshot Agent
+
+The screenshot agent is only available on macOS hosts and is disabled by default. Enable the `ScreencapAgentEnabled` instance option (enum value `7`, value `"1"`) before connecting. When connecting to an Android 12–13 (API 31–33) device with this option enabled, MAA pushes a tiny screenshot agent to `/data/local/tmp/` on the device via ADB and runs it there. Nothing is installed and root is not required; the agent exits by itself after MAA disconnects.
+
+The agent stays inside the device, lets the system scale the picture down to the size used for recognition before reading it back, and only sends the regions that changed since the previous frame. At high resolutions such as 2K or 4K, this is much faster than starting a `screencap` process and transferring the whole frame for every screenshot, and it uses far less CPU on the device.
+
+- Changes take effect on the next connection. When disabled, the agent is not pushed, started, or included in screenshot speed tests. Allowing Gzip is an independent setting and does not add compression to agent data.
+- The agent takes part in the screenshot speed test on connection (shown as `ScreencapAgent`). It is only used when it is faster than the other methods, and MAA falls back to ADB screenshots when it is unavailable.
+- The time shown on connection is the worst case of sending a whole frame; screenshots are faster when little has changed on screen.
+- The device must be able to connect back to a temporary port on your computer (the same requirement as `RawByNc`); otherwise the agent is not used.
+- The agent exits to free resources after 5 minutes without screenshot requests. MAA tries to restart it on the next screenshot, so that screenshot may take longer.
+
 ## Running multiple MAA and emulator instances
 
 ::: info How to do it  

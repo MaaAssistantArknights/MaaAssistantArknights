@@ -146,7 +146,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   - `height` (number, required): 目前高度。
 - `FastestWayToScreencap`  
   已找到最快的截圖方式，`details` 結構如下：
-  - `method` (string, required): 最快的截圖方式。
+  - `method` (string, required): 最快的截圖方式。在 macOS 主機上啟用截圖代理且測速選中時，此值為 `ScreencapAgent`。
   - `cost` (number, required): 耗時，單位毫秒。
   - `alternatives` (array`<object>`, required): 各候選方式及其耗時。
 
