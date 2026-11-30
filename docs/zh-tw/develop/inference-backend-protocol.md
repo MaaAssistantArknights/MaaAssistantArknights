@@ -7,6 +7,8 @@ icon: mdi:api
 
 本頁定義 MAA 主程式與原生推理後端擴充之間的最小協定。目前通用 ABI 版本為 `1`，適用於實作 `MaaBackendApi.h` 的 Windows / Linux x64 擴充。OpenVINO 擴充是目前參考實作，不是協定本身。
 
+接入步驟見[推理後端接入指南](./inference-backend-integration-guide.md)，逐函式契約見[推理後端 ABI 介面參考](./inference-backend-abi-reference.md)。
+
 ## 目標與邊界
 
 協定處理四件事：

@@ -7,6 +7,8 @@ icon: mdi:api
 
 This page defines the minimum protocol between the MAA host and a native inference backend extension. The current generic ABI version is `1` and applies to Windows / Linux x64 extensions that implement `MaaBackendApi.h`. The OpenVINO extension is the current reference implementation, not the protocol itself.
 
+For setup, see the [Inference Backend Integration Guide](./inference-backend-integration-guide.md); for per-function contracts, see the [Inference Backend ABI Reference](./inference-backend-abi-reference.md).
+
 ## Goals and boundaries
 
 The protocol covers four concerns:

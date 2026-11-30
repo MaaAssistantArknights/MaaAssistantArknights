@@ -7,6 +7,8 @@ icon: mdi:api
 
 이 페이지는 MAA 호스트와 네이티브 추론 백엔드 확장 사이의 최소 프로토콜을 정의합니다. 현재 범용 ABI 버전은 `1`이며 `MaaBackendApi.h`를 구현하는 Windows / Linux x64 확장에 적용됩니다. OpenVINO 확장은 현재 참조 구현이며 프로토콜 자체는 아닙니다.
 
+설정 절차는[추론 백엔드 연결 가이드](./inference-backend-integration-guide.md), 함수별 계약은[추론 백엔드 ABI 참조](./inference-backend-abi-reference.md)를 참조하세요.
+
 ## 목표와 경계
 
 프로토콜은 다음 네 가지를 다룹니다.

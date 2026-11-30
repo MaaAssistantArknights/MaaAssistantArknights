@@ -7,6 +7,8 @@ icon: mdi:api
 
 このページは、MAA ホストとネイティブ推論バックエンド拡張の間の最小プロトコルを定義します。現在の汎用 ABI バージョンは `1` で、`MaaBackendApi.h` を実装する Windows / Linux x64 拡張に適用されます。OpenVINO 拡張は現在の参照実装であり、プロトコルそのものではありません。
 
+導入手順は[推論バックエンド接続ガイド](./inference-backend-integration-guide.md)、関数ごとの契約は[推論バックエンド ABI リファレンス](./inference-backend-abi-reference.md)を参照してください。
+
 ## 目的と境界
 
 プロトコルは次の 4 点を扱います。
