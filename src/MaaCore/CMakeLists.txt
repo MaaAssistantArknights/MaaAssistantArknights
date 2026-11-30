@@ -164,6 +164,9 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/purge_openvino_runtime.cmake" "
 file(GLOB _maa_ov_runtime_files
     \"\${CMAKE_INSTALL_PREFIX}/openvino*.dll\"
     \"\${CMAKE_INSTALL_PREFIX}/tbb*.dll\"
+    \"\${CMAKE_INSTALL_PREFIX}/msvc-debug/openvino*.dll\"
+    \"\${CMAKE_INSTALL_PREFIX}/msvc-debug/onnxruntime_providers_openvino*.dll\"
+    \"\${CMAKE_INSTALL_PREFIX}/msvc-debug/tbb*.dll\"
     \"\${CMAKE_INSTALL_PREFIX}/libopenvino*.so*\"
     \"\${CMAKE_INSTALL_PREFIX}/libtbb*.so*\"
 )
