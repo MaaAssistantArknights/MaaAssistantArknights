@@ -141,9 +141,9 @@ private:
     using FnOutputFree = void (*)(MaaOvOutputBuffer*);
     using FnReleaseModel = void (*)(MaaOvModelHandle, int32_t);
 
-    FnAbiVersion m_abi_version = nullptr;
+    [[maybe_unused]] FnAbiVersion m_abi_version = nullptr;
     FnInit m_init = nullptr;
-    FnShutdown m_shutdown = nullptr;
+    [[maybe_unused]] FnShutdown m_shutdown = nullptr;
     FnProbe m_probe = nullptr;
     FnNpuInfo m_npu_info = nullptr;
     FnNpuUnavailable m_npu_unavailable = nullptr;
@@ -155,7 +155,7 @@ private:
     FnOutputFree m_output_free = nullptr;
     FnReleaseModel m_release_model = nullptr;
 
-    void* m_module = nullptr;
+    [[maybe_unused]] void* m_module = nullptr;
     std::vector<void*> m_preloaded_modules;
 };
 
