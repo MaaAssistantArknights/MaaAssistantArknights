@@ -121,7 +121,7 @@ private:
     std::unique_ptr<BackendPlugin> m_backend;
     BackendApi m_api;
 
-    void* m_module = nullptr;
+    [[maybe_unused]] void* m_module = nullptr;
     std::vector<void*> m_preloaded_modules;
 };
 
