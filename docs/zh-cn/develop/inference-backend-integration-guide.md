@@ -8,7 +8,7 @@ icon: mdi:book-open-variant
 本指南面向要新增原生推理后端的开发者，说明如何在不把引擎依赖带进 MAA 主包的前提下，实现 `MaaBackendApi.h` 定义的通用 C ABI、打包扩展并通过协议检查。接口逐项说明见[推理后端 ABI 接口参考](./inference-backend-abi-reference.md)，协议约束见[推理后端协议](./inference-backend-protocol.md)。
 
 ::: tip  
-通用 ABI 当前版本为 `1`，仍属实验性接口。新增后端应直接实现通用 ABI，不要复制 OpenVINO 的 `maa_ov_*` 旧接口；旧接口只用于现有 OpenVINO 扩展的兼容路径。  
+通用 ABI 当前版本为 `1`，仍属实验性接口。新增后端应直接实现 `MaaBackendApi.h` 定义的通用 C ABI；OpenVINO 扩展只导出通用符号。
 :::
 
 ## 适用对象
@@ -71,7 +71,6 @@ manifest 是加载器识别后端的唯一入口。最小示例：
 | `capabilities` | 是 | 能力名数组，必须与 `maa_backend_capabilities()` 完全一致 |
 | `arch` | 否 | `x64` 或 `arm64`；填写时必须与宿主一致 |
 | `runtime_version` | 否 | 运行时版本文本，仅用于日志 |
-| `abi_version` | 否 | 旧 OpenVINO ABI 版本，通用后端不要填写 |
 | `preload` | 否 | 主库加载前按顺序预加载的裸文件名 |
 
 能力名与位值：

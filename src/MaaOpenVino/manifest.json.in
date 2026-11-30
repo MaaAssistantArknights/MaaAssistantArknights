@@ -1,10 +1,9 @@
 {
   "backend_id": "openvino",
   "library": "@_maa_ov_library@",
-  "abi_version": 2,
   "backend_abi_version": 1,
   "arch": "@_maa_ov_arch@",
   "preload": [@_maa_ov_preload_json@],
-  "openvino_version": "@OpenVINO_VERSION@",
+  "runtime_version": "@OpenVINO_VERSION@",
   "capabilities": ["onnx", "ocr_det", "ocr_rec", "dynamic_batch", "device_info", "exclusive_lock"]
 }

@@ -8,7 +8,7 @@ icon: mdi:book-open-variant
 This guide is for developers adding a native inference backend. It explains how to implement the generic C ABI declared in `MaaBackendApi.h`, package the extension without pulling engine dependencies into the MAA main package, and validate it with the protocol checker. For the per-function contract, see the [Inference Backend ABI Reference](./inference-backend-abi-reference.md); for the protocol summary, see [Inference Backend Protocol](./inference-backend-protocol.md).
 
 ::: tip  
-The generic ABI is currently version `1` and remains experimental. New backends should implement the generic ABI directly; do not copy OpenVINO's legacy `maa_ov_*` interface. The legacy interface exists only for the published OpenVINO extension.  
+The generic ABI is currently version `1` and remains experimental. New backends should implement the generic C ABI declared in `MaaBackendApi.h` directly; the OpenVINO extension exports only the generic symbols.
 :::
 
 ## Audience
@@ -71,7 +71,6 @@ Field rules:
 | `capabilities` | yes | Capability names; must exactly match `maa_backend_capabilities()` |
 | `arch` | no | `x64` or `arm64`; when present, must match the host |
 | `runtime_version` | no | Runtime version text for logging only |
-| `abi_version` | no | Legacy OpenVINO ABI version; generic backends must omit it |
 | `preload` | no | Bare filenames loaded in order before the main library |
 
 Capability names and bits:

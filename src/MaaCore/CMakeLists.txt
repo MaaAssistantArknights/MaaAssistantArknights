@@ -39,7 +39,6 @@ if(ANDROID)
     target_link_libraries(MaaCore
         HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS}
         MaaBackendApi
-        MaaOpenVinoApi
         ncnn
         polyclipping::polyclipping
         ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
@@ -49,7 +48,6 @@ else()
     target_link_libraries(MaaCore
         HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS}
         MaaBackendApi
-        MaaOpenVinoApi
         fastdeploy_ppocr ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
 endif()
 

@@ -1,7 +1,7 @@
 #define MAA_OPENVINO_EXPORTS
 
 #include "MaaBackendApi.h"
-#include "MaaOpenVinoApi.h"
+#include "MaaOpenVinoRuntime.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -34,11 +34,6 @@ bool device_is_cpu(std::string_view device) noexcept
     return device == "CPU";
 }
 
-MaaBackendStatus from_ov_status(MaaOvStatus status) noexcept
-{
-    // The first six values intentionally share the legacy numeric contract.
-    return static_cast<MaaBackendStatus>(status);
-}
 
 MaaBackendStatus invalid_argument(char* err_buf, size_t err_cap, const char* message) noexcept
 {
@@ -73,7 +68,7 @@ extern "C"
             if (!cache_root_utf8 || cache_root_utf8[0] == '\0') {
                 return invalid_argument(err_buf, err_cap, "cache_root_utf8 is empty");
             }
-            if (maa_ov_init(cache_root_utf8, backend_config_utf8) != 1) {
+            if (maa_openvino_runtime::init(cache_root_utf8, backend_config_utf8) != 1) {
                 write_error(err_buf, err_cap, "OpenVINO init failed");
                 return MAA_BACKEND_ERR_INIT_FAILED;
             }
@@ -88,7 +83,7 @@ extern "C"
     MAA_BACKEND_API void maa_backend_shutdown(void)
     {
         try {
-            maa_ov_shutdown();
+            maa_openvino_runtime::shutdown();
         }
         catch (...) {
             // No exception may cross the C ABI boundary.
@@ -118,11 +113,11 @@ extern "C"
             if (!model_path_utf8 || model_path_utf8[0] == '\0') {
                 return invalid_argument(err_buf, err_cap, "model_path_utf8 is empty");
             }
-            if (device_is_npu(device_id_utf8) && maa_ov_npu_unavailable() != 0) {
+            if (device_is_npu(device_id_utf8) && maa_openvino_runtime::npu_unavailable() != 0) {
                 write_error(err_buf, err_cap, "NPU is disabled for this process");
                 return MAA_BACKEND_ERR_DEVICE_DISABLED;
             }
-            if (maa_ov_probe(device_id_utf8, model_path_utf8) == 1) {
+            if (maa_openvino_runtime::probe(device_id_utf8, model_path_utf8) == 1) {
                 return MAA_BACKEND_OK;
             }
             write_error(err_buf, err_cap, "OpenVINO probe failed");
@@ -157,8 +152,8 @@ extern "C"
                 write_error(err_buf, err_cap, "unsupported OpenVINO device");
                 return MAA_BACKEND_ERR_NOT_SUPPORTED;
             }
-            maa_ov_npu_info(&out_info->driver_version, out_info->name, sizeof(out_info->name));
-            out_info->available = maa_ov_npu_unavailable() == 0 ? 1 : 0;
+            maa_openvino_runtime::npu_info(&out_info->driver_version, out_info->name, sizeof(out_info->name));
+            out_info->available = maa_openvino_runtime::npu_unavailable() == 0 ? 1 : 0;
             return MAA_BACKEND_OK;
         }
         catch (...) {
@@ -173,7 +168,7 @@ extern "C"
             if (!device_id_utf8 || !device_is_npu(device_id_utf8)) {
                 return 0;
             }
-            return maa_ov_npu_unavailable() != 0 ? 1 : 0;
+            return maa_openvino_runtime::npu_unavailable() != 0 ? 1 : 0;
         }
         catch (...) {
             return 1;
@@ -184,7 +179,7 @@ extern "C"
     {
         try {
             if (device_id_utf8 && device_is_npu(device_id_utf8)) {
-                maa_ov_mark_npu_unavailable(reason_utf8);
+                maa_openvino_runtime::mark_npu_unavailable(reason_utf8);
             }
         }
         catch (...) {
@@ -200,7 +195,7 @@ extern "C"
                 return invalid_argument(err_buf, err_cap, "device_id_utf8 is empty");
             }
             if (device_is_npu(device_id_utf8)) {
-                return from_ov_status(maa_ov_npu_lock_acquire(timeout_ms));
+                return maa_openvino_runtime::npu_lock_acquire(timeout_ms);
             }
             if (device_is_cpu(device_id_utf8)) {
                 return MAA_BACKEND_OK;
@@ -218,7 +213,7 @@ extern "C"
     {
         try {
             if (device_id_utf8 && device_is_npu(device_id_utf8)) {
-                maa_ov_npu_lock_release();
+                maa_openvino_runtime::npu_lock_release();
             }
         }
         catch (...) {
@@ -252,7 +247,7 @@ extern "C"
                 return invalid_argument(err_buf, err_cap, "out_handle is null");
             }
             *out_handle = 0;
-            return from_ov_status(maa_ov_compile_static(
+            return maa_openvino_runtime::compile_static(
                 model_path_utf8,
                 device_id_utf8,
                 cache_subdir_utf8,
@@ -262,7 +257,7 @@ extern "C"
                 exec_device_buf,
                 exec_device_cap,
                 err_buf,
-                err_cap));
+                err_cap);
         }
         catch (...) {
             write_error(err_buf, err_cap, "OpenVINO session create threw an exception");
@@ -282,7 +277,7 @@ extern "C"
             if (!input || !output) {
                 return invalid_argument(err_buf, err_cap, "input or output is null");
             }
-            return from_ov_status(maa_ov_infer(handle, input, output, caller_holds_lock, err_buf, err_cap));
+            return maa_openvino_runtime::infer(handle, input, output, caller_holds_lock, err_buf, err_cap);
         }
         catch (...) {
             write_error(err_buf, err_cap, "OpenVINO inference threw an exception");
@@ -293,7 +288,7 @@ extern "C"
     MAA_BACKEND_API void maa_backend_output_free(MaaBackendOutputBuffer* output)
     {
         try {
-            maa_ov_output_free(output);
+            maa_openvino_runtime::output_free(output);
         }
         catch (...) {
             // No exception may cross the C ABI boundary.
@@ -303,7 +298,7 @@ extern "C"
     MAA_BACKEND_API void maa_backend_session_release(MaaBackendSessionHandle handle, int32_t abandon_if_exclusive)
     {
         try {
-            maa_ov_release_model(handle, abandon_if_exclusive);
+            maa_openvino_runtime::release_model(handle, abandon_if_exclusive);
         }
         catch (...) {
             // No exception may cross the C ABI boundary.

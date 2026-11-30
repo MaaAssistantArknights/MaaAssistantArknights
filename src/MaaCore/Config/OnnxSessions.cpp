@@ -91,7 +91,7 @@ namespace asst
 
 struct OnnxSessions::OvModelSlot
 {
-    MaaOvModelHandle handle = 0;
+    MaaBackendSessionHandle handle = 0;
     std::vector<int64_t> input_shape;
     bool is_npu = false;
 };
@@ -180,8 +180,8 @@ void OnnxSessions::warmup_locked(const std::string& name)
         auto slot = ov_iter->second;
         thread_local OpenVinoPlugin::OutputBuffer ov_buf;
         std::string err;
-        const MaaOvStatus st = OpenVinoPlugin::instance().infer(slot->handle, data, *shape, ov_buf, false, err);
-        if (st == MAA_OV_OK) {
+        const MaaBackendStatus st = OpenVinoPlugin::instance().infer(slot->handle, data, *shape, ov_buf, false, err);
+        if (st == MAA_BACKEND_OK) {
             LogInfo << __FUNCTION__ << "| warmed up" << name << "on OpenVINO";
             return;
         }
@@ -274,13 +274,13 @@ bool OnnxSessions::create_ov_model_locked(const std::string& name)
     }
 
     const auto& model_path = m_model_paths.at(name);
-    MaaOvModelHandle handle = 0;
+    MaaBackendSessionHandle handle = 0;
     std::string exec_dev;
     std::string err;
 
     LogInfo << __FUNCTION__ << "| lazy load OpenVINO" << name << "on" << device;
-    MaaOvStatus st = plugin.compile_static(model_path, device, "onnx", compile_shape, handle, exec_dev, err);
-    if (st != MAA_OV_OK && device.starts_with("NPU")) {
+    MaaBackendStatus st = plugin.compile_static(model_path, device, "onnx", compile_shape, handle, exec_dev, err);
+    if (st != MAA_BACKEND_OK && device.starts_with("NPU")) {
         LogWarn << __FUNCTION__ << "| OpenVINO NPU compile failed for" << name << ":" << err;
         plugin.mark_npu_unavailable(err.c_str());
         device = "CPU";
@@ -291,7 +291,7 @@ bool OnnxSessions::create_ov_model_locked(const std::string& name)
         st = plugin.compile_static(model_path, device, "onnx", compile_shape, handle, exec_dev, err);
     }
 
-    if (st != MAA_OV_OK || handle == 0) {
+    if (st != MAA_BACKEND_OK || handle == 0) {
         LogError << __FUNCTION__ << "| OpenVINO compile failed for" << name << ":" << err;
         return false;
     }
@@ -432,9 +432,9 @@ bool OnnxSessions::infer(
     if (ov_slot) {
         thread_local OpenVinoPlugin::OutputBuffer ov_buf;
         std::string err;
-        const MaaOvStatus st =
+        const MaaBackendStatus st =
             OpenVinoPlugin::instance().infer(ov_slot->handle, input, input_shape, ov_buf, false, err);
-        if (st == MAA_OV_OK) {
+        if (st == MAA_BACKEND_OK) {
             const auto* raw = ov_buf.raw();
             output.shape.assign(raw->shape, raw->shape + raw->rank);
             output.data.assign(raw->data, raw->data + raw->element_count);

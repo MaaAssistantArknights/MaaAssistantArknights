@@ -29,7 +29,6 @@ icon: mdi:api
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
-  "abi_version": 2,
   "arch": "x64",
   "runtime_version": "2026.1.0",
   "capabilities": [
@@ -57,8 +56,7 @@ icon: mdi:api
 선택 필드:
 
 - `arch`: `x64` 또는 `arm64`; 지정 시 호스트 아키텍처와 일치해야 합니다.
-- `runtime_version`: 로그용 런타임 버전. OpenVINO 호환 키 `openvino_version`을 폴백으로 사용할 수 있습니다.
-- `abi_version`: 레거시 OpenVINO ABI 버전. 레거시 브리지에만 사용하며 범용 백엔드에는 필요 없습니다.
+- `runtime_version`: 로그용 런타임 버전.
 - `preload`: 메인 라이브러리 전에 순서대로 미리 로드할 순수 파일 이름. 파일 누락은 경고로 기록하며 메인 라이브러리 로드를 건너뛰지 않아야 합니다.
 
 로더는 경로 traversal, 필수 필드 누락, 알 수 없는 기능, ABI 불일치, 아키텍처 불일치, 런타임 ID 불일치, 필수 내보내기 누락을 거부합니다.
@@ -117,7 +115,7 @@ maa_backend_output_free
 - `MAA_BACKEND_ABI_VERSION`은 프로토콜 버전이며 MAA 패키지 버전이 아닙니다. 현재는 `1`만 동결되어 있습니다.
 - 구조체 레이아웃, 함수 시그니처, 필수 내보내기 집합, 호출 의미를 바꾸면 비호환이며 ABI 버전을 올리고 호스트가 명시적으로 수용해야 합니다.
 - 비호환 버전은 로드를 거부하고 이유를 기록해야 하며 이전 해석으로 조용히 강등해서는 안 됩니다.
-- 레거시 `maa_ov_*` ABI v2는 OpenVINO 호환 경로로만 유지됩니다. 새 백엔드는 범용 ABI를 구현합니다.
+- 확장 패키지는 범용 `maa_backend_*` 심볼만 내보냅니다.
 - 확장 패키지 버전은 프로토콜 버전과 독립적으로 기록합니다.
 
 ## 적합성 검사

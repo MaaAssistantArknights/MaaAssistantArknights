@@ -290,7 +290,7 @@ void fill_rec_input(const cv::Mat& crop, RecInputScratch& scratch, std::vector<f
 }
 
 template <typename Key, typename BucketMap>
-MaaOvStatus compile_static_bucket_locked(
+MaaBackendStatus compile_static_bucket_locked(
     const std::filesystem::path& model_path,
     std::span<const int64_t> shape,
     const std::string& device,
@@ -299,11 +299,11 @@ MaaOvStatus compile_static_bucket_locked(
     std::string_view log_label,
     std::string& error)
 {
-    MaaOvModelHandle handle = 0;
+    MaaBackendSessionHandle handle = 0;
     std::string exec_device;
-    const MaaOvStatus st =
+    const MaaBackendStatus st =
         OpenVinoPlugin::instance().compile_static(model_path, device, "ocr", shape, handle, exec_device, error);
-    if (st != MAA_OV_OK || handle == 0) {
+    if (st != MAA_BACKEND_OK || handle == 0) {
         return st;
     }
 
@@ -313,7 +313,7 @@ MaaOvStatus compile_static_bucket_locked(
     }
     buckets.emplace(key, typename BucketMap::mapped_type { handle });
     LogInfo << log_label << "execution devices" << exec_device;
-    return MAA_OV_OK;
+    return MAA_BACKEND_OK;
 }
 } // namespace ocr_ov
 
@@ -347,7 +347,7 @@ struct OcrPack::Impl
 
     struct ModelBucket
     {
-        MaaOvModelHandle handle = 0;
+        MaaBackendSessionHandle handle = 0;
     };
 
     std::map<ocr_ov::DetBucketSize, ModelBucket> ov_det_buckets;
@@ -959,7 +959,7 @@ bool OcrPack::create_openvino_pipeline()
                 m_impl->ov_det_buckets,
                 ocr_ov::DefaultDetBucket,
                 "OpenVINO det",
-                err) != MAA_OV_OK) {
+                err) != MAA_BACKEND_OK) {
             LogWarn << __FUNCTION__ << "OpenVINO" << device << "det compile failed:" << err;
             return false;
         }
@@ -972,7 +972,7 @@ bool OcrPack::create_openvino_pipeline()
                 m_impl->ov_rec_buckets,
                 ocr_ov::RecWidthShort,
                 "OpenVINO rec",
-                err) != MAA_OV_OK) {
+                err) != MAA_BACKEND_OK) {
             LogWarn << __FUNCTION__ << "OpenVINO" << device << "rec compile failed:" << err;
             return false;
         }
@@ -997,9 +997,9 @@ bool OcrPack::create_openvino_pipeline()
             static_cast<int64_t>(ocr_ov::DefaultDetBucket.width),
         };
         std::string err;
-        const MaaOvModelHandle det_handle = m_impl->ov_det_buckets.at(ocr_ov::DefaultDetBucket).handle;
+        const MaaBackendSessionHandle det_handle = m_impl->ov_det_buckets.at(ocr_ov::DefaultDetBucket).handle;
         if (OpenVinoPlugin::instance().infer(det_handle, m_impl->ov_det_in, det_shape, m_impl->ov_det_out, true, err) !=
-            MAA_OV_OK) {
+            MAA_BACKEND_OK) {
             LogWarn << __FUNCTION__ << "OpenVINO" << device << "det warmup failed:" << err;
             return false;
         }
@@ -1007,9 +1007,9 @@ bool OcrPack::create_openvino_pipeline()
         const cv::Mat rec_dummy = cv::Mat::zeros(ocr_ov::RecHeight, ocr_ov::RecWidthShort, CV_8UC3);
         ocr_ov::fill_rec_input(rec_dummy, m_impl->ov_rec_scratch, m_impl->ov_rec_in, ocr_ov::RecWidthShort);
         const std::array<int64_t, 4> rec_shape { 1, 3, ocr_ov::RecHeight, ocr_ov::RecWidthShort };
-        const MaaOvModelHandle rec_handle = m_impl->ov_rec_buckets.at(ocr_ov::RecWidthShort).handle;
+        const MaaBackendSessionHandle rec_handle = m_impl->ov_rec_buckets.at(ocr_ov::RecWidthShort).handle;
         if (OpenVinoPlugin::instance().infer(rec_handle, m_impl->ov_rec_in, rec_shape, m_impl->ov_rec_out, true, err) !=
-            MAA_OV_OK) {
+            MAA_BACKEND_OK) {
             LogWarn << __FUNCTION__ << "OpenVINO" << device << "rec warmup failed:" << err;
             return false;
         }
@@ -1088,7 +1088,7 @@ OcrPack::ResultsVec
         const std::string label =
             "OpenVINO extra det bucket " + std::to_string(size.width) + "x" + std::to_string(size.height);
         std::string err;
-        const MaaOvStatus st = ocr_ov::compile_static_bucket_locked(
+        const MaaBackendStatus st = ocr_ov::compile_static_bucket_locked(
             m_impl->det_model_path,
             shape,
             m_impl->ov_device,
@@ -1096,8 +1096,8 @@ OcrPack::ResultsVec
             size,
             label,
             err);
-        if (st != MAA_OV_OK) {
-            if (st == MAA_OV_ERR_LOCK_TIMEOUT) {
+        if (st != MAA_BACKEND_OK) {
+            if (st == MAA_BACKEND_ERR_LOCK_TIMEOUT) {
                 m_impl->ov_lock_timeout = true;
             }
             LogWarn << __FUNCTION__ << "failed to compile det bucket" << size.width << "x" << size.height << ":" << err;
@@ -1117,7 +1117,7 @@ OcrPack::ResultsVec
         const std::array<int64_t, 4> shape { 1, 3, ocr_ov::RecHeight, static_cast<int64_t>(width) };
         const std::string label = "OpenVINO extra rec bucket " + std::to_string(width);
         std::string err;
-        const MaaOvStatus st = ocr_ov::compile_static_bucket_locked(
+        const MaaBackendStatus st = ocr_ov::compile_static_bucket_locked(
             m_impl->rec_model_path,
             shape,
             m_impl->ov_device,
@@ -1125,8 +1125,8 @@ OcrPack::ResultsVec
             width,
             label,
             err);
-        if (st != MAA_OV_OK) {
-            if (st == MAA_OV_ERR_LOCK_TIMEOUT) {
+        if (st != MAA_BACKEND_OK) {
+            if (st == MAA_BACKEND_ERR_LOCK_TIMEOUT) {
                 m_impl->ov_lock_timeout = true;
             }
             LogWarn << __FUNCTION__ << "failed to compile rec bucket" << width << ":" << err;
@@ -1151,20 +1151,20 @@ OcrPack::ResultsVec
                 out_score = 0.0F;
                 return {};
             }
-            const MaaOvStatus st =
+            const MaaBackendStatus st =
                 OpenVinoPlugin::instance()
                     .infer(bucket_iter->second.handle, m_impl->ov_rec_in, shape, m_impl->ov_rec_out, true, err);
-            if (st == MAA_OV_ERR_LOCK_TIMEOUT) {
+            if (st == MAA_BACKEND_ERR_LOCK_TIMEOUT) {
                 m_impl->ov_lock_timeout = true;
                 out_score = 0.0F;
                 return {};
             }
-            if (st != MAA_OV_OK) {
+            if (st != MAA_BACKEND_OK) {
                 throw std::runtime_error(err);
             }
         }
 
-        const MaaOvOutputBuffer* output = m_impl->ov_rec_out.raw();
+        const MaaBackendOutputBuffer* output = m_impl->ov_rec_out.raw();
         if (!output || !output->data || output->rank < 2) {
             out_score = 0.0F;
             return {};
@@ -1290,7 +1290,7 @@ OcrPack::ResultsVec
                 static_cast<int64_t>(det_bucket.height),
                 static_cast<int64_t>(det_bucket.width),
             };
-            const MaaOvModelHandle det_handle = m_impl->ov_det_buckets.at(det_bucket).handle;
+            const MaaBackendSessionHandle det_handle = m_impl->ov_det_buckets.at(det_bucket).handle;
             {
                 const OpenVinoPlugin::NpuLockGuard npu_lock(m_impl->ov_device.starts_with("NPU"));
                 if (npu_lock.timed_out()) {
@@ -1298,19 +1298,19 @@ OcrPack::ResultsVec
                     return {};
                 }
                 std::string err;
-                const MaaOvStatus st =
+                const MaaBackendStatus st =
                     OpenVinoPlugin::instance()
                         .infer(det_handle, m_impl->ov_det_in, det_in_shape, m_impl->ov_det_out, true, err);
-                if (st == MAA_OV_ERR_LOCK_TIMEOUT) {
+                if (st == MAA_BACKEND_ERR_LOCK_TIMEOUT) {
                     m_impl->ov_lock_timeout = true;
                     return {};
                 }
-                if (st != MAA_OV_OK) {
+                if (st != MAA_BACKEND_OK) {
                     throw std::runtime_error(err);
                 }
             }
 
-            const MaaOvOutputBuffer* det_output = m_impl->ov_det_out.raw();
+            const MaaBackendOutputBuffer* det_output = m_impl->ov_det_out.raw();
             if (!det_output || !det_output->data || det_output->rank < 2) {
                 throw std::runtime_error("OpenVINO detection returned empty output");
             }

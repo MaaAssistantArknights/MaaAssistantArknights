@@ -16,7 +16,6 @@ add_library(MaaOpenVino SHARED EXCLUDE_FROM_ALL
 target_compile_features(MaaOpenVino PRIVATE cxx_std_20)
 target_link_libraries(MaaOpenVino PRIVATE
     MaaBackendApi
-    MaaOpenVinoApi
     openvino::runtime
     openvino::frontend::onnx
 )

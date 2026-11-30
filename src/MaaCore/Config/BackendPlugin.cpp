@@ -148,12 +148,9 @@ std::optional<BackendManifest> BackendPlugin::read_manifest(const std::filesyste
     manifest.backend_id = parsed->get("backend_id", std::string {});
     manifest.library = parsed->get("library", std::string {});
     manifest.backend_abi_version = parsed->get("backend_abi_version", 0);
-    manifest.legacy_abi_version = parsed->get("abi_version", 0);
     manifest.arch = parsed->get("arch", std::string {});
     manifest.runtime_version = parsed->get("runtime_version", std::string {});
-    if (manifest.runtime_version.empty()) {
-        manifest.runtime_version = parsed->get("openvino_version", std::string {});
-    }
+
     if (parsed->contains("preload") && parsed->at("preload").is_array()) {
         for (const auto& item : parsed->at("preload").as_array()) {
             if (item.is_string()) {
@@ -175,8 +172,6 @@ std::optional<BackendManifest> BackendPlugin::read_manifest(const std::filesyste
         manifest.capabilities |= *capability;
     }
 
-    // Legacy manifests have abi_version but no generic identity. Let the caller
-    // decide whether to fall back to the legacy bridge.
     if (manifest.backend_id.empty() || manifest.library.empty() || manifest.backend_abi_version == 0) {
         return std::nullopt;
     }

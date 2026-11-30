@@ -29,7 +29,6 @@ icon: mdi:api
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
-  "abi_version": 2,
   "arch": "x64",
   "runtime_version": "2026.1.0",
   "capabilities": [
@@ -57,8 +56,7 @@ icon: mdi:api
 可选字段：
 
 - `arch`：`x64` 或 `arm64`；填写时必须与主机架构一致。
-- `runtime_version`：运行时版本，仅用于日志；OpenVINO 兼容字段 `openvino_version` 可作为回退。
-- `abi_version`：旧 OpenVINO ABI 版本，仅用于 legacy bridge；通用后端不需要。
+- `runtime_version`：运行时版本，仅用于日志。
 - `preload`：主库加载前按顺序预加载的裸文件名；缺失文件记录警告，不应导致主库被跳过。
 
 加载器拒绝路径穿越、缺少必填字段、未知能力、ABI 不匹配、架构不匹配、运行时身份不一致或缺少任一必需导出的 manifest。
@@ -117,7 +115,7 @@ maa_backend_output_free
 - `MAA_BACKEND_ABI_VERSION` 是协议版本，不是 MAA 包版本；当前只冻结 `1`。
 - 改变结构体布局、函数签名、必需导出集合或调用语义属于不兼容变更，必须提升 ABI 版本并由主程序明确接受新版本。
 - 不兼容版本必须拒绝加载并记录原因，不得静默降级到旧解释。
-- 旧 `maa_ov_*` ABI v2 仅作为 OpenVINO 兼容路径保留；新后端应直接实现通用 ABI。
+- 扩展包只导出通用 `maa_backend_*` 符号。
 - 扩展包版本使用自身发布版本；协议版本与扩展包版本独立记录。
 
 ## 一致性检查

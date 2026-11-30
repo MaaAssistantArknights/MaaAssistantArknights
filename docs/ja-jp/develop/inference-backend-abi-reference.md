@@ -191,7 +191,7 @@ void maa_backend_session_release(
 - 引数：なし。
 - 戻り値：コンパイル時定数 `MAA_BACKEND_ABI_VERSION`。
 - 呼び出し時期：ロード時、`init` 前後の任意スレッド。
-- 制約：設定やランタイム状態を読まず、旧 OpenVINO ABI の `2` を返してはなりません。
+- 制約：設定やランタイム状態を読んではなりません。
 
 ### `maa_backend_id`
 
@@ -364,22 +364,9 @@ void maa_backend_session_release(
 - 必須エクスポート集合は 16 個で固定です。1 つでも欠けるとロード失敗します。旧関数の意味を変えないエクスポート追加でも ABI バージョンの検討が必要です。
 - `library`、`preload`、manifest フィールドはローダーが検証します。manifest にない暗黙ファイルへ依存してはなりません。
 
-## OpenVINO 参照マッピング
+## OpenVINO 参照実装
 
-`MaaOpenVino` は現在の参照実装で、汎用 ABI を旧 `maa_ov_*` へ転送します：
-
-| 汎用関数 | OpenVINO の動作 |
-| --- | --- |
-| `maa_backend_id` | 固定 `openvino` |
-| `maa_backend_capabilities` | `0x3f` |
-| `maa_backend_init` | `maa_ov_init(cache_root, plugins_xml)` へ転送 |
-| `maa_backend_devices` | 固定 `CPU`、`NPU` |
-| `maa_backend_probe` | `maa_ov_probe` へ転送。NPU 無効時は `DEVICE_DISABLED` |
-| `maa_backend_device_info` | CPU は固定情報、NPU は `maa_ov_npu_info` |
-| `maa_backend_lock_*` | NPU のみ `maa_ov_npu_lock_*`。CPU は即成功 |
-| `maa_backend_session_*` | `maa_ov_compile_static` / `maa_ov_infer` / `maa_ov_release_model` へ転送 |
-
-新しいバックエンドはこの旧 ABI をコピーしないでください。公開済み OpenVINO 拡張の互換専用です。独自バックエンドでは汎用 ABI を直接実装し、旧シンボルは OpenVINO 拡張内に残します。
+`MaaOpenVino` は現在の参照実装で、`MaaBackendApi.h` で定義された汎用 C ABI を直接実装します。拡張は 16 個の `maa_backend_*` シンボルのみをエクスポートします。ホスト側のデバイス列挙、NPU probe、ロック、セッション呼び出しは本ページの汎用契約に従います。
 
 ## 適合性チェック
 

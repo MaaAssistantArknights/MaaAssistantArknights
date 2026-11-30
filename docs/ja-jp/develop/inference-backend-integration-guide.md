@@ -8,7 +8,7 @@ icon: mdi:book-open-variant
 このガイドは、ネイティブ推論バックエンドを追加する開発者向けに、エンジン依存を MAA メインパッケージへ持ち込まずに `MaaBackendApi.h` の汎用 C ABI を実装し、拡張をパッケージ化してプロトコルチェックを通す方法を説明します。関数ごとの契約は[推論バックエンド ABI リファレンス](./inference-backend-abi-reference.md)、プロトコル概要は[推論バックエンドプロトコル](./inference-backend-protocol.md)を参照してください。
 
 ::: tip  
-汎用 ABI は現在バージョン `1` で、実験的なインターフェースです。新しいバックエンドは汎用 ABI を直接実装し、OpenVINO の旧 `maa_ov_*` インターフェースをコピーしないでください。旧インターフェースは公開済み OpenVINO 拡張の互換経路にのみ残ります。  
+汎用 ABI は現在バージョン `1` で、実験的なインターフェースです。新しいバックエンドは `MaaBackendApi.h` で定義された汎用 C ABI を直接実装してください。OpenVINO 拡張は汎用シンボルのみをエクスポートします。
 :::
 
 ## 対象読者
@@ -71,7 +71,6 @@ manifest はローダーがバックエンドを識別する唯一の入口で�
 | `capabilities` | はい | 機能名配列。`maa_backend_capabilities()` と完全一致必須 |
 | `arch` | いいえ | `x64` または `arm64`。指定時はホストと一致必須 |
 | `runtime_version` | いいえ | ログ用のランタイム版文字列 |
-| `abi_version` | いいえ | 旧 OpenVINO ABI 版。汎用バックエンドでは省略 |
 | `preload` | いいえ | メインライブラリ前に順番に読み込む裸ファイル名 |
 
 機能名とビット：

@@ -19,7 +19,6 @@ struct BackendManifest
     std::string backend_id;
     std::string library;
     uint32_t backend_abi_version = 0;
-    uint32_t legacy_abi_version = 0;
     MaaBackendCapabilities capabilities = 0;
     std::string arch;
     std::string runtime_version;
@@ -27,8 +26,7 @@ struct BackendManifest
 };
 
 // Uniform call surface used by the host. Generic plugins fill it with raw
-// exported functions; legacy OpenVINO plugins fill it with compatibility
-// wrappers in OpenVinoPlugin.cpp.
+// exported functions.
 struct BackendApi
 {
     std::function<uint32_t()> abi_version;

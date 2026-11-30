@@ -29,7 +29,6 @@ icon: mdi:api
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
-  "abi_version": 2,
   "arch": "x64",
   "runtime_version": "2026.1.0",
   "capabilities": [
@@ -57,8 +56,7 @@ icon: mdi:api
 選填欄位：
 
 - `arch`：`x64` 或 `arm64`；填寫時必須與主機架構一致。
-- `runtime_version`：執行環境版本，僅供記錄；OpenVINO 相容欄位 `openvino_version` 可作為回退。
-- `abi_version`：舊 OpenVINO ABI 版本，僅供 legacy bridge 使用；通用後端不需要。
+- `runtime_version`：執行環境版本，僅供記錄。
 - `preload`：主函式庫載入前依序預載的裸檔名；缺少檔案只記錄警告，不應略過主函式庫。
 
 載入器會拒絕路徑穿越、缺少必填欄位、未知能力、ABI 不符、架構不符、執行時識別不符，或缺少任一必要匯出。
@@ -117,7 +115,7 @@ maa_backend_output_free
 - `MAA_BACKEND_ABI_VERSION` 是協定版本，不是 MAA 套件版本；目前只凍結 `1`。
 - 變更結構布局、函式簽章、必要匯出集合或呼叫語意屬於不相容變更，必須提升 ABI 版本並由主程式明確接受。
 - 不相容版本必須拒絕載入並記錄原因，不得默默降級為舊解釋。
-- 舊 `maa_ov_*` ABI v2 僅作為 OpenVINO 相容路徑保留；新後端應直接實作通用 ABI。
+- 擴充套件只匯出通用 `maa_backend_*` 符號。
 - 擴充套件版本與協定版本各自獨立記錄。
 
 ## 一致性檢查

@@ -191,7 +191,7 @@ void maa_backend_session_release(
 - Arguments: none.
 - Returns: the compile-time constant `MAA_BACKEND_ABI_VERSION`.
 - Called during load and from any thread before or after `init`.
-- Must not read configuration or runtime state; must not return the legacy OpenVINO ABI value `2`.
+- Must not read configuration or runtime state.
 
 ### `maa_backend_id`
 
@@ -364,22 +364,9 @@ If the extension uses a thread pool, join or safely detach it in `shutdown`; bac
 - The required export set is fixed at 16 symbols; any missing symbol fails loading. Adding exports without changing old semantics still requires an ABI-version review.
 - `library`, `preload`, and manifest fields are validated by the loader; never depend on implicit files not listed in the manifest.
 
-## OpenVINO reference mapping
+## OpenVINO reference implementation
 
-`MaaOpenVino` is the current reference implementation and forwards the generic ABI to the legacy `maa_ov_*` functions:
-
-| Generic function | OpenVINO behavior |
-| --- | --- |
-| `maa_backend_id` | Fixed `openvino` |
-| `maa_backend_capabilities` | `0x3f` |
-| `maa_backend_init` | Calls `maa_ov_init(cache_root, plugins_xml)` |
-| `maa_backend_devices` | Fixed `CPU`, `NPU` |
-| `maa_backend_probe` | Calls `maa_ov_probe`; returns `DEVICE_DISABLED` when NPU is disabled |
-| `maa_backend_device_info` | CPU fixed info; NPU calls `maa_ov_npu_info` |
-| `maa_backend_lock_*` | NPU calls `maa_ov_npu_lock_*`; CPU succeeds immediately |
-| `maa_backend_session_*` | Calls `maa_ov_compile_static` / `maa_ov_infer` / `maa_ov_release_model` |
-
-Do not copy this legacy ABI for a new backend; it exists only to keep published OpenVINO extensions working. Implement the generic ABI directly and keep legacy symbols inside the OpenVINO extension.
+`MaaOpenVino` is the current reference implementation and implements the generic C ABI declared in `MaaBackendApi.h` directly. The extension exports only the 16 `maa_backend_*` symbols. Host-side device enumeration, NPU probing, locking, and session calls follow the generic contract in this document.
 
 ## Conformance check
 

@@ -7,11 +7,10 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #include "Config/BackendPlugin.h"
 #include "Config/GpuDeviceSelector.h"
-#include "MaaOpenVinoApi.h"
+#include "MaaBackendApi.h"
 
 namespace asst
 {
@@ -23,7 +22,6 @@ public:
     {
         NotChecked,
         NotInstalled,
-        AbiMismatch,
         LoadFailed,
         Ready,
     };
@@ -39,12 +37,12 @@ public:
         OutputBuffer(OutputBuffer&& other) noexcept;
         OutputBuffer& operator=(OutputBuffer&& other) noexcept;
 
-        MaaOvOutputBuffer* raw() noexcept { return &m_buf; }
+        MaaBackendOutputBuffer* raw() noexcept { return &m_buf; }
 
-        const MaaOvOutputBuffer* raw() const noexcept { return &m_buf; }
+        const MaaBackendOutputBuffer* raw() const noexcept { return &m_buf; }
 
     private:
-        MaaOvOutputBuffer m_buf {};
+        MaaBackendOutputBuffer m_buf {};
     };
 
     class NpuLockGuard
@@ -83,24 +81,24 @@ public:
     bool npu_unavailable();
     void mark_npu_unavailable(const char* reason);
 
-    MaaOvStatus compile_static(
+    MaaBackendStatus compile_static(
         const std::filesystem::path& model_path,
         std::string_view device,
         std::string_view cache_subdir,
         std::span<const int64_t> input_shape,
-        MaaOvModelHandle& out_handle,
+        MaaBackendSessionHandle& out_handle,
         std::string& exec_device,
         std::string& error);
 
-    MaaOvStatus infer(
-        MaaOvModelHandle handle,
+    MaaBackendStatus infer(
+        MaaBackendSessionHandle handle,
         std::span<const float> input_data,
         std::span<const int64_t> input_shape,
         OutputBuffer& output_buf,
         bool caller_holds_npu_lock,
         std::string& error);
 
-    void release_model(MaaOvModelHandle handle, bool abandon_if_npu);
+    void release_model(MaaBackendSessionHandle handle, bool abandon_if_npu);
 
     [[nodiscard]] static std::filesystem::path module_directory();
 
@@ -120,9 +118,6 @@ private:
 
     std::unique_ptr<BackendPlugin> m_backend;
     BackendApi m_api;
-
-    [[maybe_unused]] void* m_module = nullptr;
-    std::vector<void*> m_preloaded_modules;
 };
 
 } // namespace asst

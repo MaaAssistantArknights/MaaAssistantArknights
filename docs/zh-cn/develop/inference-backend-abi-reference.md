@@ -191,7 +191,7 @@ void maa_backend_session_release(
 - 参数：无。
 - 返回：编译时常量 `MAA_BACKEND_ABI_VERSION`。
 - 调用时机：加载时、`init` 前后任意线程。
-- 约束：不得读取配置或动态库状态；不得返回旧 OpenVINO ABI 的 `2`。
+- 约束：不得读取配置或动态库状态。
 
 ### `maa_backend_id`
 
@@ -364,22 +364,9 @@ void maa_backend_session_release(
 - 必需导出集合固定为 16 个；缺少任一符号加载失败。新增导出不改变旧函数语义时，仍应评估是否需要新 ABI 版本。
 - `library`、`preload` 和 manifest 字段规则由加载器校验；扩展不能依赖未写入 manifest 的隐式文件。
 
-## OpenVINO 参考映射
+## OpenVINO 参考实现
 
-`MaaOpenVino` 是当前参考实现，内部把通用 ABI 转发到旧 `maa_ov_*`：
-
-| 通用函数 | OpenVINO 行为 |
-| --- | --- |
-| `maa_backend_id` | 固定 `openvino` |
-| `maa_backend_capabilities` | `0x3f` |
-| `maa_backend_init` | 转 `maa_ov_init(cache_root, plugins_xml)` |
-| `maa_backend_devices` | 固定返回 `CPU`、`NPU` |
-| `maa_backend_probe` | 转 `maa_ov_probe`，NPU 熔断时返回 `DEVICE_DISABLED` |
-| `maa_backend_device_info` | CPU 固定信息；NPU 转 `maa_ov_npu_info` |
-| `maa_backend_lock_*` | 仅 NPU 转 `maa_ov_npu_lock_*`；CPU 直接成功 |
-| `maa_backend_session_*` | 转 `maa_ov_compile_static` / `maa_ov_infer` / `maa_ov_release_model` |
-
-新后端不要复制这套旧 ABI；它只用于兼容已发布的 OpenVINO 扩展。实现自己的后端时，直接实现通用 ABI，并把旧符号留在 OpenVINO 扩展内。
+`MaaOpenVino` 是当前参考实现，直接实现 `MaaBackendApi.h` 定义的通用 C ABI。扩展只导出 16 个 `maa_backend_*` 符号。宿主侧的设备枚举、NPU 探测、锁定与会话调用均按本页的通用契约执行。
 
 ## 一致性检查
 

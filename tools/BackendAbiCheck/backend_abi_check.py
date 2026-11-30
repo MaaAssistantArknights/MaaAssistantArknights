@@ -168,9 +168,8 @@ def validate_manifest(manifest: dict, extension_dir: Path) -> tuple[Path, list[P
     if runtime_version is not None and not isinstance(runtime_version, str):
         fail("runtime_version must be a string when present")
 
-    legacy_abi = manifest.get("abi_version")
-    if legacy_abi is not None and not isinstance(legacy_abi, int):
-        fail("abi_version must be an integer when present")
+    if "abi_version" in manifest:
+        fail("legacy abi_version is not supported")
 
     return library_path, preloads, bits
 

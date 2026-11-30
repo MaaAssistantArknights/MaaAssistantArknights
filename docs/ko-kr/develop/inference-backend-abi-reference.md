@@ -191,7 +191,7 @@ void maa_backend_session_release(
 - 인자: 없음.
 - 반환: 컴파일 상수 `MAA_BACKEND_ABI_VERSION`.
 - 호출 시점: 로드 시, `init` 전후 임의 스레드.
-- 제약: 설정이나 런타임 상태를 읽지 않으며 레거시 OpenVINO ABI `2`를 반환해서는 안 됩니다.
+- 제약: 설정이나 런타임 상태를 읽지 않습니다.
 
 ### `maa_backend_id`
 
@@ -364,22 +364,9 @@ void maa_backend_session_release(
 - 필수 내보내기 집합은 16개로 고정입니다. 하나라도 빠지면 로드 실패합니다. 기존 함수 의미를 바꾸지 않는 내보내기 추가도 ABI 버전 검토가 필요합니다.
 - `library`, `preload`, manifest 필드는 로더가 검증합니다. manifest에 없는 암시적 파일에 의존해서는 안 됩니다.
 
-## OpenVINO 참조 매핑
+## OpenVINO 참조 구현
 
-`MaaOpenVino`는 현재 참조 구현이며 범용 ABI를 레거시 `maa_ov_*`로 전달합니다:
-
-| 범용 함수 | OpenVINO 동작 |
-| --- | --- |
-| `maa_backend_id` | 고정 `openvino` |
-| `maa_backend_capabilities` | `0x3f` |
-| `maa_backend_init` | `maa_ov_init(cache_root, plugins_xml)` 호출 |
-| `maa_backend_devices` | 고정 `CPU`, `NPU` |
-| `maa_backend_probe` | `maa_ov_probe` 호출, NPU 비활성 시 `DEVICE_DISABLED` |
-| `maa_backend_device_info` | CPU 고정 정보, NPU는 `maa_ov_npu_info` |
-| `maa_backend_lock_*` | NPU만 `maa_ov_npu_lock_*`, CPU는 즉시 성공 |
-| `maa_backend_session_*` | `maa_ov_compile_static` / `maa_ov_infer` / `maa_ov_release_model` 호출 |
-
-새 백엔드는 이 레거시 ABI를 복사하지 마세요. 공개된 OpenVINO 확장 호환 전용입니다. 자체 백엔드에서는 범용 ABI를 직접 구현하고 레거시 심볼은 OpenVINO 확장 안에 남깁니다.
+`MaaOpenVino`는 현재 참조 구현이며 `MaaBackendApi.h`에 정의된 범용 C ABI를 직접 구현합니다. 확장은 16개의 `maa_backend_*` 심볼만 내보냅니다. 호스트 측 장치 열거, NPU 프로브, 잠금, 세션 호출은 이 문서의 범용 계약을 따릅니다.
 
 ## 적합성 검사
 

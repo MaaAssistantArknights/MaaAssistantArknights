@@ -29,7 +29,6 @@ The protocol does not prescribe model formats, inference engines, UI text, or ba
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
-  "abi_version": 2,
   "arch": "x64",
   "runtime_version": "2026.1.0",
   "capabilities": [
@@ -57,8 +56,7 @@ Required fields:
 Optional fields:
 
 - `arch`: `x64` or `arm64`; if present, it must match the host.
-- `runtime_version`: runtime version for logging only; the OpenVINO compatibility key `openvino_version` is accepted as a fallback.
-- `abi_version`: the legacy OpenVINO ABI version, used only by the legacy bridge; generic backends do not need it.
+- `runtime_version`: runtime version for logging only.
 - `preload`: bare filenames loaded in order before the main library; a missing file is logged as a warning rather than skipping the main library.
 
 The loader rejects path traversal, missing required fields, unknown capabilities, ABI mismatch, architecture mismatch, runtime identity mismatch, or any missing required export.
@@ -117,7 +115,7 @@ The host calls them only with the signatures declared in `MaaBackendApi.h`; it d
 - `MAA_BACKEND_ABI_VERSION` is a protocol version, not the MAA package version; only `1` is frozen today.
 - Changing structure layout, function signatures, the required export set, or call semantics is incompatible and requires a new ABI version accepted explicitly by the host.
 - Incompatible versions must be rejected and logged; they must not be silently interpreted as an older version.
-- The legacy `maa_ov_*` ABI v2 remains only as an OpenVINO compatibility path; new backends implement the generic ABI.
+- Extension packages export only the generic `maa_backend_*` symbols.
 - Extension package versions are independent of the protocol version and must be recorded separately.
 
 ## Conformance check

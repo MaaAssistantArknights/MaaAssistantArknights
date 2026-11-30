@@ -23,325 +23,11 @@
 
 namespace asst::ov_plugin_detail
 {
-
 #ifdef _WIN32
 constexpr const wchar_t* PluginBinaryName = L"MaaOpenVino.dll";
-
-bool preload_dir_dll(const std::filesystem::path& path, std::vector<void*>& handles)
-{
-    std::error_code ec;
-    if (!std::filesystem::exists(path, ec)) {
-        return false;
-    }
-    HMODULE mod = LoadLibraryExW(
-        path.wstring().c_str(),
-        nullptr,
-        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-    if (!mod) {
-        LogWarn << __FUNCTION__ << "| failed to preload" << path << "err" << GetLastError();
-        return false;
-    }
-    handles.push_back(mod);
-    return true;
-}
-
-template <typename Fn>
-Fn load_symbol(void* module, const char* name)
-{
-    return reinterpret_cast<Fn>(GetProcAddress(static_cast<HMODULE>(module), name));
-}
 #elif defined(__linux__)
 constexpr const char* PluginBinaryName = "libMaaOpenVino.so";
-
-template <typename Fn>
-Fn load_symbol(void* module, const char* name)
-{
-    return reinterpret_cast<Fn>(dlsym(module, name));
-}
 #endif
-
-std::optional<int> read_manifest_abi(const std::filesystem::path& manifest_path)
-{
-    std::error_code ec;
-    if (!std::filesystem::exists(manifest_path, ec)) {
-        return std::nullopt;
-    }
-    std::ifstream ifs(manifest_path, std::ios::binary);
-    if (!ifs) {
-        return std::nullopt;
-    }
-    std::string content((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
-    auto parsed = json::parse(content);
-    if (!parsed || !parsed->is_object()) {
-        return std::nullopt;
-    }
-    return parsed->get("abi_version", 0);
-}
-
-struct LegacyApi
-{
-    uint32_t (*abi_version)() = nullptr;
-    int32_t (*init)(const char*, const char*) = nullptr;
-    void (*shutdown)() = nullptr;
-    int32_t (*probe)(const char*, const char*) = nullptr;
-    int32_t (*npu_info)(uint32_t*, char*, size_t) = nullptr;
-    int32_t (*npu_unavailable)() = nullptr;
-    void (*mark_npu_unavailable)(const char*) = nullptr;
-    MaaOvStatus (*npu_lock_acquire)(uint32_t) = nullptr;
-    void (*npu_lock_release)() = nullptr;
-    MaaOvStatus (*compile_static)(
-        const char*,
-        const char*,
-        const char*,
-        const int64_t*,
-        size_t,
-        MaaOvModelHandle*,
-        char*,
-        size_t,
-        char*,
-        size_t) = nullptr;
-    MaaOvStatus (*infer)(MaaOvModelHandle, const MaaOvTensorView*, MaaOvOutputBuffer*, int32_t, char*, size_t) =
-        nullptr;
-    void (*output_free)(MaaOvOutputBuffer*) = nullptr;
-    void (*release_model)(MaaOvModelHandle, int32_t) = nullptr;
-};
-
-constexpr MaaBackendCapabilities LegacyCapabilities = MAA_BACKEND_CAP_ONNX | MAA_BACKEND_CAP_OCR_DET |
-                                                      MAA_BACKEND_CAP_OCR_REC | MAA_BACKEND_CAP_DYNAMIC_BATCH |
-                                                      MAA_BACKEND_CAP_DEVICE_INFO | MAA_BACKEND_CAP_EXCLUSIVE_LOCK;
-
-void write_error(char* buf, size_t cap, const char* message) noexcept
-{
-    if (!buf || cap == 0) {
-        return;
-    }
-    std::snprintf(buf, cap, "%s", message ? message : "");
-}
-
-bool is_npu(const char* device)
-{
-    return device && std::string_view(device).starts_with("NPU");
-}
-
-bool is_cpu(const char* device)
-{
-    return device && std::string_view(device) == "CPU";
-}
-
-void fill_devices(MaaBackendDeviceList* out)
-{
-    std::memset(out, 0, sizeof(*out));
-    std::snprintf(out->device_ids[0], MAA_BACKEND_DEVICE_ID_CAP, "%s", "CPU");
-    std::snprintf(out->device_ids[1], MAA_BACKEND_DEVICE_ID_CAP, "%s", "NPU");
-    out->count = 2;
-}
-
-BackendApi make_legacy_api(const LegacyApi& legacy)
-{
-    BackendApi api;
-
-    api.abi_version = [] {
-        return MAA_BACKEND_ABI_VERSION;
-    };
-    api.id = [] {
-        return "openvino";
-    };
-    api.capabilities = [] {
-        return LegacyCapabilities;
-    };
-    api.init = [legacy](const char* cache, const char* config, char* err, size_t cap) {
-        if (!legacy.init) {
-            write_error(err, cap, "legacy OpenVINO init symbol missing");
-            return MAA_BACKEND_ERR_INIT_FAILED;
-        }
-        try {
-            return legacy.init(cache, config) != 0 ? MAA_BACKEND_OK : MAA_BACKEND_ERR_INIT_FAILED;
-        }
-        catch (...) {
-            write_error(err, cap, "legacy OpenVINO init threw an exception");
-            return MAA_BACKEND_ERR_INIT_FAILED;
-        }
-    };
-    api.shutdown = [legacy] {
-        try {
-            if (legacy.shutdown) {
-                legacy.shutdown();
-            }
-        }
-        catch (...) {
-            // No exception may cross the host boundary.
-        }
-    };
-    api.devices = [](MaaBackendDeviceList* out, char* err, size_t cap) {
-        if (!out) {
-            write_error(err, cap, "out_devices is null");
-            return MAA_BACKEND_ERR_INVALID_ARG;
-        }
-        fill_devices(out);
-        return MAA_BACKEND_OK;
-    };
-    api.probe = [legacy](const char* device, const char* model, char* err, size_t cap) {
-        if (!legacy.probe) {
-            write_error(err, cap, "legacy OpenVINO probe symbol missing");
-            return MAA_BACKEND_ERR_PROBE_FAILED;
-        }
-        if (is_npu(device) && legacy.npu_unavailable && legacy.npu_unavailable() != 0) {
-            write_error(err, cap, "NPU is disabled for this process");
-            return MAA_BACKEND_ERR_DEVICE_DISABLED;
-        }
-        try {
-            return legacy.probe(device, model) != 0 ? MAA_BACKEND_OK : MAA_BACKEND_ERR_PROBE_FAILED;
-        }
-        catch (...) {
-            write_error(err, cap, "legacy OpenVINO probe threw an exception");
-            return MAA_BACKEND_ERR_PROBE_FAILED;
-        }
-    };
-    api.device_info = [legacy](const char* device, MaaBackendDeviceInfo* out, char* err, size_t cap) {
-        if (!out) {
-            write_error(err, cap, "out_info is null");
-            return MAA_BACKEND_ERR_INVALID_ARG;
-        }
-        std::memset(out, 0, sizeof(*out));
-        if (is_cpu(device)) {
-            std::snprintf(out->name, sizeof(out->name), "%s", "CPU");
-            out->available = 1;
-            return MAA_BACKEND_OK;
-        }
-        if (!is_npu(device)) {
-            write_error(err, cap, "unsupported OpenVINO device");
-            return MAA_BACKEND_ERR_NOT_SUPPORTED;
-        }
-        if (legacy.npu_info) {
-            try {
-                legacy.npu_info(&out->driver_version, out->name, sizeof(out->name));
-            }
-            catch (...) {
-                write_error(err, cap, "legacy OpenVINO NPU info threw an exception");
-            }
-        }
-        out->available = legacy.npu_unavailable && legacy.npu_unavailable() != 0 ? 0 : 1;
-        return MAA_BACKEND_OK;
-    };
-    api.device_unavailable = [legacy](const char* device) {
-        try {
-            return legacy.npu_unavailable && is_npu(device) && legacy.npu_unavailable() != 0 ? 1 : 0;
-        }
-        catch (...) {
-            return 1;
-        }
-    };
-    api.mark_device_unavailable = [legacy](const char* device, const char* reason) {
-        try {
-            if (legacy.mark_npu_unavailable && is_npu(device)) {
-                legacy.mark_npu_unavailable(reason);
-            }
-        }
-        catch (...) {
-            // No exception may cross the host boundary.
-        }
-    };
-    api.lock_acquire = [legacy](const char* device, uint32_t timeout_ms, char* err, size_t cap) {
-        if (!device) {
-            write_error(err, cap, "device is null");
-            return MAA_BACKEND_ERR_INVALID_ARG;
-        }
-        if (is_npu(device)) {
-            if (!legacy.npu_lock_acquire) {
-                write_error(err, cap, "legacy OpenVINO NPU lock symbol missing");
-                return MAA_BACKEND_ERR_LOCK_TIMEOUT;
-            }
-            try {
-                return static_cast<MaaBackendStatus>(legacy.npu_lock_acquire(timeout_ms));
-            }
-            catch (...) {
-                write_error(err, cap, "legacy OpenVINO lock acquire threw an exception");
-                return MAA_BACKEND_ERR_LOCK_TIMEOUT;
-            }
-        }
-        if (is_cpu(device)) {
-            return MAA_BACKEND_OK;
-        }
-        write_error(err, cap, "unsupported OpenVINO device");
-        return MAA_BACKEND_ERR_NOT_SUPPORTED;
-    };
-    api.lock_release = [legacy](const char* device) {
-        try {
-            if (legacy.npu_lock_release && is_npu(device)) {
-                legacy.npu_lock_release();
-            }
-        }
-        catch (...) {
-            // No exception may cross the host boundary.
-        }
-    };
-    api.session_create = [legacy](
-                             const char* model,
-                             const char* device,
-                             const char* cache,
-                             const int64_t* shape,
-                             size_t rank,
-                             MaaBackendSessionHandle* handle,
-                             char* exec_buf,
-                             size_t exec_cap,
-                             char* err,
-                             size_t cap) {
-        if (!legacy.compile_static) {
-            write_error(err, cap, "legacy OpenVINO compile symbol missing");
-            return MAA_BACKEND_ERR_COMPILE_FAILED;
-        }
-        try {
-            return static_cast<MaaBackendStatus>(
-                legacy.compile_static(model, device, cache, shape, rank, handle, exec_buf, exec_cap, err, cap));
-        }
-        catch (...) {
-            write_error(err, cap, "legacy OpenVINO session create threw an exception");
-            return MAA_BACKEND_ERR_COMPILE_FAILED;
-        }
-    };
-    api.session_infer = [legacy](
-                            MaaBackendSessionHandle handle,
-                            const MaaBackendTensorView* input,
-                            MaaBackendOutputBuffer* output,
-                            int32_t caller_holds_lock,
-                            char* err,
-                            size_t cap) {
-        if (!legacy.infer) {
-            write_error(err, cap, "legacy OpenVINO infer symbol missing");
-            return MAA_BACKEND_ERR_INFER_FAILED;
-        }
-        try {
-            return static_cast<MaaBackendStatus>(legacy.infer(handle, input, output, caller_holds_lock, err, cap));
-        }
-        catch (...) {
-            write_error(err, cap, "legacy OpenVINO inference threw an exception");
-            return MAA_BACKEND_ERR_INFER_FAILED;
-        }
-    };
-    api.session_release = [legacy](MaaBackendSessionHandle handle, int32_t abandon) {
-        try {
-            if (legacy.release_model) {
-                legacy.release_model(handle, abandon);
-            }
-        }
-        catch (...) {
-            // No exception may cross the host boundary.
-        }
-    };
-    api.output_free = [legacy](MaaBackendOutputBuffer* output) {
-        try {
-            if (legacy.output_free) {
-                legacy.output_free(output);
-            }
-        }
-        catch (...) {
-            // No exception may cross the host boundary.
-        }
-    };
-
-    return api;
-}
-
 } // namespace asst::ov_plugin_detail
 
 namespace asst
@@ -509,7 +195,7 @@ bool OpenVinoPlugin::ensure_loaded_locked()
     if (m_status == Status::Ready) {
         return true;
     }
-    if (m_status == Status::AbiMismatch || m_status == Status::LoadFailed) {
+    if (m_status == Status::LoadFailed) {
         return false;
     }
 
@@ -532,129 +218,18 @@ bool OpenVinoPlugin::ensure_loaded_locked()
         return false;
     }
 
-    const auto manifest_path = plugin_dir / "manifest.json"_p;
-    const auto generic_manifest = BackendPlugin::read_manifest(manifest_path);
-    if (generic_manifest) {
-        auto backend = std::make_unique<BackendPlugin>();
-        std::string load_error;
-        if (!backend->load(plugin_dir, "openvino", load_error)) {
-            LogError << __FUNCTION__ << "| failed to load generic OpenVINO backend:" << load_error;
-            m_status = Status::LoadFailed;
-            return false;
-        }
-
-        m_backend = std::move(backend);
-        m_api = m_backend->api();
-        m_plugin_dir = plugin_dir;
-
-        if (!UserDir.empty()) {
-            const auto plugins_xml = plugin_dir / "plugins.xml"_p;
-            std::error_code ec;
-            const std::string xml_utf8 =
-                std::filesystem::exists(plugins_xml, ec) ? utils::path_to_utf8_string(plugins_xml) : "";
-            const std::string cache_utf8 = utils::path_to_utf8_string(UserDir.get() / "cache"_p / "openvino"_p);
-            std::array<char, 512> err_buf {};
-            if (m_api.init(cache_utf8.c_str(), xml_utf8.c_str(), err_buf.data(), err_buf.size()) != MAA_BACKEND_OK) {
-                LogError << __FUNCTION__ << "| generic OpenVINO init failed:" << err_buf.data();
-                m_status = Status::LoadFailed;
-                return false;
-            }
-            m_cache_synced = true;
-        }
-
-        LogInfo << __FUNCTION__ << "| loaded generic OpenVINO backend from" << plugin_dir;
-        m_status = Status::Ready;
-        return true;
-    }
-
-    const auto manifest_abi = ov_plugin_detail::read_manifest_abi(manifest_path);
-    if (!manifest_abi) {
-        LogError << __FUNCTION__ << "| missing or invalid manifest.json in OpenVINO extension directory" << plugin_dir;
-        m_status = Status::LoadFailed;
-        return false;
-    }
-    if (*manifest_abi != static_cast<int>(MAA_OV_ABI_VERSION)) {
-        LogError << __FUNCTION__ << "| OpenVINO extension ABI mismatch in manifest:" << *manifest_abi << "expected"
-                 << MAA_OV_ABI_VERSION;
-        m_status = Status::AbiMismatch;
-        return false;
-    }
-
-    const auto plugin_bin = plugin_dir / ov_plugin_detail::PluginBinaryName;
-#ifdef _WIN32
-    // Legacy fallback. Generic extensions supply the same list in manifest.json
-    // and are preloaded by BackendPlugin before the library is loaded.
-    constexpr std::array<const wchar_t*, 7> kPreloadOrder {
-        L"tbbbind_2_5.dll",
-        L"tbb12.dll",
-        L"openvino.dll",
-        L"openvino_onnx_frontend.dll",
-        L"openvino_intel_cpu_plugin.dll",
-        L"openvino_intel_npu_compiler.dll",
-        L"openvino_intel_npu_plugin.dll",
-    };
-    for (const wchar_t* dll : kPreloadOrder) {
-        ov_plugin_detail::preload_dir_dll(plugin_dir / dll, m_preloaded_modules);
-    }
-
-    HMODULE mod = LoadLibraryExW(
-        plugin_bin.wstring().c_str(),
-        nullptr,
-        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-    if (!mod) {
-        LogError << __FUNCTION__ << "| failed to load" << plugin_bin << "err" << GetLastError();
-        m_status = Status::LoadFailed;
-        return false;
-    }
-    m_module = mod;
-#elif defined(__linux__)
-    void* mod = dlopen(plugin_bin.c_str(), RTLD_LAZY | RTLD_LOCAL);
-    if (!mod) {
-        LogError << __FUNCTION__ << "| failed to load" << plugin_bin << dlerror();
-        m_status = Status::LoadFailed;
-        return false;
-    }
-    m_module = mod;
-#endif
-
-    ov_plugin_detail::LegacyApi legacy;
-    legacy.abi_version = ov_plugin_detail::load_symbol<decltype(legacy.abi_version)>(m_module, "maa_ov_abi_version");
-    legacy.init = ov_plugin_detail::load_symbol<decltype(legacy.init)>(m_module, "maa_ov_init");
-    legacy.shutdown = ov_plugin_detail::load_symbol<decltype(legacy.shutdown)>(m_module, "maa_ov_shutdown");
-    legacy.probe = ov_plugin_detail::load_symbol<decltype(legacy.probe)>(m_module, "maa_ov_probe");
-    legacy.npu_info = ov_plugin_detail::load_symbol<decltype(legacy.npu_info)>(m_module, "maa_ov_npu_info");
-    legacy.npu_unavailable =
-        ov_plugin_detail::load_symbol<decltype(legacy.npu_unavailable)>(m_module, "maa_ov_npu_unavailable");
-    legacy.mark_npu_unavailable =
-        ov_plugin_detail::load_symbol<decltype(legacy.mark_npu_unavailable)>(m_module, "maa_ov_mark_npu_unavailable");
-    legacy.npu_lock_acquire =
-        ov_plugin_detail::load_symbol<decltype(legacy.npu_lock_acquire)>(m_module, "maa_ov_npu_lock_acquire");
-    legacy.npu_lock_release =
-        ov_plugin_detail::load_symbol<decltype(legacy.npu_lock_release)>(m_module, "maa_ov_npu_lock_release");
-    legacy.compile_static =
-        ov_plugin_detail::load_symbol<decltype(legacy.compile_static)>(m_module, "maa_ov_compile_static");
-    legacy.infer = ov_plugin_detail::load_symbol<decltype(legacy.infer)>(m_module, "maa_ov_infer");
-    legacy.output_free = ov_plugin_detail::load_symbol<decltype(legacy.output_free)>(m_module, "maa_ov_output_free");
-    legacy.release_model =
-        ov_plugin_detail::load_symbol<decltype(legacy.release_model)>(m_module, "maa_ov_release_model");
-
-    if (!legacy.abi_version || !legacy.init || !legacy.probe || !legacy.npu_unavailable ||
-        !legacy.mark_npu_unavailable || !legacy.npu_lock_acquire || !legacy.npu_lock_release ||
-        !legacy.compile_static || !legacy.infer || !legacy.output_free || !legacy.release_model) {
-        LogError << __FUNCTION__ << "| missing required legacy C ABI symbols in" << plugin_bin;
+    auto backend = std::make_unique<BackendPlugin>();
+    std::string load_error;
+    if (!backend->load(plugin_dir, "openvino", load_error)) {
+        LogError << __FUNCTION__ << "| failed to load OpenVINO backend:" << load_error;
         m_status = Status::LoadFailed;
         return false;
     }
 
-    if (legacy.abi_version() != MAA_OV_ABI_VERSION) {
-        LogError << __FUNCTION__ << "| OpenVINO extension ABI mismatch:" << legacy.abi_version() << "expected"
-                 << MAA_OV_ABI_VERSION;
-        m_status = Status::AbiMismatch;
-        return false;
-    }
-
-    m_api = ov_plugin_detail::make_legacy_api(legacy);
+    m_backend = std::move(backend);
+    m_api = m_backend->api();
     m_plugin_dir = plugin_dir;
+
     if (!UserDir.empty()) {
         const auto plugins_xml = plugin_dir / "plugins.xml"_p;
         std::error_code ec;
@@ -663,19 +238,18 @@ bool OpenVinoPlugin::ensure_loaded_locked()
         const std::string cache_utf8 = utils::path_to_utf8_string(UserDir.get() / "cache"_p / "openvino"_p);
         std::array<char, 512> err_buf {};
         if (m_api.init(cache_utf8.c_str(), xml_utf8.c_str(), err_buf.data(), err_buf.size()) != MAA_BACKEND_OK) {
-            LogError << __FUNCTION__ << "| legacy maa_ov_init failed:" << err_buf.data();
+            LogError << __FUNCTION__ << "| OpenVINO backend init failed:" << err_buf.data();
             m_status = Status::LoadFailed;
             return false;
         }
         m_cache_synced = true;
     }
 
-    LogInfo << __FUNCTION__ << "| loaded legacy OpenVINO extension from" << plugin_dir;
+    LogInfo << __FUNCTION__ << "| loaded OpenVINO backend from" << plugin_dir;
     m_status = Status::Ready;
     return true;
 #endif
 }
-
 bool OpenVinoPlugin::is_npu_driver_outdated() const noexcept
 {
 #ifdef _WIN32
@@ -739,18 +313,18 @@ void OpenVinoPlugin::mark_npu_unavailable(const char* reason)
     LogWarn << "OpenVINO NPU disabled for this process:" << (reason ? reason : "unknown");
 }
 
-MaaOvStatus OpenVinoPlugin::compile_static(
+MaaBackendStatus OpenVinoPlugin::compile_static(
     const std::filesystem::path& model_path,
     std::string_view device,
     std::string_view cache_subdir,
     std::span<const int64_t> input_shape,
-    MaaOvModelHandle& out_handle,
+    MaaBackendSessionHandle& out_handle,
     std::string& exec_device,
     std::string& error)
 {
     if (!ensure_loaded() || !m_api.session_create) {
         error = "OpenVINO extension not loaded";
-        return MAA_OV_ERR_COMPILE_FAILED;
+        return MAA_BACKEND_ERR_COMPILE_FAILED;
     }
 
     const std::string model_utf8 = utils::path_to_utf8_string(model_path);
@@ -775,8 +349,8 @@ MaaOvStatus OpenVinoPlugin::compile_static(
     return st;
 }
 
-MaaOvStatus OpenVinoPlugin::infer(
-    MaaOvModelHandle handle,
+MaaBackendStatus OpenVinoPlugin::infer(
+    MaaBackendSessionHandle handle,
     std::span<const float> input_data,
     std::span<const int64_t> input_shape,
     OutputBuffer& output_buf,
@@ -785,10 +359,10 @@ MaaOvStatus OpenVinoPlugin::infer(
 {
     if (!ensure_loaded() || !m_api.session_infer) {
         error = "OpenVINO extension not loaded";
-        return MAA_OV_ERR_INFER_FAILED;
+        return MAA_BACKEND_ERR_INFER_FAILED;
     }
 
-    const MaaOvTensorView in_view {
+    const MaaBackendTensorView in_view {
         .data = input_data.data(),
         .element_count = input_data.size(),
         .shape = input_shape.data(),
@@ -806,7 +380,7 @@ MaaOvStatus OpenVinoPlugin::infer(
     return st;
 }
 
-void OpenVinoPlugin::release_model(MaaOvModelHandle handle, bool abandon_if_npu)
+void OpenVinoPlugin::release_model(MaaBackendSessionHandle handle, bool abandon_if_npu)
 {
     if (handle == 0) {
         return;

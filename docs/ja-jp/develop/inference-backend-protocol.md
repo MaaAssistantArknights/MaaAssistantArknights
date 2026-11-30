@@ -29,7 +29,6 @@ icon: mdi:api
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
-  "abi_version": 2,
   "arch": "x64",
   "runtime_version": "2026.1.0",
   "capabilities": [
@@ -57,8 +56,7 @@ icon: mdi:api
 任意フィールド：
 
 - `arch`：`x64` または `arm64`。指定時はホストのアーキテクチャと一致する必要があります。
-- `runtime_version`：ログ用のランタイムバージョン。OpenVINO 互換キー `openvino_version` をフォールバックとして使用できます。
-- `abi_version`：旧 OpenVINO ABI バージョン。legacy bridge 専用で、汎用バックエンドには不要です。
+- `runtime_version`：ログ用のランタイムバージョン。
 - `preload`：メインライブラリの前に順番にプリロードする裸のファイル名。ファイル欠落は警告として記録し、メインライブラリのロードを飛ばすべきではありません。
 
 ローダーはパス traversal、必須フィールド欠落、未知の機能、ABI 不一致、アーキテクチャ不一致、実行時 ID 不一致、必須エクスポート欠落を拒否します。
@@ -117,7 +115,7 @@ maa_backend_output_free
 - `MAA_BACKEND_ABI_VERSION` はプロトコルバージョンであり、MAA パッケージのバージョンではありません。現在は `1` のみを固定しています。
 - 構造体レイアウト、関数シグネチャ、必須エクスポート集合、呼び出し意味論の変更は非互換であり、ABI バージョンを上げてホストが明示的に受け入れる必要があります。
 - 非互換バージョンはロードを拒否して理由を記録し、旧解釈へ暗黙に降格してはなりません。
-- 旧 `maa_ov_*` ABI v2 は OpenVINO 互換パスとしてのみ残ります。新しいバックエンドは汎用 ABI を実装します。
+- 拡張パッケージは汎用 `maa_backend_*` シンボルのみをエクスポートします。
 - 拡張パッケージのバージョンはプロトコルバージョンと独立して記録します。
 
 ## 適合性チェック

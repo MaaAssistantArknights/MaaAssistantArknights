@@ -8,7 +8,7 @@ icon: mdi:book-open-variant
 이 가이드는 네이티브 추론 백엔드를 추가하는 개발자를 위해, 엔진 의존성을 MAA 메인 패키지로 가져오지 않고 `MaaBackendApi.h`의 범용 C ABI를 구현하고 확장을 패키징하여 프로토콜 검사를 통과하는 방법을 설명합니다. 함수별 계약은[추론 백엔드 ABI 참조](./inference-backend-abi-reference.md), 프로토콜 요약은[추론 백엔드 프로토콜](./inference-backend-protocol.md)을 참조하세요.
 
 ::: tip  
-범용 ABI의 현재 버전은 `1`이며 실험적 인터페이스입니다. 새 백엔드는 범용 ABI를 직접 구현하고 OpenVINO의 레거시 `maa_ov_*` 인터페이스를 복사하지 마세요. 레거시 인터페이스는 공개된 OpenVINO 확장의 호환 경로에만 남습니다.  
+범용 ABI의 현재 버전은 `1`이며 실험적 인터페이스입니다. 새 백엔드는 `MaaBackendApi.h`에 정의된 범용 C ABI를 직접 구현해야 합니다. OpenVINO 확장은 범용 심볼만 내보냅니다.
 :::
 
 ## 대상 독자
@@ -71,7 +71,6 @@ manifest는 로더가 백엔드를 식별하는 유일한 진입점입니다. �
 | `capabilities` | 예 | 기능 이름 배열. `maa_backend_capabilities()`와 정확히 일치해야 함 |
 | `arch` | 아니요 | `x64` 또는 `arm64`. 지정 시 호스트와 일치해야 함 |
 | `runtime_version` | 아니요 | 로그용 런타임 버전 문자열 |
-| `abi_version` | 아니요 | 레거시 OpenVINO ABI 버전. 범용 백엔드는 생략 |
 | `preload` | 아니요 | 메인 라이브러리 전에 순서대로 로드할 순수 파일 이름 |
 
 기능 이름과 비트:
