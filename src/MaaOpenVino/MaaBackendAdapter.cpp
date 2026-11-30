@@ -8,7 +8,7 @@
 #include <cstring>
 #include <string_view>
 
-namespace
+namespace maa_backend_detail
 {
 constexpr const char* BackendId = "openvino";
 const volatile uint32_t AbiVersion = MAA_BACKEND_ABI_VERSION;
@@ -45,7 +45,9 @@ MaaBackendStatus invalid_argument(char* err_buf, size_t err_cap, const char* mes
     write_error(err_buf, err_cap, message);
     return MAA_BACKEND_ERR_INVALID_ARG;
 }
-} // namespace
+} // namespace maa_backend_detail
+
+using namespace maa_backend_detail;
 
 extern "C"
 {

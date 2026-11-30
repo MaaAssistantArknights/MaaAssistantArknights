@@ -309,8 +309,8 @@ uint32_t maa_ov_abi_version(void)
 
 int32_t maa_ov_init(const char* cache_root_utf8, const char* plugins_xml_utf8)
 {
-    auto& st = maa_ov_detail::state();
     try {
+        auto& st = maa_ov_detail::state();
         std::lock_guard lock(st.core_mutex);
         if (cache_root_utf8 && cache_root_utf8[0] != '\0') {
             st.cache_root = maa_ov_detail::path_from_utf8(cache_root_utf8);
@@ -328,131 +328,184 @@ int32_t maa_ov_init(const char* cache_root_utf8, const char* plugins_xml_utf8)
 
 void maa_ov_shutdown(void)
 {
-    auto& st = maa_ov_detail::state();
-    std::lock_guard lock(st.models_mutex);
-    for (auto& [handle, entry] : st.models) {
-        if (entry && entry->is_npu) {
-            maa_ov_detail::abandon_compiled_entry(st, std::move(entry));
+    try {
+        auto& st = maa_ov_detail::state();
+        std::lock_guard lock(st.models_mutex);
+        for (auto& [handle, entry] : st.models) {
+            if (entry && entry->is_npu) {
+                maa_ov_detail::abandon_compiled_entry(st, std::move(entry));
+            }
         }
+        st.models.clear();
     }
-    st.models.clear();
+    catch (...) {
+        // No exception may cross the C ABI boundary.
+    }
 }
 
 int32_t maa_ov_probe(const char* device_utf8, const char* probe_model_utf8)
 {
-    if (!device_utf8 || device_utf8[0] == '\0' || !probe_model_utf8 || probe_model_utf8[0] == '\0') {
-        return 0;
-    }
-
-    auto& st = maa_ov_detail::state();
-    const std::string device(device_utf8);
-    const bool npu = maa_ov_detail::device_is_npu(device);
-    if (npu && st.npu_unavailable.load(std::memory_order_relaxed)) {
-        return 0;
-    }
-
-    const auto model_path = maa_ov_detail::path_from_utf8(probe_model_utf8);
-    std::error_code ec;
-    if (!std::filesystem::exists(model_path, ec)) {
-        return 0;
-    }
-
-    {
-        std::lock_guard cache_lock(st.probe_cache_mutex);
-        if (const auto iter = st.probe_cache.find(device); iter != st.probe_cache.end()) {
-            return iter->second ? 1 : 0;
+    try {
+        if (!device_utf8 || device_utf8[0] == '\0' || !probe_model_utf8 || probe_model_utf8[0] == '\0') {
+            return 0;
         }
-    }
 
-    // Serialize probes per device only: the GUI probes CPU and NPU in parallel
-    // with one shared deadline, so a slow CPU probe must not delay the NPU probe.
-    std::mutex& device_probe_mutex = npu ? st.npu_probe_mutex : st.cpu_probe_mutex;
-    std::lock_guard probe_guard(device_probe_mutex);
-    {
-        std::lock_guard cache_lock(st.probe_cache_mutex);
-        if (const auto iter = st.probe_cache.find(device); iter != st.probe_cache.end()) {
-            return iter->second ? 1 : 0;
+        auto& st = maa_ov_detail::state();
+        const std::string device(device_utf8);
+        const bool npu = maa_ov_detail::device_is_npu(device);
+        if (npu && st.npu_unavailable.load(std::memory_order_relaxed)) {
+            return 0;
         }
-    }
 
-    // Run probe asynchronously under a bounded 5s deadline to prevent hung drivers from blocking startup.
-    auto* done = new std::promise<bool>();
-    auto fut = done->get_future();
-    std::thread worker([done, &st, device, model_path]() {
-        bool ok = false;
-        try {
-            ok = maa_ov_detail::run_probe_sync(st, device, model_path);
+        const auto model_path = maa_ov_detail::path_from_utf8(probe_model_utf8);
+        std::error_code ec;
+        if (!std::filesystem::exists(model_path, ec)) {
+            return 0;
         }
-        catch (...) {
-            ok = false;
-        }
-        done->set_value(ok);
-        delete done;
-    });
 
-    if (fut.wait_for(maa_ov_detail::ProbeTimeout) == std::future_status::ready) {
-        if (worker.joinable()) {
-            worker.join();
-        }
-        const bool result = fut.get();
         {
             std::lock_guard cache_lock(st.probe_cache_mutex);
-            st.probe_cache[device] = result;
+            if (const auto iter = st.probe_cache.find(device); iter != st.probe_cache.end()) {
+                return iter->second ? 1 : 0;
+            }
         }
-        return result ? 1 : 0;
-    }
 
-    // Worker timed out inside OpenVINO driver: detach it and disable NPU for this process if NPU.
-    worker.detach();
-    if (npu) {
-        st.npu_unavailable.store(true, std::memory_order_relaxed);
+        // Serialize probes per device only: the GUI probes CPU and NPU in parallel
+        // with one shared deadline, so a slow CPU probe must not delay the NPU probe.
+        std::mutex& device_probe_mutex = npu ? st.npu_probe_mutex : st.cpu_probe_mutex;
+        std::lock_guard probe_guard(device_probe_mutex);
+        {
+            std::lock_guard cache_lock(st.probe_cache_mutex);
+            if (const auto iter = st.probe_cache.find(device); iter != st.probe_cache.end()) {
+                return iter->second ? 1 : 0;
+            }
+        }
+
+        // Run probe asynchronously under a bounded 5s deadline to prevent hung drivers from blocking startup.
+        auto done = std::make_shared<std::promise<bool>>();
+        auto fut = done->get_future();
+        std::thread worker([done, &st, device, model_path]() {
+            bool ok = false;
+            try {
+                ok = maa_ov_detail::run_probe_sync(st, device, model_path);
+            }
+            catch (...) {
+                ok = false;
+            }
+            try {
+                done->set_value(ok);
+            }
+            catch (...) {
+                // The future may already have been abandoned after a probe timeout.
+            }
+        });
+
+        if (fut.wait_for(maa_ov_detail::ProbeTimeout) == std::future_status::ready) {
+            try {
+                if (worker.joinable()) {
+                    worker.join();
+                }
+            }
+            catch (...) {
+                if (worker.joinable()) {
+                    worker.detach();
+                }
+                return 0;
+            }
+            const bool result = fut.get();
+            {
+                std::lock_guard cache_lock(st.probe_cache_mutex);
+                st.probe_cache[device] = result;
+            }
+            return result ? 1 : 0;
+        }
+
+        // Worker timed out inside OpenVINO driver: detach it and disable NPU for this process if NPU.
+        if (worker.joinable()) {
+            worker.detach();
+        }
+        if (npu) {
+            st.npu_unavailable.store(true, std::memory_order_relaxed);
+        }
+        {
+            std::lock_guard cache_lock(st.probe_cache_mutex);
+            st.probe_cache[device] = false;
+        }
+        return 0;
     }
-    {
-        std::lock_guard cache_lock(st.probe_cache_mutex);
-        st.probe_cache[device] = false;
+    catch (...) {
+        return 0;
     }
-    return 0;
 }
 
 int32_t maa_ov_npu_info(uint32_t* out_driver_version, char* name_buf, size_t name_cap)
 {
-    auto& st = maa_ov_detail::state();
-    std::lock_guard core_lock(st.core_mutex);
-    maa_ov_detail::query_npu_info_locked(st);
-    if (out_driver_version) {
-        *out_driver_version = st.npu_driver_version;
+    try {
+        auto& st = maa_ov_detail::state();
+        std::lock_guard core_lock(st.core_mutex);
+        maa_ov_detail::query_npu_info_locked(st);
+        if (out_driver_version) {
+            *out_driver_version = st.npu_driver_version;
+        }
+        maa_ov_detail::write_cstr(name_buf, name_cap, st.npu_device_name);
+        return (st.npu_driver_version > 0 || !st.npu_device_name.empty()) ? 1 : 0;
     }
-    maa_ov_detail::write_cstr(name_buf, name_cap, st.npu_device_name);
-    return (st.npu_driver_version > 0 || !st.npu_device_name.empty()) ? 1 : 0;
+    catch (...) {
+        if (out_driver_version) {
+            *out_driver_version = 0;
+        }
+        maa_ov_detail::write_cstr(name_buf, name_cap, "");
+        return 0;
+    }
 }
 
 int32_t maa_ov_npu_unavailable(void)
 {
-    return maa_ov_detail::state().npu_unavailable.load(std::memory_order_relaxed) ? 1 : 0;
+    try {
+        return maa_ov_detail::state().npu_unavailable.load(std::memory_order_relaxed) ? 1 : 0;
+    }
+    catch (...) {
+        return 1;
+    }
 }
 
 void maa_ov_mark_npu_unavailable(const char* /*reason_utf8*/)
 {
-    maa_ov_detail::state().npu_unavailable.store(true, std::memory_order_relaxed);
+    try {
+        maa_ov_detail::state().npu_unavailable.store(true, std::memory_order_relaxed);
+    }
+    catch (...) {
+        // No exception may cross the C ABI boundary.
+    }
 }
 
 MaaOvStatus maa_ov_npu_lock_acquire(uint32_t timeout_ms)
 {
-    auto& st = maa_ov_detail::state();
-    if (st.npu_unavailable.load(std::memory_order_relaxed)) {
-        return MAA_OV_ERR_NPU_DISABLED;
+    try {
+        auto& st = maa_ov_detail::state();
+        if (st.npu_unavailable.load(std::memory_order_relaxed)) {
+            return MAA_OV_ERR_NPU_DISABLED;
+        }
+        const uint32_t wait_ms = timeout_ms > 0 ? timeout_ms : maa_ov_detail::DefaultNpuLockTimeoutMs;
+        if (!st.npu_mutex.try_lock_for(std::chrono::milliseconds(wait_ms))) {
+            st.npu_unavailable.store(true, std::memory_order_relaxed);
+            return MAA_OV_ERR_LOCK_TIMEOUT;
+        }
+        return MAA_OV_OK;
     }
-    const uint32_t wait_ms = timeout_ms > 0 ? timeout_ms : maa_ov_detail::DefaultNpuLockTimeoutMs;
-    if (!st.npu_mutex.try_lock_for(std::chrono::milliseconds(wait_ms))) {
-        st.npu_unavailable.store(true, std::memory_order_relaxed);
+    catch (...) {
         return MAA_OV_ERR_LOCK_TIMEOUT;
     }
-    return MAA_OV_OK;
 }
 
 void maa_ov_npu_lock_release(void)
 {
-    maa_ov_detail::state().npu_mutex.unlock();
+    try {
+        maa_ov_detail::state().npu_mutex.unlock();
+    }
+    catch (...) {
+        // No exception may cross the C ABI boundary.
+    }
 }
 
 MaaOvStatus maa_ov_compile_static(
@@ -467,79 +520,95 @@ MaaOvStatus maa_ov_compile_static(
     char* err_buf,
     size_t err_cap)
 {
-    if (!model_path_utf8 || !device_utf8 || !input_shape || rank == 0 || !out_handle) {
-        maa_ov_detail::write_cstr(err_buf, err_cap, "invalid arguments to maa_ov_compile_static");
-        return MAA_OV_ERR_INVALID_ARG;
-    }
-
-    *out_handle = 0;
-    auto& st = maa_ov_detail::state();
-    const std::string device(device_utf8);
-    const bool is_npu = maa_ov_detail::device_is_npu(device);
-
-    if (is_npu && st.npu_unavailable.load(std::memory_order_relaxed)) {
-        maa_ov_detail::write_cstr(err_buf, err_cap, "NPU is disabled for this process");
-        return MAA_OV_ERR_NPU_DISABLED;
-    }
-
-    ov::PartialShape target_shape;
-    target_shape.reserve(rank);
-    for (size_t i = 0; i < rank; ++i) {
-        if (input_shape[i] < 0) {
-            maa_ov_detail::write_cstr(err_buf, err_cap, "input shape dimensions must be non-negative");
+    try {
+        if (!model_path_utf8 || !device_utf8 || !input_shape || rank == 0 || !out_handle) {
+            maa_ov_detail::write_cstr(err_buf, err_cap, "invalid arguments to maa_ov_compile_static");
             return MAA_OV_ERR_INVALID_ARG;
         }
-        if (input_shape[i] == 0) {
-            target_shape.push_back(ov::Dimension::dynamic());
-        }
-        else {
-            target_shape.push_back(ov::Dimension(input_shape[i]));
-        }
-    }
 
-    std::unique_lock<std::timed_mutex> npu_lock(st.npu_mutex, std::defer_lock);
-    if (is_npu) {
-        if (!npu_lock.try_lock_for(std::chrono::milliseconds(maa_ov_detail::DefaultNpuLockTimeoutMs))) {
-            st.npu_unavailable.store(true, std::memory_order_relaxed);
-            maa_ov_detail::write_cstr(err_buf, err_cap, "timed out waiting for NPU lock during compile");
-            return MAA_OV_ERR_LOCK_TIMEOUT;
+        *out_handle = 0;
+        auto& st = maa_ov_detail::state();
+        const std::string device(device_utf8);
+        const bool is_npu = maa_ov_detail::device_is_npu(device);
+
+        if (is_npu && st.npu_unavailable.load(std::memory_order_relaxed)) {
+            maa_ov_detail::write_cstr(err_buf, err_cap, "NPU is disabled for this process");
+            return MAA_OV_ERR_NPU_DISABLED;
         }
-    }
 
-    auto entry = std::make_shared<maa_ov_detail::CompiledEntry>();
-    entry->input_shape = std::move(target_shape);
-    entry->is_npu = is_npu;
-
-    try {
-        std::string summary;
-        {
-            std::lock_guard core_lock(st.core_mutex);
-            auto& core = maa_ov_detail::ensure_core_locked(st);
-            const auto props = maa_ov_detail::build_compile_props(st, cache_subdir_utf8);
-            const auto model_path = maa_ov_detail::path_from_utf8(model_path_utf8);
-            auto model = maa_ov_detail::read_model_with_shape(core, model_path, entry->input_shape);
-            entry->model = core.compile_model(model, device, props);
-            summary = maa_ov_detail::query_exec_device_summary(core, entry->model, device);
+        ov::PartialShape target_shape;
+        target_shape.reserve(rank);
+        for (size_t i = 0; i < rank; ++i) {
+            if (input_shape[i] < 0) {
+                maa_ov_detail::write_cstr(err_buf, err_cap, "input shape dimensions must be non-negative");
+                return MAA_OV_ERR_INVALID_ARG;
+            }
+            if (input_shape[i] == 0) {
+                target_shape.push_back(ov::Dimension::dynamic());
+            }
+            else {
+                target_shape.push_back(ov::Dimension(input_shape[i]));
+            }
         }
-        entry->request = entry->model.create_infer_request();
-        maa_ov_detail::write_cstr(exec_device_buf, exec_device_cap, summary);
 
-        std::lock_guard models_lock(st.models_mutex);
-        const MaaOvModelHandle handle = st.next_handle++;
-        st.models.emplace(handle, std::move(entry));
-        *out_handle = handle;
-        return MAA_OV_OK;
+        std::unique_lock<std::timed_mutex> npu_lock(st.npu_mutex, std::defer_lock);
+        if (is_npu) {
+            if (!npu_lock.try_lock_for(std::chrono::milliseconds(maa_ov_detail::DefaultNpuLockTimeoutMs))) {
+                st.npu_unavailable.store(true, std::memory_order_relaxed);
+                maa_ov_detail::write_cstr(err_buf, err_cap, "timed out waiting for NPU lock during compile");
+                return MAA_OV_ERR_LOCK_TIMEOUT;
+            }
+        }
+
+        auto entry = std::make_shared<maa_ov_detail::CompiledEntry>();
+        entry->input_shape = std::move(target_shape);
+        entry->is_npu = is_npu;
+
+        try {
+            std::string summary;
+            {
+                std::lock_guard core_lock(st.core_mutex);
+                auto& core = maa_ov_detail::ensure_core_locked(st);
+                const auto props = maa_ov_detail::build_compile_props(st, cache_subdir_utf8);
+                const auto model_path = maa_ov_detail::path_from_utf8(model_path_utf8);
+                auto model = maa_ov_detail::read_model_with_shape(core, model_path, entry->input_shape);
+                entry->model = core.compile_model(model, device, props);
+                summary = maa_ov_detail::query_exec_device_summary(core, entry->model, device);
+            }
+            entry->request = entry->model.create_infer_request();
+            maa_ov_detail::write_cstr(exec_device_buf, exec_device_cap, summary);
+
+            std::lock_guard models_lock(st.models_mutex);
+            const MaaOvModelHandle handle = st.next_handle++;
+            st.models.emplace(handle, std::move(entry));
+            *out_handle = handle;
+            return MAA_OV_OK;
+        }
+        catch (const std::exception& e) {
+            if (is_npu && entry->model) {
+                maa_ov_detail::abandon_compiled_entry(st, std::move(entry));
+            }
+            maa_ov_detail::write_cstr(err_buf, err_cap, e.what());
+            return MAA_OV_ERR_COMPILE_FAILED;
+        }
+        catch (...) {
+            if (is_npu && entry->model) {
+                maa_ov_detail::abandon_compiled_entry(st, std::move(entry));
+            }
+            maa_ov_detail::write_cstr(err_buf, err_cap, "unknown OpenVINO compile exception");
+            return MAA_OV_ERR_COMPILE_FAILED;
+        }
     }
     catch (const std::exception& e) {
-        if (is_npu && entry->model) {
-            maa_ov_detail::abandon_compiled_entry(st, std::move(entry));
+        if (out_handle) {
+            *out_handle = 0;
         }
         maa_ov_detail::write_cstr(err_buf, err_cap, e.what());
         return MAA_OV_ERR_COMPILE_FAILED;
     }
     catch (...) {
-        if (is_npu && entry->model) {
-            maa_ov_detail::abandon_compiled_entry(st, std::move(entry));
+        if (out_handle) {
+            *out_handle = 0;
         }
         maa_ov_detail::write_cstr(err_buf, err_cap, "unknown OpenVINO compile exception");
         return MAA_OV_ERR_COMPILE_FAILED;
@@ -554,97 +623,107 @@ MaaOvStatus maa_ov_infer(
     char* err_buf,
     size_t err_cap)
 {
-    if (handle == 0 || !input || !input->data || !input->shape || input->rank == 0 || !output) {
-        maa_ov_detail::write_cstr(err_buf, err_cap, "invalid arguments to maa_ov_infer");
-        return MAA_OV_ERR_INVALID_ARG;
-    }
-
-    auto& st = maa_ov_detail::state();
-    std::shared_ptr<maa_ov_detail::CompiledEntry> entry;
-    {
-        std::lock_guard models_lock(st.models_mutex);
-        const auto iter = st.models.find(handle);
-        if (iter == st.models.end()) {
-            maa_ov_detail::write_cstr(err_buf, err_cap, "invalid model handle");
-            return MAA_OV_ERR_INVALID_ARG;
-        }
-        entry = iter->second;
-    }
-
-    if (entry->is_npu && st.npu_unavailable.load(std::memory_order_relaxed)) {
-        maa_ov_detail::write_cstr(err_buf, err_cap, "NPU is disabled for this process");
-        return MAA_OV_ERR_NPU_DISABLED;
-    }
-
-    if (input->rank != entry->input_shape.size()) {
-        maa_ov_detail::write_cstr(err_buf, err_cap, "input tensor rank mismatch");
-        return MAA_OV_ERR_INVALID_ARG;
-    }
-    ov::Shape infer_shape;
-    infer_shape.reserve(input->rank);
-    size_t actual_elements = 1;
-    for (size_t i = 0; i < input->rank; ++i) {
-        if (input->shape[i] <= 0) {
-            maa_ov_detail::write_cstr(err_buf, err_cap, "input tensor dimensions must be positive");
-            return MAA_OV_ERR_INVALID_ARG;
-        }
-        const auto& expected_dim = entry->input_shape[i];
-        if (expected_dim.is_static() && expected_dim.get_length() != input->shape[i]) {
-            maa_ov_detail::write_cstr(err_buf, err_cap, "input tensor dimension mismatch");
-            return MAA_OV_ERR_INVALID_ARG;
-        }
-        const auto dim = static_cast<size_t>(input->shape[i]);
-        infer_shape.push_back(dim);
-        actual_elements *= dim;
-    }
-    if (actual_elements != input->element_count) {
-        maa_ov_detail::write_cstr(err_buf, err_cap, "input tensor element count mismatch");
-        return MAA_OV_ERR_INVALID_ARG;
-    }
-
-    std::unique_lock<std::timed_mutex> npu_lock(st.npu_mutex, std::defer_lock);
-    if (entry->is_npu && caller_holds_npu_lock == 0) {
-        if (!npu_lock.try_lock_for(std::chrono::milliseconds(maa_ov_detail::DefaultNpuLockTimeoutMs))) {
-            st.npu_unavailable.store(true, std::memory_order_relaxed);
-            maa_ov_detail::write_cstr(err_buf, err_cap, "timed out waiting for NPU lock during infer");
-            return MAA_OV_ERR_LOCK_TIMEOUT;
-        }
-    }
-
-    std::lock_guard infer_lock(entry->infer_mutex);
     try {
-        ov::Tensor in_tensor(ov::element::f32, infer_shape, const_cast<float*>(input->data));
-        entry->request.set_input_tensor(in_tensor);
-        entry->request.infer();
+        if (handle == 0 || !input || !input->data || !input->shape || input->rank == 0 || !output) {
+            maa_ov_detail::write_cstr(err_buf, err_cap, "invalid arguments to maa_ov_infer");
+            return MAA_OV_ERR_INVALID_ARG;
+        }
 
-        const auto out_tensor = entry->request.get_output_tensor(0);
-        const auto& out_shape = out_tensor.get_shape();
-        const size_t out_count = out_tensor.get_size();
+        auto& st = maa_ov_detail::state();
+        std::shared_ptr<maa_ov_detail::CompiledEntry> entry;
+        {
+            std::lock_guard models_lock(st.models_mutex);
+            const auto iter = st.models.find(handle);
+            if (iter == st.models.end()) {
+                maa_ov_detail::write_cstr(err_buf, err_cap, "invalid model handle");
+                return MAA_OV_ERR_INVALID_ARG;
+            }
+            entry = iter->second;
+        }
 
-        if (out_shape.size() > 8) {
-            maa_ov_detail::write_cstr(err_buf, err_cap, "output rank exceeds fixed buffer limit (8)");
+        if (entry->is_npu && st.npu_unavailable.load(std::memory_order_relaxed)) {
+            maa_ov_detail::write_cstr(err_buf, err_cap, "NPU is disabled for this process");
+            return MAA_OV_ERR_NPU_DISABLED;
+        }
+
+        if (input->rank != entry->input_shape.size()) {
+            maa_ov_detail::write_cstr(err_buf, err_cap, "input tensor rank mismatch");
+            return MAA_OV_ERR_INVALID_ARG;
+        }
+        ov::Shape infer_shape;
+        infer_shape.reserve(input->rank);
+        size_t actual_elements = 1;
+        for (size_t i = 0; i < input->rank; ++i) {
+            if (input->shape[i] <= 0) {
+                maa_ov_detail::write_cstr(err_buf, err_cap, "input tensor dimensions must be positive");
+                return MAA_OV_ERR_INVALID_ARG;
+            }
+            const auto& expected_dim = entry->input_shape[i];
+            if (expected_dim.is_static() && expected_dim.get_length() != input->shape[i]) {
+                maa_ov_detail::write_cstr(err_buf, err_cap, "input tensor dimension mismatch");
+                return MAA_OV_ERR_INVALID_ARG;
+            }
+            const auto dim = static_cast<size_t>(input->shape[i]);
+            infer_shape.push_back(dim);
+            actual_elements *= dim;
+        }
+        if (actual_elements != input->element_count) {
+            maa_ov_detail::write_cstr(err_buf, err_cap, "input tensor element count mismatch");
+            return MAA_OV_ERR_INVALID_ARG;
+        }
+
+        std::unique_lock<std::timed_mutex> npu_lock(st.npu_mutex, std::defer_lock);
+        if (entry->is_npu && caller_holds_npu_lock == 0) {
+            if (!npu_lock.try_lock_for(std::chrono::milliseconds(maa_ov_detail::DefaultNpuLockTimeoutMs))) {
+                st.npu_unavailable.store(true, std::memory_order_relaxed);
+                maa_ov_detail::write_cstr(err_buf, err_cap, "timed out waiting for NPU lock during infer");
+                return MAA_OV_ERR_LOCK_TIMEOUT;
+            }
+        }
+
+        std::lock_guard infer_lock(entry->infer_mutex);
+        try {
+            ov::Tensor in_tensor(ov::element::f32, infer_shape, const_cast<float*>(input->data));
+            entry->request.set_input_tensor(in_tensor);
+            entry->request.infer();
+
+            const auto out_tensor = entry->request.get_output_tensor(0);
+            const auto& out_shape = out_tensor.get_shape();
+            const size_t out_count = out_tensor.get_size();
+
+            if (out_shape.size() > 8) {
+                maa_ov_detail::write_cstr(err_buf, err_cap, "output rank exceeds fixed buffer limit (8)");
+                return MAA_OV_ERR_INFER_FAILED;
+            }
+
+            if (output->capacity < out_count) {
+                // Allocate first so a bad_alloc leaves the caller's previous buffer
+                // intact and still owned/zeroed by the original allocation.
+                float* new_data = new float[out_count];
+                delete[] output->data;
+                output->data = new_data;
+                output->capacity = out_count;
+            }
+
+            const float* src = out_tensor.data<const float>();
+            if (out_count > 0 && src != nullptr) {
+                std::memcpy(output->data, src, out_count * sizeof(float));
+            }
+            output->element_count = out_count;
+            output->rank = out_shape.size();
+            for (size_t i = 0; i < out_shape.size(); ++i) {
+                output->shape[i] = static_cast<int64_t>(out_shape[i]);
+            }
+            return MAA_OV_OK;
+        }
+        catch (const std::exception& e) {
+            maa_ov_detail::write_cstr(err_buf, err_cap, e.what());
             return MAA_OV_ERR_INFER_FAILED;
         }
-
-        if (output->capacity < out_count) {
-            // Allocate first so a bad_alloc leaves the caller's previous buffer
-            // intact and still owned/zeroed by the original allocation.
-            float* new_data = new float[out_count];
-            delete[] output->data;
-            output->data = new_data;
-            output->capacity = out_count;
+        catch (...) {
+            maa_ov_detail::write_cstr(err_buf, err_cap, "unknown OpenVINO infer exception");
+            return MAA_OV_ERR_INFER_FAILED;
         }
-
-        const float* src = out_tensor.data<const float>();
-        if (out_count > 0 && src != nullptr) {
-            std::memcpy(output->data, src, out_count * sizeof(float));
-        }
-        output->element_count = out_count;
-        output->rank = out_shape.size();
-        for (size_t i = 0; i < out_shape.size(); ++i) {
-            output->shape[i] = static_cast<int64_t>(out_shape[i]);
-        }
-        return MAA_OV_OK;
     }
     catch (const std::exception& e) {
         maa_ov_detail::write_cstr(err_buf, err_cap, e.what());
@@ -674,19 +753,24 @@ void maa_ov_release_model(MaaOvModelHandle handle, int32_t abandon_if_npu)
         return;
     }
 
-    auto& st = maa_ov_detail::state();
-    std::shared_ptr<maa_ov_detail::CompiledEntry> entry;
-    {
-        std::lock_guard models_lock(st.models_mutex);
-        const auto iter = st.models.find(handle);
-        if (iter == st.models.end()) {
-            return;
+    try {
+        auto& st = maa_ov_detail::state();
+        std::shared_ptr<maa_ov_detail::CompiledEntry> entry;
+        {
+            std::lock_guard models_lock(st.models_mutex);
+            const auto iter = st.models.find(handle);
+            if (iter == st.models.end()) {
+                return;
+            }
+            entry = std::move(iter->second);
+            st.models.erase(iter);
         }
-        entry = std::move(iter->second);
-        st.models.erase(iter);
-    }
 
-    if (entry && entry->is_npu && abandon_if_npu != 0) {
-        maa_ov_detail::abandon_compiled_entry(st, std::move(entry));
+        if (entry && entry->is_npu && abandon_if_npu != 0) {
+            maa_ov_detail::abandon_compiled_entry(st, std::move(entry));
+        }
+    }
+    catch (...) {
+        // No exception may cross the C ABI boundary.
     }
 }

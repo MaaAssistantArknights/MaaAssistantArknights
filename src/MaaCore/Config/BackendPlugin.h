@@ -20,6 +20,7 @@ struct BackendManifest
     std::string library;
     uint32_t backend_abi_version = 0;
     uint32_t legacy_abi_version = 0;
+    MaaBackendCapabilities capabilities = 0;
     std::string arch;
     std::string runtime_version;
     std::vector<std::string> preloads;

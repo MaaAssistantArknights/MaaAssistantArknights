@@ -19,7 +19,7 @@
 
 namespace asst
 {
-namespace
+namespace backend_plugin_detail
 {
 #ifdef _WIN32
 void* load_library(const std::filesystem::path& path)
@@ -91,11 +91,36 @@ bool is_safe_filename(std::string_view name)
     return name.find_first_of("/\\:") == std::string_view::npos;
 }
 
+std::optional<MaaBackendCapabilities> capability_from_name(std::string_view name)
+{
+    if (name == "onnx") {
+        return MAA_BACKEND_CAP_ONNX;
+    }
+    if (name == "ocr_det") {
+        return MAA_BACKEND_CAP_OCR_DET;
+    }
+    if (name == "ocr_rec") {
+        return MAA_BACKEND_CAP_OCR_REC;
+    }
+    if (name == "dynamic_batch") {
+        return MAA_BACKEND_CAP_DYNAMIC_BATCH;
+    }
+    if (name == "device_info") {
+        return MAA_BACKEND_CAP_DEVICE_INFO;
+    }
+    if (name == "exclusive_lock") {
+        return MAA_BACKEND_CAP_EXCLUSIVE_LOCK;
+    }
+    return std::nullopt;
+}
+
 void set_error(std::string& error, std::string message)
 {
     error = std::move(message);
 }
-} // namespace
+} // namespace backend_plugin_detail
+
+using namespace backend_plugin_detail;
 
 BackendPlugin::~BackendPlugin()
 {
@@ -135,6 +160,19 @@ std::optional<BackendManifest> BackendPlugin::read_manifest(const std::filesyste
                 manifest.preloads.emplace_back(item.as_string());
             }
         }
+    }
+    if (!parsed->contains("capabilities") || !parsed->at("capabilities").is_array()) {
+        return std::nullopt;
+    }
+    for (const auto& item : parsed->at("capabilities").as_array()) {
+        if (!item.is_string()) {
+            return std::nullopt;
+        }
+        const auto capability = capability_from_name(item.as_string());
+        if (!capability) {
+            return std::nullopt;
+        }
+        manifest.capabilities |= *capability;
     }
 
     // Legacy manifests have abi_version but no generic identity. Let the caller
@@ -282,6 +320,11 @@ bool BackendPlugin::load(
     const char* runtime_id = m_api.id();
     if (!runtime_id || std::string_view(runtime_id) != expected_backend_id) {
         set_error(error, "backend runtime id mismatch");
+        unload();
+        return false;
+    }
+    if (m_api.capabilities() != manifest->capabilities) {
+        set_error(error, "backend runtime capabilities mismatch");
         unload();
         return false;
     }
