@@ -9,7 +9,7 @@
 
 #ifdef _WIN32
 #include "MaaUtils/SafeWindows.hpp"
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(__APPLE__)
 #include <dlfcn.h>
 #endif
 
@@ -42,7 +42,7 @@ Fn load_symbol(void* module, const char* name)
 {
     return reinterpret_cast<Fn>(GetProcAddress(static_cast<HMODULE>(module), name));
 }
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(__APPLE__)
 void* load_library(const std::filesystem::path& path)
 {
     return dlopen(path.c_str(), RTLD_LAZY | RTLD_LOCAL);
