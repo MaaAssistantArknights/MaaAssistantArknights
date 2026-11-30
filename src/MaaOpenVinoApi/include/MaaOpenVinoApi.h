@@ -80,6 +80,10 @@ extern "C"
         char* err_buf,
         size_t err_cap);
 
+    // output must be zero-initialized. The plugin owns output->data and may
+    // grow it; the host must release it only with maa_ov_output_free, which
+    // clears the buffer. Never free output->data directly or reuse it across
+    // plugins.
     MAA_OV_API MaaOvStatus maa_ov_infer(
         MaaOvModelHandle handle,
         const MaaOvTensorView* input,
