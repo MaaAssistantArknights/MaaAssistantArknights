@@ -313,6 +313,7 @@ jobs:
           cmake --build build --target MaaOpenVino --config RelWithDebInfo --parallel $env:NUMBER_OF_PROCESSORS
           New-Item -ItemType Directory -Path openvino-pack/extensions -Force | Out-Null
           Copy-Item build/bin/RelWithDebInfo/extensions/openvino openvino-pack/extensions/ -Recurse -Force
+          Get-ChildItem -Path openvino-pack/extensions/openvino -Filter '*.pdb' -Recurse | Remove-Item -Force
           Compress-Archive -Path openvino-pack/extensions -DestinationPath "MAA-OpenVINO-${{ steps.set_tag.outputs.tag }}-win-${{ matrix.arch }}.zip" -Force
 
       - name: Upload OpenVINO extension package
