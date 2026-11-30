@@ -15,7 +15,7 @@ icon: mdi:book-open-variant
 
 - 자체 네이티브 추론 런타임을 MAA의 독립 확장으로 제공하려는 개발자.
 - MAA 메인 패키지를 수정하거나 엔진 동적 라이브러리 의존성을 추가하지 않고 CPU / NPU / GPU 추론을 교체하려는 프로젝트.
-- Windows x64 또는 Linux x64를 대상으로 하는 개발자. 다른 아키텍처는 이 프로토콜에서 보장되지 않습니다.
+- 현재 테스트 대상은 Windows x64와 Linux x64입니다. 로더는 `arm64`도 인식하지만 ARM64는 현재 지원 보장 범위가 아닙니다.
 
 호스트는 확장 로드, 장치 열거, 세션 스케줄만 담당합니다. 모델 형식, 실행 공급자, 장치 선택, 캐시 배치, 런타임 의존성은 백엔드가 소유합니다.
 
@@ -165,7 +165,7 @@ nm -D --defined-only libMaaExampleBackend.so
 
 ## 장치와 probe
 
-`maa_backend_devices()`는 고정 용량 `MaaBackendDeviceList`를 채우고 최대 `MAA_BACKEND_MAX_DEVICES`개를 반환합니다. 각 ID는 최대 `MAA_BACKEND_DEVICE_ID_CAP`자입니다. 반환한 ID는 `probe`, `device_info`, 잠금 함수, `session_create`에서 다시 허용되어야 합니다.
+`maa_backend_devices()`는 고정 용량 `MaaBackendDeviceList`를 채우고 최대 `MAA_BACKEND_MAX_DEVICES`개를 반환합니다. 각 ID는 끝의 `\0`을 포함해 64바이트 용량을 가지며, 유효 문자는 최대 63자입니다. 반환한 ID는 `probe`, `device_info`, 잠금 함수, `session_create`에서 다시 허용되어야 합니다.
 
 `maa_backend_probe()`는 작은 실제 추론을 실행해 장치가 실제로 동작하는지 확인합니다. 드라이버 파일 존재만 확인해서는 안 됩니다. 실패 시 `MAA_BACKEND_ERR_PROBE_FAILED`, 장치 비활성 시 `MAA_BACKEND_ERR_DEVICE_DISABLED`를 반환합니다. 호스트가 CPU / NPU를 병렬 probe할 수 있으므로 전역 직렬 잠금에 의존하지 마세요.
 
@@ -234,7 +234,7 @@ BACKEND_ABI_OK id=example abi=1 capabilities=0x11 devices=CPU selected=CPU
 
 ## 연결 체크리스트
 
-- [ ] `backend_id`가 디렉터리 이름, manifest, `maa_backend_id()`와 일치합니다.
+- [ ] `backend_id`가 manifest 및 `maa_backend_id()`와 일치합니다. 디렉터리 이름에 `backend_id`를 사용하는 것은 패키징 관례일 뿐입니다.
 - [ ] 16개 내보내기가 모두 존재하고 이름이 맹글링되지 않은 C 심볼입니다.
 - [ ] manifest의 `capabilities`와 런타임 반환값이 정확히 일치합니다.
 - [ ] `init` / `shutdown`이 부분 초기화 실패를 처리하고 호스트를 종료하지 않습니다.

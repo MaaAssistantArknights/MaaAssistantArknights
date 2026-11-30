@@ -15,7 +15,7 @@ The generic ABI is currently version `1` and remains experimental. New backends 
 
 - Developers who already have a native inference runtime and want to expose it as a separate MAA extension.
 - Projects replacing CPU / NPU / GPU inference without modifying the MAA main package or adding engine libraries to it.
-- Windows x64 and Linux x64 targets. Other architectures are not supported by this protocol.
+- The currently tested targets are Windows x64 and Linux x64. The loader also recognizes `arm64`, but ARM64 is outside the current support commitment.
 
 The host loads the extension, enumerates devices, and schedules sessions. The backend owns model formats, execution providers, device selection, cache layout, and runtime dependencies.
 
@@ -165,7 +165,7 @@ The generic loader does not call `init` itself. The OpenVINO reference implement
 
 ## Devices and probe
 
-`maa_backend_devices()` fills a fixed-capacity `MaaBackendDeviceList` with at most `MAA_BACKEND_MAX_DEVICES` entries. Each ID is at most `MAA_BACKEND_DEVICE_ID_CAP` characters. Every returned ID must be accepted by `probe`, `device_info`, locking functions, and `session_create`.
+`maa_backend_devices()` fills a fixed-capacity `MaaBackendDeviceList` with at most `MAA_BACKEND_MAX_DEVICES` entries. Each ID has a 64-byte slot including the terminating `\0`; at most 63 characters are valid. Every returned ID must be accepted by `probe`, `device_info`, locking functions, and `session_create`.
 
 `maa_backend_probe()` must run a small real inference to prove the device works; checking that a driver file exists is not enough. Return `MAA_BACKEND_ERR_PROBE_FAILED` on failure and `MAA_BACKEND_ERR_DEVICE_DISABLED` when the device is disabled. The host may probe CPU and NPU in parallel, so probe must not depend on a global serial lock.
 
@@ -234,7 +234,7 @@ Finally verify device probing, CPU fallback, GPU/NPU switching, and missing-exte
 
 ## Integration checklist
 
-- [ ] `backend_id` matches the directory, manifest, and `maa_backend_id()`.
+- [ ] `backend_id` matches the manifest and `maa_backend_id()`; using `backend_id` as the directory name is a packaging convention only.
 - [ ] All 16 exports exist as unmangled C symbols.
 - [ ] Manifest capabilities exactly match the runtime value.
 - [ ] `init` / `shutdown` handle partial initialization and never terminate the host.

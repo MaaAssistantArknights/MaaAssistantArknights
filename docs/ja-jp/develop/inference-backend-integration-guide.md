@@ -15,7 +15,7 @@ icon: mdi:book-open-variant
 
 - 独自のネイティブ推論ランタイムを MAA の独立した拡張として公開したい開発者。
 - MAA メインパッケージを変更せず、エンジンの動的ライブラリ依存も追加せずに CPU / NPU / GPU 推論を差し替えたいプロジェクト。
-- Windows x64 または Linux x64 を対象とする開発者。その他のアーキテクチャはこのプロトコルでは保証されません。
+- 現在のテスト対象は Windows x64 と Linux x64 です。ローダーは `arm64` も認識しますが、ARM64 は現在のサポート保証の対象外です。
 
 ホストは拡張の読み込み、デバイス列挙、セッションのスケジュールだけを担当します。モデル形式、実行プロバイダー、デバイス選択、キャッシュ配置、ランタイム依存はバックエンドが所有します。
 
@@ -165,7 +165,7 @@ nm -D --defined-only libMaaExampleBackend.so
 
 ## デバイスと probe
 
-`maa_backend_devices()` は固定容量 `MaaBackendDeviceList` を埋め、最大 `MAA_BACKEND_MAX_DEVICES` 件を返します。各 ID は最大 `MAA_BACKEND_DEVICE_ID_CAP` 文字です。返した ID は `probe`、`device_info`、ロック関数、`session_create` で再び受け入れられる必要があります。
+`maa_backend_devices()` は固定容量 `MaaBackendDeviceList` を埋め、最大 `MAA_BACKEND_MAX_DEVICES` 件を返します。各 ID は終端 `\0` を含む 64 バイトの容量を持ち、有効な文字数は最大 63 です。返した ID は `probe`、`device_info`、ロック関数、`session_create` で再び受け入れられる必要があります。
 
 `maa_backend_probe()` は小さな実推論を実行し、デバイスが本当に動作することを確認します。ドライバーファイルの存在確認だけでは不十分です。失敗時は `MAA_BACKEND_ERR_PROBE_FAILED`、デバイス無効時は `MAA_BACKEND_ERR_DEVICE_DISABLED` を返します。ホストは CPU / NPU を並行 probe する可能性があるため、グローバルな直列ロックに依存してはなりません。
 
@@ -234,7 +234,7 @@ BACKEND_ABI_OK id=example abi=1 capabilities=0x11 devices=CPU selected=CPU
 
 ## 接続チェックリスト
 
-- [ ] `backend_id` がディレクトリ名、manifest、`maa_backend_id()` と一致する。
+- [ ] `backend_id` が manifest と `maa_backend_id()` に一致する。ディレクトリ名に `backend_id` を使うのはパッケージ規約にすぎない。
 - [ ] 16 個のエクスポートがすべて存在し、未修飾の C シンボルである。
 - [ ] manifest の `capabilities` とランタイム戻り値が完全一致する。
 - [ ] `init` / `shutdown` が部分初期化失敗を処理し、ホストを終了しない。

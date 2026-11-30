@@ -15,7 +15,7 @@ icon: mdi:book-open-variant
 
 - 已有原生推理執行環境，希望以獨立擴充形式接入 MAA 的開發者。
 - 需要在不修改 MAA 主套件、不引入引擎動態函式庫相依的情況下替換 CPU / NPU / GPU 推理實作。
-- 目標平台為 Windows x64 或 Linux x64；其他架構目前不承諾相容。
+- 目前測試目標為 Windows x64 與 Linux x64；載入器也辨識 `arm64`，但 ARM64 不在目前支援承諾範圍內。
 
 主程式只負責載入擴充、列舉裝置與排程工作階段；模型格式、執行提供者、裝置選擇、快取目錄與執行環境相依都由後端自行決定。
 
@@ -165,7 +165,7 @@ nm -D --defined-only libMaaExampleBackend.so
 
 ## 裝置與探測
 
-`maa_backend_devices()` 回傳固定容量 `MaaBackendDeviceList`，最多 `MAA_BACKEND_MAX_DEVICES` 個裝置；每個 ID 最長 `MAA_BACKEND_DEVICE_ID_CAP`。回傳的裝置 ID 必須能再次傳給 `probe`、`device_info`、鎖操作與 `session_create`。
+`maa_backend_devices()` 回傳固定容量 `MaaBackendDeviceList`，最多 `MAA_BACKEND_MAX_DEVICES` 個裝置；每個 ID 佔 64 位元組容量（含結尾 `\0`），有效字元最多 63 個。回傳的裝置 ID 必須能再次傳給 `probe`、`device_info`、鎖操作與 `session_create`。
 
 `maa_backend_probe()` 用小模型驗證裝置是否真的可推理；不要只檢查驅動檔案存在。探測失敗回傳 `MAA_BACKEND_ERR_PROBE_FAILED`，裝置被熔斷時回傳 `MAA_BACKEND_ERR_DEVICE_DISABLED`。宿主可能平行探測 CPU / NPU，因此 probe 不應持有全域序列鎖。
 
@@ -234,7 +234,7 @@ BACKEND_ABI_OK id=example abi=1 capabilities=0x11 devices=CPU selected=CPU
 
 ## 接入檢查清單
 
-- [ ] `backend_id` 與目錄名、manifest、`maa_backend_id()` 一致。
+- [ ] `backend_id` 與 manifest、`maa_backend_id()` 一致；目錄名沿用 `backend_id` 僅作為封裝約定。
 - [ ] 16 個匯出全部存在，且為未修飾的 C 符號。
 - [ ] manifest 的 `capabilities` 與執行環境回傳值完全一致。
 - [ ] `init` / `shutdown` 可處理部分初始化失敗，且不終止宿主。
