@@ -24,7 +24,9 @@ MAA 支持 Intel OpenVINO 作为可选推理后端，可加速 ONNX 会话与 OC
 1. 将压缩包直接解压到 MAA 安装根目录，使 `extensions/openvino/` 与 `MaaCore.dll`（Linux 为 `libMaaCore.so`）处于同级目录
 2. 重启 MAA
 
-扩展包仅包含 `MaaOpenVino.dll`（`libMaaOpenVino.so`）、`manifest.json`、`plugins.xml`，以及裁剪后的 CPU/NPU + ONNX 运行时组件（`openvino.dll`、`openvino_onnx_frontend.dll`、`openvino_intel_cpu_plugin.dll`、`openvino_intel_npu_plugin.dll`、`openvino_intel_npu_compiler.dll`、`tbb12.dll`、`tbbbind_2_5.dll`）。安装过程不会覆盖 `MaaCore.dll` 或 `onnxruntime_maa.dll`，且主程序全量更新或 OTA 更新时会自动保留 `extensions/` 目录。
+扩展包仅包含 `MaaOpenVino.dll`（`libMaaOpenVino.so`）、`manifest.json`、`plugins.xml`，以及裁剪后的 CPU/NPU + ONNX 运行时组件（`openvino.dll`、`openvino_onnx_frontend.dll`、`openvino_intel_cpu_plugin.dll`、`openvino_intel_npu_plugin.dll`、`openvino_intel_npu_compiler.dll`、`tbb12.dll`、`tbbbind_2_5.dll`）。发布脚本会过滤 `*.pdb` 等调试文件。安装过程不会覆盖 `MaaCore.dll` 或 `onnxruntime_maa.dll`，且主程序全量更新或 OTA 更新时会自动保留 `extensions/` 目录。
+
+`MaaOpenVino` 是独立的 `EXCLUDE_FROM_ALL` 构建目标，主包执行 `cmake --install` 时不会生成 `extensions/openvino`；扩展包由发布流水线显式构建并单独打包。
 
 ## 限制
 

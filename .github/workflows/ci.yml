@@ -152,7 +152,7 @@ jobs:
           cmake --build --preset ${{ matrix.arch == 'arm64' && 'windows-publish-arm64' || 'windows-publish-x64' }} --parallel $env:NUMBER_OF_PROCESSORS
           cmake --build build --target MAA.Updater --config RelWithDebInfo --parallel $env:NUMBER_OF_PROCESSORS
           cmake --install build --config RelWithDebInfo
-          if (Test-Path install/extensions) { Remove-Item -Recurse -Force install/extensions }
+          if (Test-Path install/extensions) { throw 'main install unexpectedly contains extensions/' }
 
       - name: Download MaaFramework
         uses: robinraju/release-downloader@v1
@@ -309,7 +309,7 @@ jobs:
           cmake --preset ${{ matrix.arch == 'x86_64' && 'linux-publish-x64' || 'linux-publish-arm64' }} -DMAA_HASH_VERSION='${{ needs.meta.outputs.tag }}'
           cmake --build --preset ${{ matrix.arch == 'x86_64' && 'linux-publish-x64' || 'linux-publish-arm64' }} --parallel $(nproc)
           cmake --install build --config RelWithDebInfo
-          rm -rf install/extensions
+          if [ -d install/extensions ]; then echo 'main install unexpectedly contains extensions'; exit 1; fi
         env:
           CLICOLOR_FORCE: 1
 
@@ -890,6 +890,7 @@ jobs:
           cmake --build build --target MaaOpenVino --config RelWithDebInfo --parallel $env:NUMBER_OF_PROCESSORS
           New-Item -ItemType Directory -Path openvino-pack/extensions -Force | Out-Null
           Copy-Item build/bin/RelWithDebInfo/extensions/openvino openvino-pack/extensions/ -Recurse -Force
+          Get-ChildItem -Path openvino-pack/extensions/openvino -Recurse -Filter '*.pdb' -File | Remove-Item -Force
           New-Item -ItemType Directory -Path release -Force | Out-Null
           Compress-Archive -Path openvino-pack/extensions -DestinationPath "release/MAA-OpenVINO-${{ needs.meta.outputs.tag }}-${{ matrix.name }}.zip"
 
@@ -901,6 +902,7 @@ jobs:
           cmake --build build --target MaaOpenVino --config RelWithDebInfo --parallel $(nproc)
           mkdir -p openvino-pack/extensions release
           cp -a build/bin/RelWithDebInfo/extensions/openvino openvino-pack/extensions/
+          find openvino-pack/extensions/openvino -type f -name '*.pdb' -delete
           tar -czf "release/MAA-OpenVINO-${{ needs.meta.outputs.tag }}-${{ matrix.name }}.tar.gz" -C openvino-pack extensions
 
       - name: Upload OpenVINO extension package

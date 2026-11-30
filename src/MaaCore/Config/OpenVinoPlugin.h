@@ -26,12 +26,6 @@ public:
         Ready,
     };
 
-    struct InferResult
-    {
-        std::vector<float> data;
-        std::vector<int64_t> shape;
-    };
-
     class OutputBuffer
     {
     public:

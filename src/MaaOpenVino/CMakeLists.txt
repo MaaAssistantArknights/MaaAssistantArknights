@@ -8,13 +8,13 @@ if(NOT OpenVINO_FOUND)
     return()
 endif()
 
-add_library(MaaOpenVino SHARED
+add_library(MaaOpenVino SHARED EXCLUDE_FROM_ALL
     MaaOpenVino.cpp
-    MaaOpenVinoApi.h
 )
 
 target_compile_features(MaaOpenVino PRIVATE cxx_std_20)
 target_link_libraries(MaaOpenVino PRIVATE
+    MaaOpenVinoApi
     openvino::runtime
     openvino::frontend::onnx
 )
@@ -159,17 +159,9 @@ add_custom_command(
         "${_maa_ov_out_dir}"
 )
 
-install(TARGETS MaaOpenVino
-    RUNTIME DESTINATION extensions/openvino
-    LIBRARY DESTINATION extensions/openvino
-)
-install(FILES
-    "${CMAKE_CURRENT_BINARY_DIR}/plugins.xml"
-    "${CMAKE_CURRENT_BINARY_DIR}/manifest.json"
-    DESTINATION extensions/openvino
-)
-if((WIN32 OR (UNIX AND NOT APPLE)) AND _maa_ov_copy_files)
-    install(FILES ${_maa_ov_copy_files} DESTINATION extensions/openvino)
-endif()
+# Intentionally no CMake install rule here: the main MAA install tree must never
+# contain an OpenVINO runtime or extension. The packaging job builds the
+# explicit MaaOpenVino target and copies build/bin/<config>/extensions/openvino
+# into the standalone extension archive.
 
 message(STATUS "MaaOpenVino: extension plugin enabled (${OpenVINO_VERSION}) -> extensions/openvino")
