@@ -627,8 +627,11 @@ MaaOvStatus maa_ov_infer(
         }
 
         if (output->capacity < out_count) {
+            // Allocate first so a bad_alloc leaves the caller's previous buffer
+            // intact and still owned/zeroed by the original allocation.
+            float* new_data = new float[out_count];
             delete[] output->data;
-            output->data = new float[out_count];
+            output->data = new_data;
             output->capacity = out_count;
         }
 
