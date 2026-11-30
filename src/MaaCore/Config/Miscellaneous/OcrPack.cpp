@@ -436,12 +436,6 @@ bool OcrPack::load(const std::filesystem::path& path)
                 models_changed = true;
             }
         }
-        else if (!m_impl->det_model_path.empty()) {
-            // 新资源不含检测模型且无回退：清除旧路径，避免继续使用上一次资源的模型。
-            m_impl->det_model_path.clear();
-            m_impl->det_stamp = {};
-            models_changed = true;
-        }
     }
 
     const auto rec_dir = path / "rec"_p;
