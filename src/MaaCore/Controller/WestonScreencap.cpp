@@ -7,6 +7,7 @@
 #include <limits>
 #include <optional>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -26,6 +27,8 @@
 namespace asst::weston
 {
 using Clock = std::chrono::steady_clock;
+constexpr auto ConnectTimeout = std::chrono::milliseconds(250);
+constexpr auto ConnectRetryDelay = std::chrono::milliseconds(10);
 constexpr auto CaptureTimeout = std::chrono::seconds(2);
 
 template <typename T, auto Destroy>
@@ -53,11 +56,20 @@ Display connect(const std::filesystem::path& socket_path)
     if (fd < 0) {
         return {};
     }
-    if (::connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) < 0) {
-        close(fd);
-        return {};
-    }
-    return Display(wl_display_connect_to_fd(fd));
+    const auto deadline = Clock::now() + ConnectTimeout;
+    do {
+        if (::connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0) {
+            return Display(wl_display_connect_to_fd(fd));
+        }
+        if (errno != EAGAIN) {
+            break;
+        }
+        // A full AF_UNIX listen queue leaves the socket unconnected. Retry connect after a short delay.
+        std::this_thread::sleep_until(std::min(deadline, Clock::now() + ConnectRetryDelay));
+    } while (Clock::now() < deadline);
+
+    close(fd);
+    return {};
 }
 
 struct ShmBuffer
