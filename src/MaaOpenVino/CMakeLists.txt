@@ -136,10 +136,22 @@ if(WIN32)
     set(_maa_ov_cpu_plugin "openvino_intel_cpu_plugin.dll")
     set(_maa_ov_npu_plugin "openvino_intel_npu_plugin.dll")
     set(_maa_ov_library "MaaOpenVino.dll")
+    set(_maa_ov_preloads
+        "tbbbind_2_5.dll"
+        "tbb12.dll"
+        "openvino.dll"
+        "openvino_onnx_frontend.dll"
+        "openvino_intel_cpu_plugin.dll"
+        "openvino_intel_npu_compiler.dll"
+        "openvino_intel_npu_plugin.dll"
+    )
+    list(JOIN _maa_ov_preloads "\", \"" _maa_ov_preload_json)
+    set(_maa_ov_preload_json "\"${_maa_ov_preload_json}\"")
 else()
     set(_maa_ov_cpu_plugin "libopenvino_intel_cpu_plugin.so")
     set(_maa_ov_npu_plugin "libopenvino_intel_npu_plugin.so")
     set(_maa_ov_library "libMaaOpenVino.so")
+    set(_maa_ov_preload_json "")
 endif()
 
 configure_file(

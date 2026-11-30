@@ -38,6 +38,7 @@ if(ANDROID)
     find_package(polyclipping CONFIG REQUIRED)
     target_link_libraries(MaaCore
         HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS}
+        MaaBackendApi
         MaaOpenVinoApi
         ncnn
         polyclipping::polyclipping
@@ -47,6 +48,7 @@ if(ANDROID)
 else()
     target_link_libraries(MaaCore
         HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS}
+        MaaBackendApi
         MaaOpenVinoApi
         fastdeploy_ppocr ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
 endif()
@@ -163,11 +165,13 @@ install(TARGETS MaaCore ${MaaCore_install_flatten_args})
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/purge_openvino_runtime.cmake" "
 file(GLOB _maa_ov_runtime_files
     \"\${CMAKE_INSTALL_PREFIX}/openvino*.dll\"
+    \"\${CMAKE_INSTALL_PREFIX}/onnxruntime_providers_openvino*.dll\"
     \"\${CMAKE_INSTALL_PREFIX}/tbb*.dll\"
     \"\${CMAKE_INSTALL_PREFIX}/msvc-debug/openvino*.dll\"
     \"\${CMAKE_INSTALL_PREFIX}/msvc-debug/onnxruntime_providers_openvino*.dll\"
     \"\${CMAKE_INSTALL_PREFIX}/msvc-debug/tbb*.dll\"
     \"\${CMAKE_INSTALL_PREFIX}/libopenvino*.so*\"
+    \"\${CMAKE_INSTALL_PREFIX}/libonnxruntime_providers_openvino*.so*\"
     \"\${CMAKE_INSTALL_PREFIX}/libtbb*.so*\"
 )
 if(_maa_ov_runtime_files)
