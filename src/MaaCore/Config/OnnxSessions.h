@@ -2,7 +2,6 @@
 
 #include "AbstractResource.h"
 #include "Config/GpuDeviceSelector.h"
-#include "Config/OpenVinoPlugin.h"
 
 #include <atomic>
 #include <cstdint>
@@ -28,7 +27,14 @@ namespace asst
 class OnnxSessions final : public MAA_NS::SingletonHolder<OnnxSessions>, public AbstractResource
 {
 public:
-    using InferOutput = OpenVinoPlugin::InferResult;
+    // Core-owned inference result type. The OpenVINO extension exposes its own
+    // C ABI buffer; conversion stays in OnnxSessions.cpp so public headers do
+    // not depend on the plugin implementation.
+    struct InferOutput
+    {
+        std::vector<float> data;
+        std::vector<int64_t> shape;
+    };
 
     virtual ~OnnxSessions();
     virtual bool load(const std::filesystem::path& path) override;
@@ -91,12 +97,9 @@ public:
     bool supports_variable_batch(const std::string& name);
 
 private:
-    struct OvModelSlot
-    {
-        MaaOvModelHandle handle = 0;
-        std::vector<int64_t> input_shape;
-        bool is_npu = false;
-    };
+    // Definition lives in OnnxSessions.cpp; keeps OpenVINO ABI types out of
+    // this header.
+    struct OvModelSlot;
 
     // 以下内部函数均要求调用方已持有 m_mutex
     void ensure_created_locked(const std::string& name);

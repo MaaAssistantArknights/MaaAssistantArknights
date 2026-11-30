@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "Config/OpenVinoPlugin.h"
 #include "Utils/Logger.hpp"
 #include "Utils/StringMisc.hpp"
 #include "Utils/WorkingDir.hpp"
@@ -87,6 +88,13 @@ bool run_ort_session(
 
 namespace asst
 {
+
+struct OnnxSessions::OvModelSlot
+{
+    MaaOvModelHandle handle = 0;
+    std::vector<int64_t> input_shape;
+    bool is_npu = false;
+};
 
 bool OnnxSessions::SessionLease::infer(
     std::span<const float> input,
