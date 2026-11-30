@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "MaaBackendApi.h"
+
 #ifdef _WIN32
 #ifdef MAA_OPENVINO_EXPORTS
 #define MAA_OV_API __declspec(dllexport)
@@ -24,34 +26,20 @@ extern "C"
 
 #define MAA_OV_ABI_VERSION 2u
 
-    typedef uint64_t MaaOvModelHandle;
+    // Legacy OpenVINO ABI v2. Types alias the neutral backend contract so the
+    // same plugin can implement both without duplicating layouts. Numeric
+    // status values and exported function names remain unchanged.
+    typedef MaaBackendSessionHandle MaaOvModelHandle;
+    typedef MaaBackendStatus MaaOvStatus;
+    typedef MaaBackendTensorView MaaOvTensorView;
+    typedef MaaBackendOutputBuffer MaaOvOutputBuffer;
 
-    typedef enum MaaOvStatus
-    {
-        MAA_OV_OK = 0,
-        MAA_OV_ERR_INVALID_ARG = 1,
-        MAA_OV_ERR_LOCK_TIMEOUT = 2,
-        MAA_OV_ERR_COMPILE_FAILED = 3,
-        MAA_OV_ERR_INFER_FAILED = 4,
-        MAA_OV_ERR_NPU_DISABLED = 5,
-    } MaaOvStatus;
-
-    typedef struct MaaOvTensorView
-    {
-        const float* data;
-        size_t element_count;
-        const int64_t* shape;
-        size_t rank;
-    } MaaOvTensorView;
-
-    typedef struct MaaOvOutputBuffer
-    {
-        float* data;
-        size_t element_count;
-        size_t capacity;
-        int64_t shape[8];
-        size_t rank;
-    } MaaOvOutputBuffer;
+#define MAA_OV_OK MAA_BACKEND_OK
+#define MAA_OV_ERR_INVALID_ARG MAA_BACKEND_ERR_INVALID_ARG
+#define MAA_OV_ERR_LOCK_TIMEOUT MAA_BACKEND_ERR_LOCK_TIMEOUT
+#define MAA_OV_ERR_COMPILE_FAILED MAA_BACKEND_ERR_COMPILE_FAILED
+#define MAA_OV_ERR_INFER_FAILED MAA_BACKEND_ERR_INFER_FAILED
+#define MAA_OV_ERR_NPU_DISABLED MAA_BACKEND_ERR_DEVICE_DISABLED
 
     MAA_OV_API uint32_t maa_ov_abi_version(void);
     MAA_OV_API int32_t maa_ov_init(const char* cache_root_utf8, const char* plugins_xml_utf8);

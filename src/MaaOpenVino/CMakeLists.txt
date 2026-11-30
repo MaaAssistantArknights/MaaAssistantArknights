@@ -10,10 +10,12 @@ endif()
 
 add_library(MaaOpenVino SHARED EXCLUDE_FROM_ALL
     MaaOpenVino.cpp
+    MaaBackendAdapter.cpp
 )
 
 target_compile_features(MaaOpenVino PRIVATE cxx_std_20)
 target_link_libraries(MaaOpenVino PRIVATE
+    MaaBackendApi
     MaaOpenVinoApi
     openvino::runtime
     openvino::frontend::onnx
@@ -133,9 +135,11 @@ endif()
 if(WIN32)
     set(_maa_ov_cpu_plugin "openvino_intel_cpu_plugin.dll")
     set(_maa_ov_npu_plugin "openvino_intel_npu_plugin.dll")
+    set(_maa_ov_library "MaaOpenVino.dll")
 else()
     set(_maa_ov_cpu_plugin "libopenvino_intel_cpu_plugin.so")
     set(_maa_ov_npu_plugin "libopenvino_intel_npu_plugin.so")
+    set(_maa_ov_library "libMaaOpenVino.so")
 endif()
 
 configure_file(
