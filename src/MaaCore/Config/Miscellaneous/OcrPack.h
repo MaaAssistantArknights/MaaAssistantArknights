@@ -55,7 +55,8 @@ protected:
     bool warmup();
 
     bool create_openvino_pipeline();
-    ResultsVec recognize_openvino(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi);
+    std::optional<ResultsVec>
+        recognize_openvino(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi);
     void release_openvino();
     void abandon_openvino_objects();
     bool m_ov_active = false;

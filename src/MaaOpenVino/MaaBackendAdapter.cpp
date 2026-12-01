@@ -34,7 +34,6 @@ bool device_is_cpu(std::string_view device) noexcept
     return device == "CPU";
 }
 
-
 MaaBackendStatus invalid_argument(char* err_buf, size_t err_cap, const char* message) noexcept
 {
     write_error(err_buf, err_cap, message);
@@ -152,8 +151,9 @@ extern "C"
                 write_error(err_buf, err_cap, "unsupported OpenVINO device");
                 return MAA_BACKEND_ERR_NOT_SUPPORTED;
             }
-            maa_openvino_runtime::npu_info(&out_info->driver_version, out_info->name, sizeof(out_info->name));
-            out_info->available = maa_openvino_runtime::npu_unavailable() == 0 ? 1 : 0;
+            const int32_t npu_info_status =
+                maa_openvino_runtime::npu_info(&out_info->driver_version, out_info->name, sizeof(out_info->name));
+            out_info->available = (npu_info_status != 0 && maa_openvino_runtime::npu_unavailable() == 0) ? 1 : 0;
             return MAA_BACKEND_OK;
         }
         catch (...) {

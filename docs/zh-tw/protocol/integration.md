@@ -1803,7 +1803,7 @@ AsstBool ASSTAPI AsstSetStaticOption(AsstStaticOptionKey key, const char* value)
 ::: field OpenVINOProbe  
 @type string  
 @optional  
-查詢 OpenVINO 裝置是否可用，值為 `cpu` 或 `npu`。僅查詢，不改變目前推理後端。列舉值：3。  
+查詢 OpenVINO 裝置是否可用，值為 `cpu`、`npu` 或 `extension`；`extension` 僅檢查擴充套件是否已安裝。僅查詢，不改變目前推理後端。列舉值：3。  
 :::  
 ::::
 

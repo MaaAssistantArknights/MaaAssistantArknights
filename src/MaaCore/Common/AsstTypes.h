@@ -37,7 +37,7 @@ enum class StaticOptionKey
     GpuOCR = 2,        // use GPU to OCR. value is a device id integer (DirectML on Windows, CPU elsewhere), or
                        // "webgpu:<id>" / "directml:<id>" / "openvino:cpu|npu|hybrid"; "luid:<hex>" is also accepted
                        // for DirectML on Windows. It does not support switching after the resource is loaded.
-    OpenVINOProbe = 3, // capability query only: "cpu" | "npu". Does not change the active device.
+    OpenVINOProbe = 3, // capability query only: "cpu" | "npu" | "extension". Does not change the active device.
 };
 
 enum class InstanceOptionKey

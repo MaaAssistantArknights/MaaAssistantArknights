@@ -349,15 +349,15 @@ void BackendPlugin::shutdown()
 
 void BackendPlugin::unload()
 {
-    for (auto iter = m_preloaded_modules.rbegin(); iter != m_preloaded_modules.rend(); ++iter) {
-        free_library(*iter);
-    }
-    m_preloaded_modules.clear();
+    m_api = {};
     if (m_module) {
         free_library(m_module);
         m_module = nullptr;
     }
-    m_api = {};
+    for (auto iter = m_preloaded_modules.rbegin(); iter != m_preloaded_modules.rend(); ++iter) {
+        free_library(*iter);
+    }
+    m_preloaded_modules.clear();
     m_ready = false;
 }
 

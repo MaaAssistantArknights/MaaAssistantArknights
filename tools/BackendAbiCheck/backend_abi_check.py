@@ -84,7 +84,11 @@ def decode_error(buf: ctypes.Array[ctypes.c_char]) -> str:
 
 
 def safe_filename(value: str) -> bool:
-    return bool(value) and value not in {".", ".."} and not any(ch in value for ch in "/\\:")
+    return (
+        bool(value)
+        and value not in {".", ".."}
+        and not any(ch in value for ch in "/\\:")
+    )
 
 
 def host_arch() -> str:
@@ -109,7 +113,9 @@ def load_manifest(extension_dir: Path) -> dict:
     return data
 
 
-def validate_manifest(manifest: dict, extension_dir: Path) -> tuple[Path, list[Path], int]:
+def validate_manifest(
+    manifest: dict, extension_dir: Path
+) -> tuple[Path, list[Path], int]:
     backend_id = manifest.get("backend_id")
     if not isinstance(backend_id, str) or not BACKEND_ID_RE.fullmatch(backend_id):
         fail("backend_id must match [A-Za-z0-9_-]{1,64}")
@@ -181,16 +187,24 @@ def load_library(path: Path):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate a MAA generic inference backend")
+    parser = argparse.ArgumentParser(
+        description="Validate a MAA generic inference backend"
+    )
     parser.add_argument("--extension-dir", required=True, type=Path)
-    parser.add_argument("--device", default=None, help="device id to probe; defaults to the first device")
+    parser.add_argument(
+        "--device",
+        default=None,
+        help="device id to probe; defaults to the first device",
+    )
     parser.add_argument(
         "--model",
         default=None,
         type=Path,
         help="ONNX model used for probe; defaults to resource/onnx/deploy_direction_cls.onnx",
     )
-    parser.add_argument("--no-probe", action="store_true", help="skip the optional probe call")
+    parser.add_argument(
+        "--no-probe", action="store_true", help="skip the optional probe call"
+    )
     args = parser.parse_args()
 
     extension_dir = args.extension_dir.resolve()
@@ -200,7 +214,9 @@ def main() -> int:
 
     try:
         manifest = load_manifest(extension_dir)
-        library_path, preloads, manifest_caps = validate_manifest(manifest, extension_dir)
+        library_path, preloads, manifest_caps = validate_manifest(
+            manifest, extension_dir
+        )
     except CheckError as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
@@ -234,13 +250,27 @@ def main() -> int:
     dll.maa_backend_id.restype = ctypes.c_char_p
     dll.maa_backend_capabilities.argtypes = []
     dll.maa_backend_capabilities.restype = ctypes.c_uint64
-    dll.maa_backend_init.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t]
+    dll.maa_backend_init.argtypes = [
+        ctypes.c_char_p,
+        ctypes.c_char_p,
+        ctypes.c_char_p,
+        ctypes.c_size_t,
+    ]
     dll.maa_backend_init.restype = ctypes.c_int32
     dll.maa_backend_shutdown.argtypes = []
     dll.maa_backend_shutdown.restype = None
-    dll.maa_backend_devices.argtypes = [ctypes.POINTER(DeviceList), ctypes.c_char_p, ctypes.c_size_t]
+    dll.maa_backend_devices.argtypes = [
+        ctypes.POINTER(DeviceList),
+        ctypes.c_char_p,
+        ctypes.c_size_t,
+    ]
     dll.maa_backend_devices.restype = ctypes.c_int32
-    dll.maa_backend_probe.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t]
+    dll.maa_backend_probe.argtypes = [
+        ctypes.c_char_p,
+        ctypes.c_char_p,
+        ctypes.c_char_p,
+        ctypes.c_size_t,
+    ]
     dll.maa_backend_probe.restype = ctypes.c_int32
     dll.maa_backend_device_info.argtypes = [
         ctypes.c_char_p,
@@ -258,12 +288,18 @@ def main() -> int:
     runtime_id = dll.maa_backend_id()
     runtime_id_text = runtime_id.decode("utf-8", errors="replace") if runtime_id else ""
     if runtime_id_text != manifest["backend_id"]:
-        print(f"FAIL: runtime id {runtime_id_text!r} != manifest {manifest['backend_id']!r}", file=sys.stderr)
+        print(
+            f"FAIL: runtime id {runtime_id_text!r} != manifest {manifest['backend_id']!r}",
+            file=sys.stderr,
+        )
         return 1
 
     runtime_caps = dll.maa_backend_capabilities()
     if runtime_caps != manifest_caps:
-        print(f"FAIL: runtime capabilities 0x{runtime_caps:x} != manifest 0x{manifest_caps:x}", file=sys.stderr)
+        print(
+            f"FAIL: runtime capabilities 0x{runtime_caps:x} != manifest 0x{manifest_caps:x}",
+            file=sys.stderr,
+        )
         return 1
 
     cache_dir = Path(tempfile.mkdtemp(prefix="maa-backend-check-"))
@@ -272,7 +308,9 @@ def main() -> int:
         config_path = extension_dir / "plugins.xml"
         config = str(config_path).encode("utf-8") if config_path.is_file() else None
         err = ctypes.create_string_buffer(1024)
-        status = dll.maa_backend_init(str(cache_dir).encode("utf-8"), config, err, len(err))
+        status = dll.maa_backend_init(
+            str(cache_dir).encode("utf-8"), config, err, len(err)
+        )
         if status != STATUS_OK:
             print(f"FAIL: init status {status}: {decode_error(err)}", file=sys.stderr)
             return 1
@@ -282,7 +320,9 @@ def main() -> int:
         err = ctypes.create_string_buffer(1024)
         status = dll.maa_backend_devices(ctypes.byref(devices), err, len(err))
         if status != STATUS_OK:
-            print(f"FAIL: devices status {status}: {decode_error(err)}", file=sys.stderr)
+            print(
+                f"FAIL: devices status {status}: {decode_error(err)}", file=sys.stderr
+            )
             return 1
         if devices.count == 0 or devices.count > MAX_DEVICES:
             print(f"FAIL: invalid device count {devices.count}", file=sys.stderr)
@@ -299,20 +339,33 @@ def main() -> int:
 
         selected = args.device or device_ids[0]
         if selected not in device_ids:
-            print(f"FAIL: requested device {selected!r} not in {device_ids}", file=sys.stderr)
+            print(
+                f"FAIL: requested device {selected!r} not in {device_ids}",
+                file=sys.stderr,
+            )
             return 1
 
         if runtime_caps & CAPABILITY_NAMES["device_info"]:
             info = DeviceInfo()
             err = ctypes.create_string_buffer(1024)
-            status = dll.maa_backend_device_info(selected.encode("utf-8"), ctypes.byref(info), err, len(err))
+            status = dll.maa_backend_device_info(
+                selected.encode("utf-8"), ctypes.byref(info), err, len(err)
+            )
             if status != STATUS_OK:
-                print(f"FAIL: device_info status {status}: {decode_error(err)}", file=sys.stderr)
+                print(
+                    f"FAIL: device_info status {status}: {decode_error(err)}",
+                    file=sys.stderr,
+                )
                 return 1
 
         model_path = args.model
         if model_path is None:
-            model_path = Path(__file__).resolve().parents[2] / "resource" / "onnx" / "deploy_direction_cls.onnx"
+            model_path = (
+                Path(__file__).resolve().parents[2]
+                / "resource"
+                / "onnx"
+                / "deploy_direction_cls.onnx"
+            )
         if args.no_probe:
             print("SKIP: probe disabled")
         elif not model_path.is_file():
@@ -326,7 +379,9 @@ def main() -> int:
                 len(err),
             )
             if status != STATUS_OK:
-                print(f"FAIL: probe status {status}: {decode_error(err)}", file=sys.stderr)
+                print(
+                    f"FAIL: probe status {status}: {decode_error(err)}", file=sys.stderr
+                )
                 return 1
 
         print(

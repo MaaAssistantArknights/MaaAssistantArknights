@@ -345,6 +345,9 @@ struct OcrPack::Impl
     // NPU 锁等待超时：让 recognize() 放弃 OpenVINO 结果并回退 FastDeploy CPU
     bool ov_lock_timeout = false;
 
+    // OpenVINO 推理/桶编译失败：让 recognize() 回退 FastDeploy CPU，而不是继续返回部分结果
+    bool ov_failed = false;
+
     struct ModelBucket
     {
         MaaBackendSessionHandle handle = 0;
@@ -523,15 +526,24 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
 
     if (m_ov_active) {
         m_impl->ov_lock_timeout = false;
+        m_impl->ov_failed = false;
         try {
-            ResultsVec results = recognize_openvino(image, without_det, base_roi);
-            if (!m_impl->ov_lock_timeout) {
-                return results;
+            std::optional<ResultsVec> results = recognize_openvino(image, without_det, base_roi);
+            if (results && !m_impl->ov_lock_timeout && !m_impl->ov_failed) {
+                return *results;
             }
-            LogWarn << __FUNCTION__ << "OpenVINO NPU lock timed out; falling back to FastDeploy CPU";
+            if (m_impl->ov_lock_timeout) {
+                LogWarn << __FUNCTION__ << "OpenVINO NPU lock timed out; falling back to FastDeploy CPU";
+            }
+            else if (m_impl->ov_failed) {
+                LogError << __FUNCTION__ << "OpenVINO OCR failed; falling back to FastDeploy CPU";
+            }
         }
         catch (const std::exception& e) {
             LogError << __FUNCTION__ << "OpenVINO OCR failed:" << e.what() << "falling back to FastDeploy CPU";
+        }
+        catch (...) {
+            LogError << __FUNCTION__ << "OpenVINO OCR failed with unknown exception; falling back to FastDeploy CPU";
         }
 
         abandon_openvino_objects();
@@ -1062,11 +1074,11 @@ bool OcrPack::create_openvino_pipeline()
     return false;
 }
 
-OcrPack::ResultsVec
+std::optional<OcrPack::ResultsVec>
     OcrPack::recognize_openvino(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi)
 {
     if (image.empty()) {
-        return {};
+        return ResultsVec {};
     }
 
     const auto start_time = std::chrono::steady_clock::now();
@@ -1160,7 +1172,10 @@ OcrPack::ResultsVec
                 return {};
             }
             if (st != MAA_BACKEND_OK) {
-                throw std::runtime_error(err);
+                m_impl->ov_failed = true;
+                LogError << __FUNCTION__ << "OpenVINO rec inference failed:" << err;
+                out_score = 0.0F;
+                return {};
             }
         }
 
@@ -1256,7 +1271,9 @@ OcrPack::ResultsVec
         if (!selected) {
             // No usable recognition bucket: let recognize() fall back to
             // FastDeploy CPU instead of silently dropping this line.
-            throw std::runtime_error("no OpenVINO recognition bucket available");
+            m_impl->ov_failed = true;
+            LogError << __FUNCTION__ << "no OpenVINO recognition bucket available";
+            return {};
         }
         return run_line_with_bucket(crop, *selected, out_score, false);
     };
@@ -1271,14 +1288,16 @@ OcrPack::ResultsVec
             ocr_ov::DetBucketSize det_bucket = ocr_ov::select_det_bucket(image.cols, image.rows);
             if (!ensure_det_bucket(det_bucket)) {
                 if (m_impl->ov_lock_timeout) {
-                    return {};
+                    return std::nullopt;
                 }
                 det_bucket = ocr_ov::DefaultDetBucket;
                 if (!ensure_det_bucket(det_bucket)) {
                     if (m_impl->ov_lock_timeout) {
-                        return {};
+                        return std::nullopt;
                     }
-                    throw std::runtime_error("no OpenVINO detection bucket available");
+                    m_impl->ov_failed = true;
+                    LogError << __FUNCTION__ << "no OpenVINO detection bucket available";
+                    return std::nullopt;
                 }
             }
 
@@ -1306,13 +1325,17 @@ OcrPack::ResultsVec
                     return {};
                 }
                 if (st != MAA_BACKEND_OK) {
-                    throw std::runtime_error(err);
+                    m_impl->ov_failed = true;
+                    LogError << __FUNCTION__ << "OpenVINO detection inference failed:" << err;
+                    return std::nullopt;
                 }
             }
 
             const MaaBackendOutputBuffer* det_output = m_impl->ov_det_out.raw();
             if (!det_output || !det_output->data || det_output->rank < 2) {
-                throw std::runtime_error("OpenVINO detection returned empty output");
+                m_impl->ov_failed = true;
+                LogError << __FUNCTION__ << "OpenVINO detection returned empty output";
+                return std::nullopt;
             }
             const int prob_h = static_cast<int>(det_output->shape[det_output->rank - 2]);
             const int prob_w = static_cast<int>(det_output->shape[det_output->rank - 1]);
@@ -1399,9 +1422,11 @@ OcrPack::ResultsVec
                 const auto selected = select_rec_bucket(crop);
                 if (!selected) {
                     if (m_impl->ov_lock_timeout) {
-                        return {};
+                        return std::nullopt;
                     }
-                    throw std::runtime_error("no OpenVINO recognition bucket available");
+                    m_impl->ov_failed = true;
+                    LogError << __FUNCTION__ << "no OpenVINO recognition bucket available for crop";
+                    return std::nullopt;
                 }
                 pending.push_back(
                     PendingCrop { Rect(left, top, right - left, bottom - top), std::move(crop), *selected });
@@ -1413,13 +1438,16 @@ OcrPack::ResultsVec
                 const OpenVinoPlugin::NpuLockGuard rec_lock(m_impl->ov_device.starts_with("NPU"));
                 if (rec_lock.timed_out()) {
                     m_impl->ov_lock_timeout = true;
-                    return {};
+                    return std::nullopt;
                 }
                 for (const auto& item : pending) {
                     float score = 0.0F;
                     std::string text = run_line_with_bucket(item.crop, item.bucket, score, true);
                     if (m_impl->ov_lock_timeout) {
-                        return {};
+                        return std::nullopt;
+                    }
+                    if (m_impl->ov_failed) {
+                        return std::nullopt;
                     }
                     if (!text.empty()) {
                         raw_results.emplace_back(item.rect, score, std::move(text));
@@ -1429,8 +1457,18 @@ OcrPack::ResultsVec
         }
     }
     catch (const std::exception& e) {
+        m_impl->ov_failed = true;
         LogError << __FUNCTION__ << "OpenVINO inference failed:" << e.what();
-        throw;
+        return std::nullopt;
+    }
+    catch (...) {
+        m_impl->ov_failed = true;
+        LogError << __FUNCTION__ << "OpenVINO inference failed with unknown exception";
+        return std::nullopt;
+    }
+
+    if (m_impl->ov_failed) {
+        return std::nullopt;
     }
 
     if (raw_results.size() > 1) {

@@ -13,6 +13,7 @@
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -65,6 +66,9 @@ struct RuntimeState
     std::mutex cpu_probe_mutex;
     std::mutex npu_probe_mutex;
 
+    std::mutex probe_threads_mutex;
+    std::vector<std::thread> probe_threads;
+
     bool npu_info_queried = false;
     uint32_t npu_driver_version = 0;
     std::string npu_device_name;
@@ -88,6 +92,29 @@ std::string utf8_from_path(const std::filesystem::path& path)
 {
     const auto u8 = path.u8string();
     return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
+}
+
+bool is_safe_cache_subdir(const char* utf8)
+{
+    if (!utf8 || utf8[0] == '\0') {
+        return true;
+    }
+    const auto path = path_from_utf8(utf8);
+    if (path.is_absolute() || path.has_root_name() || path.has_root_directory()) {
+        return false;
+    }
+    for (const auto& component : path) {
+        const std::string part = component.string();
+        if (part == "." || part == "..") {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::string probe_cache_key(const std::string& device, const std::filesystem::path& model_path)
+{
+    return device + "|" + utf8_from_path(model_path.lexically_normal());
 }
 
 void write_cstr(char* buf, size_t cap, std::string_view text)
@@ -227,7 +254,8 @@ ov::AnyMap build_compile_props(RuntimeState& st, const char* cache_subdir_utf8)
 {
     ov::AnyMap props;
     props.emplace(ov::hint::performance_mode(ov::hint::PerformanceMode::LATENCY));
-    if (!st.cache_root.empty() && cache_subdir_utf8 && cache_subdir_utf8[0] != '\0') {
+    if (!st.cache_root.empty() && cache_subdir_utf8 && cache_subdir_utf8[0] != '\0' &&
+        is_safe_cache_subdir(cache_subdir_utf8)) {
         const auto subdir = st.cache_root / path_from_utf8(cache_subdir_utf8);
         std::error_code ec;
         std::filesystem::create_directories(subdir, ec);
@@ -326,13 +354,43 @@ void shutdown(void)
 {
     try {
         auto& st = openvino_detail::state();
-        std::lock_guard lock(st.models_mutex);
-        for (auto& [handle, entry] : st.models) {
-            if (entry && entry->is_npu) {
-                openvino_detail::abandon_compiled_entry(st, std::move(entry));
+
+        {
+            std::lock_guard lock(st.models_mutex);
+            for (auto& [handle, entry] : st.models) {
+                if (entry && entry->is_npu) {
+                    openvino_detail::abandon_compiled_entry(st, std::move(entry));
+                }
+            }
+            st.models.clear();
+            st.next_handle = 1;
+        }
+
+        std::vector<std::thread> probe_threads;
+        {
+            std::lock_guard lock(st.probe_threads_mutex);
+            probe_threads.swap(st.probe_threads);
+        }
+        for (auto& thread : probe_threads) {
+            if (thread.joinable()) {
+                thread.join();
             }
         }
-        st.models.clear();
+
+        {
+            std::lock_guard lock(st.core_mutex);
+            st.core.reset();
+            st.cache_root.clear();
+            st.plugins_xml.clear();
+            st.npu_info_queried = false;
+            st.npu_driver_version = 0;
+            st.npu_device_name.clear();
+        }
+        {
+            std::lock_guard lock(st.probe_cache_mutex);
+            st.probe_cache.clear();
+        }
+        st.npu_unavailable.store(false, std::memory_order_relaxed);
     }
     catch (...) {
         // No exception may cross the C ABI boundary.
@@ -358,10 +416,11 @@ int32_t probe(const char* device_utf8, const char* probe_model_utf8)
         if (!std::filesystem::exists(model_path, ec)) {
             return 0;
         }
+        const std::string cache_key = openvino_detail::probe_cache_key(device, model_path);
 
         {
             std::lock_guard cache_lock(st.probe_cache_mutex);
-            if (const auto iter = st.probe_cache.find(device); iter != st.probe_cache.end()) {
+            if (const auto iter = st.probe_cache.find(cache_key); iter != st.probe_cache.end()) {
                 return iter->second ? 1 : 0;
             }
         }
@@ -372,7 +431,7 @@ int32_t probe(const char* device_utf8, const char* probe_model_utf8)
         std::lock_guard probe_guard(device_probe_mutex);
         {
             std::lock_guard cache_lock(st.probe_cache_mutex);
-            if (const auto iter = st.probe_cache.find(device); iter != st.probe_cache.end()) {
+            if (const auto iter = st.probe_cache.find(cache_key); iter != st.probe_cache.end()) {
                 return iter->second ? 1 : 0;
             }
         }
@@ -404,28 +463,31 @@ int32_t probe(const char* device_utf8, const char* probe_model_utf8)
             }
             catch (...) {
                 if (worker.joinable()) {
-                    worker.detach();
+                    std::lock_guard threads_lock(st.probe_threads_mutex);
+                    st.probe_threads.emplace_back(std::move(worker));
                 }
                 return 0;
             }
             const bool result = fut.get();
             {
                 std::lock_guard cache_lock(st.probe_cache_mutex);
-                st.probe_cache[device] = result;
+                st.probe_cache[cache_key] = result;
             }
             return result ? 1 : 0;
         }
 
-        // Worker timed out inside OpenVINO driver: detach it and disable NPU for this process if NPU.
+        // Worker timed out inside OpenVINO driver. Keep it joinable in RuntimeState
+        // so shutdown can join before the library is unloaded; never detach.
         if (worker.joinable()) {
-            worker.detach();
+            std::lock_guard threads_lock(st.probe_threads_mutex);
+            st.probe_threads.emplace_back(std::move(worker));
         }
         if (npu) {
             st.npu_unavailable.store(true, std::memory_order_relaxed);
         }
         {
             std::lock_guard cache_lock(st.probe_cache_mutex);
-            st.probe_cache[device] = false;
+            st.probe_cache[cache_key] = false;
         }
         return 0;
     }
@@ -523,6 +585,10 @@ MaaBackendStatus compile_static(
         }
 
         *out_handle = 0;
+        if (!openvino_detail::is_safe_cache_subdir(cache_subdir_utf8)) {
+            openvino_detail::write_cstr(err_buf, err_cap, "cache_subdir must be a relative path without traversal");
+            return MAA_BACKEND_ERR_INVALID_ARG;
+        }
         auto& st = openvino_detail::state();
         const std::string device(device_utf8);
         const bool is_npu = openvino_detail::device_is_npu(device);

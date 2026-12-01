@@ -1803,7 +1803,7 @@ Use the GPU/NPU for OCR and for ONNX inference sessions. The value is the GPU de
 ::: field OpenVINOProbe  
 @type string  
 @optional  
-Queries whether an OpenVINO device is available. The value is `cpu` or `npu`; this is a capability check only and does not change the active inference backend. Enum value: 3.  
+Queries whether an OpenVINO device is available. The value is `cpu`, `npu`, or `extension`; `extension` only checks whether the extension is installed. This is a capability check only and does not change the active inference backend. Enum value: 3.  
 :::  
 ::::
 

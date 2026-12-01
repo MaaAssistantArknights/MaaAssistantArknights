@@ -1802,7 +1802,7 @@ GPU/NPU で OCR を行い、ONNX 推論セッションにも使用します。�
 ::: field OpenVINOProbe  
 @type string  
 @optional  
-OpenVINO デバイスが利用可能かを問い合わせます。値は `cpu` または `npu` で、問い合わせのみを行い、現在の推論バックエンドは変更しません。列挙値：3。  
+OpenVINO デバイスが利用可能かを問い合わせます。値は `cpu`、`npu`、`extension` で、`extension` は拡張機能がインストールされているかだけを確認します。問い合わせのみを行い、現在の推論バックエンドは変更しません。列挙値：3。  
 :::  
 ::::
 

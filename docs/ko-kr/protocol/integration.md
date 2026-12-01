@@ -1804,7 +1804,7 @@ GPU/NPU로 OCR을 수행하며 ONNX 추론 세션에도 사용합니다. 값은 
 ::: field OpenVINOProbe  
 @type string  
 @optional  
-OpenVINO 장치 사용 가능 여부를 조회합니다. 값은 `cpu` 또는 `npu`이며, 조회만 수행하고 현재 추론 백엔드는 변경하지 않습니다. 열거값: 3  
+OpenVINO 장치 사용 가능 여부를 조회합니다. 값은 `cpu`, `npu`, `extension`이며, `extension`은 확장 프로그램 설치 여부만 확인합니다. 조회만 수행하고 현재 추론 백엔드는 변경하지 않습니다. 열거값: 3  
 :::  
 ::::
 

@@ -124,14 +124,14 @@ std::filesystem::path OpenVinoPlugin::module_directory()
         }
         if (len < buf.size() - 1) {
             buf.resize(len);
-            return std::filesystem::path(buf).parent_path();
+            return asst::utils::path(buf).parent_path();
         }
         buf.resize(buf.size() * 2);
     }
 #elif defined(__linux__)
     Dl_info info {};
     if (dladdr(reinterpret_cast<const void*>(&OpenVinoPlugin::instance), &info) && info.dli_fname) {
-        return std::filesystem::path(info.dli_fname).parent_path();
+        return asst::utils::path(std::string(info.dli_fname)).parent_path();
     }
     return {};
 #else
@@ -250,6 +250,7 @@ bool OpenVinoPlugin::ensure_loaded_locked()
     return true;
 #endif
 }
+
 bool OpenVinoPlugin::is_npu_driver_outdated() const noexcept
 {
 #ifdef _WIN32

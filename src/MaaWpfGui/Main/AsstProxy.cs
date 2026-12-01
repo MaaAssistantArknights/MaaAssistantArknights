@@ -662,11 +662,11 @@ public class AsstProxy
         if (x.IsDeprecated)
         {
             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.DeprecatedMessage", description), UiLogColor.Warning);
-            _logger.Warning("Using deprecated GPU {0} (Driver {1} {2})", description, version, date);
+            _logger.Warning("Using deprecated GPU {GpuDescription} (Driver {GpuDriverVersion} {GpuDriverDate})", description, version, date);
         }
         else
         {
-            _logger.Information("Using GPU {0} (Driver {1} {2})", description, version, date);
+            _logger.Information("Using GPU {GpuDescription} (Driver {GpuDriverVersion} {GpuDriverDate})", description, version, date);
         }
 
         // Check if driver date is over two years old
@@ -679,7 +679,7 @@ public class AsstProxy
                 var driverAgeYears = Math.Round((DateTime.Now - driverDate).TotalDays / 365.25, 1);
                 var message = LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.DriverOutdatedMessage", description, version ?? "Unknown", dateStr, driverAgeYears);
                 Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
-                _logger.Warning("Using GPU {0} with outdated driver {1} (release date: {2}, over {3} years old)", description, version, dateStr, driverAgeYears);
+                _logger.Warning("Using GPU {GpuDescription} with outdated driver {GpuDriverVersion} (release date: {GpuDriverDate}, over {GpuDriverAgeYears} years old)", description, version, dateStr, driverAgeYears);
             }
         }
         else if (info is { DriverDate: null })
@@ -687,7 +687,7 @@ public class AsstProxy
             // DriverDate 缺失即版本与日期一并读不到（PnP 驱动属性查询失败），过旧检查无从进行，且该状态多为驱动安装异常
             var message = LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.DriverInfoUnavailableMessage", description);
             Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
-            _logger.Warning("Using GPU {0} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
+            _logger.Warning("Using GPU {GpuDescription} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
         }
     }
 
@@ -713,13 +713,13 @@ public class AsstProxy
         var description = info.Description;
         var version = info.DriverVersion;
         var date = info.DriverDate?.ToString("yyyy-MM-dd");
-        _logger.Information("Using NPU {0} (Driver {1} {2})", description, version ?? "Unknown", date ?? "Unknown");
+        _logger.Information("Using NPU {NpuDescription} (Driver {DriverVersion} {DriverDate})", description, version ?? "Unknown", date ?? "Unknown");
 
         if (info.DriverDate is null || string.IsNullOrWhiteSpace(version))
         {
             var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverInfoUnavailableMessage", description);
             Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
-            _logger.Warning("Using NPU {0} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
+            _logger.Warning("Using NPU {NpuDescription} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
             return;
         }
 
@@ -728,7 +728,7 @@ public class AsstProxy
             var minVer = GpuOption.MinimumOpenVinoNpuDriverVersion.ToString();
             var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverVersionTooOldMessage", description, version, minVer);
             Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
-            _logger.Warning("Intel NPU {0} driver {1} is below recommended minimum {2}", description, version, minVer);
+            _logger.Warning("Intel NPU {NpuDescription} driver {DriverVersion} is below recommended minimum {MinimumVersion}", description, version, minVer);
             return;
         }
 
@@ -741,7 +741,7 @@ public class AsstProxy
                 var driverAgeYears = Math.Round((DateTime.Now - driverDate).TotalDays / 365.25, 1);
                 var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverOutdatedMessage", description, version, dateStr, driverAgeYears);
                 Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
-                _logger.Warning("Using NPU {0} with outdated driver {1} (release date: {2}, over {3} years old)", description, version, dateStr, driverAgeYears);
+                _logger.Warning("Using NPU {NpuDescription} with outdated driver {DriverVersion} (release date: {DriverDate}, over {DriverAgeYears} years old)", description, version, dateStr, driverAgeYears);
             }
         }
     }

@@ -237,7 +237,9 @@ struct EdgeDetector::Impl
             for (const auto& crop : crops) {
                 auto single = run(std::vector<cv::Mat> { crop });
                 if (single.size() != 1) {
-                    throw std::runtime_error("CorridorNet returned an invalid batch result");
+                    LogError << __FUNCTION__ << "| CorridorNet returned an invalid batch result";
+                    results.push_back(-1.0e9F);
+                    continue;
                 }
                 results.push_back(single.front());
             }
