@@ -152,21 +152,26 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         return value;
     };
 
-    const auto vision = theme == RoguelikeTheme::Sami
-                            ? read_requirement(Config::RequirementType::Vision, "@Roguelike@SpecialValRecognition")
-                            : std::nullopt;
-    const auto ingots = read_requirement(Config::RequirementType::OriginiumIngot, "@Roguelike@EncounterIngots");
+    const ConditionValues values {
+        .vision = theme == RoguelikeTheme::Sami
+                      ? read_requirement(Config::RequirementType::Vision, "@Roguelike@SpecialValRecognition")
+                      : std::nullopt,
+        .ingots = read_requirement(Config::RequirementType::OriginiumIngot, "@Roguelike@EncounterIngots"),
+        .ideas = theme == RoguelikeTheme::Sarkaz
+                     ? read_requirement(Config::RequirementType::Idea, "@Roguelike@SpecialValRecognition")
+                     : std::nullopt,
+    };
     std::vector<const Config::ChoiceRequire*> matching_choices;
     for (const auto& rule : event.choice_require) {
         if (rule.choose >= 0 && !rule.requirements.empty() &&
             std::ranges::all_of(rule.requirements, [&](const Config::Requirement& requirement) {
-                return satisfies_condition(requirement, vision, ingots);
+                return satisfies_condition(requirement, values);
             })) {
             matching_choices.emplace_back(&rule);
         }
     }
-    LogInfo << __FUNCTION__ << "Event" << event.name << "vision" << vision.value_or(-1) << "ingots"
-            << ingots.value_or(-1);
+    LogInfo << __FUNCTION__ << "Event" << event.name << "vision" << values.vision.value_or(-1) << "ingots"
+            << values.ingots.value_or(-1) << "ideas" << values.ideas.value_or(-1);
 
     // 连续单选项事件会按页重复进入本函数，同一事件只向界面报告一次。
     if (m_reported_event_name != event.name) {
@@ -311,19 +316,27 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
 
 bool asst::RoguelikeStageEncounterTaskPlugin::satisfies_condition(
     const Config::Requirement& requirement,
-    std::optional<int> vision,
-    std::optional<int> ingots) const
+    const ConditionValues& values) const
 {
-    if (requirement.type == Config::RequirementType::Relic) {
-        // 目前只会读取在资源里配置了 get 或在商店内购买的藏品
+    std::optional<int> current;
+    switch (requirement.type) {
+    case Config::RequirementType::Vision:
+        current = values.vision;
+        break;
+    case Config::RequirementType::OriginiumIngot:
+        current = values.ingots;
+        break;
+    case Config::RequirementType::Idea:
+        current = values.ideas;
+        break;
+    case Config::RequirementType::Relic: {
         const auto& collections = m_config->status().collections;
         return std::ranges::find(collections, requirement.value) != collections.end();
     }
-    if (requirement.type == Config::RequirementType::Unsupported) {
+    case Config::RequirementType::Unsupported:
         return false;
     }
 
-    const auto current = requirement.type == Config::RequirementType::Vision ? vision : ingots;
     if (!current) {
         return false;
     }

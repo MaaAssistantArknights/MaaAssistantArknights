@@ -43,6 +43,7 @@ public:
     {
         Vision,
         OriginiumIngot,
+        Idea,
         Relic,
         Unsupported,
     };

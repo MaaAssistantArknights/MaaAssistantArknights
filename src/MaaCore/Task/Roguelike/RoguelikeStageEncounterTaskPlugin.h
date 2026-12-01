@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <utility>
 
@@ -36,10 +37,15 @@ protected:
     virtual bool _run() override;
 
     std::optional<std::string> handle_single_event(const std::string& event_name);
-    bool satisfies_condition(
-        const Config::Requirement& requirement,
-        std::optional<int> vision,
-        std::optional<int> ingots) const;
+
+    struct ConditionValues
+    {
+        std::optional<int> vision;
+        std::optional<int> ingots;
+        std::optional<int> ideas;
+    };
+
+    bool satisfies_condition(const Config::Requirement& requirement, const ConditionValues& values) const;
     int hp(const cv::Mat& image) const;
 
 private:
