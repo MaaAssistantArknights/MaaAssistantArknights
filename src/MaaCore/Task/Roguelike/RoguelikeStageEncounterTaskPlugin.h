@@ -43,6 +43,7 @@ protected:
         std::optional<int> vision;
         std::optional<int> ingots;
         std::optional<int> ideas;
+        std::optional<int> live_points;
     };
 
     bool satisfies_condition(const Config::Requirement& requirement, const ConditionValues& values) const;

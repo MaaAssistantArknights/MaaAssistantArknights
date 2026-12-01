@@ -134,20 +134,31 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
 
     cv::Mat image = ctrler()->get_image();
 
-    const auto has_requirement = [](const Config::ChoiceRequire& rule, Config::RequirementType type) {
-        return std::ranges::find(rule.requirements, type, &Config::Requirement::type) != rule.requirements.end();
+    const auto needs_requirement = [&](Config::RequirementType type) {
+        return std::ranges::any_of(event.choice_require, [type](const Config::ChoiceRequire& rule) {
+            return rule.choose >= 0 &&
+                   std::ranges::find(rule.requirements, type, &Config::Requirement::type) != rule.requirements.end();
+        });
     };
     const auto read_requirement = [&](Config::RequirementType type, std::string_view task) -> std::optional<int> {
-        const bool needed = std::ranges::any_of(event.choice_require, [&](const Config::ChoiceRequire& rule) {
-            return rule.choose >= 0 && has_requirement(rule, type);
-        });
-        if (!needed) {
+        if (!needs_requirement(type)) {
             return std::nullopt;
         }
         const auto task_name = theme + std::string(task);
         const auto value = RoguelikeParameterAnalyzer::read_number(image, task_name);
         if (!value) {
             LogWarn << "Failed to read event requirement" << task_name << event.name;
+        }
+        return value;
+    };
+
+    const auto read_live_points = [&]() -> std::optional<int> {
+        if (!needs_requirement(Config::RequirementType::LivePoint)) {
+            return std::nullopt;
+        }
+        const auto value = RoguelikeParameterAnalyzer::read_live_points(image);
+        if (!value) {
+            LogWarn << "Failed to read event requirement" << "Roguelike@HpRecognition" << event.name;
         }
         return value;
     };
@@ -160,6 +171,7 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         .ideas = theme == RoguelikeTheme::Sarkaz
                      ? read_requirement(Config::RequirementType::Idea, "@Roguelike@SpecialValRecognition")
                      : std::nullopt,
+        .live_points = read_live_points(),
     };
     std::vector<const Config::ChoiceRequire*> matching_choices;
     for (const auto& rule : event.choice_require) {
@@ -171,7 +183,8 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         }
     }
     LogInfo << __FUNCTION__ << "Event" << event.name << "vision" << values.vision.value_or(-1) << "ingots"
-            << values.ingots.value_or(-1) << "ideas" << values.ideas.value_or(-1);
+            << values.ingots.value_or(-1) << "ideas" << values.ideas.value_or(-1) << "live points"
+            << values.live_points.value_or(-1);
 
     // 连续单选项事件会按页重复进入本函数，同一事件只向界面报告一次。
     if (m_reported_event_name != event.name) {
@@ -328,6 +341,9 @@ bool asst::RoguelikeStageEncounterTaskPlugin::satisfies_condition(
         break;
     case Config::RequirementType::Idea:
         current = values.ideas;
+        break;
+    case Config::RequirementType::LivePoint:
+        current = values.live_points;
         break;
     case Config::RequirementType::Relic: {
         const auto& collections = m_config->status().collections;

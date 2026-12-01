@@ -139,6 +139,10 @@ bool asst::RoguelikeStageEncounterConfig::parse(const json::value& json)
                             requirement.type = RequirementType::Idea;
                             requirement.comparison = parse_comparison_type(type);
                         }
+                        else if (name == "LivePoint") {
+                            requirement.type = RequirementType::LivePoint;
+                            requirement.comparison = parse_comparison_type(type);
+                        }
                         else if (name == "Relic" && type == "have") {
                             requirement.type = RequirementType::Relic;
                         }

@@ -44,6 +44,7 @@ public:
         Vision,
         OriginiumIngot,
         Idea,
+        LivePoint,
         Relic,
         Unsupported,
     };
