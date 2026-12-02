@@ -783,60 +783,60 @@ asst::TaskPtr asst::TaskData::generate_match_task_info(
     return match_task_info_ptr;
 }
 
-static std::optional<asst::OcrColorFilter> parse_ocr_color_filter(const json::value& value)
+bool asst::OcrColorFilter::check_json(const json::value& value) const
 {
-    using Filter = asst::OcrColorFilter;
-    using ColorSpace = Filter::ColorSpace;
     const auto space = value.find<std::string>("colorSpace");
     const auto scales = value.find<json::array>("colorScales");
-    if (!space || !scales || scales->empty()) {
-        return std::nullopt;
+    if (!space || (*space != "BGR" && *space != "HSV" && *space != "Gray") || !scales || scales->empty()) {
+        return false;
     }
 
-    Filter filter;
-    if (*space == "BGR") {
-        filter.color_space = ColorSpace::BGR;
-    }
-    else if (*space == "HSV") {
-        filter.color_space = ColorSpace::HSV;
-    }
-    else if (*space == "Gray") {
-        filter.color_space = ColorSpace::Gray;
-    }
-    else {
-        return std::nullopt;
-    }
-
-    const auto parse_bound = [&](const json::value& bound) -> std::optional<Filter::Channels> {
-        if (filter.color_space == ColorSpace::Gray && bound.is<int>()) {
-            return Filter::Channels { bound.as_integer(), 0, 0 };
-        }
-        if (filter.color_space != ColorSpace::Gray && bound.is<Filter::Channels>()) {
-            return bound.as<Filter::Channels>();
-        }
-        return std::nullopt;
+    const auto in_range = [](int lower, int upper, int maximum) {
+        return lower >= 0 && lower <= upper && upper <= maximum;
     };
-
-    const Filter::Channels maximum { filter.color_space == ColorSpace::HSV ? 179 : 255, 255, 255 };
+    const Channels maximum { *space == "HSV" ? 179 : 255, 255, 255 };
     for (const auto& scale : *scales) {
         if (!scale.is_array() || scale.as_array().size() != 2) {
-            return std::nullopt;
+            return false;
         }
         const auto& bounds = scale.as_array();
-        const auto lower = parse_bound(bounds[0]);
-        const auto upper = parse_bound(bounds[1]);
-        if (!lower || !upper) {
-            return std::nullopt;
+        if (*space == "Gray") {
+            if (!bounds[0].is<int>() || !bounds[1].is<int>() ||
+                !in_range(bounds[0].as_integer(), bounds[1].as_integer(), maximum[0])) {
+                return false;
+            }
+            continue;
         }
+        if (!bounds[0].is<Channels>() || !bounds[1].is<Channels>()) {
+            return false;
+        }
+        const auto lower = bounds[0].as<Channels>();
+        const auto upper = bounds[1].as<Channels>();
         for (size_t channel = 0; channel < maximum.size(); ++channel) {
-            if ((*lower)[channel] < 0 || (*lower)[channel] > (*upper)[channel] ||
-                (*upper)[channel] > maximum[channel]) {
-                return std::nullopt;
+            if (!in_range(lower[channel], upper[channel], maximum[channel])) {
+                return false;
             }
         }
-        filter.ranges.emplace_back(*lower, *upper);
     }
-    return filter;
+    return true;
+}
+
+bool asst::OcrColorFilter::from_json(const json::value& value)
+{
+    const auto& space = value.at("colorSpace").as_string();
+    color_space = space == "Gray" ? ColorSpace::Gray : (space == "HSV" ? ColorSpace::HSV : ColorSpace::BGR);
+
+    const auto& scales = value.at("colorScales").as_array();
+    ranges.clear();
+    ranges.reserve(scales.size());
+    const auto read_bound = [this](const json::value& bound) {
+        return color_space == ColorSpace::Gray ? Channels { bound.as_integer(), 0, 0 } : bound.as<Channels>();
+    };
+    for (const auto& scale : scales) {
+        const auto& bounds = scale.as_array();
+        ranges.emplace_back(read_bound(bounds[0]), read_bound(bounds[1]));
+    }
+    return true;
 }
 
 asst::TaskPtr asst::TaskData::generate_ocr_task_info(
@@ -910,11 +910,11 @@ asst::TaskPtr asst::TaskData::generate_ocr_task_info(
         ocr_task_info_ptr->color_filter = default_ptr->color_filter;
     }
     else if (!color_filter->is_null()) {
-        ocr_task_info_ptr->color_filter = parse_ocr_color_filter(*color_filter);
-        if (!ocr_task_info_ptr->color_filter) {
+        if (!color_filter->is<OcrColorFilter>()) {
             LogError << __FUNCTION__ << "Invalid colorFilter in task" << name;
             return nullptr;
         }
+        ocr_task_info_ptr->color_filter = color_filter->as<OcrColorFilter>();
     }
     return ocr_task_info_ptr;
 }

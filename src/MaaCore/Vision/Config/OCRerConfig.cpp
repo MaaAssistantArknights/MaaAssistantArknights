@@ -13,17 +13,24 @@ void OCRerConfig::set_params(Params params)
 
 cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter& filter) const
 {
-    cv::Mat converted;
-    switch (filter.color_space) {
-    case OcrColorFilter::ColorSpace::BGR:
-        converted = image;
-        break;
-    case OcrColorFilter::ColorSpace::HSV:
-        cv::cvtColor(image, converted, cv::COLOR_BGR2HSV);
-        break;
-    case OcrColorFilter::ColorSpace::Gray:
-        cv::cvtColor(image, converted, cv::COLOR_BGR2GRAY);
-        break;
+    cv::Mat converted = image;
+    if (filter.color_space == OcrColorFilter::ColorSpace::Gray) {
+        if (image.channels() != 1) {
+            cv::cvtColor(image, converted, cv::COLOR_BGR2GRAY);
+        }
+    }
+    else {
+        if (image.channels() == 4) {
+            cv::cvtColor(image, converted, cv::COLOR_BGRA2BGR);
+        }
+        else if (image.channels() == 1) {
+            cv::cvtColor(image, converted, cv::COLOR_GRAY2BGR);
+        }
+        if (filter.color_space == OcrColorFilter::ColorSpace::HSV) {
+            cv::Mat hsv;
+            cv::cvtColor(converted, hsv, cv::COLOR_BGR2HSV);
+            converted = std::move(hsv);
+        }
     }
 
     cv::Mat mask = cv::Mat::zeros(image.size(), CV_8UC1);

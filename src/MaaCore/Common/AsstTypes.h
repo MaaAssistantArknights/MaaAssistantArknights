@@ -780,6 +780,9 @@ struct OcrColorFilter
     using Channels = std::array<int, 3>;
     using Range = std::pair<Channels, Channels>;
 
+    bool check_json(const json::value& value) const;
+    bool from_json(const json::value& value);
+
     ColorSpace color_space = ColorSpace::BGR;
     std::vector<Range> ranges;
 };

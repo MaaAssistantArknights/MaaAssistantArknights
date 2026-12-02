@@ -38,6 +38,9 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
         roi.height += 2 * exp;
     };
     expand_roi(bounding_rect, m_params.bin_expansion);
+    if (bounding_rect.width <= 0 || bounding_rect.height <= 0) {
+        return std::nullopt;
+    }
 
     auto new_roi = bounding_rect;
     new_roi.x += m_roi.x;

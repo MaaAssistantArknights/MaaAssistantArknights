@@ -7,15 +7,21 @@ asst::OperNameAnalyzer::ResultOpt asst::OperNameAnalyzer::analyze() const
 {
     int kPadding = m_params.bin_expansion;
 
-    cv::Mat gray, bin;
     cv::Mat ocr = make_roi(m_image, m_roi);
 
     if (ocr.empty()) {
         return std::nullopt;
     }
 
-    cv::cvtColor(ocr, gray, cv::COLOR_BGR2GRAY);
-    cv::inRange(gray, m_params.bin_threshold_lower, m_params.bin_threshold_upper, bin);
+    cv::Mat bin;
+    if (m_params.color_filter) {
+        bin = make_color_mask(ocr, *m_params.color_filter);
+    }
+    else {
+        cv::Mat gray;
+        cv::cvtColor(ocr, gray, cv::COLOR_BGR2GRAY);
+        cv::inRange(gray, m_params.bin_threshold_lower, m_params.bin_threshold_upper, bin);
+    }
 
     int move = 0;
     bool isRight = (m_text_alignment == TextAlignment::Right);
