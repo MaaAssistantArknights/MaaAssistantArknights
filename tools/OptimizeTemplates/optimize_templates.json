@@ -4598,5 +4598,10 @@
     "resource/global/YoStarJP/resource/template/MiniGame/PF/MiniGame@PF@StartAction": "7ba8d4b9369bec6e7cef6a4e77a3d95e50b7119a7ab722c5e5de9316ba12086a",
     "resource/global/YoStarJP/resource/template/MiniGame/PF/MiniGame@PF@StartCompetition": "d52f67d1dc29a6c435dd9b736866f82c517f74491b5c4e35d6eedc767a43c346",
     "resource/global/YoStarEN/resource/template/MiniGame/PF/MiniGame@PF@StartAction": "bd42b3af8d25bce5dda27b8413897012627692cecc9b803473e281f72aa6e14b",
-    "resource/global/YoStarEN/resource/template/MiniGame/PF/MiniGame@PF@StartCompetition": "6dbf3cf2e45db528b627ef41ab5717d09bba5bd30975527a95bec5fc40bff57b"
+    "resource/global/YoStarEN/resource/template/MiniGame/PF/MiniGame@PF@StartCompetition": "6dbf3cf2e45db528b627ef41ab5717d09bba5bd30975527a95bec5fc40bff57b",
+    "resource/template/items/act56side_token_gift": "e06671e02b7dfe4c0bee64f486bc9dc96716b8cf0860a73c097a8eba370d85b6",
+    "resource/template/infrast/Bskill_tra_spd&limit_dream": "1d3bf6fdd1479ce2446afcbf60dcb0698b94ef0b10e8acc9e536465f69a17ddf",
+    "resource/template/avatar/char_4152_morphs": "e17eaa72002aaf2f8d3a85e74129c7b6bfcc3d42b147abd57a99e76a18176d38",
+    "resource/template/avatar/char_4241_renatu": "ceced114511376a425edfc24d9544f1c7b94e8f127c83906027e059266cfaf56",
+    "resource/template/avatar/char_4240_roland": "225abd126b1f7f56922c46aebac11c0f0dc3136f2bd14ab190954830dbb32067"
 }

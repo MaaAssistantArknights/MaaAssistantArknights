@@ -105,6 +105,7 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
     m_theme = theme;
     m_mode = mode;
     m_difficulty = params.get("difficulty", -1);
+    m_monthly_squad_task.reset();
 
     Log.info("Roguelike theme", m_theme, "| mode", static_cast<int>(m_mode), "| difficulty", m_difficulty);
 
@@ -201,6 +202,54 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
     }
 
     return true;
+}
+
+bool asst::RoguelikeConfig::monthly_squad_reach_third_floor() const
+{
+    return m_monthly_squad_task && m_monthly_squad_task->type == MonthlySquadTaskType::ReachThirdFloor;
+}
+
+std::optional<asst::MonthlySquadTask> asst::RoguelikeConfig::monthly_squad_deploy_task() const
+{
+    if (!m_monthly_squad_task) {
+        return std::nullopt;
+    }
+    const auto type = m_monthly_squad_task->type;
+    return type == MonthlySquadTaskType::DeployOperator || type == MonthlySquadTaskType::DeployOperatorSummon
+               ? m_monthly_squad_task
+               : std::nullopt;
+}
+
+bool asst::RoguelikeConfig::monthly_squad_target_elite_two() const
+{
+    if (!m_monthly_squad_task) {
+        return false;
+    }
+    const auto iter = m_status.opers.find(m_monthly_squad_task->oper_name);
+    return iter != m_status.opers.cend() && iter->second.elite >= 2;
+}
+
+std::optional<std::string> asst::RoguelikeConfig::monthly_squad_promotion_target() const
+{
+    if (!m_monthly_squad_task || m_monthly_squad_task->type != MonthlySquadTaskType::UseOperatorSkill ||
+        m_monthly_squad_task->skill != 3 || monthly_squad_target_elite_two()) {
+        return std::nullopt;
+    }
+    return m_monthly_squad_task->oper_name;
+}
+
+std::optional<asst::MonthlySquadTask>
+    asst::RoguelikeConfig::monthly_squad_skill_task(const std::string& oper_name) const
+{
+    if (!m_monthly_squad_task || m_monthly_squad_task->type != MonthlySquadTaskType::UseOperatorSkill ||
+        m_monthly_squad_task->oper_name != oper_name) {
+        return std::nullopt;
+    }
+    // 三技能要等招募记录确认精二，之前按原配置选技能和释放。
+    if (m_monthly_squad_task->skill == 3 && !monthly_squad_target_elite_two()) {
+        return std::nullopt;
+    }
+    return m_monthly_squad_task;
 }
 
 void asst::RoguelikeConfig::clear()

@@ -1,5 +1,6 @@
 #include "RoguelikeRecruitTaskPlugin.h"
 
+#include "Config/Miscellaneous/BattleDataConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "Task/ProcessTask.h"
@@ -148,6 +149,13 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     // 编队信息 (已有角色)
     const auto& chars_map = m_config->status().opers;
 
+    // 月度干员随队入场，第一张券可能早于编队识别。确认精二前都要为晋升留希望。
+    const std::optional<std::string> monthly_promotion_target = m_config->monthly_squad_promotion_target();
+    const bool reserve_hope_for_monthly = monthly_promotion_target.has_value();
+    if (reserve_hope_for_monthly) {
+        LogInfo << __FUNCTION__ << "reserve hope for monthly squad operator:" << *monthly_promotion_target;
+    }
+
     if (!m_starts_complete) {
         for (const auto& oper : chars_map) {
             auto& recruit_info = RoguelikeRecruit.get_oper_info(m_config->get_theme(), oper.first);
@@ -218,7 +226,7 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         if (!analyzer.analyze()) {
             Log.trace(__FUNCTION__, "| Page", i, "recruit list analyse failed");
             // 还没滑动就识别失败，通常是招募界面为空，视为招募成功并退出
-            if (i == 0) {
+            if (i == 0 && !reserve_hope_for_monthly) {
                 return true;
             }
             // 已经滑动过，识别失败可能是干员不可选
@@ -227,6 +235,16 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
 
         std::unordered_set<std::string> oper_names;
         const auto& oper_list = analyzer.get_result();
+        if (reserve_hope_for_monthly) {
+            const auto promotion = std::ranges::find_if(oper_list, [&](const auto& oper) {
+                return oper.name == *monthly_promotion_target && oper.elite == 2;
+            });
+            if (promotion != oper_list.end()) {
+                LogInfo << __FUNCTION__ << "promote monthly squad operator:" << promotion->name;
+                select_oper(*promotion);
+                return true;
+            }
+        }
         bool stop_swipe = false;
         const auto& owned_collection = m_config->status().collections;
 
@@ -357,6 +375,10 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
                 }
             }
 
+            if (reserve_hope_for_monthly && !is_zero_hope_recruit(oper_info.name)) {
+                continue;
+            }
+
             // 优先级为0，可能练度不够被忽略
             if (priority <= 0) {
                 continue;
@@ -410,6 +432,9 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     // 没有候选干员，进入后备逻辑
     if (recruit_list.empty()) {
         Log.trace(__FUNCTION__, "| No oper in recruit list.");
+        if (reserve_hope_for_monthly) {
+            return true; // 本券没有可选目标，放弃招募，保留晋升希望。
+        }
 
         // 如果划动过，先划回最左边
         if (i != 0) {
@@ -685,6 +710,19 @@ bool asst::RoguelikeRecruitTaskPlugin::recruit_own_char(const std::string& name)
     LogTraceFunction;
 
     return recruit_appointed_char(name);
+}
+
+bool asst::RoguelikeRecruitTaskPlugin::is_zero_hope_recruit(const std::string& name) const
+{
+    const battle::Role role = BattleData.get_first_role(name);
+    const int rarity = BattleData.get_rarity(role, name);
+    if (rarity == 4) {
+        // 界园和萨卡兹的四星首次招募免费，已持有的四星再次出现在券上时需要消耗希望晋升。
+        const auto& theme = m_config->get_theme();
+        return (theme == RoguelikeTheme::JieGarden || theme == RoguelikeTheme::Sarkaz) &&
+               !m_config->status().opers.contains(name);
+    }
+    return rarity > 0 && rarity <= 3;
 }
 
 void asst::RoguelikeRecruitTaskPlugin::select_oper(const battle::roguelike::Recruitment& oper)

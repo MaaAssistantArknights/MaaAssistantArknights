@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <queue>
 #include <stack>
 
@@ -17,6 +18,8 @@ class RoguelikeBattleTaskPlugin : public AbstractRoguelikeTaskPlugin, private Ba
     using Time_Point = std::chrono::time_point<std::chrono::system_clock>;
 
     inline static const std::unordered_set<std::string> DiceSet = { "骰子", "8面骰子", "12面骰子" };
+    // 风雪之眼只能部署在其他干员所在的地块，通用部署选的都是空地块，放不上去
+    inline static const std::unordered_set<std::string> NoGenericDeploySet = { "风雪之眼" };
 
 public:
     RoguelikeBattleTaskPlugin(
@@ -54,6 +57,17 @@ protected:
     };
 
     bool do_best_deploy();
+    enum class MonthlySquadStep
+    {
+        None,       // 交给普通部署
+        Wait,       // 等目标或召唤物，不放其他干员
+        BattleOver, // 已放弃战斗
+    };
+    MonthlySquadStep run_monthly_squad_battle_task();
+    bool monthly_squad_should_abandon(const MonthlySquadTask& task) const;
+    bool deploy_monthly_squad_target(const MonthlySquadTask& task);
+    void deploy_monthly_squad_summon(const MonthlySquadTask& task);
+    void configure_skill_usage(const battle::OperNameTag& oper_tag, battle::SkillUsage usage, int times);
     bool calc_stage_info();
 
     void all_melee_retreat();
@@ -129,6 +143,16 @@ protected:
 
     size_t m_cur_home_index = 0;
     bool m_first_deploy = true;
+
+    struct MonthlySquadBattleState
+    {
+        bool target_deployed = false;          // 目标（召唤物任务里是召唤者）本场已部署
+        std::vector<std::string> summon_names; // 召唤者的召唤物名，召唤者放下时查一次
+        int summon_count = 0;                  // 本场部署的召唤物数
+        std::optional<std::chrono::steady_clock::time_point> no_summon_card_since;
+    };
+
+    MonthlySquadBattleState m_monthly_squad;
     bool m_melee_full = false;
     bool m_ranged_full = false;
 
