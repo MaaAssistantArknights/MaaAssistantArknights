@@ -831,7 +831,7 @@
         "baseTask": "NumberOcrReplace",
         "Doc": "生命值识别",
         "text": [],
-        "roi": [170, 30, 70, 30]
+        "roi": [170, 33, 70, 27]
     },
     "Roguelike@InBattleFlag": {
         "template": "BattleOfficiallyBegin.png",
