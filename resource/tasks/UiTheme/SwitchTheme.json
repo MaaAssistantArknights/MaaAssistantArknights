@@ -4,12 +4,17 @@
         "template": ["SwitchTheme@ToggleSettingsMenu.png", "SwitchTheme@ToggleSettingsMenu-v2.png"],
         "roi": [227, 327, 159, 152],
         "postDelay": 1000,
-        "next": ["SwitchTheme@ChangeTheme", "SwitchTheme@ToggleSettingsMenu"]
+        "next": ["SwitchTheme@ChangeThemeSidePanel", "SwitchTheme@ChangeTheme", "SwitchTheme@ToggleSettingsMenu"]
     },
     "SwitchTheme@ChangeTheme": {
         "action": "ClickSelf",
         "roi": [563, 566, 132, 132],
         "next": ["SwitchTheme@SelectLightTheme", "SwitchTheme@SwipeToLightTheme"]
+    },
+    "SwitchTheme@ChangeThemeSidePanel": {
+        "baseTask": "SwitchTheme@ChangeTheme",
+        "template": "SwitchTheme@ChangeThemeSidePanel.png",
+        "roi": [12, 460, 60, 72]
     },
     "SwitchTheme@SelectLightTheme": {
         "action": "ClickSelf",
@@ -34,14 +39,25 @@
         "next": ["SwitchTheme@SelectLightTheme", "SwitchTheme@SwipeToLightTheme"]
     },
     "SwitchTheme@ConfirmThemeChange": {
+        "Doc": "新版确认按钮按亮蓝色匹配，排除未解锁时的暗色确认按钮",
         "action": "ClickSelf",
+        "template": ["SwitchTheme@ConfirmThemeChange.png", "SwitchTheme@ConfirmThemeChange-v2.png"],
+        "method": ["Ccoeff", "HSVCount"],
+        "colorScales": [
+            [
+                [95, 150, 185],
+                [105, 255, 255]
+            ]
+        ],
+        "colorWithClose": false,
         "roi": [1070, 620, 200, 90],
         "postDelay": 2000,
         "next": ["SwitchTheme@ReturnTheme"]
     },
     "SwitchTheme@CancelThemeChange": {
         "action": "ClickSelf",
-        "roi": [918, 645, 66, 38],
+        "template": ["SwitchTheme@CancelThemeChange.png", "SwitchTheme@CancelThemeChange-v2.png"],
+        "roi": [850, 632, 134, 64],
         "next": ["SwitchTheme@ReturnTheme"]
     },
     "SwitchTheme@ReturnTheme": {
