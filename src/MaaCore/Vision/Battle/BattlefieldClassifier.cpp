@@ -93,10 +93,10 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
 
     SkillReadyResult::Raw raw_results {};
     std::copy_n(output.data.begin(), SkillReadyResult::ClsSize, raw_results.begin());
-    Log.trace(__FUNCTION__, "raw results:", raw_results);
+    LogTrace << __FUNCTION__ << "raw results:" << raw_results;
 
     SkillReadyResult::Prob prob = softmax(raw_results);
-    Log.trace(__FUNCTION__, "prob:", prob);
+    LogTrace << __FUNCTION__ << "prob:" << prob;
     // 类别顺序为 c, n, y
     int class_id = static_cast<int>(std::ranges::max_element(prob) - prob.begin());
     bool ready = class_id == 2; // 只有当class_id为2（代表y）时，才认为是ready
@@ -228,10 +228,10 @@ BattlefieldClassifier::DeployDirectionResult BattlefieldClassifier::deploy_direc
 
     DeployDirectionResult::Raw raw_results {};
     std::copy_n(output.data.begin(), DeployDirectionResult::ClsSize, raw_results.begin());
-    Log.trace(__FUNCTION__, "raw result:", raw_results);
+    LogTrace << __FUNCTION__ << "raw result:" << raw_results;
 
     DeployDirectionResult::Prob prob = softmax(raw_results);
-    Log.trace(__FUNCTION__, "after softmax:", prob);
+    LogTrace << __FUNCTION__ << "after softmax:" << prob;
 
     size_t class_id = std::max_element(prob.begin(), prob.end()) - prob.begin();
 
