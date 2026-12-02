@@ -47,6 +47,8 @@ private:
     bool recruit_appointed_char(const std::string& char_name, bool is_rtl = false);
     // 选择干员
     void select_oper(const battle::roguelike::Recruitment& oper);
+    // 保留月度干员晋升希望时，是否允许本次招募
+    bool is_zero_hope_recruit(const std::string& name) const;
     // 找出给定的 Offset 组所有满足条件的干员
     std::unordered_set<std::string> calculate_condition_oper(
         const RecruitPriorityOffset& condition,

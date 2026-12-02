@@ -935,7 +935,8 @@
         "template": "Roguelike@MonthlySquad.png",
         "action": "ClickSelf",
         "roi": [520, 630, 270, 85],
-        "maskRange": [1, 255]
+        "maskRange": [1, 255],
+        "postDelay": 800
     },
     "Roguelike@MonthlySquadComms": {
         "Doc": "base_task 月度小队通信",
@@ -1763,6 +1764,10 @@
     "Roguelike@StrategyChange": {
         "Doc": "RoguelikeStrategyChangeTaskPlugin",
         "baseTask": "Roguelike@StrategyChange_default"
+    },
+    "Roguelike@StrategyChange_ReachThirdFloor": {
+        "baseTask": "Roguelike@StrategyChange_default",
+        "text": ["_default", "_restart"]
     },
     "Roguelike@StrategyChange_default": {
         "algorithm": "OcrDetect",
