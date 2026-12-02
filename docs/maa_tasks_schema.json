@@ -279,6 +279,37 @@
             },
             "description": "匹配图片"
         },
+        "OcrColorFilterByte": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+        },
+        "OcrColorFilterBgrBound": {
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "items": {
+                "$ref": "#/definitions/OcrColorFilterByte"
+            }
+        },
+        "OcrColorFilterHsvBound": {
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "items": [
+                {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 179
+                },
+                {
+                    "$ref": "#/definitions/OcrColorFilterByte"
+                },
+                {
+                    "$ref": "#/definitions/OcrColorFilterByte"
+                }
+            ]
+        },
         "OcrDetectTask": {
             "allOf": [
                 {
@@ -322,6 +353,91 @@
                         }
                     },
                     "description": "可选项，针对常见识别错的文字进行替换（支持正则）"
+                },
+                "colorFilter": {
+                    "type": ["object", "null"],
+                    "description": "可选项，按颜色范围对 OCR 区域二值化。省略时继承基任务，null 显式关闭。每组范围的上限必须逐通道大于或等于下限。",
+                    "required": ["colorSpace", "colorScales"],
+                    "properties": {
+                        "colorSpace": {
+                            "enum": ["BGR", "HSV", "Gray"]
+                        },
+                        "colorScales": {
+                            "type": "array",
+                            "minItems": 1
+                        }
+                    },
+                    "allOf": [
+                        {
+                            "if": {
+                                "properties": {
+                                    "colorSpace": {
+                                        "const": "BGR"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "colorScales": {
+                                        "items": {
+                                            "type": "array",
+                                            "maxItems": 2,
+                                            "minItems": 2,
+                                            "items": {
+                                                "$ref": "#/definitions/OcrColorFilterBgrBound"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "properties": {
+                                    "colorSpace": {
+                                        "const": "HSV"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "colorScales": {
+                                        "items": {
+                                            "type": "array",
+                                            "maxItems": 2,
+                                            "minItems": 2,
+                                            "items": {
+                                                "$ref": "#/definitions/OcrColorFilterHsvBound"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "properties": {
+                                    "colorSpace": {
+                                        "const": "Gray"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "colorScales": {
+                                        "items": {
+                                            "type": "array",
+                                            "maxItems": 2,
+                                            "minItems": 2,
+                                            "items": {
+                                                "$ref": "#/definitions/OcrColorFilterByte"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    ]
                 },
                 "withoutDet": {
                     "type": "boolean",
