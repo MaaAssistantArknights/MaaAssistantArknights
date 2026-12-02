@@ -19448,6 +19448,87 @@
         "stageId": "act55side_tr01",
         "width": 9
     },
+    "act56side_01-activities/act56side/level_act56side_01": {
+        "code": "DS-1",
+        "filename": "act56side_01-activities-act56side-level_act56side_01.json",
+        "height": 6,
+        "levelId": "activities/act56side/level_act56side_01",
+        "name": "小仙女",
+        "stageId": "act56side_01",
+        "width": 10
+    },
+    "act56side_02-activities/act56side/level_act56side_02": {
+        "code": "DS-2",
+        "filename": "act56side_02-activities-act56side-level_act56side_02.json",
+        "height": 6,
+        "levelId": "activities/act56side/level_act56side_02",
+        "name": "藏宝屋",
+        "stageId": "act56side_02",
+        "width": 9
+    },
+    "act56side_03-activities/act56side/level_act56side_03": {
+        "code": "DS-3",
+        "filename": "act56side_03-activities-act56side-level_act56side_03.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_03",
+        "name": "兔子洞",
+        "stageId": "act56side_03",
+        "width": 11
+    },
+    "act56side_04-activities/act56side/level_act56side_04": {
+        "code": "DS-4",
+        "filename": "act56side_04-activities-act56side-level_act56side_04.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_04",
+        "name": "忘忧乡",
+        "stageId": "act56side_04",
+        "width": 12
+    },
+    "act56side_05-activities/act56side/level_act56side_05": {
+        "code": "DS-5",
+        "filename": "act56side_05-activities-act56side-level_act56side_05.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_05",
+        "name": "告别日",
+        "stageId": "act56side_05",
+        "width": 11
+    },
+    "act56side_06-activities/act56side/level_act56side_06": {
+        "code": "DS-6",
+        "filename": "act56side_06-activities-act56side-level_act56side_06.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_06",
+        "name": "旧回忆",
+        "stageId": "act56side_06",
+        "width": 10
+    },
+    "act56side_07-activities/act56side/level_act56side_07": {
+        "code": "DS-7",
+        "filename": "act56side_07-activities-act56side-level_act56side_07.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_07",
+        "name": "冒险记",
+        "stageId": "act56side_07",
+        "width": 10
+    },
+    "act56side_08-activities/act56side/level_act56side_08": {
+        "code": "DS-8",
+        "filename": "act56side_08-activities-act56side-level_act56side_08.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_08",
+        "name": "奇妙夜",
+        "stageId": "act56side_08",
+        "width": 12
+    },
+    "act56side_tr01-activities/act56side/level_act56side_tr01": {
+        "code": "DS-TR-1",
+        "filename": "act56side_tr01-activities-act56side-level_act56side_tr01.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_tr01",
+        "name": "幻想集",
+        "stageId": "act56side_tr01",
+        "width": 9
+    },
     "act5bossrush_01-activities/act5bossrush/level_bossrush5_01": {
         "code": "TN-1",
         "filename": "act5bossrush_01-activities-act5bossrush-level_bossrush5_01.json",
