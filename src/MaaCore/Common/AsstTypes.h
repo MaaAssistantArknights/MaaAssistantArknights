@@ -768,6 +768,22 @@ enum class ResultOrderBy
     Score,      // 按分数从高到低
 };
 
+struct OcrColorFilter
+{
+    enum class ColorSpace
+    {
+        BGR,
+        HSV,
+        Gray,
+    };
+
+    using Channels = std::array<int, 3>;
+    using Range = std::pair<Channels, Channels>;
+
+    ColorSpace color_space = ColorSpace::BGR;
+    std::vector<Range> ranges;
+};
+
 // 文字识别任务的信息
 struct OcrTaskInfo : public TaskInfo
 {
@@ -787,6 +803,7 @@ struct OcrTaskInfo : public TaskInfo
         replace_map;                                 // 部分文字容易识别错，字符串强制replace之后，再进行匹配
     std::array<int, 2> bin_threshold = { 140, 255 }; // 二值化灰度上阈值
     ResultOrderBy order_by = ResultOrderBy::None;    // 多个匹配时的结果排序方式，默认按识别顺序
+    std::optional<OcrColorFilter> color_filter;
 };
 
 using OcrTaskPtr = std::shared_ptr<OcrTaskInfo>;

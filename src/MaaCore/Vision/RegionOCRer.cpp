@@ -10,10 +10,15 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
         return std::nullopt;
     }
     cv::Mat img_roi = make_roi(m_image, m_roi);
-    cv::Mat img_roi_gray;
-    cv::cvtColor(img_roi, img_roi_gray, cv::COLOR_BGR2GRAY);
     cv::Mat bin;
-    cv::inRange(img_roi_gray, m_params.bin_threshold_lower, m_params.bin_threshold_upper, bin);
+    if (m_params.color_filter) {
+        bin = make_color_mask(img_roi, *m_params.color_filter);
+    }
+    else {
+        cv::Mat img_roi_gray;
+        cv::cvtColor(img_roi, img_roi_gray, cv::COLOR_BGR2GRAY);
+        cv::inRange(img_roi_gray, m_params.bin_threshold_lower, m_params.bin_threshold_upper, bin);
+    }
 
     bin_left_trim(bin);
     bin_right_trim(bin);
@@ -50,7 +55,16 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
     config.without_det = true;
     ocr_analyzer.set_params(std::move(config));
 
-    auto result = use_raw ? ocr_analyzer.analyze() : ocr_analyzer.analyze_masked(bin, m_roi);
+    OCRer::ResultsVecOpt result;
+    if (m_params.color_filter) {
+        const cv::Rect mask_crop(new_roi.x - m_roi.x, new_roi.y - m_roi.y, new_roi.width, new_roi.height);
+        cv::Mat binary;
+        cv::cvtColor(bin(mask_crop), binary, cv::COLOR_GRAY2BGR);
+        result = ocr_analyzer.analyze_roi(binary, nullptr);
+    }
+    else {
+        result = use_raw ? ocr_analyzer.analyze() : ocr_analyzer.analyze_masked(bin, m_roi);
+    }
     if (!result) {
         return std::nullopt;
     }

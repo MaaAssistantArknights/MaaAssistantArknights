@@ -54,6 +54,7 @@ protected:
     bool filter_and_replace_by_required_(Result& res) const;
 
 private:
+    friend class RegionOCRer;
     ResultsVecOpt analyze_roi(const cv::Mat& image_roi, RawCache* frame_cache) const;
 
     // FIXME: 老接口太难重构了，先弄个这玩意兼容下，后续慢慢全删掉

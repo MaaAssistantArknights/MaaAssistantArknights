@@ -170,6 +170,15 @@ Please note that JSON files do not support comments. The comments in this docume
                                             //      - Vertical:     column-major (top-to-bottom within a column)
                                             //      - Score:        by score from high to low
 
+        "colorFilter": {                    // Optional. Binarizes the OCR ROI. Pixels in any range become white, and the rest become black.
+            "colorSpace": "HSV",            // Color spaces: BGR and HSV take three-channel bounds, and Gray takes [lower, upper].
+            "colorScales": [                // Bounds are inclusive integers. HSV hue is 0–179. Other channels are 0–255. At least one range is required.
+                [[0, 120, 180], [10, 255, 255]],
+                [[170, 120, 180], [179, 255, 255]]
+            ]
+        },                                  // Omit to inherit from baseTask (disabled without a base). An object replaces the entire filter. Use null to disable it.
+                                            // Takes precedence over useRaw and binThreshold. With withoutDet, the same mask locates the text.
+
         "withoutDet": false,                // Optional, whether to skip detection model
                                             // Default false
 

@@ -2,12 +2,41 @@
 
 #include "Config/Miscellaneous/OcrConfig.h"
 #include "Config/TaskData.h"
+#include "MaaUtils/NoWarningCV.hpp"
 
 using namespace asst;
 
 void OCRerConfig::set_params(Params params)
 {
     m_params = std::move(params);
+}
+
+cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter& filter) const
+{
+    cv::Mat converted;
+    switch (filter.color_space) {
+    case OcrColorFilter::ColorSpace::BGR:
+        converted = image;
+        break;
+    case OcrColorFilter::ColorSpace::HSV:
+        cv::cvtColor(image, converted, cv::COLOR_BGR2HSV);
+        break;
+    case OcrColorFilter::ColorSpace::Gray:
+        cv::cvtColor(image, converted, cv::COLOR_BGR2GRAY);
+        break;
+    }
+
+    cv::Mat mask = cv::Mat::zeros(image.size(), CV_8UC1);
+    cv::Mat current;
+    for (const auto& [lower, upper] : filter.ranges) {
+        cv::inRange(
+            converted,
+            cv::Scalar(lower[0], lower[1], lower[2]),
+            cv::Scalar(upper[0], upper[1], upper[2]),
+            current);
+        cv::bitwise_or(mask, current, mask);
+    }
+    return mask;
 }
 
 void OCRerConfig::set_required(std::vector<std::string> required) noexcept
@@ -107,6 +136,7 @@ void OCRerConfig::_set_task_info(OcrTaskInfo task_info)
     m_params.bin_threshold_upper = task_info.bin_threshold[1];
     m_params.use_raw = task_info.use_raw;
     m_params.order_by = task_info.order_by;
+    m_params.color_filter = std::move(task_info.color_filter);
 
     _set_roi(task_info.roi);
 }
