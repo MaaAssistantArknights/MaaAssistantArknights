@@ -8,7 +8,7 @@ icon: mdi:book-open-variant
 本指南面向要新增原生推理后端的开发者，说明如何在不把引擎依赖带进 MAA 主包的前提下，实现 `MaaBackendApi.h` 定义的通用 C ABI、打包扩展并通过协议检查。接口逐项说明见[推理后端 ABI 接口参考](./inference-backend-abi-reference.md)，协议约束见[推理后端协议](./inference-backend-protocol.md)。
 
 ::: tip  
-通用 ABI 当前版本为 `1`，仍属实验性接口。新增后端应直接实现 `MaaBackendApi.h` 定义的通用 C ABI；OpenVINO 扩展只导出通用符号。
+通用 ABI 当前版本为 `1`，仍属实验性接口。新增后端应直接实现 `MaaBackendApi.h` 定义的通用 C ABI；OpenVINO 扩展只导出通用符号。  
 :::
 
 ## 适用对象
@@ -69,6 +69,7 @@ manifest 是加载器识别后端的唯一入口。最小示例：
 | `library` | 是 | 主库裸文件名，Windows 为 `.dll`，Linux 为 `.so` |
 | `backend_abi_version` | 是 | 必须等于 `MAA_BACKEND_ABI_VERSION`，当前为 `1` |
 | `capabilities` | 是 | 能力名数组，必须与 `maa_backend_capabilities()` 完全一致 |
+| `schema_version` | 否 | 清单架构版本；填写时必须为 `1` |
 | `arch` | 否 | `x64` 或 `arm64`；填写时必须与宿主一致 |
 | `runtime_version` | 否 | 运行时版本文本，仅用于日志 |
 | `preload` | 否 | 主库加载前按顺序预加载的裸文件名 |
@@ -83,6 +84,7 @@ manifest 是加载器识别后端的唯一入口。最小示例：
 | `dynamic_batch` | `1 << 3` | 支持动态 batch 或动态输入维度 |
 | `device_info` | `1 << 4` | 支持设备信息查询 |
 | `exclusive_lock` | `1 << 5` | 设备需要独占锁 |
+| `model_introspection` | `1 << 6` | 支持自动推断输入形状与读取模型元数据（需同时导出 `maa_backend_session_input_shape` 与 `maa_backend_session_metadata`） |
 
 只声明真实具备的能力。manifest 中的能力与运行时返回值不一致时，加载器会拒绝加载；这比在运行时猜测能力更安全。
 
@@ -158,7 +160,7 @@ nm -D --defined-only libMaaExampleBackend.so
 5. 设备枚举、设备信息、probe、锁和会话操作只在 `init` 成功后调用。
 6. 宿主停止后端时调用一次 `maa_backend_shutdown()`；扩展释放会话、运行时和缓存句柄。
 
-`init` 的 `cache_root_utf8` 是宿主提供的可写缓存根目录，不能为空；`backend_config_utf8` 可为空，表示使用后端默认配置。扩展应在自己的子目录下组织缓存，不要写到主程序安装根目录。
+`init` 的 `cache_root_utf8` 为宿主提供的可写缓存根目录，不使用磁盘缓存时可为 `NULL` 或空；`backend_config_utf8` 可为空，表示使用后端默认配置。扩展应在自己的子目录下组织缓存，不要写到主程序安装根目录。
 
 当前通用 loader 本身不调用 `init`；OpenVINO 参考实现由 `OpenVinoPlugin` 在加载成功后调用。接入新后端时，宿主入口必须明确完成这一步，否则后续设备操作会失败。
 
@@ -174,7 +176,7 @@ nm -D --defined-only libMaaExampleBackend.so
 
 ## 会话与内存
 
-`maa_backend_session_create()` 接收模型路径、设备 ID、可选缓存子目录和输入形状。`input_shape` 中正数表示固定维度，`0` 表示动态维度；`rank` 必须大于 `0`。创建失败时把 `*out_handle` 置为 `0`，不要留下半初始化句柄。
+`maa_backend_session_create()` 接收模型路径、设备 ID、可选缓存子目录和输入形状。`input_shape` 中正数表示固定维度，`0` 表示动态维度；若后端支持 `model_introspection`，传入 `input_shape == NULL` 且 `rank == 0` 时应自动推断模型原生输入形状。创建失败时把 `*out_handle` 置为 `0`，不要留下半初始化句柄。
 
 `maa_backend_session_infer()` 的输入视图由调用方拥有，后端只在该次调用期间读取。`MaaBackendOutputBuffer` 必须由调用方零初始化；输出 `data` 由后端分配并拥有，调用方只能通过 `maa_backend_output_free()` 释放。
 

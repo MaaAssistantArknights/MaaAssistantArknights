@@ -26,6 +26,7 @@ icon: mdi:api
 
 ```json
 {
+  "schema_version": 1,
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
@@ -37,7 +38,8 @@ icon: mdi:api
     "ocr_rec",
     "dynamic_batch",
     "device_info",
-    "exclusive_lock"
+    "exclusive_lock",
+    "model_introspection"
   ],
   "preload": [
     "tbb12.dll",
@@ -51,10 +53,11 @@ icon: mdi:api
 - `backend_id`：`[A-Za-z0-9_-]` 组成的 1 到 64 字符稳定标识；主程序必须与运行时 `maa_backend_id()` 一致。
 - `library`：扩展 DLL / SO 的裸文件名，不得包含路径分隔符或盘符。
 - `backend_abi_version`：必须等于 `MAA_BACKEND_ABI_VERSION`，当前为 `1`。
-- `capabilities`：能力名数组，必须与运行时 `maa_backend_capabilities()` 完全一致；当前合法名为 `onnx`、`ocr_det`、`ocr_rec`、`dynamic_batch`、`device_info`、`exclusive_lock`。
+- `capabilities`：能力名数组，必须与运行时 `maa_backend_capabilities()` 完全一致；当前合法名为 `onnx`、`ocr_det`、`ocr_rec`、`dynamic_batch`、`device_info`、`exclusive_lock`、`model_introspection`。
 
 可选字段：
 
+- `schema_version`：清单架构版本；填写时必须为 `1`。
 - `arch`：`x64` 或 `arm64`；填写时必须与主机架构一致。
 - `runtime_version`：运行时版本，仅用于日志。
 - `preload`：主库加载前按顺序预加载的裸文件名；缺失文件记录警告，不应导致主库被跳过。
@@ -83,6 +86,8 @@ maa_backend_session_infer
 maa_backend_session_release
 maa_backend_output_free
 ```
+
+若声明了 `model_introspection` 能力，还必须同时导出 `maa_backend_session_input_shape` 与 `maa_backend_session_metadata`。
 
 主程序只按 `MaaBackendApi.h` 中声明的签名调用，不根据文件名、目录名或后端专用配置猜测行为。
 

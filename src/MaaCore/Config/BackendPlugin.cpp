@@ -1,6 +1,7 @@
 #include "Config/BackendPlugin.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <fstream>
 #include <string>
@@ -93,23 +94,19 @@ bool is_safe_filename(std::string_view name)
 
 std::optional<MaaBackendCapabilities> capability_from_name(std::string_view name)
 {
-    if (name == "onnx") {
-        return MAA_BACKEND_CAP_ONNX;
-    }
-    if (name == "ocr_det") {
-        return MAA_BACKEND_CAP_OCR_DET;
-    }
-    if (name == "ocr_rec") {
-        return MAA_BACKEND_CAP_OCR_REC;
-    }
-    if (name == "dynamic_batch") {
-        return MAA_BACKEND_CAP_DYNAMIC_BATCH;
-    }
-    if (name == "device_info") {
-        return MAA_BACKEND_CAP_DEVICE_INFO;
-    }
-    if (name == "exclusive_lock") {
-        return MAA_BACKEND_CAP_EXCLUSIVE_LOCK;
+    constexpr std::array<std::pair<std::string_view, MaaBackendCapabilities>, 7> kTable { {
+        { "onnx", MAA_BACKEND_CAP_ONNX },
+        { "ocr_det", MAA_BACKEND_CAP_OCR_DET },
+        { "ocr_rec", MAA_BACKEND_CAP_OCR_REC },
+        { "dynamic_batch", MAA_BACKEND_CAP_DYNAMIC_BATCH },
+        { "device_info", MAA_BACKEND_CAP_DEVICE_INFO },
+        { "exclusive_lock", MAA_BACKEND_CAP_EXCLUSIVE_LOCK },
+        { "model_introspection", MAA_BACKEND_CAP_MODEL_INTROSPECTION },
+    } };
+    for (const auto& [cap_name, cap_bit] : kTable) {
+        if (cap_name == name) {
+            return cap_bit;
+        }
     }
     return std::nullopt;
 }
@@ -145,6 +142,12 @@ std::optional<BackendManifest> BackendPlugin::read_manifest(const std::filesyste
     }
 
     BackendManifest manifest;
+    if (parsed->contains("schema_version")) {
+        if (!parsed->at("schema_version").is_number()) {
+            return std::nullopt;
+        }
+        manifest.schema_version = parsed->at("schema_version").as_integer();
+    }
     manifest.backend_id = parsed->get("backend_id", std::string {});
     manifest.library = parsed->get("library", std::string {});
     manifest.backend_abi_version = parsed->get("backend_abi_version", 0);
@@ -153,9 +156,10 @@ std::optional<BackendManifest> BackendPlugin::read_manifest(const std::filesyste
 
     if (parsed->contains("preload") && parsed->at("preload").is_array()) {
         for (const auto& item : parsed->at("preload").as_array()) {
-            if (item.is_string()) {
-                manifest.preloads.emplace_back(item.as_string());
+            if (!item.is_string()) {
+                return std::nullopt;
             }
+            manifest.preloads.emplace_back(item.as_string());
         }
     }
     if (!parsed->contains("capabilities") || !parsed->at("capabilities").is_array()) {
@@ -172,14 +176,15 @@ std::optional<BackendManifest> BackendPlugin::read_manifest(const std::filesyste
         manifest.capabilities |= *capability;
     }
 
-    if (manifest.backend_id.empty() || manifest.library.empty() || manifest.backend_abi_version == 0) {
+    if (manifest.schema_version != 1 || manifest.backend_id.empty() || manifest.library.empty() ||
+        manifest.backend_abi_version == 0) {
         return std::nullopt;
     }
     return manifest;
 }
 
 bool BackendPlugin::load(
-    const std::filesystem::path& extension_dir,
+    const std::filesystem::path& raw_extension_dir,
     std::string_view expected_backend_id,
     std::string& error)
 {
@@ -187,6 +192,10 @@ bool BackendPlugin::load(
     if (m_ready) {
         return true;
     }
+
+    std::error_code abs_ec;
+    const auto canonical_dir = std::filesystem::weakly_canonical(raw_extension_dir, abs_ec);
+    const auto& extension_dir = (!abs_ec && !canonical_dir.empty()) ? canonical_dir : raw_extension_dir;
 
     const auto manifest = read_manifest(extension_dir / "manifest.json");
     if (!manifest) {
@@ -279,6 +288,8 @@ bool BackendPlugin::load(
         size_t);
     using FnSessionRelease = void (*)(MaaBackendSessionHandle, int32_t);
     using FnOutputFree = void (*)(MaaBackendOutputBuffer*);
+    using FnSessionInputShape = MaaBackendStatus (*)(MaaBackendSessionHandle, int64_t*, size_t*, char*, size_t);
+    using FnSessionMetadata = MaaBackendStatus (*)(MaaBackendSessionHandle, char*, size_t*, char*, size_t);
 
     m_api.abi_version = load_symbol<FnAbiVersion>(m_module, "maa_backend_abi_version");
     m_api.id = load_symbol<FnId>(m_module, "maa_backend_id");
@@ -297,6 +308,8 @@ bool BackendPlugin::load(
     m_api.session_infer = load_symbol<FnSessionInfer>(m_module, "maa_backend_session_infer");
     m_api.session_release = load_symbol<FnSessionRelease>(m_module, "maa_backend_session_release");
     m_api.output_free = load_symbol<FnOutputFree>(m_module, "maa_backend_output_free");
+    m_api.session_input_shape = load_symbol<FnSessionInputShape>(m_module, "maa_backend_session_input_shape");
+    m_api.session_metadata = load_symbol<FnSessionMetadata>(m_module, "maa_backend_session_metadata");
 
     if (!m_api.abi_version || !m_api.id || !m_api.capabilities || !m_api.init || !m_api.shutdown || !m_api.devices ||
         !m_api.probe || !m_api.device_info || !m_api.device_unavailable || !m_api.mark_device_unavailable ||
@@ -318,8 +331,15 @@ bool BackendPlugin::load(
         unload();
         return false;
     }
-    if (m_api.capabilities() != manifest->capabilities) {
+    const MaaBackendCapabilities runtime_caps = m_api.capabilities();
+    if (runtime_caps != manifest->capabilities) {
         set_error(error, "backend runtime capabilities mismatch");
+        unload();
+        return false;
+    }
+    if ((runtime_caps & MAA_BACKEND_CAP_MODEL_INTROSPECTION) != 0 &&
+        (!m_api.session_input_shape || !m_api.session_metadata)) {
+        set_error(error, "backend declares model_introspection without required exports");
         unload();
         return false;
     }

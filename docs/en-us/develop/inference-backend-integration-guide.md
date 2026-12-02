@@ -8,7 +8,7 @@ icon: mdi:book-open-variant
 This guide is for developers adding a native inference backend. It explains how to implement the generic C ABI declared in `MaaBackendApi.h`, package the extension without pulling engine dependencies into the MAA main package, and validate it with the protocol checker. For the per-function contract, see the [Inference Backend ABI Reference](./inference-backend-abi-reference.md); for the protocol summary, see [Inference Backend Protocol](./inference-backend-protocol.md).
 
 ::: tip  
-The generic ABI is currently version `1` and remains experimental. New backends should implement the generic C ABI declared in `MaaBackendApi.h` directly; the OpenVINO extension exports only the generic symbols.
+The generic ABI is currently version `1` and remains experimental. New backends should implement the generic C ABI declared in `MaaBackendApi.h` directly; the OpenVINO extension exports only the generic symbols.  
 :::
 
 ## Audience
@@ -69,6 +69,7 @@ Field rules:
 | `library` | yes | Bare main library filename; `.dll` on Windows, `.so` on Linux |
 | `backend_abi_version` | yes | Must equal `MAA_BACKEND_ABI_VERSION`, currently `1` |
 | `capabilities` | yes | Capability names; must exactly match `maa_backend_capabilities()` |
+| `schema_version` | no | Manifest schema version; must be `1` when present |
 | `arch` | no | `x64` or `arm64`; when present, must match the host |
 | `runtime_version` | no | Runtime version text for logging only |
 | `preload` | no | Bare filenames loaded in order before the main library |
@@ -83,6 +84,7 @@ Capability names and bits:
 | `dynamic_batch` | `1 << 3` | Dynamic batch or dynamic input dimensions |
 | `device_info` | `1 << 4` | Device information queries |
 | `exclusive_lock` | `1 << 5` | Device requires an exclusive lock |
+| `model_introspection` | `1 << 6` | Native input-shape introspection and model metadata queries (requires exporting `maa_backend_session_input_shape` and `maa_backend_session_metadata`) |
 
 Declare only capabilities the backend really implements. The loader rejects a manifest whose capabilities do not match the runtime value; that is safer than guessing capabilities later.
 
@@ -158,7 +160,7 @@ Confirm all 16 `maa_backend_*` symbols are present and not name-mangled because 
 5. Device enumeration, device info, probe, locking, and session operations are called only after `init` succeeds.
 6. When stopping the backend, the host calls `maa_backend_shutdown()` once; the extension releases sessions, runtime state, and cache handles.
 
-`cache_root_utf8` is a writable cache root supplied by the host and must not be empty. `backend_config_utf8` may be empty to request backend defaults. Keep cache files under a backend-owned subdirectory; do not write into the MAA installation root.
+`cache_root_utf8` is a writable cache root supplied by the host and may be `NULL` or empty when disk caching is not used. `backend_config_utf8` may be empty to request backend defaults. Keep cache files under a backend-owned subdirectory; do not write into the MAA installation root.
 
 The generic loader does not call `init` itself. The OpenVINO reference implementation is initialized by `OpenVinoPlugin` after loading. A new backend's host entry point must perform this step explicitly, otherwise later device operations will fail.
 
@@ -174,7 +176,7 @@ The generic loader does not call `init` itself. The OpenVINO reference implement
 
 ## Sessions and memory
 
-`maa_backend_session_create()` receives a model path, device ID, optional cache subdirectory, and input shape. Positive shape entries are fixed dimensions; `0` means dynamic. `rank` must be greater than `0`. On failure, set `*out_handle` to `0`; never leave a half-initialized handle.
+`maa_backend_session_create()` receives a model path, device ID, optional cache subdirectory, and input shape. Positive shape entries are fixed dimensions; `0` means dynamic; when `model_introspection` is supported, `input_shape == NULL` with `rank == 0` inspects the model's native input shape. On failure, set `*out_handle` to `0`; never leave a half-initialized handle.
 
 `maa_backend_session_infer()` receives an input view owned by the caller; the backend may read it only during that call. `MaaBackendOutputBuffer` must be zero-initialized by the caller; the backend allocates and owns output `data`, and the caller releases it only through `maa_backend_output_free()`.
 

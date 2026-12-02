@@ -48,6 +48,7 @@ icon: mdi:code-braces
 | `MAA_BACKEND_CAP_DYNAMIC_BATCH` | `1 << 3` | 동적 batch / 동적 차원 |
 | `MAA_BACKEND_CAP_DEVICE_INFO` | `1 << 4` | 장치 정보 |
 | `MAA_BACKEND_CAP_EXCLUSIVE_LOCK` | `1 << 5` | 장치 배타 잠금 |
+| `MAA_BACKEND_CAP_MODEL_INTROSPECTION` | `1 << 6` | 모델 기본 입력 형상 추론 및 메타데이터 조회 |
 
 기능 비트는 manifest `capabilities` 배열과 정확히 일치해야 하며 불일치 시 로더가 거부합니다.
 
@@ -182,6 +183,21 @@ void maa_backend_output_free(MaaBackendOutputBuffer* output);
 void maa_backend_session_release(
     MaaBackendSessionHandle handle,
     int32_t abandon_if_exclusive);
+
+/* 선택적 내보내기: MAA_BACKEND_CAP_MODEL_INTROSPECTION 선언 시 필수 */
+MaaBackendStatus maa_backend_session_input_shape(
+    MaaBackendSessionHandle handle,
+    int64_t* out_shape,
+    size_t* in_out_rank,
+    char* err_buf,
+    size_t err_cap);
+
+MaaBackendStatus maa_backend_session_metadata(
+    MaaBackendSessionHandle handle,
+    char* out_json_utf8,
+    size_t* in_out_size,
+    char* err_buf,
+    size_t err_cap);
 ```
 
 ## 아이덴티티 함수
@@ -333,6 +349,10 @@ void maa_backend_session_release(
 - 해제 후 핸들은 유효하지 않으며 `shutdown` 후 접근해서는 안 됩니다.
 - 예외를 던져서는 안 됩니다.
 
+### `maa_backend_session_input_shape` / `maa_backend_session_metadata`
+
+`MAA_BACKEND_CAP_MODEL_INTROSPECTION`을 선언한 경우에 요구되는 선택적 내보내기입니다. 결정된 모델 입력 형상(동적 차원은 `0`)과 모델 사용자 지정 메타데이터 UTF-8 JSON 문자열(끝 `\0` 포함)을 조회합니다. 출력 포인터가 null이거나 버퍼가 부족하면 필요한 크기를 기록하고 `MAA_BACKEND_ERR_BUFFER_TOO_SMALL`을 반환합니다.
+
 ## 오류 버퍼
 
 `err_buf` / `err_cap`은 호출자가 제공하는 UTF-8 버퍼입니다:
@@ -366,7 +386,7 @@ void maa_backend_session_release(
 
 ## OpenVINO 참조 구현
 
-`MaaOpenVino`는 현재 참조 구현이며 `MaaBackendApi.h`에 정의된 범용 C ABI를 직접 구현합니다. 확장은 16개의 `maa_backend_*` 심볼만 내보냅니다. 호스트 측 장치 열거, NPU 프로브, 잠금, 세션 호출은 이 문서의 범용 계약을 따릅니다.
+`MaaOpenVino`는 현재 참조 구현이며 `MaaBackendApi.h`에 정의된 범용 C ABI를 직접 구현합니다. 확장은 16개 필수 `maa_backend_*` 심볼과 `model_introspection`용 2개 심볼을 내보냅니다. 호스트 측 장치 열거, NPU 프로브, 잠금, 세션 호출은 이 문서의 범용 계약을 따릅니다.
 
 ## 적합성 검사
 

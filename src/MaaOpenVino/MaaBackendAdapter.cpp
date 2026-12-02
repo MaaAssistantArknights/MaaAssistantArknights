@@ -12,9 +12,9 @@ namespace maa_backend_detail
 {
 constexpr const char* BackendId = "openvino";
 const volatile uint32_t AbiVersion = MAA_BACKEND_ABI_VERSION;
-constexpr MaaBackendCapabilities Capabilities = MAA_BACKEND_CAP_ONNX | MAA_BACKEND_CAP_OCR_DET |
-                                                MAA_BACKEND_CAP_OCR_REC | MAA_BACKEND_CAP_DYNAMIC_BATCH |
-                                                MAA_BACKEND_CAP_DEVICE_INFO | MAA_BACKEND_CAP_EXCLUSIVE_LOCK;
+constexpr MaaBackendCapabilities Capabilities =
+    MAA_BACKEND_CAP_ONNX | MAA_BACKEND_CAP_OCR_DET | MAA_BACKEND_CAP_OCR_REC | MAA_BACKEND_CAP_DYNAMIC_BATCH |
+    MAA_BACKEND_CAP_DEVICE_INFO | MAA_BACKEND_CAP_EXCLUSIVE_LOCK | MAA_BACKEND_CAP_MODEL_INTROSPECTION;
 
 void write_error(char* buf, size_t cap, const char* message) noexcept
 {
@@ -64,9 +64,6 @@ extern "C"
         maa_backend_init(const char* cache_root_utf8, const char* backend_config_utf8, char* err_buf, size_t err_cap)
     {
         try {
-            if (!cache_root_utf8 || cache_root_utf8[0] == '\0') {
-                return invalid_argument(err_buf, err_cap, "cache_root_utf8 is empty");
-            }
             if (maa_openvino_runtime::init(cache_root_utf8, backend_config_utf8) != 1) {
                 write_error(err_buf, err_cap, "OpenVINO init failed");
                 return MAA_BACKEND_ERR_INIT_FAILED;
@@ -240,8 +237,8 @@ extern "C"
             if (!device_id_utf8 || device_id_utf8[0] == '\0') {
                 return invalid_argument(err_buf, err_cap, "device_id_utf8 is empty");
             }
-            if (!input_shape || rank == 0) {
-                return invalid_argument(err_buf, err_cap, "input_shape is empty");
+            if ((input_shape == nullptr) != (rank == 0)) {
+                return invalid_argument(err_buf, err_cap, "input_shape and rank must both be empty or non-empty");
             }
             if (!out_handle) {
                 return invalid_argument(err_buf, err_cap, "out_handle is null");
@@ -281,6 +278,43 @@ extern "C"
         }
         catch (...) {
             write_error(err_buf, err_cap, "OpenVINO inference threw an exception");
+            return MAA_BACKEND_ERR_INFER_FAILED;
+        }
+    }
+
+    MAA_BACKEND_API MaaBackendStatus maa_backend_session_input_shape(
+        MaaBackendSessionHandle handle,
+        int64_t* out_shape,
+        size_t* in_out_rank,
+        char* err_buf,
+        size_t err_cap)
+    {
+        try {
+            return maa_openvino_runtime::get_session_input_shape(handle, out_shape, in_out_rank, err_buf, err_cap);
+        }
+        catch (...) {
+            write_error(err_buf, err_cap, "OpenVINO session input shape threw an exception");
+            return MAA_BACKEND_ERR_INFER_FAILED;
+        }
+    }
+
+    MAA_BACKEND_API MaaBackendStatus maa_backend_session_metadata(
+        MaaBackendSessionHandle handle,
+        char* out_json_utf8,
+        size_t* in_out_size,
+        char* err_buf,
+        size_t err_cap)
+    {
+        try {
+            return maa_openvino_runtime::get_session_metadata_json(
+                handle,
+                out_json_utf8,
+                in_out_size,
+                err_buf,
+                err_cap);
+        }
+        catch (...) {
+            write_error(err_buf, err_cap, "OpenVINO session metadata threw an exception");
             return MAA_BACKEND_ERR_INFER_FAILED;
         }
     }

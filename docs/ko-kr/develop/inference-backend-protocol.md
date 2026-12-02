@@ -26,6 +26,7 @@ icon: mdi:api
 
 ```json
 {
+  "schema_version": 1,
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
@@ -37,7 +38,8 @@ icon: mdi:api
     "ocr_rec",
     "dynamic_batch",
     "device_info",
-    "exclusive_lock"
+    "exclusive_lock",
+    "model_introspection"
   ],
   "preload": [
     "tbb12.dll",
@@ -51,10 +53,11 @@ icon: mdi:api
 - `backend_id`: `[A-Za-z0-9_-]`로 구성된 1~64자 안정 식별자. 호스트는 런타임 `maa_backend_id()`와 일치해야 합니다.
 - `library`: 경로 구분자나 드라이브 문자 없이 확장 DLL / SO의 순수 파일 이름.
 - `backend_abi_version`: `MAA_BACKEND_ABI_VERSION`과 같아야 하며 현재 `1`.
-- `capabilities`: 기능 이름 배열. 런타임 `maa_backend_capabilities()`와 정확히 일치해야 합니다. ABI v1의 유효 이름은 `onnx`, `ocr_det`, `ocr_rec`, `dynamic_batch`, `device_info`, `exclusive_lock`입니다.
+- `capabilities`: 기능 이름 배열. 런타임 `maa_backend_capabilities()`와 정확히 일치해야 합니다. ABI v1의 유효 이름은 `onnx`, `ocr_det`, `ocr_rec`, `dynamic_batch`, `device_info`, `exclusive_lock`, `model_introspection`입니다.
 
 선택 필드:
 
+- `schema_version`: 매니페스트 스키마 버전. 지정 시 `1`이어야 합니다.
 - `arch`: `x64` 또는 `arm64`; 지정 시 호스트 아키텍처와 일치해야 합니다.
 - `runtime_version`: 로그용 런타임 버전.
 - `preload`: 메인 라이브러리 전에 순서대로 미리 로드할 순수 파일 이름. 파일 누락은 경고로 기록하며 메인 라이브러리 로드를 건너뛰지 않아야 합니다.
@@ -83,6 +86,8 @@ maa_backend_session_infer
 maa_backend_session_release
 maa_backend_output_free
 ```
+
+`model_introspection` 기능을 선언한 경우 `maa_backend_session_input_shape`와 `maa_backend_session_metadata`도 함께 내보내야 합니다.
 
 호스트는 `MaaBackendApi.h`에 선언된 시그니처로만 호출하며 파일 이름, 디렉터리 이름, 백엔드별 설정으로 동작을 추측하지 않습니다.
 

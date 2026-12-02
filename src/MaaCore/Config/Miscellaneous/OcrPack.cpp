@@ -308,7 +308,7 @@ MaaBackendStatus compile_static_bucket_locked(
     }
 
     if (const auto old_it = buckets.find(key); old_it != buckets.end()) {
-        OpenVinoPlugin::instance().release_model(old_it->second.handle, device.starts_with("NPU"));
+        OpenVinoPlugin::instance().release_model(old_it->second.handle, false);
         buckets.erase(old_it);
     }
     buckets.emplace(key, typename BucketMap::mapped_type { handle });

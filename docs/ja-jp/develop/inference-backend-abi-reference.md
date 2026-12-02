@@ -48,6 +48,7 @@ icon: mdi:code-braces
 | `MAA_BACKEND_CAP_DYNAMIC_BATCH` | `1 << 3` | 動的 batch / 動的次元 |
 | `MAA_BACKEND_CAP_DEVICE_INFO` | `1 << 4` | デバイス情報 |
 | `MAA_BACKEND_CAP_EXCLUSIVE_LOCK` | `1 << 5` | デバイス独占ロック |
+| `MAA_BACKEND_CAP_MODEL_INTROSPECTION` | `1 << 6` | 入力形状の自動推定とモデルメタデータ取得 |
 
 機能ビットは manifest の `capabilities` 配列と完全一致する必要があり、不一致ならローダーが拒否します。
 
@@ -182,6 +183,21 @@ void maa_backend_output_free(MaaBackendOutputBuffer* output);
 void maa_backend_session_release(
     MaaBackendSessionHandle handle,
     int32_t abandon_if_exclusive);
+
+/* オプションエクスポート：MAA_BACKEND_CAP_MODEL_INTROSPECTION 宣言時のみ必須 */
+MaaBackendStatus maa_backend_session_input_shape(
+    MaaBackendSessionHandle handle,
+    int64_t* out_shape,
+    size_t* in_out_rank,
+    char* err_buf,
+    size_t err_cap);
+
+MaaBackendStatus maa_backend_session_metadata(
+    MaaBackendSessionHandle handle,
+    char* out_json_utf8,
+    size_t* in_out_size,
+    char* err_buf,
+    size_t err_cap);
 ```
 
 ## アイデンティティ関数
@@ -333,6 +349,10 @@ void maa_backend_session_release(
 - 解放後ハンドルは無効です。`shutdown` 後にアクセスしてはなりません。
 - 例外を投げてはなりません。
 
+### `maa_backend_session_input_shape` / `maa_backend_session_metadata`
+
+`MAA_BACKEND_CAP_MODEL_INTROSPECTION` を宣言する場合に必須のオプションエクスポートです。解決済みの入力形状（動的次元は `0`）とモデルのカスタムメタデータ UTF-8 JSON 文字列（終端 `\0` を含む）を取得します。出力ポインタが `NULL` または容量不足の場合は必要数を書き戻し `MAA_BACKEND_ERR_BUFFER_TOO_SMALL` を返します。
+
 ## エラーバッファ
 
 `err_buf` / `err_cap` は呼び出し側提供の UTF-8 バッファです：
@@ -366,7 +386,7 @@ void maa_backend_session_release(
 
 ## OpenVINO 参照実装
 
-`MaaOpenVino` は現在の参照実装で、`MaaBackendApi.h` で定義された汎用 C ABI を直接実装します。拡張は 16 個の `maa_backend_*` シンボルのみをエクスポートします。ホスト側のデバイス列挙、NPU probe、ロック、セッション呼び出しは本ページの汎用契約に従います。
+`MaaOpenVino` は現在の参照実装で、`MaaBackendApi.h` で定義された汎用 C ABI を直接実装します。拡張は 16 個の必須 `maa_backend_*` シンボルに加え、`model_introspection` 用の 2 個のシンボルをエクスポートします。ホスト側のデバイス列挙、NPU probe、ロック、セッション呼び出しは本ページの汎用契約に従います。
 
 ## 適合性チェック
 

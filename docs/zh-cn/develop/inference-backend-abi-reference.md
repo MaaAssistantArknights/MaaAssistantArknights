@@ -48,6 +48,7 @@ icon: mdi:code-braces
 | `MAA_BACKEND_CAP_DYNAMIC_BATCH` | `1 << 3` | 动态 batch / 动态维度 |
 | `MAA_BACKEND_CAP_DEVICE_INFO` | `1 << 4` | 设备信息查询 |
 | `MAA_BACKEND_CAP_EXCLUSIVE_LOCK` | `1 << 5` | 设备独占锁 |
+| `MAA_BACKEND_CAP_MODEL_INTROSPECTION` | `1 << 6` | 模型输入形状自动推断与元数据查询 |
 
 能力位必须与 manifest 的 `capabilities` 数组完全一致；不一致时加载器拒绝加载。
 
@@ -182,6 +183,21 @@ void maa_backend_output_free(MaaBackendOutputBuffer* output);
 void maa_backend_session_release(
     MaaBackendSessionHandle handle,
     int32_t abandon_if_exclusive);
+
+/* 可选导出：仅在声明 MAA_BACKEND_CAP_MODEL_INTROSPECTION 时要求 */
+MaaBackendStatus maa_backend_session_input_shape(
+    MaaBackendSessionHandle handle,
+    int64_t* out_shape,
+    size_t* in_out_rank,
+    char* err_buf,
+    size_t err_cap);
+
+MaaBackendStatus maa_backend_session_metadata(
+    MaaBackendSessionHandle handle,
+    char* out_json_utf8,
+    size_t* in_out_size,
+    char* err_buf,
+    size_t err_cap);
 ```
 
 ## 身份函数
@@ -333,6 +349,10 @@ void maa_backend_session_release(
 - 释放后句柄失效；不得在 `shutdown` 后再次访问。
 - 不得抛出异常。
 
+### `maa_backend_session_input_shape` / `maa_backend_session_metadata`
+
+仅当声明 `MAA_BACKEND_CAP_MODEL_INTROSPECTION` 时要求导出，分别返回会话解析后的输入形状（动态维度记为 `0`）与模型自定义元数据 UTF-8 JSON 对象（含结尾 `\0`）；传入空指针或缓冲不足时写回所需数量并返回 `MAA_BACKEND_ERR_BUFFER_TOO_SMALL`。
+
 ## 错误缓冲
 
 `err_buf` / `err_cap` 是调用方提供的 UTF-8 缓冲：
@@ -366,7 +386,7 @@ void maa_backend_session_release(
 
 ## OpenVINO 参考实现
 
-`MaaOpenVino` 是当前参考实现，直接实现 `MaaBackendApi.h` 定义的通用 C ABI。扩展只导出 16 个 `maa_backend_*` 符号。宿主侧的设备枚举、NPU 探测、锁定与会话调用均按本页的通用契约执行。
+`MaaOpenVino` 是当前参考实现，直接实现 `MaaBackendApi.h` 定义的通用 C ABI。扩展导出 16 个必需的 `maa_backend_*` 符号以及 `model_introspection` 对应的 2 个可选符号。宿主侧的设备枚举、NPU 探测、锁定与会话调用均按本页的通用契约执行。
 
 ## 一致性检查
 

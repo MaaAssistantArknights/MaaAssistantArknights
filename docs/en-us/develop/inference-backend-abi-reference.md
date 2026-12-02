@@ -48,6 +48,7 @@ A `uint64_t` bitset. Current definitions:
 | `MAA_BACKEND_CAP_DYNAMIC_BATCH` | `1 << 3` | Dynamic batch / dynamic dimensions |
 | `MAA_BACKEND_CAP_DEVICE_INFO` | `1 << 4` | Device information |
 | `MAA_BACKEND_CAP_EXCLUSIVE_LOCK` | `1 << 5` | Device exclusive locking |
+| `MAA_BACKEND_CAP_MODEL_INTROSPECTION` | `1 << 6` | Native input-shape introspection and model metadata queries |
 
 Capability bits must exactly match the manifest `capabilities` array; the loader rejects a mismatch.
 
@@ -182,6 +183,21 @@ void maa_backend_output_free(MaaBackendOutputBuffer* output);
 void maa_backend_session_release(
     MaaBackendSessionHandle handle,
     int32_t abandon_if_exclusive);
+
+/* Optional exports gated by MAA_BACKEND_CAP_MODEL_INTROSPECTION */
+MaaBackendStatus maa_backend_session_input_shape(
+    MaaBackendSessionHandle handle,
+    int64_t* out_shape,
+    size_t* in_out_rank,
+    char* err_buf,
+    size_t err_cap);
+
+MaaBackendStatus maa_backend_session_metadata(
+    MaaBackendSessionHandle handle,
+    char* out_json_utf8,
+    size_t* in_out_size,
+    char* err_buf,
+    size_t err_cap);
 ```
 
 ## Identity functions
@@ -333,6 +349,10 @@ Rules:
 - The handle becomes invalid after release; do not access it after `shutdown`.
 - Must not throw.
 
+### `maa_backend_session_input_shape` / `maa_backend_session_metadata`
+
+Optional exports required when `MAA_BACKEND_CAP_MODEL_INTROSPECTION` is declared. They query the resolved model input shape (`0` for dynamic dims) and the custom model metadata UTF-8 JSON object string (including the trailing `\0`). When the output pointer is null or capacity is insufficient, they write the required size and return `MAA_BACKEND_ERR_BUFFER_TOO_SMALL`.
+
 ## Error buffer
 
 `err_buf` / `err_cap` is a caller-provided UTF-8 buffer:
@@ -366,7 +386,7 @@ If the extension uses a thread pool, join or safely detach it in `shutdown`; bac
 
 ## OpenVINO reference implementation
 
-`MaaOpenVino` is the current reference implementation and implements the generic C ABI declared in `MaaBackendApi.h` directly. The extension exports only the 16 `maa_backend_*` symbols. Host-side device enumeration, NPU probing, locking, and session calls follow the generic contract in this document.
+`MaaOpenVino` is the current reference implementation and implements the generic C ABI declared in `MaaBackendApi.h` directly. The extension exports the 16 required `maa_backend_*` symbols plus the 2 `model_introspection` symbols. Host-side device enumeration, NPU probing, locking, and session calls follow the generic contract in this document.
 
 ## Conformance check
 

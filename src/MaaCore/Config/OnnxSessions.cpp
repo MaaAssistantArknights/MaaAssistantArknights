@@ -94,6 +94,7 @@ struct OnnxSessions::OvModelSlot
     MaaBackendSessionHandle handle = 0;
     std::vector<int64_t> input_shape;
     bool is_npu = false;
+    bool abandon_on_release = false;
 };
 
 bool OnnxSessions::SessionLease::infer(
@@ -116,16 +117,22 @@ void
     }
 }
 
-void OnnxSessions::retire_ov_slot_locked(const std::string& name, std::shared_ptr<OvModelSlot> slot, bool in_use)
+void OnnxSessions::retire_ov_slot_locked(
+    const std::string& name,
+    std::shared_ptr<OvModelSlot> slot,
+    bool in_use,
+    bool abandon_on_fault)
 {
     if (!slot) {
         return;
     }
+    const bool abandon = abandon_on_fault && slot->is_npu;
     if (in_use) {
+        slot->abandon_on_release = abandon;
         m_retired_ov_slots.emplace(name, std::move(slot));
         return;
     }
-    OpenVinoPlugin::instance().release_model(slot->handle, slot->is_npu);
+    OpenVinoPlugin::instance().release_model(slot->handle, abandon);
 }
 
 bool OnnxSessions::load(const std::filesystem::path& path)
@@ -230,7 +237,7 @@ void OnnxSessions::fallback_to_cpu_locked(const std::string& name)
     m_ov_active.store(false, std::memory_order_relaxed);
 
     for (auto iter = m_ov_models.begin(); iter != m_ov_models.end();) {
-        retire_ov_slot_locked(iter->first, std::move(iter->second), m_session_users.contains(iter->first));
+        retire_ov_slot_locked(iter->first, std::move(iter->second), m_session_users.contains(iter->first), true);
         iter = m_ov_models.erase(iter);
     }
 
@@ -339,7 +346,7 @@ void OnnxSessions::ensure_created_locked(const std::string& name)
     if (m_ov_models.contains(name)) {
         const auto& slot = m_ov_models.at(name);
         if (slot->is_npu && OpenVinoPlugin::instance().npu_unavailable()) {
-            retire_ov_slot_locked(name, slot, m_session_users.contains(name));
+            retire_ov_slot_locked(name, slot, m_session_users.contains(name), true);
             m_ov_models.erase(name);
         }
         else {
@@ -401,7 +408,7 @@ void OnnxSessions::release(const std::string& name)
 
         const auto [retired_ov_begin, retired_ov_end] = m_retired_ov_slots.equal_range(name);
         for (auto it = retired_ov_begin; it != retired_ov_end; ++it) {
-            OpenVinoPlugin::instance().release_model(it->second->handle, it->second->is_npu);
+            OpenVinoPlugin::instance().release_model(it->second->handle, it->second->abandon_on_release);
         }
         m_retired_ov_slots.erase(retired_ov_begin, retired_ov_end);
 

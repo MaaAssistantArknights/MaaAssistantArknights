@@ -385,12 +385,6 @@ jobs:
           name: MAA-win-${{ matrix.target }}
           path: ${{ format('{0}/{1}', 'build-ota', needs.build-win-nightly.outputs.tag) }}
 
-      - name: Download OpenVINO extension from GitHub
-        uses: actions/download-artifact@v8
-        with:
-          name: MAA-OpenVINO-win-${{ matrix.target }}
-          path: build-ota/openvino-ext
-
       - name: Fetch release information
         run: |
           mkdir -pv build-ota && cd build-ota
@@ -432,10 +426,6 @@ jobs:
           mv -v ${{ needs.build-win-nightly.outputs.tag }}/*.zip ./MAA-${{ env.release_tag }}-win-${{ matrix.target }}.zip
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Prepare OpenVINO extension asset
-        run: |
-          mv -v build-ota/openvino-ext/MAA-OpenVINO-*.zip "build-ota/MAA-OpenVINO-${{ env.release_tag }}-win-${{ matrix.target }}.zip"
 
       - name: Upload to MaaRelease
         uses: svenstaro/upload-release-action@v2

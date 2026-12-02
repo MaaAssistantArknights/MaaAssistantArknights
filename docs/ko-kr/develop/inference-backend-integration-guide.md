@@ -8,7 +8,7 @@ icon: mdi:book-open-variant
 이 가이드는 네이티브 추론 백엔드를 추가하는 개발자를 위해, 엔진 의존성을 MAA 메인 패키지로 가져오지 않고 `MaaBackendApi.h`의 범용 C ABI를 구현하고 확장을 패키징하여 프로토콜 검사를 통과하는 방법을 설명합니다. 함수별 계약은[추론 백엔드 ABI 참조](./inference-backend-abi-reference.md), 프로토콜 요약은[추론 백엔드 프로토콜](./inference-backend-protocol.md)을 참조하세요.
 
 ::: tip  
-범용 ABI의 현재 버전은 `1`이며 실험적 인터페이스입니다. 새 백엔드는 `MaaBackendApi.h`에 정의된 범용 C ABI를 직접 구현해야 합니다. OpenVINO 확장은 범용 심볼만 내보냅니다.
+범용 ABI의 현재 버전은 `1`이며 실험적 인터페이스입니다. 새 백엔드는 `MaaBackendApi.h`에 정의된 범용 C ABI를 직접 구현해야 합니다. OpenVINO 확장은 범용 심볼만 내보냅니다.  
 :::
 
 ## 대상 독자
@@ -69,6 +69,7 @@ manifest는 로더가 백엔드를 식별하는 유일한 진입점입니다. �
 | `library` | 예 | 메인 라이브러리 순수 파일 이름. Windows는 `.dll`, Linux는 `.so` |
 | `backend_abi_version` | 예 | `MAA_BACKEND_ABI_VERSION`과 같아야 하며 현재 `1` |
 | `capabilities` | 예 | 기능 이름 배열. `maa_backend_capabilities()`와 정확히 일치해야 함 |
+| `schema_version` | 아니요 | 매니페스트 스키마 버전. 지정 시 `1`이어야 함 |
 | `arch` | 아니요 | `x64` 또는 `arm64`. 지정 시 호스트와 일치해야 함 |
 | `runtime_version` | 아니요 | 로그용 런타임 버전 문자열 |
 | `preload` | 아니요 | 메인 라이브러리 전에 순서대로 로드할 순수 파일 이름 |
@@ -83,6 +84,7 @@ manifest는 로더가 백엔드를 식별하는 유일한 진입점입니다. �
 | `dynamic_batch` | `1 << 3` | 동적 batch / 동적 차원 |
 | `device_info` | `1 << 4` | 장치 정보 조회 |
 | `exclusive_lock` | `1 << 5` | 장치 배타 잠금 |
+| `model_introspection` | `1 << 6` | 모델 기본 입력 형상 추론 및 메타데이터 조회(`maa_backend_session_input_shape`, `maa_backend_session_metadata` 내보내기 필수) |
 
 실제로 구현한 기능만 선언하세요. manifest 기능과 런타임 반환값이 다르면 로더가 로드를 거부합니다. 런타임에 기능을 추측하는 것보다 안전합니다.
 
@@ -158,7 +160,7 @@ nm -D --defined-only libMaaExampleBackend.so
 5. 장치 열거, 장치 정보, probe, 잠금, 세션 작업은 `init` 성공 후에만 호출됩니다.
 6. 백엔드 중지 시 호스트가 `maa_backend_shutdown()`을 한 번 호출합니다. 확장은 세션, 런타임, 캐시 핸들을 해제합니다.
 
-`init`의 `cache_root_utf8`은 호스트가 제공하는 쓰기 가능한 캐시 루트이며 비어 있으면 안 됩니다. `backend_config_utf8`은 비어 있을 수 있고 기본 설정을 의미합니다. 캐시는 백엔드 전용 하위 디렉터리에 구성하고 MAA 설치 루트에 쓰지 마세요.
+`init`의 `cache_root_utf8`은 호스트가 제공하는 쓰기 가능한 캐시 루트이며 디스크 캐시를 쓰지 않을 때는 `NULL`이거나 비어 있을 수 있습니다. `backend_config_utf8`은 비어 있을 수 있고 기본 설정을 의미합니다. 캐시는 백엔드 전용 하위 디렉터리에 구성하고 MAA 설치 루트에 쓰지 마세요.
 
 범용 로더 자체는 `init`을 호출하지 않습니다. OpenVINO 참조 구현은 `OpenVinoPlugin`이 로드 성공 후 호출합니다. 새 백엔드는 호스트 진입점이 이 단계를 명시적으로 수행해야 하며, 그렇지 않으면 이후 장치 작업이 실패합니다.
 
@@ -174,7 +176,7 @@ nm -D --defined-only libMaaExampleBackend.so
 
 ## 세션과 메모리
 
-`maa_backend_session_create()`는 모델 경로, 장치 ID, 선택적 캐시 하위 디렉터리, 입력 형상을 받습니다. `input_shape`의 양수는 고정 차원, `0`은 동적 차원이며 `rank`는 0보다 커야 합니다. 실패 시 `*out_handle`을 `0`으로 설정하고 반초기화 핸들을 남기지 마세요.
+`maa_backend_session_create()`는 모델 경로, 장치 ID, 선택적 캐시 하위 디렉터리, 입력 형상을 받습니다. `input_shape`의 양수는 고정 차원, `0`은 동적 차원이며 `model_introspection`을 지원하면 `input_shape == NULL` 및 `rank == 0`으로 모델 기본 입력 형상을 추론할 수 있습니다. 실패 시 `*out_handle`을 `0`으로 설정하고 반초기화 핸들을 남기지 마세요.
 
 `maa_backend_session_infer()`의 입력 뷰는 호출자가 소유하며 백엔드는 해당 호출 동안만 읽을 수 있습니다. `MaaBackendOutputBuffer`는 호출자가 0으로 초기화해야 합니다. 출력 `data`는 백엔드가 할당하고 소유하며 호출자는 `maa_backend_output_free()`로만 해제할 수 있습니다.
 

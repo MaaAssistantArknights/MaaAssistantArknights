@@ -48,6 +48,7 @@ icon: mdi:code-braces
 | `MAA_BACKEND_CAP_DYNAMIC_BATCH` | `1 << 3` | 動態 batch / 動態維度 |
 | `MAA_BACKEND_CAP_DEVICE_INFO` | `1 << 4` | 裝置資訊查詢 |
 | `MAA_BACKEND_CAP_EXCLUSIVE_LOCK` | `1 << 5` | 裝置獨佔鎖 |
+| `MAA_BACKEND_CAP_MODEL_INTROSPECTION` | `1 << 6` | 模型輸入形狀自動推斷與中繼資料查詢 |
 
 能力位必須與 manifest 的 `capabilities` 陣列完全一致；不一致時載入器拒絕載入。
 
@@ -182,6 +183,21 @@ void maa_backend_output_free(MaaBackendOutputBuffer* output);
 void maa_backend_session_release(
     MaaBackendSessionHandle handle,
     int32_t abandon_if_exclusive);
+
+/* 選用匯出：僅於宣告 MAA_BACKEND_CAP_MODEL_INTROSPECTION 時要求 */
+MaaBackendStatus maa_backend_session_input_shape(
+    MaaBackendSessionHandle handle,
+    int64_t* out_shape,
+    size_t* in_out_rank,
+    char* err_buf,
+    size_t err_cap);
+
+MaaBackendStatus maa_backend_session_metadata(
+    MaaBackendSessionHandle handle,
+    char* out_json_utf8,
+    size_t* in_out_size,
+    char* err_buf,
+    size_t err_cap);
 ```
 
 ## 身分函式
@@ -333,6 +349,10 @@ void maa_backend_session_release(
 - 釋放後句柄失效；不得在 `shutdown` 後再次存取。
 - 不得拋出例外。
 
+### `maa_backend_session_input_shape` / `maa_backend_session_metadata`
+
+僅於宣告 `MAA_BACKEND_CAP_MODEL_INTROSPECTION` 時要求匯出，分別回傳工作階段解析後的輸入形狀（動態維度記為 `0`）與模型自訂中繼資料 UTF-8 JSON 物件（含結尾 `\0`）；傳入空指標或緩衝區不足時寫回所需大小並回傳 `MAA_BACKEND_ERR_BUFFER_TOO_SMALL`。
+
 ## 錯誤緩衝
 
 `err_buf` / `err_cap` 是呼叫方提供的 UTF-8 緩衝：
@@ -366,7 +386,7 @@ void maa_backend_session_release(
 
 ## OpenVINO 參考實作
 
-`MaaOpenVino` 是目前參考實作，直接實作 `MaaBackendApi.h` 定義的通用 C ABI。擴充只匯出 16 個 `maa_backend_*` 符號。宿主側的裝置列舉、NPU 探測、鎖定與工作階段呼叫皆依本頁的通用契約。
+`MaaOpenVino` 是目前參考實作，直接實作 `MaaBackendApi.h` 定義的通用 C ABI。擴充匯出 16 個必要 `maa_backend_*` 符號以及 `model_introspection` 對應的 2 個選用符號。宿主側的裝置列舉、NPU 探測、鎖定與工作階段呼叫皆依本頁的通用契約。
 
 ## 一致性檢查
 

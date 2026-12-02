@@ -26,6 +26,7 @@ icon: mdi:api
 
 ```json
 {
+  "schema_version": 1,
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
@@ -37,7 +38,8 @@ icon: mdi:api
     "ocr_rec",
     "dynamic_batch",
     "device_info",
-    "exclusive_lock"
+    "exclusive_lock",
+    "model_introspection"
   ],
   "preload": [
     "tbb12.dll",
@@ -51,10 +53,11 @@ icon: mdi:api
 - `backend_id`：`[A-Za-z0-9_-]` から成る 1〜64 文字の安定した識別子。ホストは実行時の `maa_backend_id()` と一致することを要求します。
 - `library`：拡張 DLL / SO の裸のファイル名。パス区切り文字やドライブ文字を含めてはなりません。
 - `backend_abi_version`：`MAA_BACKEND_ABI_VERSION` と等しく、現在は `1`。
-- `capabilities`：機能名の配列。実行時の `maa_backend_capabilities()` と完全に一致する必要があります。ABI v1 の有効名は `onnx`、`ocr_det`、`ocr_rec`、`dynamic_batch`、`device_info`、`exclusive_lock` です。
+- `capabilities`：機能名の配列。実行時の `maa_backend_capabilities()` と完全に一致する必要があります。ABI v1 の有効名は `onnx`、`ocr_det`、`ocr_rec`、`dynamic_batch`、`device_info`、`exclusive_lock`、`model_introspection` です。
 
 任意フィールド：
 
+- `schema_version`：manifest スキーマバージョン。指定時は `1` である必要があります。
 - `arch`：`x64` または `arm64`。指定時はホストのアーキテクチャと一致する必要があります。
 - `runtime_version`：ログ用のランタイムバージョン。
 - `preload`：メインライブラリの前に順番にプリロードする裸のファイル名。ファイル欠落は警告として記録し、メインライブラリのロードを飛ばすべきではありません。
@@ -83,6 +86,8 @@ maa_backend_session_infer
 maa_backend_session_release
 maa_backend_output_free
 ```
+
+`model_introspection` を宣言する場合、`maa_backend_session_input_shape` と `maa_backend_session_metadata` もエクスポートする必要があります。
 
 ホストは `MaaBackendApi.h` で宣言されたシグネチャのみで呼び出し、ファイル名、ディレクトリ名、バックエンド固有設定から動作を推測しません。
 

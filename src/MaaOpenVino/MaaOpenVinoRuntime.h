@@ -42,6 +42,20 @@ MaaBackendStatus infer(
     char* err_buf,
     size_t err_cap);
 
+MaaBackendStatus get_session_input_shape(
+    MaaBackendSessionHandle handle,
+    int64_t* out_shape,
+    size_t* in_out_rank,
+    char* err_buf,
+    size_t err_cap);
+
+MaaBackendStatus get_session_metadata_json(
+    MaaBackendSessionHandle handle,
+    char* out_json_utf8,
+    size_t* in_out_size,
+    char* err_buf,
+    size_t err_cap);
+
 void output_free(MaaBackendOutputBuffer* output);
 void release_model(MaaBackendSessionHandle handle, int32_t abandon_if_npu);
 

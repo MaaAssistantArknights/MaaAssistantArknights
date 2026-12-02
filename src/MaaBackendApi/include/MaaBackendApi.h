@@ -37,6 +37,7 @@ extern "C"
 #define MAA_BACKEND_CAP_DYNAMIC_BATCH (1ULL << 3)
 #define MAA_BACKEND_CAP_DEVICE_INFO (1ULL << 4)
 #define MAA_BACKEND_CAP_EXCLUSIVE_LOCK (1ULL << 5)
+#define MAA_BACKEND_CAP_MODEL_INTROSPECTION (1ULL << 6)
 
     typedef enum MaaBackendStatus
     {
@@ -91,7 +92,9 @@ extern "C"
     MAA_BACKEND_API const char* maa_backend_id(void);
     MAA_BACKEND_API MaaBackendCapabilities maa_backend_capabilities(void);
 
-    // backend_config_utf8 is backend-specific; OpenVINO uses plugins.xml.
+    // cache_root_utf8 may be NULL or empty when disk caching is not used.
+    // backend_config_utf8 is backend-specific; OpenVINO accepts plugins.xml.
+    // Hosts with multiple resources may call init/shutdown with reference counting.
     MAA_BACKEND_API MaaBackendStatus
         maa_backend_init(const char* cache_root_utf8, const char* backend_config_utf8, char* err_buf, size_t err_cap);
     MAA_BACKEND_API void maa_backend_shutdown(void);
@@ -118,7 +121,8 @@ extern "C"
     MAA_BACKEND_API void maa_backend_lock_release(const char* device_id_utf8);
 
     // input_shape: positive entries are fixed dimensions, 0 marks a dynamic
-    // dimension. Dynamic shapes are device/capability dependent.
+    // dimension. When input_shape is NULL and rank is 0 (if MAA_BACKEND_CAP_MODEL_INTROSPECTION
+    // is supported), the backend inspects the model's native input shape.
     MAA_BACKEND_API MaaBackendStatus maa_backend_session_create(
         const char* model_path_utf8,
         const char* device_id_utf8,
@@ -141,6 +145,25 @@ extern "C"
 
     MAA_BACKEND_API void maa_backend_output_free(MaaBackendOutputBuffer* output);
     MAA_BACKEND_API void maa_backend_session_release(MaaBackendSessionHandle handle, int32_t abandon_if_exclusive);
+
+    // Optional exports gated by MAA_BACKEND_CAP_MODEL_INTROSPECTION.
+    // Query resolved model input shape (dynamic dims reported as 0).
+    // If out_shape is NULL or *in_out_rank < rank, sets *in_out_rank and returns MAA_BACKEND_ERR_BUFFER_TOO_SMALL.
+    MAA_BACKEND_API MaaBackendStatus maa_backend_session_input_shape(
+        MaaBackendSessionHandle handle,
+        int64_t* out_shape,
+        size_t* in_out_rank,
+        char* err_buf,
+        size_t err_cap);
+
+    // Query model custom metadata map as a UTF-8 JSON object string (NUL-terminated).
+    // in_out_size receives the required byte size including the trailing NUL.
+    MAA_BACKEND_API MaaBackendStatus maa_backend_session_metadata(
+        MaaBackendSessionHandle handle,
+        char* out_json_utf8,
+        size_t* in_out_size,
+        char* err_buf,
+        size_t err_cap);
 
 #ifdef __cplusplus
 }

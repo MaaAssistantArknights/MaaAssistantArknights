@@ -16,6 +16,7 @@ namespace asst
 
 struct BackendManifest
 {
+    int schema_version = 1;
     std::string backend_id;
     std::string library;
     uint32_t backend_abi_version = 0;
@@ -63,6 +64,8 @@ struct BackendApi
         session_infer;
     std::function<void(MaaBackendSessionHandle, int32_t)> session_release;
     std::function<void(MaaBackendOutputBuffer*)> output_free;
+    std::function<MaaBackendStatus(MaaBackendSessionHandle, int64_t*, size_t*, char*, size_t)> session_input_shape;
+    std::function<MaaBackendStatus(MaaBackendSessionHandle, char*, size_t*, char*, size_t)> session_metadata;
 };
 
 class BackendPlugin final

@@ -26,6 +26,7 @@ icon: mdi:api
 
 ```json
 {
+  "schema_version": 1,
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
@@ -37,7 +38,8 @@ icon: mdi:api
     "ocr_rec",
     "dynamic_batch",
     "device_info",
-    "exclusive_lock"
+    "exclusive_lock",
+    "model_introspection"
   ],
   "preload": [
     "tbb12.dll",
@@ -51,10 +53,11 @@ icon: mdi:api
 - `backend_id`：由 `[A-Za-z0-9_-]` 組成、長度 1 到 64 的穩定識別碼；主程式要求它與執行時 `maa_backend_id()` 一致。
 - `library`：擴充 DLL / SO 的裸檔名，不得包含路徑分隔符或磁碟機代號。
 - `backend_abi_version`：必須等於 `MAA_BACKEND_ABI_VERSION`，目前為 `1`。
-- `capabilities`：能力名稱陣列，必須與執行時 `maa_backend_capabilities()` 完全一致；ABI v1 的合法名稱為 `onnx`、`ocr_det`、`ocr_rec`、`dynamic_batch`、`device_info`、`exclusive_lock`。
+- `capabilities`：能力名稱陣列，必須與執行時 `maa_backend_capabilities()` 完全一致；ABI v1 的合法名稱為 `onnx`、`ocr_det`、`ocr_rec`、`dynamic_batch`、`device_info`、`exclusive_lock`、`model_introspection`。
 
 選填欄位：
 
+- `schema_version`：清單結構版本；填寫時必須為 `1`。
 - `arch`：`x64` 或 `arm64`；填寫時必須與主機架構一致。
 - `runtime_version`：執行環境版本，僅供記錄。
 - `preload`：主函式庫載入前依序預載的裸檔名；缺少檔案只記錄警告，不應略過主函式庫。
@@ -83,6 +86,8 @@ maa_backend_session_infer
 maa_backend_session_release
 maa_backend_output_free
 ```
+
+若宣告了 `model_introspection` 能力，還必須同時匯出 `maa_backend_session_input_shape` 與 `maa_backend_session_metadata`。
 
 主程式只依 `MaaBackendApi.h` 宣告的簽章呼叫，不從檔名、目錄名或後端專用設定猜測行為。
 

@@ -31,6 +31,7 @@ CAPABILITY_NAMES = {
     "dynamic_batch": 1 << 3,
     "device_info": 1 << 4,
     "exclusive_lock": 1 << 5,
+    "model_introspection": 1 << 6,
 }
 REQUIRED_EXPORTS = (
     "maa_backend_abi_version",
@@ -49,6 +50,10 @@ REQUIRED_EXPORTS = (
     "maa_backend_session_infer",
     "maa_backend_session_release",
     "maa_backend_output_free",
+)
+INTROSPECTION_EXPORTS = (
+    "maa_backend_session_input_shape",
+    "maa_backend_session_metadata",
 )
 
 STATUS_OK = 0
@@ -132,6 +137,15 @@ def validate_manifest(
         fail("library resolves outside the extension directory")
     if not library_path.is_file():
         fail(f"library not found: {library_path}")
+
+    if "schema_version" in manifest:
+        schema_ver = manifest["schema_version"]
+        if (
+            not isinstance(schema_ver, int)
+            or isinstance(schema_ver, bool)
+            or schema_ver != 1
+        ):
+            fail("schema_version must be 1 when present")
 
     if manifest.get("backend_abi_version") != ABI_VERSION:
         fail(f"backend_abi_version must be {ABI_VERSION}")
@@ -301,6 +315,17 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    if runtime_caps & CAPABILITY_NAMES["model_introspection"]:
+        missing_introspection = [
+            name for name in INTROSPECTION_EXPORTS if not hasattr(dll, name)
+        ]
+        if missing_introspection:
+            print(
+                f"FAIL: model_introspection enabled without exports: {', '.join(missing_introspection)}",
+                file=sys.stderr,
+            )
+            return 1
 
     cache_dir = Path(tempfile.mkdtemp(prefix="maa-backend-check-"))
     initialized = False

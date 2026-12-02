@@ -73,11 +73,11 @@ public:
 
     bool probe(OpenVINODevice device, const std::filesystem::path& model_path);
 
-    [[nodiscard]] uint32_t npu_driver_version() const noexcept { return m_npu_driver_version; }
+    [[nodiscard]] uint32_t npu_driver_version() const;
 
-    [[nodiscard]] const std::string& npu_device_name() const noexcept { return m_npu_device_name; }
+    [[nodiscard]] std::string npu_device_name() const;
 
-    [[nodiscard]] bool is_npu_driver_outdated() const noexcept;
+    [[nodiscard]] bool is_npu_driver_outdated() const;
     bool npu_unavailable();
     void mark_npu_unavailable(const char* reason);
 
@@ -108,8 +108,9 @@ private:
 
     bool ensure_loaded_locked();
     void sync_init_paths_locked();
+    [[nodiscard]] bool is_npu_driver_outdated_locked() const noexcept;
 
-    std::mutex m_mutex;
+    mutable std::mutex m_mutex;
     Status m_status = Status::NotChecked;
     std::filesystem::path m_plugin_dir;
     bool m_cache_synced = false;

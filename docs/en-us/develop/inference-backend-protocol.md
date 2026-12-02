@@ -26,6 +26,7 @@ The protocol does not prescribe model formats, inference engines, UI text, or ba
 
 ```json
 {
+  "schema_version": 1,
   "backend_id": "openvino",
   "library": "MaaOpenVino.dll",
   "backend_abi_version": 1,
@@ -37,7 +38,8 @@ The protocol does not prescribe model formats, inference engines, UI text, or ba
     "ocr_rec",
     "dynamic_batch",
     "device_info",
-    "exclusive_lock"
+    "exclusive_lock",
+    "model_introspection"
   ],
   "preload": [
     "tbb12.dll",
@@ -51,10 +53,11 @@ Required fields:
 - `backend_id`: a stable identifier of 1 to 64 characters from `[A-Za-z0-9_-]`; the host requires it to match runtime `maa_backend_id()`.
 - `library`: the bare DLL / SO filename, without path separators or drive prefixes.
 - `backend_abi_version`: must equal `MAA_BACKEND_ABI_VERSION`, currently `1`.
-- `capabilities`: capability names; must match runtime `maa_backend_capabilities()` exactly. Valid names are `onnx`, `ocr_det`, `ocr_rec`, `dynamic_batch`, `device_info`, and `exclusive_lock` in ABI v1.
+- `capabilities`: capability names; must match runtime `maa_backend_capabilities()` exactly. Valid names are `onnx`, `ocr_det`, `ocr_rec`, `dynamic_batch`, `device_info`, `exclusive_lock`, and `model_introspection` in ABI v1.
 
 Optional fields:
 
+- `schema_version`: manifest schema version; must be `1` when present.
 - `arch`: `x64` or `arm64`; if present, it must match the host.
 - `runtime_version`: runtime version for logging only.
 - `preload`: bare filenames loaded in order before the main library; a missing file is logged as a warning rather than skipping the main library.
@@ -83,6 +86,8 @@ maa_backend_session_infer
 maa_backend_session_release
 maa_backend_output_free
 ```
+
+When `model_introspection` is declared, the backend must also export `maa_backend_session_input_shape` and `maa_backend_session_metadata`.
 
 The host calls them only with the signatures declared in `MaaBackendApi.h`; it does not guess behavior from filenames, directory names, or backend-specific configuration.
 

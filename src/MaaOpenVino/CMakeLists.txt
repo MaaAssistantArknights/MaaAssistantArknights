@@ -14,6 +14,13 @@ add_library(MaaOpenVino SHARED EXCLUDE_FROM_ALL
 )
 
 target_compile_features(MaaOpenVino PRIVATE cxx_std_20)
+foreach(_ov_target IN ITEMS openvino::runtime openvino::frontend::onnx TBB::tbb TBB::tbbmalloc TBB::tbbmalloc_proxy)
+    if(TARGET ${_ov_target})
+        set_target_properties(${_ov_target} PROPERTIES MAP_IMPORTED_CONFIG_DEBUG "Release")
+        set_target_properties(${_ov_target} PROPERTIES MAP_IMPORTED_CONFIG_RELWITHDEBINFO "Release")
+    endif()
+endforeach()
+
 target_link_libraries(MaaOpenVino PRIVATE
     MaaBackendApi
     openvino::runtime
@@ -23,16 +30,20 @@ target_link_libraries(MaaOpenVino PRIVATE
 if(MSVC)
     # OpenVINO ships a release CRT (/MD) only. The C ABI isolates MaaOpenVino so
     # even Debug MaaCore builds (/MDd) can load the Release extension safely.
-    # Also undefine _DEBUG under Debug configs so STL headers do not reference
-    # msvcprtd.lib / _CrtDbgReport when linked against MultiThreadedDLL.
+    # Strip inherited _DEBUG/MAA_DEBUG definitions here so STL headers match MultiThreadedDLL without D9025 warnings.
+    get_directory_property(_maa_ov_dir_defs COMPILE_DEFINITIONS)
+    list(FILTER _maa_ov_dir_defs EXCLUDE REGEX "(_DEBUG|MAA_DEBUG)")
+    set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${_maa_ov_dir_defs}")
+
     set_target_properties(MaaOpenVino PROPERTIES
         MSVC_RUNTIME_LIBRARY "MultiThreadedDLL"
     )
     target_compile_options(MaaOpenVino PRIVATE
         /utf-8
         /W3
-        $<$<CONFIG:Debug>:/U_DEBUG>
-        $<$<CONFIG:Debug>:/DNDEBUG>
+    )
+    target_compile_definitions(MaaOpenVino PRIVATE
+        $<$<CONFIG:Debug>:NDEBUG>
     )
 else()
     set_target_properties(MaaOpenVino PROPERTIES
@@ -175,6 +186,28 @@ add_custom_command(
         "${CMAKE_CURRENT_BINARY_DIR}/manifest.json"
         "${_maa_ov_out_dir}"
 )
+
+file(
+    GLOB _ov_license_files
+    LIST_DIRECTORIES false
+    "${OpenVINO_DIR}/../licensing/*"
+    "${OpenVINO_DIR}/../docs/licensing/*"
+    "${OpenVINO_DIR}/../*.dist-info/licenses/LICENSE"
+    "${OpenVINO_DIR}/../*.dist-info/licenses/licensing/*"
+    "${OpenVINO_DIR}/../../licensing/*"
+    "${OpenVINO_DIR}/../../docs/licensing/*"
+    "${OpenVINO_DIR}/../../*.dist-info/licenses/LICENSE"
+    "${OpenVINO_DIR}/../../*.dist-info/licenses/licensing/*"
+)
+if(_ov_license_files)
+    add_custom_command(
+        TARGET MaaOpenVino
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${_maa_ov_out_dir}/licenses"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_ov_license_files} "${_maa_ov_out_dir}/licenses"
+        COMMAND_EXPAND_LISTS
+    )
+endif()
 
 # Intentionally no CMake install rule here: the main MAA install tree must never
 # contain an OpenVINO runtime or extension. The packaging job builds the

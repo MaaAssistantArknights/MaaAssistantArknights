@@ -251,7 +251,7 @@ bool OpenVinoPlugin::ensure_loaded_locked()
 #endif
 }
 
-bool OpenVinoPlugin::is_npu_driver_outdated() const noexcept
+bool OpenVinoPlugin::is_npu_driver_outdated_locked() const noexcept
 {
 #ifdef _WIN32
     // OpenVINO 2026.1 Windows NPU plugin recommends Intel NPU driver >= 32.0.100.4724 (packed 1004724).
@@ -259,6 +259,24 @@ bool OpenVinoPlugin::is_npu_driver_outdated() const noexcept
 #else
     return false;
 #endif
+}
+
+uint32_t OpenVinoPlugin::npu_driver_version() const
+{
+    std::lock_guard lock(m_mutex);
+    return m_npu_driver_version;
+}
+
+std::string OpenVinoPlugin::npu_device_name() const
+{
+    std::lock_guard lock(m_mutex);
+    return m_npu_device_name;
+}
+
+bool OpenVinoPlugin::is_npu_driver_outdated() const
+{
+    std::lock_guard lock(m_mutex);
+    return is_npu_driver_outdated_locked();
 }
 
 bool OpenVinoPlugin::probe(OpenVINODevice device, const std::filesystem::path& model_path)
@@ -274,15 +292,27 @@ bool OpenVinoPlugin::probe(OpenVINODevice device, const std::filesystem::path& m
         if (device == OpenVINODevice::NPU && m_api.device_info) {
             MaaBackendDeviceInfo info {};
             std::array<char, 512> info_err {};
+            std::string npu_name;
+            uint32_t npu_driver = 0;
+            bool npu_outdated = false;
             if (m_api.device_info("NPU", &info, info_err.data(), info_err.size()) == MAA_BACKEND_OK) {
                 std::lock_guard lock(m_mutex);
                 m_npu_driver_version = info.driver_version;
                 m_npu_device_name = info.name;
+                npu_name = m_npu_device_name;
+                npu_driver = m_npu_driver_version;
+                npu_outdated = is_npu_driver_outdated_locked();
             }
-            LogInfo << __FUNCTION__ << "| OpenVINO NPU available | device:" << m_npu_device_name
-                    << "| driver_version:" << m_npu_driver_version;
-            if (is_npu_driver_outdated()) {
-                LogWarn << __FUNCTION__ << "| Intel NPU driver version" << m_npu_driver_version
+            else {
+                std::lock_guard lock(m_mutex);
+                npu_name = m_npu_device_name;
+                npu_driver = m_npu_driver_version;
+                npu_outdated = is_npu_driver_outdated_locked();
+            }
+            LogInfo << __FUNCTION__ << "| OpenVINO NPU available | device:" << npu_name
+                    << "| driver_version:" << npu_driver;
+            if (npu_outdated) {
+                LogWarn << __FUNCTION__ << "| Intel NPU driver version" << npu_driver
                         << "is below recommended minimum 1004724 (32.0.100.4724) for OpenVINO 2026.1";
             }
         }

@@ -108,7 +108,11 @@ private:
     void warmup_locked(const std::string& name);
     // 仍被调用方持有时延迟到 release 归零后释放。
     void retire_ort_session_locked(const std::string& name, std::shared_ptr<Ort::Session> session, bool in_use);
-    void retire_ov_slot_locked(const std::string& name, std::shared_ptr<OvModelSlot> slot, bool in_use);
+    void retire_ov_slot_locked(
+        const std::string& name,
+        std::shared_ptr<OvModelSlot> slot,
+        bool in_use,
+        bool abandon_on_fault = false);
     // 关闭加速器、清空缓存并改用 ORT CPU 重建指定会话。
     void fallback_to_cpu_locked(const std::string& name);
     bool use_cpu_locked();

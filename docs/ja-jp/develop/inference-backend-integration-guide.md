@@ -8,7 +8,7 @@ icon: mdi:book-open-variant
 このガイドは、ネイティブ推論バックエンドを追加する開発者向けに、エンジン依存を MAA メインパッケージへ持ち込まずに `MaaBackendApi.h` の汎用 C ABI を実装し、拡張をパッケージ化してプロトコルチェックを通す方法を説明します。関数ごとの契約は[推論バックエンド ABI リファレンス](./inference-backend-abi-reference.md)、プロトコル概要は[推論バックエンドプロトコル](./inference-backend-protocol.md)を参照してください。
 
 ::: tip  
-汎用 ABI は現在バージョン `1` で、実験的なインターフェースです。新しいバックエンドは `MaaBackendApi.h` で定義された汎用 C ABI を直接実装してください。OpenVINO 拡張は汎用シンボルのみをエクスポートします。
+汎用 ABI は現在バージョン `1` で、実験的なインターフェースです。新しいバックエンドは `MaaBackendApi.h` で定義された汎用 C ABI を直接実装してください。OpenVINO 拡張は汎用シンボルのみをエクスポートします。  
 :::
 
 ## 対象読者
@@ -69,6 +69,7 @@ manifest はローダーがバックエンドを識別する唯一の入口で�
 | `library` | はい | メインライブラリの裸ファイル名。Windows は `.dll`、Linux は `.so` |
 | `backend_abi_version` | はい | `MAA_BACKEND_ABI_VERSION` と一致。現在は `1` |
 | `capabilities` | はい | 機能名配列。`maa_backend_capabilities()` と完全一致必須 |
+| `schema_version` | いいえ | manifest スキーマ版。指定時は `1` 必須 |
 | `arch` | いいえ | `x64` または `arm64`。指定時はホストと一致必須 |
 | `runtime_version` | いいえ | ログ用のランタイム版文字列 |
 | `preload` | いいえ | メインライブラリ前に順番に読み込む裸ファイル名 |
@@ -83,6 +84,7 @@ manifest はローダーがバックエンドを識別する唯一の入口で�
 | `dynamic_batch` | `1 << 3` | 動的 batch / 動的次元 |
 | `device_info` | `1 << 4` | デバイス情報照会 |
 | `exclusive_lock` | `1 << 5` | デバイス独占ロック |
+| `model_introspection` | `1 << 6` | 入力形状の自動推定とモデルメタデータ取得（`maa_backend_session_input_shape` と `maa_backend_session_metadata` のエクスポートが必須） |
 
 実際に実装した機能だけを宣言してください。manifest の機能とランタイム戻り値が一致しない場合、ローダーは読み込みを拒否します。実行時に機能を推測するより安全です。
 
@@ -158,9 +160,9 @@ nm -D --defined-only libMaaExampleBackend.so
 5. デバイス列挙、デバイス情報、probe、ロック、セッション操作は `init` 成功後のみ呼ばれる。
 6. バックエンド停止時、ホストは `maa_backend_shutdown()` を 1 回呼ぶ。拡張はセッション、ランタイム、キャッシュハンドルを解放する。
 
-`init` の `cache_root_utf8` はホストが提供する書き込み可能なキャッシュルートで、空にしてはなりません。`backend_config_utf8` は空でもよく、その場合はバックエンド既定設定を使います。キャッシュはバックエンド専用のサブディレクトリに置き、MAA インストールルートへ書き込まないでください。
+`init` の `cache_root_utf8` はホストが提供する書き込み可能なキャッシュルートで、ディスクキャッシュを使用しない場合は `NULL` または空にできます。`backend_config_utf8` は空でもよく、その場合はバックエンド既定設定を使います。キャッシュはバックエンド専用のサブディレクトリに置き、MAA インストールルートへ書き込まないでください。
 
-汎用ローダー自身は `init` を呼びません。OpenVINO 参照実装では `OpenVinoPlugin` が読み込み成功後に呼びます。新しいバックエンドでは宿主入口がこの工程を明示的に行わないと、後続のデバイス操作が失敗します。
+汎用ローダー自身は `init` を呼びません。OpenVINO 参照実装では `OpenVinoPlugin` が読み込み成功後に呼びます。新しいバックエンドではホストのエントリポイントがこの工程を明示的に行う必要があり、怠ると後続のデバイス操作が失敗します。
 
 ## デバイスと probe
 
@@ -174,7 +176,7 @@ nm -D --defined-only libMaaExampleBackend.so
 
 ## セッションとメモリ
 
-`maa_backend_session_create()` はモデルパス、デバイス ID、任意のキャッシュサブディレクトリ、入力形状を受けます。`input_shape` の正数は固定次元、`0` は動的次元で、`rank` は `0` より大きい必要があります。失敗時は `*out_handle` を `0` にし、半初期化ハンドルを残してはなりません。
+`maa_backend_session_create()` はモデルパス、デバイス ID、任意のキャッシュサブディレクトリ、入力形状を受けます。`input_shape` の正数は固定次元、`0` は動的次元です。`model_introspection` をサポートする場合は `input_shape == NULL` かつ `rank == 0` でモデル本来の入力形状を推定します。失敗時は `*out_handle` を `0` にし、半初期化ハンドルを残してはなりません。
 
 `maa_backend_session_infer()` の入力ビューは呼び出し側が所有し、バックエンドはその呼び出し中だけ読み取れます。`MaaBackendOutputBuffer` は呼び出し側がゼロ初期化します。出力 `data` はバックエンドが確保して所有し、呼び出し側は `maa_backend_output_free()` でのみ解放できます。
 
