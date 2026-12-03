@@ -1589,7 +1589,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
 若希望启用此机制，请确保选择的难度为 N3 及以上（不包括 ｢{key=TaskQueue.NotSwitch} (-1)｣）。</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.AutoIterate">月度小队自动切换</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.CheckComms">月度小队通讯</system:String>
-    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">勾选后，MAA会检查是否已解锁当前小队的全部通讯，全部解锁后才会切换下一个月度小队&#10;若只需获取奖励，可取消勾选以减少重复探索&#10;MAA不会因为取消勾选此选项而提前在局内结束探索</system:String>
+    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">勾选后，MAA会检查是否已解锁当前小队的全部通讯，全部解锁后才会切换下一个月度小队&#10;若只需获取奖励，可取消勾选以减少重复探索&#10;奖励已领取但通讯未全部解锁时，MAA不按小队任务提前结束探索</system:String>
     <system:String x:Key="Roguelike.OnlyStartWithEliteTwo">只凹 ｢{key=Roguelike.StartingCoreChar}｣ 直升精二，不进行作战</system:String>
     <system:String x:Key="Roguelike.Playtime.Ling">令 - 掷地有声</system:String>
     <system:String x:Key="Roguelike.Playtime.Nian">年 - 三缺一</system:String>
@@ -1684,7 +1684,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Roguelike.Strategy.FindPlaytime">刷常乐节点，第一层进洞，找不到需要的节点就重开</system:String>
     <system:String x:Key="Roguelike.Strategy.Gold">刷源石锭，投资完成后自动退出</system:String>
     <system:String x:Key="Roguelike.Strategy.LastReward">刷开局，刷取热水壶或精二{key=Game.Operator}开局</system:String>
-    <system:String x:Key="Roguelike.Strategy.MonthlySquad">刷月度小队，尽可能稳定地打更多层数</system:String>
+    <system:String x:Key="Roguelike.Strategy.MonthlySquad">刷月度小队，按小队任务提前结束探索</system:String>
     <system:String x:Key="Roguelike.Theme">肉鸽主题</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow">黑流树海</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow.Tip" xml:space="preserve">{key=Roguelike.Theme.BlackFlow}推荐配置：

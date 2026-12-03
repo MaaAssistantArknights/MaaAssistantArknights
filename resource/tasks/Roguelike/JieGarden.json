@@ -665,6 +665,15 @@
         "template": "Roguelike@CommsCompleted.png",
         "roi": [390, 480, 160, 50]
     },
+    "JieGarden@Roguelike@MonthlySquadIndex": {
+        "Doc": "识别当前月度小队序号",
+        "algorithm": "OcrDetect",
+        "roi": [99, 431, 22, 30],
+        "text": ["1", "2", "3", "4", "5", "6", "7", "8"],
+        "fullMatch": true,
+        "isAscii": true,
+        "withoutDet": true
+    },
     "JieGarden@Roguelike@MonthlySquadRewardCompleted": {
         "template": "Roguelike@RewardCompleted.png",
         "specificRect": [490, 530, 45, 55]

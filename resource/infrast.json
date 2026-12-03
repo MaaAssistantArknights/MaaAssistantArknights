@@ -802,7 +802,8 @@
                     "静心仪式·α",
                     "倾听者",
                     "明星效应",
-                    "沉静心灵"
+                    "沉静心灵",
+                    "面面俱到"
                 ],
                 "operatorIds": [
                     "char_002_amiya",
@@ -816,6 +817,7 @@
                     "char_4122_grabds",
                     "char_4146_nymph",
                     "char_4202_haruka",
+                    "char_4240_roland",
                     "char_487_bobb"
                 ],
                 "template": "Bskill_dorm_all2.png"
@@ -825,14 +827,15 @@
                 "efficient": {
                     "all": 0
                 },
-                "name": ["狮心王", "冬将军", "提灯女神", "大锅饭·β", "利他主义", "静心仪式·β"],
+                "name": ["狮心王", "冬将军", "提灯女神", "大锅饭·β", "利他主义", "静心仪式·β", "无微不至"],
                 "operatorIds": [
                     "char_112_siege",
                     "char_115_headbr",
                     "char_179_cgbird",
                     "char_4081_warmy",
                     "char_4125_rdoc",
-                    "char_4146_nymph"
+                    "char_4146_nymph",
+                    "char_4240_roland"
                 ],
                 "template": "Bskill_dorm_all3.png"
             },
@@ -2781,8 +2784,8 @@
                 "efficient": {
                     "all": 29.9
                 },
-                "name": ["永不停歇·α"],
-                "operatorIds": ["char_4177_brigid"],
+                "name": ["永不停歇·α", "社会化训练·α"],
+                "operatorIds": ["char_4177_brigid", "char_4241_renatu"],
                 "template": "Bskill_hire_skgoat3.png"
             },
             "bskill_hire_skgoat4": {
@@ -2790,8 +2793,8 @@
                 "efficient": {
                     "all": 44.9
                 },
-                "name": ["永不停歇·β"],
-                "operatorIds": ["char_4177_brigid"],
+                "name": ["永不停歇·β", "社会化训练·β"],
+                "operatorIds": ["char_4177_brigid", "char_4241_renatu"],
                 "template": "Bskill_hire_skgoat4.png"
             },
             "bskill_hire_spd&blacksteel2": {
@@ -4223,12 +4226,13 @@
                 "efficient": {
                     "all": 1
                 },
-                "name": ["不容遗漏·α", "情报分析", "见微知著", "萍踪浪迹", "资深信使"],
+                "name": ["不容遗漏·α", "情报分析", "见微知著", "萍踪浪迹", "资深信使", "茶会邀约"],
                 "operatorIds": [
                     "char_1015_aglna2",
                     "char_1050_chen3",
                     "char_4017_puzzle",
                     "char_4199_makiri",
+                    "char_4240_roland",
                     "char_497_ctable"
                 ],
                 "template": "Bskill_meet_spdNotOwned1.png"
@@ -4822,6 +4826,12 @@
                 "operatorIds": ["char_4116_blkkgt"],
                 "template": "Bskill_tra_spd&limit_down2.png"
             },
+            "bskill_tra_spd&limit_dream": {
+                "desc": ["进驻贸易站时，订单获取效率+25%，同时每有1层梦境，则订单获取效率额外+3%"],
+                "name": ["去吧！卡尔顿们"],
+                "operatorIds": ["char_4152_morphs"],
+                "template": "Bskill_tra_spd&limit_dream.png"
+            },
             "bskill_tra_spd&limit_felyne": {
                 "desc": ["进驻贸易站时，订单获取效率+5%，且订单上限+2，同时每有1个木天蓼，则订单获取效率+3%"],
                 "efficient": {
@@ -4863,7 +4873,7 @@
                 "efficient": {
                     "all": 20
                 },
-                "name": ["订单分发·α", "峯驰物流", "企鹅物流·α"],
+                "name": ["订单分发·α", "峯驰物流", "企鹅物流·α", "去吧！卡尔顿"],
                 "operatorIds": [
                     "char_1033_swire2",
                     "char_103_angel",
@@ -4875,6 +4885,7 @@
                     "char_325_bison",
                     "char_4045_heidi",
                     "char_4140_lasher",
+                    "char_4152_morphs",
                     "char_4193_lemuen",
                     "char_4204_mantra",
                     "char_4222_taraxa"

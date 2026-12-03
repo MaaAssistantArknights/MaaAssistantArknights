@@ -1,10 +1,14 @@
-## v6.23.2
+## v6.23.3
 
 ### Highlights
 
 #### 卫戍协议极速模拟支持刷角标
 
 MAA 现支持在国服卫戍协议第 3 期 ｢规程｣ 中自动刷取金色或彩色策略角标。在 ｢小工具｣ 的 ｢牛杂｣ 页签选择 ｢卫戍协议｣，将模式设为 ｢刷角标（完整通关）｣。使用活动默认皮肤，手动放弃已有存档后，从有 ｢极速模拟｣ 入口的活动主界面启动。MAA 会选择尚未达标的策略，购买并部署干员，直到达到设定的胜场数，或所有策略均已达标。
+
+#### 适配 26.12.2 新版装扮面板的主题切换
+
+已适配游戏 26.12.2 新版装扮面板，按名称切换主题与自动切回日间主题现可正常使用。
 
 <details>
 <summary><b>English</b></summary>
@@ -13,6 +17,10 @@ MAA 现支持在国服卫戍协议第 3 期 ｢规程｣ 中自动刷取金色�
 
 On the CN server, MAA can now farm gold or colored strategy badges in Stronghold Protocol Season 3 (Regulation). In Toolbox, open Stronghold Protocol and select “Farm badges (full clear)”. Use the default event skin, abandon any saved run, and start from the event screen that offers Express Simulation. MAA selects strategies that still need clears and plays until it reaches the requested number of wins or every strategy has earned the target badge.
 
+#### Theme switching adapted for the new outfit panel
+
+Adapted to the redesigned in-game outfit panel so switching themes by name and automatically returning to the daytime theme work properly.
+
 </details>
 
 ----
@@ -20,6 +28,24 @@ On the CN server, MAA can now farm gold or colored strategy badges in Stronghold
 以下是详细内容：
 
 <details open>
+<summary><b>v6.23.3 (2026-12-02)</b></summary>
+
+### 新增 | New
+
+* 肉鸽 ｢月度小队｣ 模式支持按各小队奖励任务自动适配策略，覆盖傀影、水月、萨米、萨卡兹和界园主题，支持抵达第三层、部署指定干员、部署召唤物和使用指定技能，开局固定为指挥分队；开启 ｢月度小队通讯｣ 且奖励已领取时自动回退常规探索以推进通讯 ([#18225](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/18225)) @moranfanhua @ZiyinLin
+* YostarJP/KR add CF stage navigation @Manicsteiner @HX3N
+
+### 修复 | Fix
+
+* 适配新版装扮面板的主题切换，支持按名称切换与自动切回日间主题，保留旧版兼容，并拦截未解锁主题的确认按钮 ([#19488](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19488)) @jinghero
+* 修复肉鸽自动部署尝试将 ｢风雪之眼｣ 部署到空地块的问题 ([#19449](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19449)) @ZiyinLin
+* YostarJP broaden the OCR replacement rule for Vina Victoria (ヴィーナ・ヴィクトリア) ([#19427](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19427)) @an4misery
+* YostarEN improve OCR recognition for "Orders Acquired" in Infrastructure at 720p @Constrat
+* YostarEN tighten the OCR replacement rule for Blitz to exact match @Constrat
+
+</details>
+
+<details>
 <summary><b>v6.23.2 (2026-11-25)</b></summary>
 
 ### 修复 | Fix
