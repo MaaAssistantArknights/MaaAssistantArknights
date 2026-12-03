@@ -177,17 +177,18 @@ Please note that JSON files do not support comments. The comments in this docume
                 [[170, 120, 180], [179, 255, 255]]
             ]
         },                                  // Omit to inherit from baseTask (disabled without a base). An object replaces the entire filter. Use {} to disable it.
-                                            // Takes precedence over useRaw and binThreshold. With withoutDet, the same mask locates the text.
+                                            // With colorFilter active, the task cannot specify useRaw or binThreshold. Both settings from the base task are ignored.
+                                            // Set colorFilter to {} to disable an inherited filter before using these settings. With withoutDet, the same mask locates the text.
 
         "withoutDet": false,                // Optional, whether to skip detection model
                                             // Default false
 
         /* Fields below only valid when algorithm is OcrDetect and withoutDet is true */
 
-        "useRaw": true,                     // Optional, whether to use original image for matching
+        // "useRaw": true,                  // Optional, whether to use original image for matching
                                             // Default true, false for grayscale matching
 
-        "binThreshold": [140, 255],         // Optional, threshold for grayscale binarization (default [140, 255])
+        // "binThreshold": [140, 255],      // Optional, threshold for grayscale binarization (default [140, 255])
                                             // Pixels with grayscale out of range are considered background, excluded from text area
                                             // Final text foreground includes pixels in [lower, upper] range
 

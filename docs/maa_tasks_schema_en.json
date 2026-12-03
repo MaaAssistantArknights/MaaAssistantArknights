@@ -324,6 +324,17 @@
                     }
                 }
             ],
+            "if": {
+                "required": ["colorFilter"],
+                "properties": {
+                    "colorFilter": { "minProperties": 1 }
+                }
+            },
+            "then": {
+                "not": {
+                    "anyOf": [{ "required": ["useRaw"] }, { "required": ["binThreshold"] }]
+                }
+            },
             "properties": {
                 "text": {
                     "type": "array",
@@ -356,7 +367,7 @@
                 },
                 "colorFilter": {
                     "type": "object",
-                    "description": "Optional. Binarises the OCR region by colour range. Omit to inherit from baseTask, or use {} to disable. Each upper bound must be at least its lower bound in every channel.",
+                    "description": "Optional. Binarises the OCR region by colour range. Omit to inherit from baseTask, or use {} to disable. Each upper bound must be at least its lower bound in every channel. An active filter cannot be combined with useRaw or binThreshold.",
                     "anyOf": [{ "maxProperties": 0 }, { "required": ["colorSpace", "colorScales"] }],
                     "properties": {
                         "colorSpace": {

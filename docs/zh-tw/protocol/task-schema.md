@@ -176,17 +176,18 @@ icon: material-symbols:task
                 [[170, 120, 180], [179, 255, 255]]
             ]
         },                                  // 省略時繼承基礎任務，無基礎任務時停用。物件整體覆寫，{} 明確停用。
-                                            // 啟用時優先於 useRaw 和 binThreshold；withoutDet 為 true 時也用同一遮罩定位文字。
+                                            // 啟用 colorFilter 時，目前任務不能設定 useRaw 或 binThreshold，基任務的這兩項設定不生效。
+                                            // 繼承了 colorFilter 的任務可用 {} 關閉後再設定這兩項。withoutDet 為 true 時仍用同一遮罩定位文字。
 
         "withoutDet": false,                // 選填，是否不使用檢測模型
                                             // 不填寫預設為 false
 
         /* 以下欄位僅當 algorithm 為 OcrDetect 且 withoutDet 為 true 時有效 */
 
-        "useRaw": true,                     // 選填，是否使用原圖比對
+        // "useRaw": true,                  // 選填，是否使用原圖比對
                                             // 不填寫預設為 true，false 時為灰階比對
 
-        "binThreshold": [140, 255],         // 選填，二值化灰階門檻值（預設 [140, 255]）
+        // "binThreshold": [140, 255],      // 選填，二值化灰階門檻值（預設 [140, 255]）
                                             // 灰階值不在範圍的像素將被視為背景，排除在文字區域之外
                                             // 最終保留 [lower, upper] 區間的像素作為文字前景
 

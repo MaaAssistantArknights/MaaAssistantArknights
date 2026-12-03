@@ -324,6 +324,17 @@
                     }
                 }
             ],
+            "if": {
+                "required": ["colorFilter"],
+                "properties": {
+                    "colorFilter": { "minProperties": 1 }
+                }
+            },
+            "then": {
+                "not": {
+                    "anyOf": [{ "required": ["useRaw"] }, { "required": ["binThreshold"] }]
+                }
+            },
             "properties": {
                 "text": {
                     "type": "array",
@@ -356,7 +367,7 @@
                 },
                 "colorFilter": {
                     "type": "object",
-                    "description": "可选项，按颜色范围对 OCR 区域二值化。省略时继承基任务，{} 显式关闭。每组范围的上限必须逐通道大于或等于下限。",
+                    "description": "可选项，按颜色范围对 OCR 区域二值化。省略时继承基任务，{} 显式关闭。每组范围的上限必须逐通道大于或等于下限。启用时不能同时设置 useRaw 或 binThreshold。",
                     "anyOf": [{ "maxProperties": 0 }, { "required": ["colorSpace", "colorScales"] }],
                     "properties": {
                         "colorSpace": {

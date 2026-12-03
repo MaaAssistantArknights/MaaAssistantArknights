@@ -176,17 +176,18 @@ JSON 文件是不支持注释的，文本中的注释仅用于演示，请勿直
                 [[170, 120, 180], [179, 255, 255]]
             ]
         },                                  // 不填则继承基任务，无基任务时关闭。对象整体覆盖，{} 显式关闭。
-                                            // 开启时优先于 useRaw 和 binThreshold；withoutDet 为 true 时还用同一掩码定位文字。
+                                            // 启用 colorFilter 时，当前任务不能设置 useRaw 或 binThreshold，基任务的这两项设置不生效。
+                                            // 继承了 colorFilter 的任务可用 {} 关闭后再设置这两项。withoutDet 为 true 时仍用同一掩码定位文字。
 
         "withoutDet": false,                // 可选项，是否不使用检测模型
                                             // 不填写默认 false
 
         /* 以下字段仅当 algorithm 为 OcrDetect 且 withoutDet 为 true 时有效 */
 
-        "useRaw": true,                     // 可选项，是否使用原图匹配
+        // "useRaw": true,                  // 可选项，是否使用原图匹配
                                             // 不填写默认 true，false 时为灰度匹配
 
-        "binThreshold": [140, 255],         // 可选项，二值化灰度阈值（默认 [140, 255]）
+        // "binThreshold": [140, 255],      // 可选项，二值化灰度阈值（默认 [140, 255]）
                                             // 灰度值不处于范围的像素将被视为背景，排除在文字区域之外
                                             // 最终保留 [lower, upper] 区间的像素作为文字前景
 
