@@ -11,7 +11,7 @@ void OCRerConfig::set_params(Params params)
     m_params = std::move(params);
 }
 
-cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter& filter) const
+cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter& filter)
 {
     cv::Mat converted = image;
     if (filter.color_space == OcrColorFilter::ColorSpace::Gray) {
