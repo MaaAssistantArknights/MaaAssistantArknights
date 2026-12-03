@@ -33,6 +33,8 @@ public:
     virtual ~OCRer() override = default;
 
     ResultsVecOpt analyze(RawCache* frame_cache = nullptr) const;
+    // 二值图须为与当前 ROI 对齐的 CV_8UC1 掩码，前景为 255，背景为 0。
+    ResultsVecOpt analyze_binary_roi(const cv::Mat& binary_roi) const;
     ResultsVecOpt analyze_masked(const cv::Mat& mask, const Rect& mask_roi) const;
 
     // FIXME: 老接口太难重构了，先弄个这玩意兼容下，后续慢慢全删掉
@@ -54,7 +56,6 @@ protected:
     bool filter_and_replace_by_required_(Result& res) const;
 
 private:
-    friend class RegionOCRer;
     ResultsVecOpt analyze_roi(const cv::Mat& image_roi, RawCache* frame_cache) const;
 
     // FIXME: 老接口太难重构了，先弄个这玩意兼容下，后续慢慢全删掉

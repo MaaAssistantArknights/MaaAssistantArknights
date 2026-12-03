@@ -61,9 +61,7 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
     OCRer::ResultsVecOpt result;
     if (m_params.color_filter) {
         const cv::Rect mask_crop(new_roi.x - m_roi.x, new_roi.y - m_roi.y, new_roi.width, new_roi.height);
-        cv::Mat binary;
-        cv::cvtColor(bin(mask_crop), binary, cv::COLOR_GRAY2BGR);
-        result = ocr_analyzer.analyze_roi(binary, nullptr);
+        result = ocr_analyzer.analyze_binary_roi(bin(mask_crop));
     }
     else {
         result = use_raw ? ocr_analyzer.analyze() : ocr_analyzer.analyze_masked(bin, m_roi);
