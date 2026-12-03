@@ -176,7 +176,7 @@ Please note that JSON files do not support comments. The comments in this docume
                 [[0, 120, 180], [10, 255, 255]],
                 [[170, 120, 180], [179, 255, 255]]
             ]
-        },                                  // Omit to inherit from baseTask (disabled without a base). An object replaces the entire filter. Use null to disable it.
+        },                                  // Omit to inherit from baseTask (disabled without a base). An object replaces the entire filter. Use {} to disable it.
                                             // Takes precedence over useRaw and binThreshold. With withoutDet, the same mask locates the text.
 
         "withoutDet": false,                // Optional, whether to skip detection model

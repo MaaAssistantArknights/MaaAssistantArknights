@@ -355,9 +355,9 @@
                     "description": "可选项，针对常见识别错的文字进行替换（支持正则）"
                 },
                 "colorFilter": {
-                    "type": ["object", "null"],
-                    "description": "可选项，按颜色范围对 OCR 区域二值化。省略时继承基任务，null 显式关闭。每组范围的上限必须逐通道大于或等于下限。",
-                    "required": ["colorSpace", "colorScales"],
+                    "type": "object",
+                    "description": "可选项，按颜色范围对 OCR 区域二值化。省略时继承基任务，{} 显式关闭。每组范围的上限必须逐通道大于或等于下限。",
+                    "anyOf": [{ "maxProperties": 0 }, { "required": ["colorSpace", "colorScales"] }],
                     "properties": {
                         "colorSpace": {
                             "enum": ["BGR", "HSV", "Gray"]

@@ -355,9 +355,9 @@
                     "description": "Optional, replacement of commonly misrecognised text (supports regex)"
                 },
                 "colorFilter": {
-                    "type": ["object", "null"],
-                    "description": "Optional. Binarises the OCR region by colour range. Omit to inherit from baseTask, or use null to disable. Each upper bound must be at least its lower bound in every channel.",
-                    "required": ["colorSpace", "colorScales"],
+                    "type": "object",
+                    "description": "Optional. Binarises the OCR region by colour range. Omit to inherit from baseTask, or use {} to disable. Each upper bound must be at least its lower bound in every channel.",
+                    "anyOf": [{ "maxProperties": 0 }, { "required": ["colorSpace", "colorScales"] }],
                     "properties": {
                         "colorSpace": {
                             "enum": ["BGR", "HSV", "Gray"]

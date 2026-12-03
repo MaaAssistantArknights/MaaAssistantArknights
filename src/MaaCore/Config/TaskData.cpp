@@ -909,7 +909,7 @@ asst::TaskPtr asst::TaskData::generate_ocr_task_info(
     if (const auto color_filter = task_json.find("colorFilter"); !color_filter) {
         ocr_task_info_ptr->color_filter = default_ptr->color_filter;
     }
-    else if (!color_filter->is_null()) {
+    else if (!color_filter->is_object() || !color_filter->as_object().empty()) {
         if (!color_filter->is<OcrColorFilter>()) {
             LogError << __FUNCTION__ << "Invalid colorFilter in task" << name;
             return nullptr;
