@@ -170,7 +170,7 @@ JSON 文件是不支持注释的，文本中的注释仅用于演示，请勿直
                                             //      - Score:        按分数从高到低
 
         "colorFilter": {                    // 可选项，对 OCR 的 ROI 按颜色范围二值化，任一范围命中为白色，其余为黑色。
-            "colorSpace": "HSV",            // 颜色空间为 BGR、HSV 或 Gray。前两者用三通道上下限，Gray 用 [lower, upper]。
+            "colorSpace": "HSV",            // 颜色空间为 RGB、HSV 或 Gray。前两者用三通道上下限，Gray 用 [lower, upper]。
             "colorScales": [                // 上下限均为整数且包含端点，HSV 的 H 为 0–179，其余通道为 0–255。范围列表至少有一组。
                 [[0, 120, 180], [10, 255, 255]],
                 [[170, 120, 180], [179, 255, 255]]

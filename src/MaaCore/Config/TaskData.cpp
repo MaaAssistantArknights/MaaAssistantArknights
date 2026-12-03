@@ -787,7 +787,7 @@ bool asst::OcrColorFilter::check_json(const json::value& value) const
 {
     const auto space = value.find<std::string>("colorSpace");
     const auto scales = value.find<json::array>("colorScales");
-    if (!space || (*space != "BGR" && *space != "HSV" && *space != "Gray") || !scales || scales->empty()) {
+    if (!space || (*space != "RGB" && *space != "HSV" && *space != "Gray") || !scales || scales->empty()) {
         return false;
     }
 
@@ -824,7 +824,7 @@ bool asst::OcrColorFilter::check_json(const json::value& value) const
 bool asst::OcrColorFilter::from_json(const json::value& value)
 {
     const auto& space = value.at("colorSpace").as_string();
-    color_space = space == "Gray" ? ColorSpace::Gray : (space == "HSV" ? ColorSpace::HSV : ColorSpace::BGR);
+    color_space = space == "Gray" ? ColorSpace::Gray : (space == "HSV" ? ColorSpace::HSV : ColorSpace::RGB);
 
     const auto& scales = value.at("colorScales").as_array();
     ranges.clear();

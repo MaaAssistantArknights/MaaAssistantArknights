@@ -170,7 +170,7 @@ icon: material-symbols:task
                                             //      - Score:        按分數從高到低
 
         "colorFilter": {                    // 選填，依顏色範圍將 OCR 的 ROI 二值化，符合任一範圍為白色，其餘為黑色。
-            "colorSpace": "HSV",            // 色彩空間為 BGR、HSV 或 Gray。前兩者用三通道上下限，Gray 用 [lower, upper]。
+            "colorSpace": "HSV",            // 色彩空間為 RGB、HSV 或 Gray。前兩者用三通道上下限，Gray 用 [lower, upper]。
             "colorScales": [                // 上下限均為整數且包含端點，HSV 的 H 為 0–179，其餘通道為 0–255。範圍清單至少有一組。
                 [[0, 120, 180], [10, 255, 255]],
                 [[170, 120, 180], [179, 255, 255]]

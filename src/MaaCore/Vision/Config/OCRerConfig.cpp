@@ -33,14 +33,18 @@ cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter&
         }
     }
 
+    // RGB thresholds are specified in RGB order, while the OpenCV image is BGR.
+    const auto to_scalar = [space = filter.color_space](const OcrColorFilter::Channels& channels) {
+        if (space == OcrColorFilter::ColorSpace::RGB) {
+            return cv::Scalar(channels[2], channels[1], channels[0]);
+        }
+        return cv::Scalar(channels[0], channels[1], channels[2]);
+    };
+
     cv::Mat mask = cv::Mat::zeros(image.size(), CV_8UC1);
     cv::Mat current;
     for (const auto& [lower, upper] : filter.ranges) {
-        cv::inRange(
-            converted,
-            cv::Scalar(lower[0], lower[1], lower[2]),
-            cv::Scalar(upper[0], upper[1], upper[2]),
-            current);
+        cv::inRange(converted, to_scalar(lower), to_scalar(upper), current);
         cv::bitwise_or(mask, current, mask);
     }
     return mask;

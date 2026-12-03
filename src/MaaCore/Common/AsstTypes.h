@@ -772,7 +772,7 @@ struct OcrColorFilter
 {
     enum class ColorSpace
     {
-        BGR,
+        RGB,
         HSV,
         Gray,
     };
@@ -783,7 +783,7 @@ struct OcrColorFilter
     bool check_json(const json::value& value) const;
     bool from_json(const json::value& value);
 
-    ColorSpace color_space = ColorSpace::BGR;
+    ColorSpace color_space = ColorSpace::RGB;
     std::vector<Range> ranges;
 };
 

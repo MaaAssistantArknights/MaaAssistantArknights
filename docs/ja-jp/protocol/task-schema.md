@@ -170,7 +170,7 @@ JSONファイルはコメントをサポートしていません。テキスト�
                                             //      - Score:        スコアの高い順
 
         "colorFilter": {                    // 任意項目。OCR の ROI を二値化し、いずれかの範囲に入る画素を白、それ以外を黒にします。
-            "colorSpace": "HSV",            // 色空間は BGR、HSV、Gray。BGR と HSV は 3 チャンネルの上下限、Gray は [lower, upper] を指定します。
+            "colorSpace": "HSV",            // 色空間は RGB、HSV、Gray。RGB と HSV は 3 チャンネルの上下限、Gray は [lower, upper] を指定します。
             "colorScales": [                // 上下限は端点を含む整数です。HSV の H は 0–179、他のチャンネルは 0–255。範囲は 1 組以上必要です。
                 [[0, 120, 180], [10, 255, 255]],
                 [[170, 120, 180], [179, 255, 255]]

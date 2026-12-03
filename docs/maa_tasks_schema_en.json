@@ -284,7 +284,7 @@
             "minimum": 0,
             "maximum": 255
         },
-        "OcrColorFilterBgrBound": {
+        "OcrColorFilterRgbBound": {
             "type": "array",
             "maxItems": 3,
             "minItems": 3,
@@ -360,7 +360,7 @@
                     "anyOf": [{ "maxProperties": 0 }, { "required": ["colorSpace", "colorScales"] }],
                     "properties": {
                         "colorSpace": {
-                            "enum": ["BGR", "HSV", "Gray"]
+                            "enum": ["RGB", "HSV", "Gray"]
                         },
                         "colorScales": {
                             "type": "array",
@@ -372,7 +372,7 @@
                             "if": {
                                 "properties": {
                                     "colorSpace": {
-                                        "const": "BGR"
+                                        "const": "RGB"
                                     }
                                 }
                             },
@@ -384,7 +384,7 @@
                                             "maxItems": 2,
                                             "minItems": 2,
                                             "items": {
-                                                "$ref": "#/definitions/OcrColorFilterBgrBound"
+                                                "$ref": "#/definitions/OcrColorFilterRgbBound"
                                             }
                                         }
                                     }
