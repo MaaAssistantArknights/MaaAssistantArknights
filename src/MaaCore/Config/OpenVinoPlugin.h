@@ -71,6 +71,9 @@ public:
     bool is_installed();
     bool ensure_loaded();
 
+    // 已加载扩展在 manifest 中声明、并在加载时与运行时校验一致的能力位。
+    bool has_capability(MaaBackendCapabilities cap);
+
     bool probe(OpenVINODevice device, const std::filesystem::path& model_path);
 
     [[nodiscard]] uint32_t npu_driver_version() const;

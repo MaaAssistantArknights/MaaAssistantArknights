@@ -13,6 +13,7 @@
 #include <thread>
 #include <unordered_map>
 
+#include "Config/BackendTensorCheck.h"
 #include "Config/OnnxSessions.h"
 #include "Config/OpenVinoPlugin.h"
 #include "Config/WebGpuDevice.h"
@@ -1180,13 +1181,23 @@ std::optional<OcrPack::ResultsVec>
         }
 
         const MaaBackendOutputBuffer* output = m_impl->ov_rec_out.raw();
-        if (!output || !output->data || output->rank < 2) {
+        // The shape comes from the extension: ctc_decode walks logits + step * classes, so every dimension has to be
+        // positive and really covered by element_count before it becomes a loop bound. backend_output_consistent
+        // caps the product far below INT_MAX, which is what makes the narrowing casts below safe.
+        size_t rec_elements = 0;
+        if (!output || !backend_output_consistent(*output, rec_elements) || output->rank < 2) {
             out_score = 0.0F;
             return {};
         }
-        const int steps = static_cast<int>(output->shape[output->rank - 2]);
-        const int classes = static_cast<int>(output->shape[output->rank - 1]);
-        return ocr_ov::ctc_decode(output->data, steps, classes, m_impl->ov_keys, out_score);
+        const int64_t steps = output->shape[output->rank - 2];
+        const int64_t classes = output->shape[output->rank - 1];
+        if (steps * classes > static_cast<int64_t>(rec_elements)) {
+            LogError << __FUNCTION__ << "OpenVINO rec output shape does not describe its buffer";
+            out_score = 0.0F;
+            return {};
+        }
+        return ocr_ov::ctc_decode(
+            output->data, static_cast<int>(steps), static_cast<int>(classes), m_impl->ov_keys, out_score);
     };
 
     const auto select_rec_bucket = [&](const cv::Mat& crop) -> std::optional<int> {
@@ -1332,13 +1343,20 @@ std::optional<OcrPack::ResultsVec>
             }
 
             const MaaBackendOutputBuffer* det_output = m_impl->ov_det_out.raw();
-            if (!det_output || !det_output->data || det_output->rank < 2) {
+            // prob wraps the buffer in place, so a shape the extension merely claims would read past it.
+            size_t det_elements = 0;
+            if (!det_output || !backend_output_consistent(*det_output, det_elements) || det_output->rank < 2) {
                 m_impl->ov_failed = true;
-                LogError << __FUNCTION__ << "OpenVINO detection returned empty output";
+                LogError << __FUNCTION__ << "OpenVINO detection returned an inconsistent output";
                 return std::nullopt;
             }
             const int prob_h = static_cast<int>(det_output->shape[det_output->rank - 2]);
             const int prob_w = static_cast<int>(det_output->shape[det_output->rank - 1]);
+            if (static_cast<size_t>(prob_h) * static_cast<size_t>(prob_w) > det_elements) {
+                m_impl->ov_failed = true;
+                LogError << __FUNCTION__ << "OpenVINO detection shape does not describe its buffer";
+                return std::nullopt;
+            }
 
             cv::Mat prob(prob_h, prob_w, CV_32FC1, const_cast<float*>(det_output->data));
             // Match the NCNN detector: quantize to 8-bit first (truncating),

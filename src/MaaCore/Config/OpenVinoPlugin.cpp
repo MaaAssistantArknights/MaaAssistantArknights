@@ -165,6 +165,17 @@ bool OpenVinoPlugin::ensure_loaded()
     return ok;
 }
 
+bool OpenVinoPlugin::has_capability(MaaBackendCapabilities cap)
+{
+    std::lock_guard lock(m_mutex);
+    if (!ensure_loaded_locked() || !m_backend) {
+        return false;
+    }
+    // BackendPlugin::load rejects a runtime capability set that differs from the manifest, so the manifest is
+    // already the value maa_backend_capabilities() returned.
+    return (m_backend->manifest().capabilities & cap) != 0;
+}
+
 void OpenVinoPlugin::sync_init_paths_locked()
 {
     if (!m_api.init || m_cache_synced || UserDir.empty()) {

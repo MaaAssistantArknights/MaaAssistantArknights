@@ -930,6 +930,12 @@ MaaBackendStatus infer(
             }
             const auto dim = static_cast<size_t>(input->shape[i]);
             infer_shape.push_back(dim);
+            // A host may report a shape whose product wraps; rejecting the overflow here keeps the comparison below
+            // from matching by accident.
+            if (actual_elements > SIZE_MAX / dim) {
+                maa_openvino_detail::write_cstr(err_buf, err_cap, "input tensor element count overflows");
+                return MAA_BACKEND_ERR_INVALID_ARG;
+            }
             actual_elements *= dim;
         }
         if (actual_elements != input->element_count) {

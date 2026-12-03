@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "Config/BackendTensorCheck.h"
 #include "Config/OpenVinoPlugin.h"
 #include "Utils/Logger.hpp"
 #include "Utils/StringMisc.hpp"
@@ -193,10 +194,12 @@ void OnnxSessions::warmup_locked(const std::string& name)
             return;
         }
         LogWarn << __FUNCTION__ << "| OpenVINO warmup failed" << name << err;
-        if (slot->is_npu) {
+        if (slot->is_npu && backend_status_is_device_health(st)) {
+            // Only a device fault justifies the process-wide flag; a model the NPU cannot serve is that model's
+            // problem and must not move every unrelated session off the accelerator.
             OpenVinoPlugin::instance().mark_npu_unavailable(err.c_str());
         }
-        fallback_to_cpu_locked(name);
+        fallback_model_to_cpu_locked(name);
     }
 
     if (auto ort_iter = m_sessions.find(name); ort_iter != m_sessions.end()) {
@@ -248,6 +251,39 @@ void OnnxSessions::fallback_to_cpu_locked(const std::string& name)
     m_sessions.emplace(name, std::make_shared<Ort::Session>(m_env, m_model_paths.at(name).c_str(), m_options));
 }
 
+bool OnnxSessions::fallback_model_to_cpu_locked(const std::string& name)
+{
+    // Narrower sibling of fallback_to_cpu_locked: only this model loses its accelerator slot. The configured device
+    // stays, so models loaded later, and the ones already compiled, keep running on it.
+    const auto path_iter = m_model_paths.find(name);
+    if (path_iter == m_model_paths.end()) {
+        LogError << __FUNCTION__ << "| no recorded model path for" << name;
+        return false;
+    }
+
+    if (auto ov_iter = m_ov_models.find(name); ov_iter != m_ov_models.end()) {
+        retire_ov_slot_locked(name, std::move(ov_iter->second), m_session_users.contains(name), true);
+        m_ov_models.erase(ov_iter);
+    }
+
+    if (auto session_iter = m_sessions.find(name); session_iter != m_sessions.end()) {
+        return true;
+    }
+
+    reset_session_options();
+    try {
+        // Called from the OpenVINO paths only, where initialize_gpu_options never appends an execution provider to
+        // m_options, so the rebuilt options are the plain CPU ones; gpu_enabled and m_gpu_selector stay untouched.
+        m_sessions.emplace(name, std::make_shared<Ort::Session>(m_env, path_iter->second.c_str(), m_options));
+        LogInfo << __FUNCTION__ << "| running" << name << "on ORT CPU, accelerator kept for the other models";
+        return true;
+    }
+    catch (const Ort::Exception& e) {
+        LogError << __FUNCTION__ << "| failed to create the CPU session for" << name << e.what();
+        return false;
+    }
+}
+
 bool OnnxSessions::create_ov_model_locked(const std::string& name)
 {
     auto& plugin = OpenVinoPlugin::instance();
@@ -262,6 +298,14 @@ bool OnnxSessions::create_ov_model_locked(const std::string& name)
         return false;
     }
 
+    // These are .onnx files; a backend that does not declare the onnx capability cannot compile any of them, and
+    // refusing here keeps that from looking like a device fault and taking the accelerator away from the models the
+    // extension does serve.
+    if (!plugin.has_capability(MAA_BACKEND_CAP_ONNX)) {
+        LogWarn << __FUNCTION__ << "| backend declares no onnx support; running" << name << "on ORT CPU";
+        return false;
+    }
+
     const bool requested_npu = m_gpu_selector && m_gpu_selector->openvino_device() == OpenVINODevice::NPU;
     std::string device = (requested_npu && !plugin.npu_unavailable()) ? "NPU" : "CPU";
     if (requested_npu && device == "CPU") {
@@ -273,9 +317,12 @@ bool OnnxSessions::create_ov_model_locked(const std::string& name)
     }
 
     // OpenVINO CPU accepts a dynamic batch dimension so CorridorNet can run all
-    // candidate crops in one request; NPU keeps a static batch of one.
+    // candidate crops in one request; NPU keeps a static batch of one. A backend that does not advertise
+    // dynamic_batch keeps the static batch and EdgeDetector runs the crops one by one.
     std::vector<int64_t> compile_shape = *shape;
-    const bool dynamic_batch = !device.starts_with("NPU") && onnx_session_detail::supports_dynamic_batch(name);
+    const bool dynamic_batch_ok = onnx_session_detail::supports_dynamic_batch(name)
+                                  && plugin.has_capability(MAA_BACKEND_CAP_DYNAMIC_BATCH);
+    const bool dynamic_batch = !device.starts_with("NPU") && dynamic_batch_ok;
     if (dynamic_batch) {
         compile_shape.front() = 0;
     }
@@ -289,9 +336,14 @@ bool OnnxSessions::create_ov_model_locked(const std::string& name)
     MaaBackendStatus st = plugin.compile_static(model_path, device, "onnx", compile_shape, handle, exec_dev, err);
     if (st != MAA_BACKEND_OK && device.starts_with("NPU")) {
         LogWarn << __FUNCTION__ << "| OpenVINO NPU compile failed for" << name << ":" << err;
-        plugin.mark_npu_unavailable(err.c_str());
+        if (backend_status_is_device_health(st)) {
+            plugin.mark_npu_unavailable(err.c_str());
+        }
         device = "CPU";
-        compile_shape.front() = 0;
+        compile_shape = *shape;
+        if (dynamic_batch_ok) {
+            compile_shape.front() = 0;
+        }
         handle = 0;
         exec_dev.clear();
         err.clear();
@@ -362,7 +414,8 @@ void OnnxSessions::ensure_created_locked(const std::string& name)
         if (create_ov_model_locked(name)) {
             return;
         }
-        fallback_to_cpu_locked(name);
+        // This model could not be compiled; the accelerator stays configured for the others.
+        fallback_model_to_cpu_locked(name);
         return;
     }
 
@@ -443,19 +496,27 @@ bool OnnxSessions::infer(
             OpenVinoPlugin::instance().infer(ov_slot->handle, input, input_shape, ov_buf, false, err);
         if (st == MAA_BACKEND_OK) {
             const auto* raw = ov_buf.raw();
-            output.shape.assign(raw->shape, raw->shape + raw->rank);
-            output.data.assign(raw->data, raw->data + raw->element_count);
-            return true;
+            // rank, every dimension and element_count come from out-of-process code; the caller sizes a copy and,
+            // for the OCR consumers, a cv::Mat header or a CTC loop from them.
+            size_t out_elements = 0;
+            if (raw && backend_output_consistent(*raw, out_elements)) {
+                output.shape.assign(raw->shape, raw->shape + raw->rank);
+                output.data.assign(raw->data, raw->data + out_elements);
+                return true;
+            }
+            LogError << __FUNCTION__ << "| OpenVINO returned an inconsistent output for" << name
+                     << "rank" << (raw ? raw->rank : 0) << "elements" << (raw ? raw->element_count : 0);
         }
-
-        LogError << __FUNCTION__ << "| OpenVINO inference failed for" << name << ":" << err;
-        if (ov_slot->is_npu) {
-            OpenVinoPlugin::instance().mark_npu_unavailable(err.c_str());
+        else {
+            LogError << __FUNCTION__ << "| OpenVINO inference failed for" << name << ":" << err;
+            if (ov_slot->is_npu && backend_status_is_device_health(st)) {
+                OpenVinoPlugin::instance().mark_npu_unavailable(err.c_str());
+            }
         }
 
         {
             std::lock_guard lock(m_mutex);
-            fallback_to_cpu_locked(name);
+            fallback_model_to_cpu_locked(name);
             if (auto ort_iter = m_sessions.find(name); ort_iter != m_sessions.end()) {
                 ort_session = ort_iter->second;
             }

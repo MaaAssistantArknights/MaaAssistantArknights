@@ -115,6 +115,8 @@ private:
         bool abandon_on_fault = false);
     // 关闭加速器、清空缓存并改用 ORT CPU 重建指定会话。
     void fallback_to_cpu_locked(const std::string& name);
+    // 只把这一个模型退回 ORT CPU，保留加速器配置，其余模型与已编译的会话不受影响。
+    bool fallback_model_to_cpu_locked(const std::string& name);
     bool use_cpu_locked();
     bool use_gpu_locked(GpuDeviceSelector selector);
 
