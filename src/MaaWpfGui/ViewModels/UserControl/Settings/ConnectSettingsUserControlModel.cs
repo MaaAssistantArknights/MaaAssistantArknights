@@ -108,7 +108,8 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (ConnectConfig.WSA, "Connection.Config.WSA"),
         (ConnectConfig.Compatible, "Connection.Config.Compatible"),
         (ConnectConfig.SecondResolution, "Connection.Config.SecondResolution"),
-        (ConnectConfig.GeneralWithoutScreencapErr, "Connection.Config.GeneralWithoutScreencapErr"));
+        (ConnectConfig.GeneralWithoutScreencapErr, "Connection.Config.GeneralWithoutScreencapErr"),
+        (ConnectConfig.ARPS, "ARPS"));
 
     public static string TouchModeVideoPath => Path.Combine(PathsHelper.BaseDir, "Res", "Video", "TouchMode.mp4");
 
@@ -263,6 +264,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         ConnectConfig.MuMuEmulator12 => _extras.Mumu12,
         ConnectConfig.PC => _extras.Win32,
         ConnectConfig.ModAVD => _extras.ModAvd,
+        ConnectConfig.ARPS => _extras.Arps,
         _ => null,
     };
 
@@ -277,6 +279,8 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         public Models.EmulatorConnectionExtra.Win32Extra Win32 { get; set; } = new();
 
         public ModAvdExtra ModAvd { get; set; } = new();
+
+        public ArpsExtra Arps { get; set; } = new();
 
         public Bluestacks BluestacksExtra { get; set; } = new();
 
@@ -389,6 +393,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         {
             { "General", [string.Empty] },
             { "MuMuArm", [] },
+            { "ARPS", [string.Empty] },
             { "BlueStacks", ["127.0.0.1:5555", "127.0.0.1:5556", "127.0.0.1:5565", "127.0.0.1:5575", "127.0.0.1:5585", "127.0.0.1:5595", "127.0.0.1:5554"] },
             { "MuMuEmulator12", ["127.0.0.1:16384", "127.0.0.1:16416", "127.0.0.1:16448", "127.0.0.1:16480", "127.0.0.1:16512", "127.0.0.1:16544", "127.0.0.1:16576"] },
             { "LDPlayer", ["emulator-5554", "emulator-5556", "emulator-5558", "emulator-5560", "127.0.0.1:5555", "127.0.0.1:5557", "127.0.0.1:5559", "127.0.0.1:5561"] },
@@ -722,6 +727,15 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 if (ExtraConfig is ModAvdExtra { RootPath: not "" } && ScreencapMethod != "ModAvdExtras")
                 {
                     TestLinkInfo = $"{LocalizationHelper.GetString("Connection.ModAVD.ExtrasNotEnabledMessage")}\n{ScreencapTestCost}";
+                    return;
+                }
+
+                break;
+
+            case ConnectConfig.ARPS:
+                if (ScreencapMethod != "ARPS")
+                {
+                    TestLinkInfo = $"{LocalizationHelper.GetString("ArpsNotEnabledMessage")}\n{ScreencapTestCost}";
                     return;
                 }
 

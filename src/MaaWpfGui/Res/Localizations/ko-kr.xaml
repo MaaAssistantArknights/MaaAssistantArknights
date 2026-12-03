@@ -2684,4 +2684,14 @@ D:\
     <system:String x:Key="VersionUpdate.UpdatedTo" xml:space="preserve">새 버전: </system:String>
     <system:String x:Key="VersionUpdate.VersionMismatch">UI와 Core 버전이 일치하지 않습니다: {0} 및 {1}, 예측할 수 없는 동작을 유발할 수 있습니다. 파일을 수동으로 교체하거나 업데이트 중에 파일을 점유하지 마세요.\n\n{key=VersionUpdate.FullPackageUpgrade.Tip}</system:String>
     <system:String x:Key="VersionUpdate.WindowUpdateInfo.Tip">클릭하면 즉시 업데이트</system:String>
+    <system:String x:Key="ARPS">ARPS (실험적)</system:String>
+    <system:String x:Key="ArpsPowerOnIfScreenOff">화면이 꺼져 있으면 켜기</system:String>
+    <system:String x:Key="ArpsKeepScreenOn">화면 항상 켜기</system:String>
+    <system:String x:Key="ArpsExitPowerMode">연결 해제 후 화면 상태</system:String>
+    <system:String x:Key="ArpsExitPowerModeRestorePrevious">연결 전 상태로 복원</system:String>
+    <system:String x:Key="ArpsExitPowerModeKeepOn">켜진 상태 유지</system:String>
+    <system:String x:Key="ArpsExitPowerModeTurnOff">끄기</system:String>
+    <system:String x:Key="ArpsTip" xml:space="preserve">Android 12 이상의 실제 기기용입니다.
+USB 디버깅 연결을 권장합니다.</system:String>
+    <system:String x:Key="ArpsNotEnabledMessage">ARPS 스크린샷 백엔드가 활성화되지 않았습니다. Android 12 이상의 실제 기기인지, USB 디버깅 연결을 확인하세요</system:String>
 </ResourceDictionary>

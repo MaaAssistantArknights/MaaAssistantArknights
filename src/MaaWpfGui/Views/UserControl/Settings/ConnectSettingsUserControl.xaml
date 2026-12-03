@@ -301,6 +301,31 @@
                                 <controls:TooltipBlock TooltipText="{DynamicResource Connection.ModAVD.RootPath.Tip}" />
                             </StackPanel>
                         </DataTemplate>
+                        <DataTemplate DataType="{x:Type extra:ArpsExtra}">
+                            <StackPanel d:DataContext="{d:DesignInstance {x:Type extra:ArpsExtra}}">
+                                <StackPanel
+                                    Margin="5"
+                                    HorizontalAlignment="Center"
+                                    Orientation="Horizontal">
+                                    <CheckBox Content="{DynamicResource ArpsPowerOnIfScreenOff}" IsChecked="{Binding PowerOnIfScreenOff}" />
+                                    <CheckBox
+                                        Margin="10,0,0,0"
+                                        Content="{DynamicResource ArpsKeepScreenOn}"
+                                        IsChecked="{Binding KeepScreenOn}" />
+                                    <controls:TooltipBlock TooltipText="{DynamicResource ArpsTip}" />
+                                </StackPanel>
+                                <hc:ComboBox
+                                    Width="300"
+                                    Height="30"
+                                    Margin="5"
+                                    hc:TitleElement.Title="{DynamicResource ArpsExitPowerMode}"
+                                    hc:TitleElement.TitlePlacement="Left"
+                                    DisplayMemberPath="Display"
+                                    ItemsSource="{Binding ExitPowerModeList}"
+                                    SelectedValue="{Binding ExitPowerMode}"
+                                    SelectedValuePath="Value" />
+                            </StackPanel>
+                        </DataTemplate>
                         <DataTemplate DataType="{x:Type extra:Win32Extra}">
                             <StackPanel d:DataContext="{d:DesignInstance {x:Type extra:Win32Extra}}">
                                 <StackPanel

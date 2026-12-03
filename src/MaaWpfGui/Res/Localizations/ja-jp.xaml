@@ -2685,4 +2685,14 @@ D:\
     <system:String x:Key="VersionUpdate.UpdatedTo" xml:space="preserve">バージョン: </system:String>
     <system:String x:Key="VersionUpdate.VersionMismatch">UI と Core のバージョンが一致しません: {0} と {1}、予測不可能な動作を引き起こす可能性があります。ファイルを手動で置き換えたり、更新中にファイルを占有しないでください。\n\n{key=VersionUpdate.FullPackageUpgrade.Tip}</system:String>
     <system:String x:Key="VersionUpdate.WindowUpdateInfo.Tip">クリックで今すぐ更新</system:String>
+    <system:String x:Key="ARPS">ARPS (実験的)</system:String>
+    <system:String x:Key="ArpsPowerOnIfScreenOff">画面消灯時に点灯</system:String>
+    <system:String x:Key="ArpsKeepScreenOn">画面を常に点灯</system:String>
+    <system:String x:Key="ArpsExitPowerMode">切断後の画面状態</system:String>
+    <system:String x:Key="ArpsExitPowerModeRestorePrevious">接続前の状態に戻す</system:String>
+    <system:String x:Key="ArpsExitPowerModeKeepOn">点灯したまま</system:String>
+    <system:String x:Key="ArpsExitPowerModeTurnOff">消灯</system:String>
+    <system:String x:Key="ArpsTip" xml:space="preserve">Android 12 以降の実機向けです。
+USB デバッグでの接続を推奨します。</system:String>
+    <system:String x:Key="ArpsNotEnabledMessage">ARPS スクリーンショットバックエンドが有効になっていません。Android 12 以降の実機であること、USB デバッグ接続を確認してください</system:String>
 </ResourceDictionary>

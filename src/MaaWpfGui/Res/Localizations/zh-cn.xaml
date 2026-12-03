@@ -2684,4 +2684,13 @@ D:\
     <system:String x:Key="VersionUpdate.UpdatedTo" xml:space="preserve">已更新: </system:String>
     <system:String x:Key="VersionUpdate.VersionMismatch">UI 和 Core 版本不一致: {0} 和 {1}，可能导致不可预测的行为，请勿手动替换文件或者在更新时占用文件。\n\n{key=VersionUpdate.FullPackageUpgrade.Tip}</system:String>
     <system:String x:Key="VersionUpdate.WindowUpdateInfo.Tip">点击立即更新</system:String>
+    <system:String x:Key="ARPS">ARPS（实验性）</system:String>
+    <system:String x:Key="ArpsPowerOnIfScreenOff">熄屏时点亮屏幕</system:String>
+    <system:String x:Key="ArpsKeepScreenOn">保持屏幕常亮</system:String>
+    <system:String x:Key="ArpsExitPowerMode">断开后的屏幕状态</system:String>
+    <system:String x:Key="ArpsExitPowerModeRestorePrevious">恢复连接前状态</system:String>
+    <system:String x:Key="ArpsExitPowerModeKeepOn">保持亮屏</system:String>
+    <system:String x:Key="ArpsExitPowerModeTurnOff">熄屏</system:String>
+    <system:String x:Key="ArpsTip" xml:space="preserve">适用于 Android 12 及以上的实体机，推荐使用 USB 调试连接。</system:String>
+    <system:String x:Key="ArpsNotEnabledMessage">ARPS 截图后端未生效，请确认设备为 Android 12 及以上的实体机，并检查 USB 调试连接</system:String>
 </ResourceDictionary>

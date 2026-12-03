@@ -225,6 +225,25 @@ AVD 截圖增強模式在 MaaFramework 中實現，必須選擇 MaaFwAdb 觸控�
 
 `ModAVD 根目錄` 留空時，MAA 只使用 ADB 截圖。
 
+### ARPS 截圖模式
+
+::: warning
+此功能為實驗性功能，目前只在少量裝置上測試過。
+:::
+
+適用於 Android 12 及以上的實體機。MAA 會把 [ARPS](https://github.com/VisoTC/ARPS) 裝置端程式推送到 `/data/local/tmp` 並以 shell 權限執行（不安裝應用程式），每次截圖時經 `adb reverse` 取回一幀 LZ4 壓縮的原始畫面，能明顯降低實體機的截圖耗時。
+
+1. 參考 [Android 實體設備](./device/android.md) 完成 ADB 連線，建議使用有線連線。
+
+2. `設定` - `連線設定` - `連線類型` 選擇 `ARPS（實驗性）`。
+
+3. 依需求調整以下選項：
+   - `熄屏時點亮螢幕`：開始截圖時若螢幕已熄滅，自動按電源鍵點亮。
+   - `保持螢幕常亮`：截圖期間阻止系統自動熄屏，閒置 5 秒後釋放。
+   - `斷開後的螢幕狀態`：MAA 斷開連線後恢復連線前的狀態、保持亮屏或熄屏。
+
+ARPS 未能生效時 MAA 會停止任務並提示，請檢查 Android 版本與 ADB 連線，或改用 `通用模式`。
+
 ## 觸控模式
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch)：基於 C 語言編寫的 Android 觸控事件驅動程式，透過操作 `evdev` 裝置，提供 Socket 介面供外部程式觸發觸控事件與手勢。自 Android 10 開始，若系統的 SELinux 為 `Enforcing`（強制）模式，Minitouch 將無法運作。<sup>[來源](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup>（預設）

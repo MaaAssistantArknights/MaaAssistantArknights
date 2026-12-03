@@ -223,6 +223,25 @@ For the [ModAVD](https://github.com/ModAVD/ModAVD) emulator. MAA reads the emula
 
 If `ModAVD root` is left empty, MAA takes screenshots through ADB only.
 
+### ARPS Screenshot Mode
+
+::: warning
+This feature is experimental and has only been tested on a few devices.
+:::
+
+For physical devices running Android 12 or later. MAA pushes the [ARPS](https://github.com/VisoTC/ARPS) device-side program to `/data/local/tmp` and runs it with shell permission (no app is installed). Each screenshot fetches one LZ4-compressed raw frame through `adb reverse`, which noticeably reduces screenshot latency on physical devices.
+
+1. Set up the ADB connection by following [Android Physical Devices](./device/android.md). A wired connection is recommended.
+
+2. In `Settings` - `Connection` - `Connection Preset`, select `ARPS (Experimental)`.
+
+3. Adjust the following options as needed:
+   - `Wake screen if off`: wakes the screen with the power key when capturing starts and the screen is off.
+   - `Keep screen on`: prevents the system from turning the screen off while capturing; released after 5 seconds of inactivity.
+   - `Screen after disconnect`: after MAA disconnects, restore the previous state, keep the screen on, or turn it off.
+
+If ARPS does not take effect, MAA stops the task and shows a message. Check the Android version and the ADB connection, or switch back to `General Mode`.
+
 ## Touch Mode
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch): An Android touch event handler written in C that operates on `evdev` devices and provides a Socket interface for external programs to trigger touch events and gestures. Starting with Android 10, Minitouch is no longer available when SELinux is in `Enforcing` mode.<sup>[source](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup> (Default)

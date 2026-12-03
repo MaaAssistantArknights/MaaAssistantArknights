@@ -2684,4 +2684,14 @@ Continue only after you have verified the directory layout and finished a manual
     <system:String x:Key="VersionUpdate.UpdatedTo" xml:space="preserve">Updated Version:&#160;</system:String>
     <system:String x:Key="VersionUpdate.VersionMismatch">UI and Core versions mismatch: {0} and {1}, which may cause unpredictable behavior. Please do not manually replace files or occupy files during updates.\n\n{key=VersionUpdate.FullPackageUpgrade.Tip}</system:String>
     <system:String x:Key="VersionUpdate.WindowUpdateInfo.Tip">Click to update now</system:String>
+    <system:String x:Key="ARPS">ARPS (Experimental)</system:String>
+    <system:String x:Key="ArpsPowerOnIfScreenOff">Wake screen if off</system:String>
+    <system:String x:Key="ArpsKeepScreenOn">Keep screen on</system:String>
+    <system:String x:Key="ArpsExitPowerMode">Screen after disconnect</system:String>
+    <system:String x:Key="ArpsExitPowerModeRestorePrevious">Restore previous state</system:String>
+    <system:String x:Key="ArpsExitPowerModeKeepOn">Keep on</system:String>
+    <system:String x:Key="ArpsExitPowerModeTurnOff">Turn off</system:String>
+    <system:String x:Key="ArpsTip" xml:space="preserve">For physical devices running Android 12 or later.
+A USB debugging connection is recommended.</system:String>
+    <system:String x:Key="ArpsNotEnabledMessage">ARPS screenshot backend is not active. Make sure the device is a physical device running Android 12 or later, and check the USB debugging connection</system:String>
 </ResourceDictionary>
