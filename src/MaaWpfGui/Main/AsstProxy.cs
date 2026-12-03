@@ -2979,6 +2979,46 @@ public class AsstProxy
                 ProcMaterialSynthesisMsg(what, subTaskDetails);
                 break;
 
+            case "AmmeterReverseStep":
+                if (subTaskDetails?.Value<string>("step") is { } step)
+                {
+                    const string prefix = "Toolbox.MiniGame.AmmeterReverse.";
+                    var label = subTaskDetails.Value<string>("label");
+                    int current = subTaskDetails.Value<int>("current");
+                    bool isSummary = step is "RoundDone" or "RunDone";
+                    string message = isSummary
+                        ? LocalizationHelper.GetStringFormat(
+                            prefix + "Step." + step,
+                            current,
+                            subTaskDetails.Value<long?>("money_delta")?.ToString("+0;-0;0")
+                                ?? LocalizationHelper.GetString(prefix + "MoneyDeltaUnknown"),
+                            subTaskDetails.Value<long>("candle_delta"),
+                            subTaskDetails.Value<long>("ticket_delta"),
+                            subTaskDetails.Value<long>("failed_offers"))
+                        : LocalizationHelper.GetStringFormat(
+                            prefix + "Step." + step,
+                            current,
+                            subTaskDetails.Value<int>("total"),
+                            string.IsNullOrEmpty(label) ? string.Empty : LocalizationHelper.GetString(prefix + "Label." + label));
+                    if (step == "RunDone" && subTaskDetails["failed_rounds"] is JArray { Count: > 0 } failedRounds)
+                    {
+                        message = LocalizationHelper.GetStringFormat(
+                            prefix + "Step.RunDoneFailedRounds",
+                            message,
+                            string.Join(", ", failedRounds.Values<int>()));
+                    }
+
+                    var screenshot = subTaskDetails.Value<string>("screenshot_hex");
+                    Instances.TaskQueueViewModel.AddLog(
+                        message,
+                        isSummary ? UiLogColor.Success : UiLogColor.Trace,
+                        inlineScreenshot: string.IsNullOrEmpty(screenshot) ? null : Convert.FromHexString(screenshot));
+                }
+
+                break;
+            case "AmmeterReverseStateLost":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Toolbox.MiniGame.AmmeterReverse.StateLost"), UiLogColor.Error);
+                break;
             case "PixelPaintProgress":
                 {
                     var done = (int)(subTaskDetails?["done"] ?? 0);
@@ -3973,6 +4013,31 @@ public class AsstProxy
                     },
                 })
                 : null,
+        };
+
+        var (type, param) = task.Serialize();
+        return AsstAppendTaskWithEncoding(TaskType.MiniGame, type, param) && AsstStart();
+    }
+
+    // 复用牛杂的 Custom 任务通道，将界面参数交给 MaaCore 校验并执行。
+    public bool AsstAmmeterReverse(
+        string squad, string action, int lingX, int lingY, int count, int moneyGroups, int candleGroups, int ticketGroups, int diceLimit)
+    {
+        var task = new AsstCustomTask {
+            CustomTasks = ["MiniGame@AmmeterReverse@Begin"],
+            Params = JObject.FromObject(new {
+                ammeter_reverse = new {
+                    squad,
+                    action,
+                    ling_x = lingX,
+                    ling_y = lingY,
+                    count,
+                    money_groups = moneyGroups,
+                    dice_limit = diceLimit,
+                    candle_groups = candleGroups,
+                    ticket_groups = ticketGroups,
+                },
+            }),
         };
 
         var (type, param) = task.Serialize();
