@@ -55,6 +55,13 @@
                 </Grid>
             </StackPanel>
         </StackPanel>
+        <StackPanel
+            Margin="0,5"
+            HorizontalAlignment="Left"
+            Orientation="Horizontal">
+            <CheckBox Content="{DynamicResource TaskQueue.UiConfigGuard}" IsChecked="{Binding UiConfigGuardEnabled}" />
+            <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.UiConfigGuard.Tip}" />
+        </StackPanel>
 
         <controls:TextBlock
             Margin="0,5"

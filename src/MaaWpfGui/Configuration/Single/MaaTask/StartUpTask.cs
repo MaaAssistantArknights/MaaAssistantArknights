@@ -27,6 +27,21 @@ public class StartUpTask : BaseTask, IJsonOnDeserialized
     /// </summary>
     public bool? AccountSwitchEnabled { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 开始唤醒后记下界面配置（主题、随机轮换）并在全部任务结束后恢复。
+    /// </summary>
+    public bool UiConfigGuardEnabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets 已记录但尚未恢复的主题名，用于中途停止或崩溃后下一轮继续恢复。
+    /// </summary>
+    public string UiConfigGuardPendingTheme { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets 已记录但尚未恢复的随机轮换状态，null 表示没有待恢复的记录。
+    /// </summary>
+    public bool? UiConfigGuardPendingRandom { get; set; }
+
     public void OnDeserialized()
     {
         // v6.14.0-b2 新增一次性配置迁移：旧配置没有这个字段（json 中不存在，反序列化后为 null），此时按是否已有账号名决定初始值

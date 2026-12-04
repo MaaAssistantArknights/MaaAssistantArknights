@@ -44,6 +44,25 @@ public class AsstStartUpTask : AsstBaseTask
     public string AccountName { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets a value indicating whether 到达主界面后记下界面配置并关闭随机轮换
+    /// </summary>
+    [JsonProperty("ui_config_guard")]
+    public bool UiConfigGuard { get; set; }
+
+    /// <summary>
+    /// Gets or sets 上一轮未恢复的主题名（兜底），留空表示没有
+    /// </summary>
+    [JsonProperty("ui_config_guard_theme", DefaultValueHandling = DefaultValueHandling.Ignore)]
+    [DefaultValue("")]
+    public string UiConfigGuardTheme { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets 上一轮未恢复的随机轮换状态（兜底），null 表示没有
+    /// </summary>
+    [JsonProperty("ui_config_guard_random", NullValueHandling = NullValueHandling.Ignore)]
+    public bool? UiConfigGuardRandom { get; set; }
+
+    /// <summary>
     /// 开始唤醒。
     /// </summary>
     /// <returns>是否成功。</returns>

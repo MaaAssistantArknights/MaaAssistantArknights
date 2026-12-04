@@ -2341,6 +2341,15 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.TaskRenamed">任务已重命名为: {0}</system:String>
     <system:String x:Key="TaskQueue.TaskSerialize.Error">{0}: {1} 序列化失败</system:String>
     <system:String x:Key="TaskQueue.TaskSettings">任务设置</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard">保护界面配置</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RandomRestored">已重新开启随机轮换</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RandomTurnedOff">已暂时关闭随机轮换</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RestoreFailed">恢复界面配置失败，下次运行时会继续尝试恢复</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Restored">已恢复界面主题：{0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Saved">已记录当前界面主题：{0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.TaskName">恢复界面配置</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Tip" xml:space="preserve">｢{key=TaskQueue.Task.WakeUp}｣ 到达主界面后，记下当前界面配置使用的主题，并暂时关闭 ｢界面配置｣ 中的 ｢随机轮换｣，避免运行中途轮换到其他配置后被改成日间主题。&#10;全部任务结束后自动切回原主题，并按需重新开启随机轮换。&#10;仅支持国服新版装扮面板。</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Unsupported">未识别到新版装扮面板，跳过界面配置保护</system:String>
     <system:String x:Key="TaskQueue.UnselectedTask">未选择任务</system:String>
     <system:String x:Key="TaskQueue.UpdateConfirmExit.Text">正在执行更新，此时退出 MAA 可能导致资源损坏。\n确定要退出吗？</system:String>
     <system:String x:Key="TaskQueue.UpdateConfirmExit.Title">MAA 正在更新</system:String>

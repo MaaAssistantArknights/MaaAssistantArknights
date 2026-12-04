@@ -13,7 +13,9 @@
 
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using JetBrains.Annotations;
+using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Configuration.Single.MaaTask;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Constants.Enums;
@@ -51,6 +53,42 @@ public class StartUpTaskUserControlModel : TaskSettingsViewModel, StartUpTaskUse
         set => SetTaskConfig<StartUpTask>(t => t.AccountSwitchEnabled == value, t => t.AccountSwitchEnabled = value);
     }
 
+    public bool UiConfigGuardEnabled
+    {
+        get => GetTaskConfig<StartUpTask>().UiConfigGuardEnabled;
+        set => SetTaskConfig<StartUpTask>(t => t.UiConfigGuardEnabled == value, t => t.UiConfigGuardEnabled = value);
+    }
+
+    /// <summary>
+    /// 本轮队列里启用了界面配置保护时，在全部任务之后追加恢复任务。须在其余任务都追加完之后调用。
+    /// </summary>
+    /// <param name="tasks">本轮实际参与的任务</param>
+    /// <returns>追加的 Core 任务 id，未追加时为空</returns>
+    public static IEnumerable<int> AppendUiConfigGuardRestore(IEnumerable<BaseTask> tasks)
+    {
+        if (tasks.OfType<StartUpTask>().FirstOrDefault(t => t.UiConfigGuardEnabled) is not { } startUp)
+        {
+            return [];
+        }
+
+        var task = new AsstUiConfigGuardTask {
+            Mode = "restore",
+            Theme = startUp.UiConfigGuardPendingTheme,
+            Random = startUp.UiConfigGuardPendingRandom,
+        };
+        var (isSuccess, id) = Instances.AsstProxy.AsstAppendTaskWithEncoding(TaskType.StartUp, task);
+        return isSuccess ? [id] : [];
+    }
+
+    private static void SetUiConfigGuardPending(string theme, bool? random)
+    {
+        foreach (var startUp in ConfigFactory.CurrentConfig.TaskQueue.OfType<StartUpTask>())
+        {
+            startUp.UiConfigGuardPendingTheme = theme;
+            startUp.UiConfigGuardPendingRandom = random;
+        }
+    }
+
     // UI 绑定的方法
     [UsedImplicitly]
     public async void AccountSwitchManualRun()
@@ -66,9 +104,55 @@ public class StartUpTaskUserControlModel : TaskSettingsViewModel, StartUpTaskUse
 
     public void ProcSubTaskMsg(AsstMsg msg, AsstSubTaskMsg? details)
     {
-        if (msg == AsstMsg.SubTaskExtraInfo && details?.What == "AccountSwitch")
+        if (msg != AsstMsg.SubTaskExtraInfo)
         {
-            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.AccountSwitch") + $" -->> {details?.Details?["account_name"]}", UiLogColor.Info); // subTaskDetails!["current_account"]
+            return;
+        }
+
+        switch (details?.What)
+        {
+            case "AccountSwitch":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.AccountSwitch") + $" -->> {details?.Details?["account_name"]}", UiLogColor.Info); // subTaskDetails!["current_account"]
+                break;
+
+            case "UiConfigGuardSaved":
+                {
+                    var theme = details!.Details?["theme"]?.ToString() ?? string.Empty;
+                    var random = details!.Details?["random"]?.ToObject<bool>() ?? false;
+                    SetUiConfigGuardPending(theme, random);
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("TaskQueue.UiConfigGuard.Saved", theme), UiLogColor.Info);
+                    if (details!.Details?["random_turned_off"]?.ToObject<bool>() is true)
+                    {
+                        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.RandomTurnedOff"), UiLogColor.Info);
+                    }
+
+                    break;
+                }
+
+            case "UiConfigGuardRestored":
+                {
+                    SetUiConfigGuardPending(string.Empty, null);
+                    var theme = details!.Details?["theme"]?.ToString() ?? string.Empty;
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("TaskQueue.UiConfigGuard.Restored", theme), UiLogColor.Success);
+                    if (details!.Details?["random"]?.ToObject<bool>() is true)
+                    {
+                        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.RandomRestored"), UiLogColor.Success);
+                    }
+
+                    break;
+                }
+
+            case "UiConfigGuardNothingToRestore":
+                SetUiConfigGuardPending(string.Empty, null);
+                break;
+
+            case "UiConfigGuardRestoreFailed":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.RestoreFailed"), UiLogColor.Warning);
+                break;
+
+            case "UiConfigGuardUnsupported":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.Unsupported"), UiLogColor.Warning);
+                break;
         }
     }
 
@@ -102,6 +186,9 @@ public class StartUpTaskUserControlModel : TaskSettingsViewModel, StartUpTaskUse
                 ClientType = clientType,
                 StartGame = SettingsViewModel.GameSettings.StartGame,
                 AccountName = accountName,
+                UiConfigGuard = startUp.UiConfigGuardEnabled,
+                UiConfigGuardTheme = startUp.UiConfigGuardEnabled ? startUp.UiConfigGuardPendingTheme : string.Empty,
+                UiConfigGuardRandom = startUp.UiConfigGuardEnabled ? startUp.UiConfigGuardPendingRandom : null,
             };
 
             return taskId switch {

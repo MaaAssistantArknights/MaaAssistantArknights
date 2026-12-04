@@ -32,6 +32,7 @@
 #include "Task/Interface/StartUpTask.h"
 #include "Task/Interface/StrongholdProtocolTask.h"
 #include "Task/Interface/SwitchThemeTask.h"
+#include "Task/Interface/UiConfigGuardTask.h"
 #include "Task/Interface/VideoRecognitionTask.h"
 #include "Utils/Logger.hpp"
 #ifdef ASST_DEBUG
@@ -354,6 +355,7 @@ asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, co
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(ReclamationTask)
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(StrongholdProtocolTask)
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(SwitchThemeTask)
+    ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(UiConfigGuardTask)
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(CustomTask)
 #ifdef ASST_DEBUG
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(DebugTask)

@@ -2340,6 +2340,15 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.TaskRenamed">Task renamed to: {0}</system:String>
     <system:String x:Key="TaskQueue.TaskSerialize.Error">{0}: {1} failed to serialize</system:String>
     <system:String x:Key="TaskQueue.TaskSettings">Task Settings</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard">Protect UI config</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RandomRestored">Random rotation turned back on</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RandomTurnedOff">Random rotation temporarily turned off</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RestoreFailed">Failed to restore the UI config, will retry on the next run</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Restored">UI theme restored: {0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Saved">Current UI theme recorded: {0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.TaskName">Restore UI config</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Tip" xml:space="preserve">After ｢{key=TaskQueue.Task.WakeUp}｣ reaches the home screen, record the theme of the current UI config and temporarily turn off ｢随机轮换｣ (Random Rotation) on the ｢界面配置｣ (UI Config) page, so a rotation to another config mid-run is not overwritten with the daytime theme.&#10;After all tasks finish, switch back to the original theme and turn Random Rotation back on if it was on.&#10;Only the CN client with the new outfit panel is supported.</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Unsupported">New outfit panel not found, UI config protection skipped</system:String>
     <system:String x:Key="TaskQueue.UnselectedTask">Unselected task</system:String>
     <system:String x:Key="TaskQueue.UpdateConfirmExit.Text">An update is in progress. Exiting MAA now may cause resource damage.\nAre you sure you want to exit?</system:String>
     <system:String x:Key="TaskQueue.UpdateConfirmExit.Title">MAA is updating</system:String>
