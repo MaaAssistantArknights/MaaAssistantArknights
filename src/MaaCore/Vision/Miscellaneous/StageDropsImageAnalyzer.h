@@ -43,14 +43,33 @@ protected:
     // 第十二章主线 活动，前两次打有三倍掉落，过滤，2023-04
     bool analyze_drops_for_12();
 
-    int match_quantity(const Rect& roi, const std::string& item, bool use_word_model = false);
+    struct ItemMatchHint
+    {
+        Rect rect;
+        double score = 0.0;
+    };
+
+    struct ItemMatchResult
+    {
+        std::string item;
+        std::optional<ItemMatchHint> hint;
+    };
+
+    int match_quantity(
+        const Rect& roi,
+        const std::string& item,
+        bool use_word_model = false,
+        const std::optional<ItemMatchHint>& match_hint = std::nullopt);
     std::optional<TextRect> match_quantity_string(const Rect& roi, bool use_word_model = false);
-    std::optional<TextRect>
-        match_quantity_string(const Rect& roi, const std::string& item, bool use_word_model = false);
+    std::optional<TextRect> match_quantity_string(
+        const Rect& roi,
+        const std::string& item,
+        bool use_word_model = false,
+        const std::optional<ItemMatchHint>& match_hint = std::nullopt);
     static int quantity_string_to_int(const std::string& str);
 
     StageDropType match_droptype(const Rect& roi);
-    std::string match_item(const Rect& roi, StageDropType type, int index, int size);
+    ItemMatchResult match_item(const Rect& roi, StageDropType type, int index, int size);
 
     std::string m_stage_code;
     int m_times = -1; // -2 means recognition failed, -1 means not found
