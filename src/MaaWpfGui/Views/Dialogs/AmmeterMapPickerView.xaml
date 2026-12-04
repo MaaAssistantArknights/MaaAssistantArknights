@@ -1,0 +1,33 @@
+﻿<hc:Window
+    x:Class="MaaWpfGui.Views.Dialogs.AmmeterMapPickerView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:MaaWpfGui.Styles.Controls"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    Title="{DynamicResource Toolbox.MiniGame.AmmeterReverse.PickerTitle}"
+    MinWidth="320"
+    MinHeight="220"
+    Background="{DynamicResource RegionBrush}"
+    PreviewKeyDown="OnPreviewKeyDown"
+    ResizeMode="CanResize"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:TextBlock
+            Margin="0,0,0,8"
+            Text="{DynamicResource Toolbox.MiniGame.AmmeterReverse.PickNodeHint}"
+            TextWrapping="Wrap" />
+        <Image
+            x:Name="MapImage"
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Cursor="Cross"
+            MouseLeftButtonDown="OnMapClick"
+            Stretch="Uniform" />
+    </Grid>
+</hc:Window>
