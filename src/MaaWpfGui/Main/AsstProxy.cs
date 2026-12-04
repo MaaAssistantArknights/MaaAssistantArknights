@@ -207,6 +207,11 @@ public class AsstProxy
         AsstSetConnectionExtras("ModAVD", extras);
     }
 
+    private static void AsstSetConnectionExtrasWsa(string extras)
+    {
+        AsstSetConnectionExtras("WSA", extras);
+    }
+
     private static unsafe AsstTaskId AsstAppendTask(AsstHandle handle, string type, string taskParams)
     {
         fixed (byte* ptr1 = EncodeNullTerminatedUtf8(type),
@@ -1155,7 +1160,8 @@ public class AsstProxy
 
                     StringBuilder fastestScreencapStringBuilder = new();
                     string color = UiLogColor.Trace;
-                    if (int.TryParse(costString, out var timeCost))
+                    bool costParsed = int.TryParse(costString, out var timeCost);
+                    if (costParsed)
                     {
                         switch (timeCost)
                         {
@@ -1255,6 +1261,14 @@ public class AsstProxy
                             }
 
                             break;
+                    }
+
+                    // WsaExtras 既可在 WSA 预设下启用，也可在通用等其他 ConnectConfig 下生效，
+                    // 故按实际最快截图方式而非 ConnectConfig 判定：method == "WsaExtras" 且耗时 < 100ms 时着专属色。
+                    // 此判定仅影响颜色，不参与 needToStop，避免误停任务。
+                    if (costParsed && method == "WsaExtras" && timeCost < 100)
+                    {
+                        color = UiLogColor.WsaSpecialScreenshot;
                     }
 
                     fastestScreencapStringBuilder.Insert(0, LocalizationHelper.GetStringFormat("Asst.Connection.FastestWayToScreencap", costString, method));
@@ -1381,7 +1395,7 @@ public class AsstProxy
                 default:
                     {
                         // 高配电脑未开截图增强时耗时也常在 100ms 以上，此档不告警，仅提示可优化
-                        if (avgInt >= 100 && SettingsViewModel.ConnectSettings.ScreencapMethod is not ("MumuExtras" or "LDExtras" or "ModAvdExtras"))
+                        if (avgInt >= 100 && SettingsViewModel.ConnectSettings.ScreencapMethod is not ("MumuExtras" or "LDExtras" or "ModAvdExtras" or "WsaExtras"))
                         {
                             AddLog(LocalizationHelper.GetStringFormat("Asst.Connection.FastestWayToScreencap.InfoTip", avgInt), UiLogColor.Info);
                         }
@@ -3545,30 +3559,6 @@ public class AsstProxy
     {
         _lastConnectionError = string.Empty;
 
-        if (ConnectSettingsUserControlModel.Instance.ExtraConfig is MuMu12Extra mumu12)
-        {
-            AsstSetConnectionExtrasMuMu(mumu12.Config);
-        }
-        else if (ConnectSettingsUserControlModel.Instance.ExtraConfig is LDPlayerExtra ldPlayer)
-        {
-            AsstSetConnectionExtrasLdPlayer(ldPlayer.Config);
-        }
-        else if (SettingsViewModel.ConnectSettings.ExtraConfig is ModAvdExtra modAvd)
-        {
-            AsstSetConnectionExtrasModAvd(modAvd.Config);
-        }
-
-        switch (SettingsViewModel.ConnectSettings.ConnectConfig)
-        {
-            case ConnectConfig.WSA:
-            case ConnectConfig.Androws:
-                AsstSetInstanceOption(InstanceOptionKey.ClientType, SettingsViewModel.GameSettings.ClientType.ToCustomString());
-                break;
-            default:
-                AsstSetInstanceOption(InstanceOptionKey.ClientType, string.Empty);
-                break;
-        }
-
         if (SettingsViewModel.ConnectSettings.AutoDetectConnection)
         {
             if (!AutoDetectConnection(ref error))
@@ -3576,6 +3566,14 @@ public class AsstProxy
                 return false;
             }
         }
+
+        // 必须在自动探测之后下发：AutoDetectConnection 可能把 ConnectConfig / ConnectAddress
+        // 换成另一个模拟器（例如从其他预设探测到 WSA）。若在下发连接前就取 Extras 与 ClientType，
+        // 核心收到的仍是探测前的旧配置 —— 切到 WSA 时会拿不到 WsaExtra（窗口抓帧/触控退回通用实现）
+        // 也拿不到 ClientType（游戏包名/窗口名匹配失败）。
+        // 对 MuMu12 / LDPlayer / ModAVD 无副作用：探测只会把 ConnectConfig 改成它们之一，
+        // 那时取到的正是探测结果对应的 Extras，与探测前保持一致的语义，链路反而更一致。
+        ApplyConnectionExtras();
 
         if (Connected && _connectedAdb == SettingsViewModel.ConnectSettings.AdbPath &&
             _connectedAddress == SettingsViewModel.ConnectSettings.ConnectAddress)
@@ -3670,6 +3668,41 @@ public class AsstProxy
         }
 
         return ret;
+    }
+
+    /// <summary>
+    /// 下发当前连接配置对应的模拟器 Extras 与实例选项 <see cref="InstanceOptionKey.ClientType"/>。
+    /// 必须在自动探测之后调用，否则核心拿到的是探测前的旧预设。
+    /// </summary>
+    private void ApplyConnectionExtras()
+    {
+        if (ConnectSettingsUserControlModel.Instance.ExtraConfig is MuMu12Extra mumu12)
+        {
+            AsstSetConnectionExtrasMuMu(mumu12.Config);
+        }
+        else if (ConnectSettingsUserControlModel.Instance.ExtraConfig is LDPlayerExtra ldPlayer)
+        {
+            AsstSetConnectionExtrasLdPlayer(ldPlayer.Config);
+        }
+        else if (SettingsViewModel.ConnectSettings.ExtraConfig is ModAvdExtra modAvd)
+        {
+            AsstSetConnectionExtrasModAvd(modAvd.Config);
+        }
+        else if (SettingsViewModel.ConnectSettings.ExtraConfig is WsaExtra wsa)
+        {
+            AsstSetConnectionExtrasWsa(wsa.Config);
+        }
+
+        switch (SettingsViewModel.ConnectSettings.ConnectConfig)
+        {
+            case ConnectConfig.WSA:
+            case ConnectConfig.Androws:
+                AsstSetInstanceOption(InstanceOptionKey.ClientType, SettingsViewModel.GameSettings.ClientType.ToCustomString());
+                break;
+            default:
+                AsstSetInstanceOption(InstanceOptionKey.ClientType, string.Empty);
+                break;
+        }
     }
 
     private static bool AutoDetectConnection(ref string error)

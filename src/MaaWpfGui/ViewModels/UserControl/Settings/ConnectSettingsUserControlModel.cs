@@ -263,6 +263,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         ConnectConfig.MuMuEmulator12 => _extras.Mumu12,
         ConnectConfig.PC => _extras.Win32,
         ConnectConfig.ModAVD => _extras.ModAvd,
+        ConnectConfig.WSA => _extras.Wsa,
         _ => null,
     };
 
@@ -277,6 +278,8 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         public Models.EmulatorConnectionExtra.Win32Extra Win32 { get; set; } = new();
 
         public ModAvdExtra ModAvd { get; set; } = new();
+
+        public WsaExtra Wsa { get; set; } = new();
 
         public Bluestacks BluestacksExtra { get; set; } = new();
 
@@ -395,7 +398,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             { "Nox", ["127.0.0.1:62001", "127.0.0.1:59865"] },
             { "XYAZ", ["127.0.0.1:21503"] },
             { "Androws", ["127.0.0.1:5555"] },
-            { "WSA", ["127.0.0.1:58526"] },
+            { "WSA", ["127.0.0.1:58526", "127.0.0.1:55826"] },
 
             // ModAVD 默认端口段：控制台 20000 + 10 × 编号，adb = 控制台 + 1
             { "ModAVD", ["127.0.0.1:20001", "127.0.0.1:20011", "127.0.0.1:20021"] },
@@ -523,6 +526,15 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 _extras.ModAvd.RootPath = root;
             }
 
+            return true;
+        }
+
+        // Use the selected WSA instance's endpoint instead of an unrelated device from `adb devices`.
+        // WSA 允许用户自定义端口（如 55826），该地址未必出现在 `adb devices` 里；
+        // 若在这里丢弃，后续会一路回退到默认端口（58526）而连不上。
+        if (selectedEmulator?.EmulatorName == ConnectConfig.WSA && !string.IsNullOrEmpty(selectedEmulator.Address))
+        {
+            ConnectAddress = selectedEmulator.Address;
             return true;
         }
 
@@ -843,7 +855,8 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (TouchMode.MaaTouch, "Connection.TouchMode.MaaTouch"),
         (TouchMode.Adb, "Connection.TouchMode.AdbInput"),
         (TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb"),
-        (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"));
+        (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"),
+        (TouchMode.WsaExtras, "Connection.TouchMode.WsaExtras"));
 
     public bool IsAdbTouchMode() => TouchMode == TouchMode.Adb;
 

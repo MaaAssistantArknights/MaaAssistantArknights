@@ -16,6 +16,9 @@
 #include "LDExtras.h"
 #include "ModAvdExtras.h"
 #include "MumuExtras.h"
+#ifdef _WIN32
+#include "WsaExtras.h"
+#endif
 #include "Utils/StringMisc.hpp"
 
 namespace asst
@@ -125,6 +128,15 @@ protected:
     // 任务失败后由上层整体重连（重连时重新探测并重建全部输入映射）
     void invalidate_connection(std::string_view reason, int width, int height);
 
+    // 截图尺寸帧间变化时的钩子：默认视为「模拟器分辨率被外部修改」→ 连接失效；
+    // WSA 子类返回 true 接管该事件（宿主窗口缩放由 WsaController 自动回正，无需整体重连）
+    virtual bool on_screencap_size_changed(int width, int height)
+    {
+        (void)width;
+        (void)height;
+        return false;
+    }
+
     // 显示方向旋转（截图宽高互换）时回调，方向相关的输入子类重写以重建映射
     virtual void on_display_rotated() {}
 
@@ -165,6 +177,9 @@ protected:
     void init_ld_extras(const AdbCfg& adb_cfg, const std::string& address);
     static std::optional<int> get_ld_index(const std::string& address);
     void init_modavd_extras(const AdbCfg& adb_cfg, const std::string& address);
+#ifdef _WIN32
+    void init_wsa_extras(const AdbCfg& adb_cfg);
+#endif
 
     // 转换 data 中的 CRLF 为 LF：有些模拟器自带的 adb，exec-out 输出的 \n 会被替换成 \r\n，
     // 导致解码错误，所以这里转一下回来（点名批评 mumu 和雷电）
@@ -225,6 +240,9 @@ protected:
             RawWithGzip,
             Encode,
             ModAvdExtras,
+#ifdef _WIN32
+            WsaExtras,
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
             MumuExtras,
             LDExtras,
@@ -254,6 +272,10 @@ protected:
 
     // 不依赖 3rdparty/EmulatorExtras，三个平台都有
     ModAvdExtras m_modavd_extras;
+
+#ifdef _WIN32
+    WsaExtras m_wsa_extras;
+#endif
 
 #if ASST_WITH_EMULATOR_EXTRAS
     MumuExtras m_mumu_extras;
