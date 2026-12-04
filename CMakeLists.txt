@@ -64,8 +64,8 @@ endif()
 
 if(INSTALL_RESOURCE)
     if(ANDROID)
-        # Android OCR 用 ncnn，以 resource_android/ 替换 PP-OCR 的 onnx
-        install(DIRECTORY resource DESTINATION . REGEX "/(det|rec)/inference\\.onnx$" EXCLUDE)
+        # Android 推理统一用 ncnn，以 resource_android/ 替换全部 onnx 模型
+        install(DIRECTORY resource DESTINATION . REGEX "/((det|rec)/inference|onnx/[^/]+)\\.onnx$" EXCLUDE)
         install(DIRECTORY resource_android/ DESTINATION resource)
     else()
         install(DIRECTORY resource DESTINATION .)

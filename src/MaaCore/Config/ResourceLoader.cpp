@@ -170,12 +170,24 @@ bool asst::ResourceLoader::load(const std::filesystem::path& path)
         T::get_instance().load(full_path);
     };
 
-    // ==================== ONNX 模型（惰性加载） ====================
+    // ==================== 推理模型（惰性加载；Android 用 ncnn） ====================
+#ifdef __ANDROID__
+    if (!load_with_custom.template operator()<OnnxSessions>(
+            "onnx"_p / "skill_ready_cls.ncnn.param"_p,
+            "OnnxSessions") ||
+        !load_with_custom.template operator()<OnnxSessions>(
+            "onnx"_p / "deploy_direction_cls.ncnn.param"_p,
+            "OnnxSessions") ||
+        !load_with_custom.template operator()<OnnxSessions>("onnx"_p / "operators_det.ncnn.param"_p, "OnnxSessions")) {
+        return false;
+    }
+#else
     if (!load_with_custom.template operator()<OnnxSessions>("onnx"_p / "skill_ready_cls.onnx"_p, "OnnxSessions") ||
         !load_with_custom.template operator()<OnnxSessions>("onnx"_p / "deploy_direction_cls.onnx"_p, "OnnxSessions") ||
         !load_with_custom.template operator()<OnnxSessions>("onnx"_p / "operators_det.onnx"_p, "OnnxSessions")) {
         return false;
     }
+#endif
     // ==================== OCR 模型 ====================
     if (!load_with_custom.template operator()<WordOcr>("PaddleOCR"_p, "WordOcr") ||
         !load_with_custom.template operator()<CharOcr>("PaddleCharOCR"_p, "CharOcr")) {
@@ -451,7 +463,11 @@ bool asst::ResourceLoader::load(const std::filesystem::path& path)
     }
 
     const auto blackflow_map_perception_path = path / roguelike_path("BlackFlow", "map_perception"_p);
+#ifdef __ANDROID__
+    const auto blackflow_model_path = path / "onnx"_p / "BlackFlow_corridor_net.ncnn.param"_p;
+#else
     const auto blackflow_model_path = path / "onnx"_p / "BlackFlow_corridor_net.onnx"_p;
+#endif
     std::optional<std::filesystem::path> blackflow_model;
     if (std::filesystem::is_regular_file(blackflow_model_path)) {
         blackflow_model = blackflow_model_path;

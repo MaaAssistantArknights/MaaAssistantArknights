@@ -9,12 +9,14 @@
 #include <meojson/json.hpp>
 #include <opencv2/imgproc.hpp>
 
+#ifndef __ANDROID__
 #if __has_include(<onnxruntime_cxx_api.h>)
 #include <onnxruntime_cxx_api.h>
 #elif __has_include(<onnxruntime/onnxruntime_cxx_api.h>)
 #include <onnxruntime/onnxruntime_cxx_api.h>
 #else
 #include <onnxruntime/core/session/onnxruntime_cxx_api.h>
+#endif
 #endif
 
 #include "Config/GpuDeviceError.h"
@@ -208,7 +210,9 @@ void draw_dashed_line(cv::Mat& image, cv::Point2f a, cv::Point2f b, const cv::Sc
 struct EdgeDetector::Impl
 {
     std::string session_name;
+#ifndef __ANDROID__
     Ort::Session* session = nullptr;
+#endif
     bool session_acquired = false;
     std::filesystem::path runtime_manifest_path;
     std::string input_name = "input";
@@ -236,9 +240,15 @@ struct EdgeDetector::Impl
 
     std::vector<float> run(const std::vector<cv::Mat>& crops) const
     {
+#ifdef __ANDROID__
+        if (!session_acquired) {
+            throw std::runtime_error("CorridorNet session is not loaded");
+        }
+#else
         if (!session) {
             throw std::runtime_error("CorridorNet session is not loaded");
         }
+#endif
         if (crops.empty()) {
             return {};
         }
@@ -266,6 +276,26 @@ struct EdgeDetector::Impl
             }
         }
 
+#ifdef __ANDROID__
+        std::vector<float> results(crops.size(), 0.0F);
+        const std::size_t sample_stride = static_cast<std::size_t>(input_channels) * plane;
+        auto& sessions = OnnxSessions::get_instance();
+        for (std::size_t batch = 0; batch < crops.size(); ++batch) {
+            auto ncnn_out = sessions.run(
+                session_name,
+                {
+                    .chw_data = input.data() + batch * sample_stride,
+                    .channels = input_channels,
+                    .width = input_width,
+                    .height = input_height,
+                });
+            if (!ncnn_out || ncnn_out->data.size() != 1) {
+                throw std::runtime_error("CorridorNet ncnn output count does not match candidate edge");
+            }
+            results[batch] = ncnn_out->data[0];
+        }
+        return results;
+#else
         const std::array<std::int64_t, 4> shape { static_cast<std::int64_t>(crops.size()),
                                                   input_channels,
                                                   input_height,
@@ -287,6 +317,7 @@ struct EdgeDetector::Impl
         }
         const float* values = outputs.front().GetTensorData<float>();
         return std::vector<float>(values, values + crops.size());
+#endif
     }
 };
 
@@ -367,13 +398,21 @@ bool EdgeDetector::load(const std::filesystem::path& runtime_manifest_path, std:
             return false;
         }
 
+#ifdef __ANDROID__
+        if (!OnnxSessions::get_instance().acquire(next->session_name)) {
+            error = "CorridorNet ncnn session cannot be acquired";
+            return false;
+        }
+#else
         next->session = &OnnxSessions::get_instance().acquire(next->session_name);
+#endif
         next->session_acquired = true;
         const cv::Mat warmup(next->input_height, next->input_width, CV_8UC3, cv::Scalar());
         next->run({ warmup });
         m_impl = std::move(next);
         return true;
     }
+#ifndef __ANDROID__
     catch (const Ort::Exception& exception) {
         OnnxSessions::get_instance().check_device_ready("BlackFlow_corridor_net");
         if (is_gpu_device_removed(exception)) {
@@ -382,6 +421,7 @@ bool EdgeDetector::load(const std::filesystem::path& runtime_manifest_path, std:
         error = "CorridorNet ONNX Runtime error: " + std::string(exception.what());
         return false;
     }
+#endif
     catch (const std::exception& exception) {
         if (is_gpu_device_removed(exception)) {
             throw;
@@ -397,7 +437,11 @@ bool EdgeDetector::load(const std::filesystem::path& runtime_manifest_path, std:
 
 bool EdgeDetector::ready() const noexcept
 {
+#ifdef __ANDROID__
+    return m_impl && m_impl->session_acquired;
+#else
     return m_impl && m_impl->session != nullptr;
+#endif
 }
 
 EdgeDetectionResult
@@ -530,6 +574,7 @@ EdgeDetectionResult
         }
         return output;
     }
+#ifndef __ANDROID__
     catch (const Ort::Exception& exception) {
         OnnxSessions::get_instance().check_device_ready(m_impl->session_name);
         if (is_gpu_device_removed(exception)) {
@@ -538,6 +583,7 @@ EdgeDetectionResult
         output.error = "CorridorNet inference failed: " + std::string(exception.what());
         return output;
     }
+#endif
     catch (const std::exception& exception) {
         if (is_gpu_device_removed(exception)) {
             throw;
