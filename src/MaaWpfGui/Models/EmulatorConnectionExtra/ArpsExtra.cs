@@ -13,6 +13,7 @@
 
 #nullable enable
 using MaaWpfGui.Configuration.Factory;
+using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Utilities.ValueType;
 using Newtonsoft.Json;
@@ -27,10 +28,10 @@ public class ArpsExtra : ExtraConfig
         LocalizationHelper.LanguageChanged += ExitPowerModeList.RefreshLocalization;
     }
 
-    public LocalizedObservableList<string> ExitPowerModeList { get; } = new(
-        ("restore_previous", "ArpsExitPowerModeRestorePrevious"),
-        ("keep_on", "ArpsExitPowerModeKeepOn"),
-        ("turn_off", "ArpsExitPowerModeTurnOff"));
+    public LocalizedObservableList<ArpsExitPowerMode> ExitPowerModeList { get; } = new(
+        (ArpsExitPowerMode.RestorePrevious, "Connection.ARPS.ExitPowerMode.RestorePrevious"),
+        (ArpsExitPowerMode.KeepOn, "Connection.ARPS.ExitPowerMode.KeepOn"),
+        (ArpsExitPowerMode.TurnOff, "Connection.ARPS.ExitPowerMode.TurnOff"));
 
     public bool PowerOnIfScreenOff
     {
@@ -58,7 +59,7 @@ public class ArpsExtra : ExtraConfig
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.Arps.KeepScreenOn;
 
-    public string ExitPowerMode
+    public ArpsExitPowerMode ExitPowerMode
     {
         get; set {
             if (!SetAndNotify(ref field, value))
@@ -75,6 +76,10 @@ public class ArpsExtra : ExtraConfig
     {
         ["power_on_if_screen_off"] = PowerOnIfScreenOff,
         ["keep_screen_on"] = KeepScreenOn,
-        ["exit_power_mode"] = ExitPowerMode,
+        ["exit_power_mode"] = ExitPowerMode switch {
+            ArpsExitPowerMode.KeepOn => "keep_on",
+            ArpsExitPowerMode.TurnOff => "turn_off",
+            _ => "restore_previous",
+        },
     });
 }

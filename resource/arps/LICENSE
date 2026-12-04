@@ -25,5 +25,4 @@ SOFTWARE.
 This license applies to ARPS's own source code. Bundled third-party
 components retain their original licenses and copyright notices:
 
-- third_party/lz4  — BSD 2-Clause (see third_party/lz4/LICENSE)
-- SDL2 (host-debug) — zlib license
+- 3rdparty/lz4 — BSD 2-Clause (see 3rdparty/lz4/LICENSE)

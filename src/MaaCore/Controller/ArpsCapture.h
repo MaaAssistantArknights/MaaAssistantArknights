@@ -5,6 +5,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -18,8 +19,7 @@
 namespace asst
 {
 // ARPS 截图后端：设备端以 app_process 常驻，经 adb reverse 回连本机，按需请求单帧。
-// 设备端 APK 取自 https://github.com/VisoTC/ARPS/releases/tag/v0.1.2，对应源码的构建命令为 ./gradlew
-// :device:assembleRelease。
+// 设备端 APK 来源、校验和与构建说明见 resource/arps/README.md。
 class ArpsCapture
 {
 public:
@@ -50,11 +50,19 @@ public:
     ArpsCapture(const ArpsCapture&) = delete;
     ArpsCapture& operator=(const ArpsCapture&) = delete;
 
-    // 推送设备端 apk。会话在首次截图时建立
-    bool init(const std::filesystem::path& apk_path, Commands commands, Config config, PlatformIO* platform_io);
+    // 推送设备端 apk。会话在首次截图前建立
+    bool init(
+        const std::filesystem::path& apk_path,
+        Commands commands,
+        Config config,
+        PlatformIO* platform_io,
+        std::function<bool()> should_stop = {});
     void uninit();
 
-    // 建立会话失败后置为 false，本次连接不再尝试 ARPS
+    // 建立或复用设备端会话（首次调用包含冷启动与预热）；失败时置 inited() 为 false
+    bool ensure_session();
+
+    // 建立会话或连续取帧失败后置为 false，本次连接不再尝试 ARPS
     bool inited() const noexcept { return m_inited; }
 
     std::optional<cv::Mat> screencap();
@@ -69,6 +77,7 @@ private:
     arps::ArpsReadResult read_reply(arps::ArpsReadStatus expected, const std::string& request_id, int timeout_ms);
     bool run_command(const std::string& cmd, int64_t timeout_ms);
     std::string session_command(const std::string& cmd) const;
+    bool is_stopping() const;
     void idle_proc();
 
     static bool check_protocol(const arps::ArpsReadResult& result);
@@ -77,12 +86,14 @@ private:
     Commands m_commands;
     Config m_config;
     PlatformIO* m_platform_io = nullptr;
+    std::function<bool()> m_should_stop;
     std::atomic_bool m_inited = false;
 
     // 以下成员均受 m_mutex 保护
     std::mutex m_mutex;
     std::unique_ptr<arps::ArpsReceiver> m_receiver; // 非空即会话已建立
     std::shared_ptr<IOHandler> m_device_process;
+    bool m_reverse_added = false;
     std::uint16_t m_port = 0;
     std::string m_token;
     std::uint64_t m_request_seq = 0;
@@ -94,8 +105,10 @@ private:
     bool m_stopping = false;
 
     static constexpr int kAcceptTimeoutMs = 10'000;
+    static constexpr int kAcceptSliceMs = 200;
     static constexpr int kReadyTimeoutMs = 10'000;
     static constexpr int kReplyTimeoutMs = 5000;
+    static constexpr int kStopAckTimeoutMs = 300;
     static constexpr auto kIdleDuration = std::chrono::seconds(5);
 };
 } // namespace asst

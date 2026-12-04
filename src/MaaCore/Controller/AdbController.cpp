@@ -429,7 +429,9 @@ void asst::AdbController::init_arps(const AdbCfg& adb_cfg)
         .remove_reverse = arps_cmd_rep(adb_cfg.remove_reverse_arps),
         .call = arps_cmd_rep(adb_cfg.call_arps),
     };
-    if (!m_arps.init(apk_path, std::move(commands), std::move(config), m_platform_io.get())) {
+    if (!m_arps.init(apk_path, std::move(commands), std::move(config), m_platform_io.get(), [this] {
+            return need_exit();
+        })) {
         LogError << __FUNCTION__ << "| ARPS init failed, fall back to standard screencap methods";
     }
 }
@@ -451,6 +453,7 @@ void asst::AdbController::clear_info() noexcept
     if (m_fps_future.valid()) {
         m_fps_future.wait();
     }
+    m_arps.uninit();
     m_adb = decltype(m_adb)();
     m_uuid.clear();
     m_width = 0;
@@ -778,21 +781,23 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
 
     image_payload = cv::Mat(); // 清空缓存
     if (m_adb.screencap_method == AdbProperty::ScreencapMethod::UnknownYet && m_arps.inited()) {
-        // 用户显式选择了 ARPS，可用时直接使用，不参与测速
-        const auto start_time = steady_clock::now();
-        if (auto image = m_arps.screencap()) {
-            const auto cost = duration_cast<milliseconds>(steady_clock::now() - start_time).count();
-            image_payload = std::move(*image);
-            m_adb.screencap_method = AdbProperty::ScreencapMethod::ARPS;
-            m_inited = true;
-            LogInfo << __FUNCTION__ << "| use ARPS, cost:" << cost << "ms";
-            json::value info = json::object {
-                { "uuid", m_uuid },
-                { "what", "FastestWayToScreencap" },
-                { "details", json::object { { "method", "ARPS" }, { "cost", cost } } },
-            };
-            callback(AsstMsg::ConnectionInfo, info);
-            return true;
+        // 用户显式选择了 ARPS，可用时直接使用，不参与测速；先建立并预热会话再计首帧耗时，避免将冷启动算入截图耗时
+        if (m_arps.ensure_session()) {
+            const auto start_time = steady_clock::now();
+            if (auto image = m_arps.screencap()) {
+                const auto cost = duration_cast<milliseconds>(steady_clock::now() - start_time).count();
+                image_payload = std::move(*image);
+                m_adb.screencap_method = AdbProperty::ScreencapMethod::ARPS;
+                m_inited = true;
+                LogInfo << __FUNCTION__ << "| use ARPS, cost:" << cost << "ms";
+                json::value info = json::object {
+                    { "uuid", m_uuid },
+                    { "what", "FastestWayToScreencap" },
+                    { "details", json::object { { "method", "ARPS" }, { "cost", cost } } },
+                };
+                callback(AsstMsg::ConnectionInfo, info);
+                return true;
+            }
         }
         LogWarn << __FUNCTION__ << "| ARPS is unavailable, try other screencap methods";
     }
@@ -930,6 +935,7 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             { AdbProperty::ScreencapMethod::MumuExtras, "MumuExtras" },
             { AdbProperty::ScreencapMethod::LDExtras, "LDExtras" },
 #endif
+            { AdbProperty::ScreencapMethod::ARPS, "ARPS" },
         };
         Log.info("The fastest way is", MethodName.at(m_adb.screencap_method), ", cost:", min_cost.count(), "ms");
         if (m_adb.screencap_method != AdbProperty::ScreencapMethod::UnknownYet) {

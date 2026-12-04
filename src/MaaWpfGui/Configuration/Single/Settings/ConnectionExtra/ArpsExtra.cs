@@ -11,6 +11,8 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
+using MaaWpfGui.Constants.Enums;
+
 namespace MaaWpfGui.Configuration.Single.Settings.ConnectionExtra;
 
 public class ArpsExtra : BaseExtra
@@ -19,5 +21,5 @@ public class ArpsExtra : BaseExtra
 
     public bool KeepScreenOn { get; set; } = true;
 
-    public string ExitPowerMode { get; set; } = "restore_previous";
+    public ArpsExitPowerMode ExitPowerMode { get; set; } = ArpsExitPowerMode.RestorePrevious;
 }

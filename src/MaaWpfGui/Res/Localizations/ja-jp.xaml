@@ -760,6 +760,16 @@ MAA を新しい独立したフォルダーに解凍するか、MAA に属さな
     <system:String x:Key="Common.Tip">ヒント</system:String>
     <system:String x:Key="Common.Warning">警告</system:String>
     <system:String x:Key="Common.Yes">はい</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode">切断後の画面状態</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.KeepOn">点灯したまま</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">接続前の状態に戻す</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">消灯</system:String>
+    <system:String x:Key="Connection.ARPS.KeepScreenOn">画面を常に点灯</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS スクリーンショットバックエンドが有効になっていません。Android 12 以降の実機であること、タッチモードに MaaFwAdb が選択されていないこと、および USB デバッグ接続を確認してください</system:String>
+    <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">画面消灯時に点灯</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">Android 12 以降の実機向けです。
+USB デバッグでの接続を推奨します。
+MaaFwAdb タッチモードとは併用できません。</system:String>
     <system:String x:Key="Connection.AccountSwitch">アカウントの切り替え</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">今すぐ切り替える</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">切り替える必要があるアカウントを入力し、空白のままにしてアカウントの切り替えを停止します。
@@ -831,6 +841,7 @@ MAA を新しい独立したフォルダーに解凍するか、MAA に属さな
 検出時には、接続する必要があるエミュレータのみを起動してください。複数のエミュレータを同時に起動すると、誤ったターゲットに接続する可能性があります。</system:String>
     <system:String x:Key="Connection.CheckSettings">｢接続設定を確認｣ → ｢エミュレーターとADBを再起動してみる｣ → ｢コンピュータを再起動｣ してください</system:String>
     <system:String x:Key="Connection.Config">接続構成</system:String>
+    <system:String x:Key="Connection.Config.ARPS">ARPS (実験的)</system:String>
     <system:String x:Key="Connection.Config.AVD">Android Virtual Device (AVD)</system:String>
     <system:String x:Key="Connection.Config.Androws">Androws</system:String>
     <system:String x:Key="Connection.Config.BlueStacks">BlueStacks</system:String>
@@ -2685,14 +2696,4 @@ D:\
     <system:String x:Key="VersionUpdate.UpdatedTo" xml:space="preserve">バージョン: </system:String>
     <system:String x:Key="VersionUpdate.VersionMismatch">UI と Core のバージョンが一致しません: {0} と {1}、予測不可能な動作を引き起こす可能性があります。ファイルを手動で置き換えたり、更新中にファイルを占有しないでください。\n\n{key=VersionUpdate.FullPackageUpgrade.Tip}</system:String>
     <system:String x:Key="VersionUpdate.WindowUpdateInfo.Tip">クリックで今すぐ更新</system:String>
-    <system:String x:Key="ARPS">ARPS (実験的)</system:String>
-    <system:String x:Key="ArpsPowerOnIfScreenOff">画面消灯時に点灯</system:String>
-    <system:String x:Key="ArpsKeepScreenOn">画面を常に点灯</system:String>
-    <system:String x:Key="ArpsExitPowerMode">切断後の画面状態</system:String>
-    <system:String x:Key="ArpsExitPowerModeRestorePrevious">接続前の状態に戻す</system:String>
-    <system:String x:Key="ArpsExitPowerModeKeepOn">点灯したまま</system:String>
-    <system:String x:Key="ArpsExitPowerModeTurnOff">消灯</system:String>
-    <system:String x:Key="ArpsTip" xml:space="preserve">Android 12 以降の実機向けです。
-USB デバッグでの接続を推奨します。</system:String>
-    <system:String x:Key="ArpsNotEnabledMessage">ARPS スクリーンショットバックエンドが有効になっていません。Android 12 以降の実機であること、USB デバッグ接続を確認してください</system:String>
 </ResourceDictionary>

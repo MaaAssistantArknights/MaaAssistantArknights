@@ -146,73 +146,58 @@ IoStatus WriteExact(ArpsSocket socket, const std::uint8_t* data, std::size_t len
     return IoStatus::Ok;
 }
 
-bool ReadU32SectionLength(
-    ArpsSocket socket,
-    std::uint32_t packet_len,
-    std::uint32_t consumed,
-    std::chrono::steady_clock::time_point deadline,
-    std::uint32_t* out,
-    std::string* error,
-    IoStatus* status)
+struct PacketStream
 {
-    if (packet_len - consumed < 4) {
-        if (error) {
-            *error = "packet section length missing";
-        }
-        return false;
-    }
-    std::uint8_t buf[4];
-    *status = ReadExact(socket, buf, sizeof(buf), deadline, error);
-    if (*status != IoStatus::Ok) {
-        return false;
-    }
-    std::uint32_t len = ReadBe32(buf);
-    if (len > packet_len - consumed - 4) {
-        if (error) {
-            *error = "section length exceeds packet body";
-        }
-        return false;
-    }
-    *out = len;
-    return true;
-}
+    ArpsSocket socket = kInvalidArpsSocket;
+    std::chrono::steady_clock::time_point deadline;
+    std::string error;
+    IoStatus status = IoStatus::Ok;
 
-bool ReadBytes(
-    ArpsSocket socket,
-    std::uint32_t len,
-    std::chrono::steady_clock::time_point deadline,
-    std::vector<std::uint8_t>* out,
-    std::string* error,
-    IoStatus* status)
-{
-    out->assign(len, 0);
-    if (len == 0) {
-        *status = IoStatus::Ok;
-        return true;
-    }
-    *status = ReadExact(socket, out->data(), out->size(), deadline, error);
-    return *status == IoStatus::Ok;
-}
-
-bool SkipBytes(
-    ArpsSocket socket,
-    std::uint32_t len,
-    std::chrono::steady_clock::time_point deadline,
-    std::string* error,
-    IoStatus* status)
-{
-    std::uint8_t buffer[16 * 1024];
-    std::uint32_t remaining = len;
-    while (remaining > 0) {
-        std::size_t chunk = std::min<std::uint32_t>(remaining, sizeof(buffer));
-        *status = ReadExact(socket, buffer, chunk, deadline, error);
-        if (*status != IoStatus::Ok) {
+    bool ReadSection(std::uint32_t packet_len, std::uint32_t& consumed, std::vector<std::uint8_t>& out)
+    {
+        if (packet_len - consumed < 4) {
+            error = "packet section length missing";
+            status = IoStatus::Error;
             return false;
         }
-        remaining -= static_cast<std::uint32_t>(chunk);
+        std::uint8_t buf[4];
+        status = ReadExact(socket, buf, sizeof(buf), deadline, &error);
+        if (status != IoStatus::Ok) {
+            return false;
+        }
+        std::uint32_t len = ReadBe32(buf);
+        if (len > packet_len - consumed - 4) {
+            error = "section length exceeds packet body";
+            status = IoStatus::Error;
+            return false;
+        }
+        consumed += 4;
+        out.assign(len, 0);
+        if (len > 0) {
+            status = ReadExact(socket, out.data(), out.size(), deadline, &error);
+            if (status != IoStatus::Ok) {
+                return false;
+            }
+        }
+        consumed += len;
+        return true;
     }
-    return true;
-}
+
+    bool SkipBytes(std::uint32_t len)
+    {
+        std::uint8_t buffer[16 * 1024];
+        std::uint32_t remaining = len;
+        while (remaining > 0) {
+            std::size_t chunk = std::min<std::uint32_t>(remaining, sizeof(buffer));
+            status = ReadExact(socket, buffer, chunk, deadline, &error);
+            if (status != IoStatus::Ok) {
+                return false;
+            }
+            remaining -= static_cast<std::uint32_t>(chunk);
+        }
+        return true;
+    }
+};
 
 std::uint32_t Crc32(const std::uint8_t* data, std::size_t len)
 {
@@ -313,26 +298,15 @@ public:
     ArpsReadResult ReadPacket(ArpsSocket socket, std::uint32_t max_packet_len, int timeout_ms)
     {
         RawPacket packet;
-        std::string error;
-        IoStatus status = IoStatus::Ok;
+        PacketStream stream { socket, DeadlineFromTimeout(timeout_ms), {}, IoStatus::Ok };
 
         std::uint8_t header[kHeaderLen];
-        auto deadline = DeadlineFromTimeout(timeout_ms);
-        status = ReadExact(socket, header, sizeof(header), deadline, &error);
-        if (status == IoStatus::Timeout) {
-            ArpsReadResult result;
-            result.status = ArpsReadStatus::Timeout;
-            result.message = "read timeout";
-            return result;
-        }
-        if (status == IoStatus::Closed) {
-            ArpsReadResult result;
-            result.status = ArpsReadStatus::Closed;
-            result.message = "socket closed";
-            return result;
-        }
-        if (status == IoStatus::Error) {
-            return ProtocolError(error.empty() ? "read header failed" : error);
+        stream.status = ReadExact(stream.socket, header, sizeof(header), stream.deadline, &stream.error);
+        if (stream.status != IoStatus::Ok) {
+            return PacketReadFailure(
+                stream.status,
+                stream.error.empty() ? "read header failed" : stream.error,
+                nullptr);
         }
 
         if (std::memcmp(header, kMagic, kMagicSize) != 0) {
@@ -357,44 +331,21 @@ public:
         }
 
         std::uint32_t consumed = 0;
-        std::uint32_t base_len = 0;
-        if (!ReadU32SectionLength(socket, packet.packet_len, consumed, deadline, &base_len, &error, &status)) {
-            return PacketReadFailure(status, error, &packet);
-        }
-        consumed += 4;
-        if (!ReadBytes(socket, base_len, deadline, &packet.base, &error, &status)) {
-            return PacketReadFailure(status, error, &packet);
-        }
-        consumed += base_len;
-
-        std::uint32_t bitmap_len = 0;
-        if (!ReadU32SectionLength(socket, packet.packet_len, consumed, deadline, &bitmap_len, &error, &status)) {
-            return PacketReadFailure(status, error, &packet);
-        }
-        consumed += 4;
-        if (!ReadBytes(socket, bitmap_len, deadline, &packet.bitmap, &error, &status)) {
-            return PacketReadFailure(status, error, &packet);
-        }
-        consumed += bitmap_len;
-
-        std::uint32_t ext_len = 0;
-        if (!ReadU32SectionLength(socket, packet.packet_len, consumed, deadline, &ext_len, &error, &status)) {
-            return PacketReadFailure(status, error, &packet);
-        }
-        consumed += 4;
         std::vector<std::uint8_t> ext_bytes;
-        if (!ReadBytes(socket, ext_len, deadline, &ext_bytes, &error, &status)) {
-            return PacketReadFailure(status, error, &packet);
+        if (!stream.ReadSection(packet.packet_len, consumed, packet.base) ||
+            !stream.ReadSection(packet.packet_len, consumed, packet.bitmap) ||
+            !stream.ReadSection(packet.packet_len, consumed, ext_bytes)) {
+            return PacketReadFailure(stream.status, stream.error, &packet);
         }
-        packet.ext.assign(reinterpret_cast<const char*>(ext_bytes.data()), ext_bytes.size());
-        consumed += ext_len;
+        if (!ext_bytes.empty()) {
+            packet.ext.assign(reinterpret_cast<const char*>(ext_bytes.data()), ext_bytes.size());
+        }
 
         if (consumed > packet.packet_len) {
             return ProtocolError("packet sections exceed packet_len", &packet);
         }
-        std::uint32_t tail_len = packet.packet_len - consumed;
-        if (!SkipBytes(socket, tail_len, deadline, &error, &status)) {
-            return PacketReadFailure(status, error, &packet);
+        if (!stream.SkipBytes(packet.packet_len - consumed)) {
+            return PacketReadFailure(stream.status, stream.error, &packet);
         }
 
         switch (packet.type) {
@@ -536,21 +487,17 @@ std::string ArpsPowerControlOptions::ToJson() const
     if (power_on_if_screen_off.has_value()) {
         options["power_on_if_screen_off"] = *power_on_if_screen_off;
     }
-    if (screen_interactive.has_value()) {
-        options["screen_interactive"] = *screen_interactive;
-    }
     return options.to_string();
 }
 
 ArpsReceiver::ArpsReceiver() :
-    impl_(new Impl())
+    impl_(std::make_unique<Impl>())
 {
 }
 
 ArpsReceiver::~ArpsReceiver()
 {
     Close();
-    delete impl_;
 }
 
 bool ArpsReceiver::Listen(const std::string& host, std::uint16_t port, std::string* error)
@@ -578,13 +525,13 @@ bool ArpsReceiver::Listen(const std::string& host, std::uint16_t port, std::stri
     return true;
 }
 
-bool ArpsReceiver::AcceptOnce(int timeout_ms, std::string* error)
+ArpsAcceptStatus ArpsReceiver::AcceptOnce(int timeout_ms, std::string* error)
 {
     if (sockets::IsInvalid(listen_socket_)) {
         if (error) {
             *error = "Listen() must be called before AcceptOnce()";
         }
-        return false;
+        return ArpsAcceptStatus::Error;
     }
     sockets::WaitStatus wait =
         sockets::WaitReadable(listen_socket_, timeout_ms < 0 ? kNoTimeout : timeout_ms, "wait(accept)", error);
@@ -592,25 +539,14 @@ bool ArpsReceiver::AcceptOnce(int timeout_ms, std::string* error)
         if (error) {
             *error = "accept timeout";
         }
-        return false;
+        return ArpsAcceptStatus::Timeout;
     }
     if (wait == sockets::WaitStatus::Error) {
-        return false;
+        return ArpsAcceptStatus::Error;
     }
     ArpsSocket socket = sockets::Accept(listen_socket_, error);
     if (sockets::IsInvalid(socket)) {
-        return false;
-    }
-    return AdoptConnectedSocket(socket, error);
-}
-
-bool ArpsReceiver::AdoptConnectedSocket(ArpsSocket socket, std::string* error)
-{
-    if (sockets::IsInvalid(socket)) {
-        if (error) {
-            *error = "invalid connected socket";
-        }
-        return false;
+        return ArpsAcceptStatus::Error;
     }
     if (!sockets::IsInvalid(client_socket_)) {
         sockets::Close(client_socket_);
@@ -618,7 +554,7 @@ bool ArpsReceiver::AdoptConnectedSocket(ArpsSocket socket, std::string* error)
     client_socket_ = socket;
     sockets::SetTcpNoDelay(client_socket_);
     sockets::SetNoSigpipe(client_socket_);
-    return true;
+    return ArpsAcceptStatus::Connected;
 }
 
 bool ArpsReceiver::SendStart(const ArpsStartOptions& options, std::string* error)
@@ -627,15 +563,10 @@ bool ArpsReceiver::SendStart(const ArpsStartOptions& options, std::string* error
     return SendControlPacket(kPacketStart, options.ToJson(), error);
 }
 
-bool ArpsReceiver::RequestFrame(std::string* error)
-{
-    return SendControlPacket(kPacketFrameRequest, "{}", error);
-}
-
 bool ArpsReceiver::RequestFrame(const std::string& request_id, std::string* error)
 {
     if (request_id.empty()) {
-        return RequestFrame(error);
+        return SendControlPacket(kPacketFrameRequest, "{}", error);
     }
     return SendControlPacket(kPacketFrameRequest, json::value { { "request_id", request_id } }.to_string(), error);
 }
@@ -663,7 +594,6 @@ bool ArpsReceiver::SendControlPacket(std::uint16_t type, const std::string& ext,
         }
         return false;
     }
-    std::lock_guard<std::mutex> lock(write_mutex_);
     std::vector<std::uint8_t> packet;
     std::uint32_t packet_len = 4 + 0 + 4 + 0 + 4 + static_cast<std::uint32_t>(ext.size());
     packet.insert(packet.end(), kMagic, kMagic + kMagicSize);

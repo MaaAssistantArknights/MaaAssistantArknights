@@ -45,6 +45,12 @@ public partial class ConnectSettings : NotifyPropertyChangedWithValue, IJsonOnDe
         {
             TouchMode = TouchMode.MiniTouch;
         }
+
+        // ARPS 仅在 AdbController 实现，与 MaaFwAdb 控制器不兼容，残留配置回退到 MaaTouch
+        if (Config == ConnectConfig.ARPS && TouchMode == TouchMode.MaaFwAdb)
+        {
+            TouchMode = TouchMode.MaaTouch;
+        }
     }
 
     public bool AutoDetect { get; set; } = true;

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <mutex>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -35,7 +35,6 @@ struct ArpsPowerControlOptions
     std::string reason;
     std::optional<bool> keep_screen_on;
     std::optional<bool> power_on_if_screen_off;
-    std::optional<std::string> screen_interactive;
 
     std::string ToJson() const;
 };
@@ -50,6 +49,13 @@ struct ArpsPowerState
     bool screen_on = false;
     bool previous_screen_on = false;
     bool wake_lock_held_by_arps = false;
+};
+
+enum class ArpsAcceptStatus
+{
+    Connected,
+    Timeout,
+    Error,
 };
 
 enum class ArpsReadStatus
@@ -92,10 +98,8 @@ public:
 
     // port 传 0 时由系统分配空闲端口，用 listen_port() 读取实际端口。
     bool Listen(const std::string& host, std::uint16_t port, std::string* error);
-    bool AcceptOnce(int timeout_ms, std::string* error);
-    bool AdoptConnectedSocket(ArpsSocket socket, std::string* error);
+    ArpsAcceptStatus AcceptOnce(int timeout_ms, std::string* error);
     bool SendStart(const ArpsStartOptions& options, std::string* error);
-    bool RequestFrame(std::string* error);
     bool RequestFrame(const std::string& request_id, std::string* error);
     // 非空时，ReadNext() 收到的 HELLO 必须携带相同的 session_token，否则返回 ProtocolError。
     void SetExpectedSessionToken(std::string token);
@@ -115,12 +119,11 @@ private:
     std::uint32_t max_packet_len_ = kDefaultMaxPacketLen;
     std::uint32_t next_sequence_ = 1;
     std::string expected_session_token_;
-    std::mutex write_mutex_;
 
     bool SendControlPacket(std::uint16_t type, const std::string& ext, std::string* error);
 
     class Impl;
-    Impl* impl_ = nullptr;
+    std::unique_ptr<Impl> impl_;
 };
 
 } // namespace arps

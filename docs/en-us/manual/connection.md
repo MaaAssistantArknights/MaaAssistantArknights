@@ -225,8 +225,8 @@ If `ModAVD root` is left empty, MAA takes screenshots through ADB only.
 
 ### ARPS Screenshot Mode
 
-::: warning
-This feature is experimental and has only been tested on a few devices.
+::: warning  
+This feature is experimental and has only been tested on a few devices.  
 :::
 
 For physical devices running Android 12 or later. MAA pushes the [ARPS](https://github.com/VisoTC/ARPS) device-side program to `/data/local/tmp` and runs it with shell permission (no app is installed). Each screenshot fetches one LZ4-compressed raw frame through `adb reverse`, which noticeably reduces screenshot latency on physical devices.
@@ -240,7 +240,7 @@ For physical devices running Android 12 or later. MAA pushes the [ARPS](https://
    - `Keep screen on`: prevents the system from turning the screen off while capturing; released after 5 seconds of inactivity.
    - `Screen after disconnect`: after MAA disconnects, restore the previous state, keep the screen on, or turn it off.
 
-If ARPS does not take effect, MAA stops the task and shows a message. Check the Android version and the ADB connection, or switch back to `General Mode`.
+ARPS is only implemented on the standard ADB controller and is not compatible with the `MaaFwAdb` touch mode (use `MaaTouch` or another touch mode instead). If ARPS does not take effect, MAA stops the task and shows a message. Check the Android version and the ADB connection, or switch back to `General Mode`.
 
 ## Touch Mode
 

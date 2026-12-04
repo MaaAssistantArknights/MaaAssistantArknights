@@ -51,24 +51,28 @@ ArpsSocket FromNative(SOCKET socket)
 std::string LastSocketErrorMessage(const char* prefix)
 {
     int code = WSAGetLastError();
-    char* buffer = nullptr;
-    DWORD len = FormatMessageA(
+    wchar_t* buffer = nullptr;
+    DWORD len = FormatMessageW(
         FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
         nullptr,
         static_cast<DWORD>(code),
         MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-        reinterpret_cast<char*>(&buffer),
+        reinterpret_cast<wchar_t*>(&buffer),
         0,
         nullptr);
     std::string message;
     if (len > 0 && buffer != nullptr) {
-        message.assign(buffer, len);
-        while (!message.empty() && (message.back() == '\r' || message.back() == '\n' || message.back() == ' ')) {
-            message.pop_back();
+        int utf8_len = WideCharToMultiByte(CP_UTF8, 0, buffer, static_cast<int>(len), nullptr, 0, nullptr, nullptr);
+        if (utf8_len > 0) {
+            message.resize(static_cast<std::size_t>(utf8_len));
+            WideCharToMultiByte(CP_UTF8, 0, buffer, static_cast<int>(len), message.data(), utf8_len, nullptr, nullptr);
+            while (!message.empty() && (message.back() == '\r' || message.back() == '\n' || message.back() == ' ')) {
+                message.pop_back();
+            }
         }
         LocalFree(buffer);
     }
-    else {
+    if (message.empty()) {
         message = "Winsock error " + std::to_string(code);
     }
 
@@ -117,9 +121,6 @@ bool SetSocketOption(ArpsSocket socket, int level, int name, int value)
 #endif
     return setsockopt(ToNative(socket), level, name, opt, static_cast<int>(sizeof(value))) == 0;
 }
-
-#ifdef _WIN32
-#endif
 
 } // namespace detail
 

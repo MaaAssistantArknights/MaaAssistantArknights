@@ -227,8 +227,8 @@ AVD 截圖增強模式在 MaaFramework 中實現，必須選擇 MaaFwAdb 觸控�
 
 ### ARPS 截圖模式
 
-::: warning
-此功能為實驗性功能，目前只在少量裝置上測試過。
+::: warning  
+此功能為實驗性功能，目前只在少量裝置上測試過。  
 :::
 
 適用於 Android 12 及以上的實體機。MAA 會把 [ARPS](https://github.com/VisoTC/ARPS) 裝置端程式推送到 `/data/local/tmp` 並以 shell 權限執行（不安裝應用程式），每次截圖時經 `adb reverse` 取回一幀 LZ4 壓縮的原始畫面，能明顯降低實體機的截圖耗時。
@@ -242,7 +242,7 @@ AVD 截圖增強模式在 MaaFramework 中實現，必須選擇 MaaFwAdb 觸控�
    - `保持螢幕常亮`：截圖期間阻止系統自動熄屏，閒置 5 秒後釋放。
    - `斷開後的螢幕狀態`：MAA 斷開連線後恢復連線前的狀態、保持亮屏或熄屏。
 
-ARPS 未能生效時 MAA 會停止任務並提示，請檢查 Android 版本與 ADB 連線，或改用 `通用模式`。
+ARPS 僅在常規 ADB 控制器中實作，不支援 `MaaFwAdb` 觸控模式（請使用 `MaaTouch` 等其他觸控模式）。ARPS 未能生效時 MAA 會停止任務並提示，請檢查 Android 版本與 ADB 連線，或改用 `通用模式`。
 
 ## 觸控模式
 

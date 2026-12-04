@@ -1,5 +1,6 @@
 #include "ArpsCapture.h"
 
+#include <algorithm>
 #include <array>
 #include <format>
 #include <fstream>
@@ -18,7 +19,8 @@ bool asst::ArpsCapture::init(
     const std::filesystem::path& apk_path,
     Commands commands,
     Config config,
-    PlatformIO* platform_io)
+    PlatformIO* platform_io,
+    std::function<bool()> should_stop)
 {
     LogTraceFunction;
 
@@ -31,9 +33,16 @@ bool asst::ArpsCapture::init(
     m_commands = std::move(commands);
     m_config = std::move(config);
     m_platform_io = platform_io;
+    m_should_stop = std::move(should_stop);
+    if (is_stopping()) {
+        m_platform_io = nullptr;
+        m_should_stop = {};
+        return false;
+    }
     if (!device_apk_matches(apk_path) && !run_command(m_commands.push, 60'000)) {
         LogError << __FUNCTION__ << "| failed to push device apk";
         m_platform_io = nullptr;
+        m_should_stop = {};
         return false;
     }
 
@@ -88,13 +97,31 @@ void asst::ArpsCapture::uninit()
     close_session("host_uninit");
     m_inited = false;
     m_platform_io = nullptr;
+    m_should_stop = {};
+}
+
+bool asst::ArpsCapture::ensure_session()
+{
+    std::lock_guard lock(m_mutex);
+    if (!m_inited) {
+        return false;
+    }
+    if (m_receiver) {
+        return true;
+    }
+    if (!open_session()) {
+        LogError << __FUNCTION__ << "| failed to open session, ARPS is disabled for this connection";
+        m_inited = false;
+        return false;
+    }
+    return true;
 }
 
 std::optional<cv::Mat> asst::ArpsCapture::screencap()
 {
     std::lock_guard lock(m_mutex);
 
-    // 会话中途失效（设备端被杀、连接断开）时重建一次；建立会话本身失败则本次连接不再使用 ARPS
+    // 会话中途失效（设备端被杀、连接断开）时重建一次；建立会话或连续取帧失败则本次连接不再使用 ARPS
     for (int attempt = 0; attempt < 2 && m_inited; ++attempt) {
         if (!m_receiver && !open_session()) {
             LogError << __FUNCTION__ << "| failed to open session, ARPS is disabled for this connection";
@@ -111,6 +138,10 @@ std::optional<cv::Mat> asst::ArpsCapture::screencap()
             return image;
         }
         close_session("request_frame_failed");
+    }
+    if (m_inited) {
+        LogError << __FUNCTION__ << "| failed to capture frame after retry, ARPS is disabled for this connection";
+        m_inited = false;
     }
     return std::nullopt;
 }
@@ -130,8 +161,17 @@ bool asst::ArpsCapture::open_session()
     receiver->SetExpectedSessionToken(m_token);
     m_receiver = std::move(receiver);
 
+    if (is_stopping()) {
+        close_session("cancelled");
+        return false;
+    }
     if (!run_command(session_command(m_commands.reverse), 10'000)) {
         close_session("reverse_failed");
+        return false;
+    }
+    m_reverse_added = true;
+    if (is_stopping()) {
+        close_session("cancelled");
         return false;
     }
     // 设备端在 shell 的 stdin 关闭后被 kill，m_device_process 析构即结束设备端
@@ -141,10 +181,30 @@ bool asst::ArpsCapture::open_session()
         close_session("start_device_failed");
         return false;
     }
-    if (!m_receiver->AcceptOnce(kAcceptTimeoutMs, &error)) {
-        LogError << __FUNCTION__ << "| accept failed:" << error;
-        close_session("accept_failed");
-        return false;
+    const auto accept_deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(kAcceptTimeoutMs);
+    while (true) {
+        if (is_stopping()) {
+            close_session("cancelled");
+            return false;
+        }
+        const auto remaining =
+            std::chrono::duration_cast<std::chrono::milliseconds>(accept_deadline - std::chrono::steady_clock::now())
+                .count();
+        if (remaining <= 0) {
+            LogError << __FUNCTION__ << "| accept failed: accept timeout";
+            close_session("accept_failed");
+            return false;
+        }
+        const int slice_ms = static_cast<int>(std::min<int64_t>(remaining, kAcceptSliceMs));
+        const auto accept_status = m_receiver->AcceptOnce(slice_ms, &error);
+        if (accept_status == arps::ArpsAcceptStatus::Connected) {
+            break;
+        }
+        if (accept_status == arps::ArpsAcceptStatus::Error) {
+            LogError << __FUNCTION__ << "| accept failed:" << error;
+            close_session("accept_failed");
+            return false;
+        }
     }
 
     const auto hello = m_receiver->ReadNext(kReplyTimeoutMs);
@@ -194,13 +254,25 @@ void asst::ArpsCapture::close_session(const std::string& reason)
     LogInfo << __FUNCTION__ << "| reason:" << reason;
 
     std::string error;
-    if (m_receiver->client_socket() != arps::kInvalidArpsSocket && !m_receiver->SendStop(reason, &error)) {
-        LogWarn << __FUNCTION__ << "| send STOP failed:" << error;
+    if (m_receiver->client_socket() != arps::kInvalidArpsSocket) {
+        if (m_receiver->SendStop(reason, &error)) {
+            // 留出短暂窗口等待设备端收到 STOP 并主动断开，避免立刻关 socket / kill 打断 exit_power_mode
+            const auto ack = m_receiver->ReadNext(kStopAckTimeoutMs);
+            if (ack.status != arps::ArpsReadStatus::Closed && ack.status != arps::ArpsReadStatus::Stop) {
+                LogDebug << __FUNCTION__ << "| STOP ack wait ended with status:" << static_cast<int>(ack.status);
+            }
+        }
+        else {
+            LogWarn << __FUNCTION__ << "| send STOP failed:" << error;
+        }
     }
     m_receiver->Close();
     m_receiver.reset();
     m_device_process.reset();
-    run_command(session_command(m_commands.remove_reverse), 5000);
+    if (m_reverse_added) {
+        m_reverse_added = false;
+        run_command(session_command(m_commands.remove_reverse), 5000);
+    }
 
     m_port = 0;
     m_token.clear();
@@ -338,6 +410,11 @@ std::string asst::ArpsCapture::session_command(const std::string& cmd) const
             { "[ArpsPort]", std::to_string(m_port) },
             { "[ArpsToken]", m_token },
         });
+}
+
+bool asst::ArpsCapture::is_stopping() const
+{
+    return m_stopping || (m_should_stop && m_should_stop());
 }
 
 void asst::ArpsCapture::idle_proc()
