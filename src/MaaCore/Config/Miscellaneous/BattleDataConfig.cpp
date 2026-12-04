@@ -8,6 +8,7 @@ bool asst::BattleDataConfig::parse(const json::value& json)
     LogTraceFunction;
     m_chars_by_role.clear();
     m_chars.clear();
+    m_chars_by_name.clear();
     m_ranges.clear();
     m_opers.clear();
     m_drones_confusing.clear();
@@ -75,6 +76,9 @@ bool asst::BattleDataConfig::parse(const json::value& json)
         }
 
         m_chars_by_role[data_ptr->role].emplace(data_ptr->id, data_ptr);
+        if (!name.empty()) {
+            m_chars_by_name[name].emplace_back(data_ptr);
+        }
         m_chars.emplace(data_ptr->id, std::move(data_ptr));
     }
     for (const auto& [id, points_json] : json.at("ranges").as_object()) {

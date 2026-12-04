@@ -35,25 +35,10 @@ public:
     std::vector<std::string> get_ids(battle::Role role, const std::string& name) const
     {
         std::vector<std::string> ids;
-        if (name.empty()) {
-            return ids;
-        }
-        if (role == battle::Role::Unknown) {
-            for (const auto& [id, props] : m_chars) {
-                if (props->name == name) {
-                    ids.emplace_back(id);
-                }
-            }
-        }
-        else {
-            auto role_it = m_chars_by_role.find(role);
-            if (role_it != m_chars_by_role.cend()) {
-                for (const auto& [id, props] : role_it->second) {
-                    if (props->name == name) {
-                        ids.emplace_back(id);
-                    }
-                }
-            }
+        const auto opers = find_opers(role, name);
+        ids.reserve(opers.size());
+        for (const auto& props : opers) {
+            ids.emplace_back(props->id);
         }
         return ids;
     }
@@ -68,23 +53,22 @@ public:
         if (name.empty()) {
             return nullptr;
         }
+        auto it = m_chars_by_name.find(name);
+        if (it == m_chars_by_name.cend()) {
+            return nullptr;
+        }
         if (role == battle::Role::Unknown) {
-            auto it = std::ranges::find_if(m_chars, [&name, oper_only](const auto& pair) {
-                return pair.second->name == name && (!oper_only || pair.second->role != battle::Role::Drone);
-            });
-            if (it != m_chars.cend()) {
-                return it->second;
+            for (const auto& props : it->second) {
+                if (!oper_only || props->role != battle::Role::Drone) {
+                    return props;
+                }
             }
             return nullptr;
         }
-        auto role_it = m_chars_by_role.find(role);
-        if (role_it == m_chars_by_role.cend()) {
-            return nullptr;
-        }
-        auto oper_it =
-            std::ranges::find_if(role_it->second, [&name](const auto& pair) { return pair.second->name == name; });
-        if (oper_it != role_it->second.cend()) {
-            return oper_it->second;
+        for (const auto& props : it->second) {
+            if (props->role == role) {
+                return props;
+            }
         }
         return nullptr;
     }
@@ -97,20 +81,15 @@ public:
         if (name.empty()) {
             return opers;
         }
+        auto it = m_chars_by_name.find(name);
+        if (it == m_chars_by_name.cend()) {
+            return opers;
+        }
         if (role == battle::Role::Unknown) {
-            for (const auto& [id, props] : m_chars) {
-                if (props->name == name) {
-                    opers.emplace_back(props);
-                }
-            }
-            return opers;
+            return it->second;
         }
-        auto role_it = m_chars_by_role.find(role);
-        if (role_it == m_chars_by_role.cend()) {
-            return opers;
-        }
-        for (const auto& [id, props] : role_it->second) {
-            if (props->name == name) {
+        for (const auto& props : it->second) {
+            if (props->role == role) {
                 opers.emplace_back(props);
             }
         }
@@ -150,15 +129,13 @@ public:
         if (name.empty()) {
             return roles;
         }
-        for (const auto& [role, oper_map] :
-             m_chars_by_role | std::views::filter([&](const auto& pair) {
-                 return !oper_only || (pair.first != battle::Role::Drone && pair.first != battle::Role::Unknown);
-             })) {
-            auto oper_it =
-                std::ranges::find_if(oper_map, [&name](const auto& pair) { return pair.second->name == name; });
-            if (oper_it != oper_map.cend()) {
-                roles.emplace(role);
-                continue;
+        auto it = m_chars_by_name.find(name);
+        if (it == m_chars_by_name.cend()) {
+            return roles;
+        }
+        for (const auto& props : it->second) {
+            if (!oper_only || (props->role != battle::Role::Drone && props->role != battle::Role::Unknown)) {
+                roles.emplace(props->role);
             }
         }
         return roles;
@@ -244,6 +221,7 @@ private:
     std::map<battle::Role, std::unordered_map<std::string, std::shared_ptr<battle::OperProps>>>
         m_chars_by_role;                                                         // role -> (id -> oper)
     std::unordered_map<std::string, std::shared_ptr<battle::OperProps>> m_chars; // id -> oper
+    std::unordered_map<std::string, std::vector<std::shared_ptr<battle::OperProps>>> m_chars_by_name; // name -> opers
 
     std::unordered_map<std::string, battle::AttackRange> m_ranges;
     std::unordered_set<std::string> m_opers;
