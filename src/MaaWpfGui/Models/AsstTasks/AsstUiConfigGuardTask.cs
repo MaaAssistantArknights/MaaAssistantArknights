@@ -12,6 +12,8 @@
 // </copyright>
 
 #nullable enable
+using System.ComponentModel;
+using MaaWpfGui.Services;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -34,7 +36,7 @@ public class AsstUiConfigGuardTask : AsstBaseTask
     /// Gets or sets 兜底主题名：Core 本轮没有记录时使用（例如上一轮中途停止）
     /// </summary>
     [JsonProperty("theme", DefaultValueHandling = DefaultValueHandling.Ignore)]
-    [System.ComponentModel.DefaultValue("")]
+    [DefaultValue("")]
     public string Theme { get; set; } = string.Empty;
 
     /// <summary>
