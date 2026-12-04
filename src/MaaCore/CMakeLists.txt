@@ -49,7 +49,10 @@ if(ANDROID)
         ZLIB::ZLIB Boost::system)
     set_property(TARGET MaaCore PROPERTY NO_SYSTEM_FROM_IMPORTED TRUE)
     target_compile_options(MaaCore PRIVATE -Wno-c11-extensions)
-    set_source_files_properties(Config/Miscellaneous/OcrPackNcnn.cpp PROPERTIES COMPILE_OPTIONS -fopenmp)
+    set_source_files_properties(
+        Config/Miscellaneous/OcrPackNcnn.cpp
+        Vision/Roguelike/BlackFlow/EdgeDetector.cpp
+        PROPERTIES COMPILE_OPTIONS -fopenmp)
 else()
     target_link_libraries(MaaCore HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS} fastdeploy_ppocr ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
 endif()
