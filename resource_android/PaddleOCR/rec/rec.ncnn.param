@@ -127,7 +127,7 @@ Split                    splitncnn_20             1 2 142 143 144
 Sigmoid                  sigmoid_87               1 1 144 145
 BinaryOp                 mul_16                   2 1 143 145 146 0=2
 BinaryOp                 add_17                   2 1 140 146 147 0=0
-Reshape                  reshape_95               1 1 147 148 0=-1 1=120
+Reshape                  reshape_95               1 1 147 148 6="0w,120"
 Permute                  permute_92               1 1 148 149 0=1
 Split                    splitncnn_21             1 2 149 150 151
 LayerNorm                ln_48                    1 1 151 152 0=120 1=1.000000e-5 2=1
@@ -150,7 +150,7 @@ Swish                    silu_90                  1 1 170 171
 Gemm                     gemm_3                   1 1 171 172 10=4 2=0 3=1 4=0 5=1 6=1 7=0 8=120 9=240
 BinaryOp                 add_21                   2 1 167 172 173 0=0
 LayerNorm                ln_52                    1 1 173 174 0=120 1=1.000000e-6 2=1
-Reshape                  reshape_96               1 1 174 175 0=120 1=-1 2=1
+Reshape                  reshape_96               1 1 174 175 6="120,0h,1"
 Permute                  permute_93               1 1 175 176 0=4
 BinaryOp                 mul_22                   2 1 135 138 177 0=2
 BinaryOp                 add_23                   2 1 176 177 178 0=0
