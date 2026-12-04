@@ -22,6 +22,7 @@
 #include "Config/GpuDeviceError.h"
 #include "Config/OnnxSessions.h"
 #include "MaaUtils/ImageIo.h"
+#include "Utils/NcnnHelper.hpp"
 #include "Utils/Platform.hpp"
 
 namespace asst::blackflow::perception
@@ -280,19 +281,28 @@ struct EdgeDetector::Impl
         std::vector<float> results(crops.size(), 0.0F);
         const std::size_t sample_stride = static_cast<std::size_t>(input_channels) * plane;
         auto& sessions = OnnxSessions::get_instance();
-        for (std::size_t batch = 0; batch < crops.size(); ++batch) {
-            auto ncnn_out = sessions.run(
-                session_name,
-                {
-                    .chw_data = input.data() + batch * sample_stride,
-                    .channels = input_channels,
-                    .width = input_width,
-                    .height = input_height,
-                });
-            if (!ncnn_out || ncnn_out->data.size() != 1) {
-                throw std::runtime_error("CorridorNet ncnn output count does not match candidate edge");
-            }
-            results[batch] = ncnn_out->data[0];
+        const bool ok = ncnn_helper::parallel_for_with_pools(
+            crops.size(),
+            sessions.recommended_threads(),
+            [&](std::size_t batch, ncnn::Allocator* blob_alloc, ncnn::Allocator* ws_alloc) {
+                auto ncnn_out = sessions.run(
+                    session_name,
+                    {
+                        .chw_data = input.data() + batch * sample_stride,
+                        .channels = input_channels,
+                        .width = input_width,
+                        .height = input_height,
+                        .blob_alloc = blob_alloc,
+                        .workspace_alloc = ws_alloc,
+                    });
+                if (!ncnn_out || ncnn_out->data.size() != 1) {
+                    return false;
+                }
+                results[batch] = ncnn_out->data[0];
+                return true;
+            });
+        if (!ok) {
+            throw std::runtime_error("CorridorNet ncnn inference failed");
         }
         return results;
 #else
