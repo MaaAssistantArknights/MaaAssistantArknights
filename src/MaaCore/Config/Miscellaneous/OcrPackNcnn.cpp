@@ -12,6 +12,7 @@
 
 #include "Utils/Demangle.hpp"
 #include "Utils/Logger.hpp"
+#include "Utils/NcnnHelper.hpp"
 #include "Utils/Platform.hpp"
 
 #include <cpu.h>
@@ -25,6 +26,7 @@ struct OcrPack::Impl
     std::filesystem::path det_model_path;
     std::filesystem::path rec_model_path;
     std::filesystem::path rec_label_path;
+    std::string class_type;
 };
 
 OcrPack::OcrPack() :
@@ -86,7 +88,10 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
 
     auto costs =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count();
-    std::string class_type = utils::demangle(typeid(*this).name());
+    if (m_impl->class_type.empty()) {
+        m_impl->class_type = utils::demangle(typeid(*this).name());
+    }
+    const std::string& class_type = m_impl->class_type;
     if (!base_roi) {
         Log.trace(class_type, raw_results, without_det ? "by OCR Rec" : "by OCR Pipeline", ", cost", costs, "ms");
     }
@@ -141,6 +146,7 @@ bool OcrPack::check_and_load()
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <format>
 #include <fstream>
@@ -170,12 +176,9 @@ constexpr int kDetMaxCandidates = 3000;
 
 constexpr int kRecImgH = 48;
 constexpr int kRecImgW = 320;
-constexpr size_t kRecBatchSize = 6; // fastdeploy PPOCRv2::rec_batch_size_ 默认值，影响同批的补边宽度
+// ncnn 逐行（batch=1）推理无需跨 6 框拉齐补边，每框按自身宽高比（下限 320）即可
 constexpr float kRecMean[3] = { 127.5f, 127.5f, 127.5f };
 constexpr float kRecNorm[3] = { 1.f / 127.5f, 1.f / 127.5f, 1.f / 127.5f };
-
-constexpr int kMaxCpuThreads = 4;
-constexpr int kOpenmpBlocktimeMs = 2;
 
 cv::Mat ensure_continuous_bgr(const cv::Mat& img)
 {
@@ -341,7 +344,7 @@ asst::OcrPackNcnn::~OcrPackNcnn() = default;
 int asst::OcrPackNcnn::default_cpu_threads()
 {
     const int count = ncnn::get_cpu_count();
-    const int threads = count <= 2 ? 1 : count <= 4 ? 2 : kMaxCpuThreads;
+    const int threads = ncnn_helper::default_cpu_threads();
     LogInfo << __FUNCTION__ << "cpu count" << count << "threads" << threads;
     return threads;
 }
@@ -363,12 +366,7 @@ struct asst::OcrPackNcnn::SharedDet
 bool asst::OcrPackNcnn::setup_net(ncnn::Net& net, const std::filesystem::path& param, const std::filesystem::path& bin)
     const
 {
-    net.opt.use_vulkan_compute = false;
-    net.opt.num_threads = m_cpu_threads;
-    net.opt.openmp_blocktime = kOpenmpBlocktimeMs;
-    net.opt.use_fp16_packed = false;
-    net.opt.use_fp16_storage = false;
-    net.opt.use_fp16_arithmetic = false;
+    ncnn_helper::configure_cpu_fp32_options(net.opt, m_cpu_threads);
     if (net.load_param(platform::path_to_utf8_string(param).c_str()) != 0) {
         LogError << __FUNCTION__ << "load_param failed" << param;
         return false;
@@ -648,7 +646,11 @@ cv::Mat asst::OcrPackNcnn::crop_rotated(const cv::Mat& image, const DetBox& box)
     return crop;
 }
 
-std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(const cv::Mat& line_in, float max_wh_ratio) const
+std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(
+    const cv::Mat& line_in,
+    float max_wh_ratio,
+    ncnn::Allocator* blob_alloc,
+    ncnn::Allocator* workspace_alloc) const
 {
     cv::Mat line = ensure_continuous_bgr(line_in);
     if (line.empty()) {
@@ -672,9 +674,15 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(const cv::Mat& l
     ncnn::Mat out;
     {
         ncnn::Extractor ex = m_rec->create_extractor();
+        if (blob_alloc) {
+            ex.set_blob_allocator(blob_alloc);
+        }
+        if (workspace_alloc) {
+            ex.set_workspace_allocator(workspace_alloc);
+        }
         ex.input("in0", in);
         if (ex.extract("out0", out) != 0) {
-            Log.error("OcrPackNcnn rec extract failed");
+            LogError << __FUNCTION__ << "rec extract failed";
             return { std::string(), 0.f };
         }
     }
@@ -755,27 +763,26 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
         crops.emplace_back(crop_rotated(image, box));
     }
 
-    // 对齐 fastdeploy PPOCRv2::BatchPredict：按宽高比升序分批，同批补边到批内最大宽高比
+    // ncnn 逐行推理：每框按自身宽高比（下限 base_ratio = 320/48）独立计算宽度；
+    // 多框时在外层按宽度降序（LPT）做 OpenMP 跨框并行，内层自动单线程，消除逐层 OpenMP barrier 开销
     std::vector<float> ratios;
     ratios.reserve(crops.size());
     for (const auto& c : crops) {
-        ratios.emplace_back(static_cast<float>(c.cols) / static_cast<float>(c.rows));
+        ratios.emplace_back(line_ratio(c));
     }
     std::vector<size_t> order(crops.size());
     std::iota(order.begin(), order.end(), 0);
-    std::ranges::stable_sort(order, [&](size_t a, size_t b) { return ratios[a] < ratios[b]; });
+    std::ranges::stable_sort(order, [&](size_t a, size_t b) { return ratios[a] > ratios[b]; });
 
     std::vector<std::pair<std::string, float>> rec(crops.size());
-    for (size_t start = 0; start < order.size(); start += kRecBatchSize) {
-        const size_t end = std::min(start + kRecBatchSize, order.size());
-        float max_wh_ratio = base_ratio;
-        for (size_t i = start; i < end; ++i) {
-            max_wh_ratio = std::max(max_wh_ratio, line_ratio(crops[order[i]]));
-        }
-        for (size_t i = start; i < end; ++i) {
-            rec[order[i]] = recognize_line(crops[order[i]], max_wh_ratio);
-        }
-    }
+    ncnn_helper::parallel_for_with_pools(
+        order.size(),
+        m_cpu_threads,
+        [&](size_t k, ncnn::Allocator* blob_alloc, ncnn::Allocator* ws_alloc) {
+            const size_t idx = order[k];
+            rec[idx] = recognize_line(crops[idx], std::max(base_ratio, ratios[idx]), blob_alloc, ws_alloc);
+            return true;
+        });
 
     for (size_t i = 0; i < boxes.size(); ++i) {
         const auto& pts = boxes[i].pts;
