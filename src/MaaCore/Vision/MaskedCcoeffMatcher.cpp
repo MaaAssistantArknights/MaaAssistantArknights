@@ -240,6 +240,12 @@ cv::Mat MaskedCcoeffMatcher::match(
 
     const double mask_area = template_plan->mask_area;
     const double sigma_T_sq = template_plan->sigma_T_sq;
+    if (sigma_T_sq <= 1e-12) {
+        return cv::Mat::zeros(rh, rw, CV_32F);
+    }
+    // 图像块方差远低于模板方差或为均匀纯色区域时相关系数无定义，直接归零。
+    // 8-bit 图像最小非零单通道方差为 (K-1)/K >= 0.5，variance_eps 远低于此，不影响真实匹配。
+    const double variance_eps = std::max(sigma_T_sq * 1e-8, 1e-4);
 
     // 图像通道拆分：稀疏和 FFT 两条路径都需要
     std::vector<cv::Mat> I_ch(3);
@@ -293,6 +299,7 @@ cv::Mat MaskedCcoeffMatcher::match(
         cv::Mat sigma_I_sq_64;
         cv::subtract(sum_MI2, sq_sum * (1.0 / mask_area), sigma_I_sq_64);
         cv::max(sigma_I_sq_64, 0.0, sigma_I_sq_64);
+        sigma_I_sq_64.setTo(0.0, sigma_I_sq_64 < variance_eps);
         cv::Mat sigma_I_sq;
         sigma_I_sq_64.convertTo(sigma_I_sq, CV_32F);
 
@@ -374,9 +381,6 @@ cv::Mat MaskedCcoeffMatcher::match(
     }
 
     cv::max(sigma_I_sq, 0.0, sigma_I_sq);
-    // 图像块方差远低于模板方差时相关系数无定义（均匀区域，分母≈0），直接归零。
-    // 8-bit 图像最小非零单通道方差约为 (K-1)/K ≈ 0.996，variance_eps 远低于此，不影响真实匹配。
-    const double variance_eps = sigma_T_sq * 1e-8;
     sigma_I_sq.setTo(0.0, sigma_I_sq < variance_eps);
 
     cv::Mat denom;
