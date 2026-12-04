@@ -281,6 +281,12 @@ bool asst::Controller::connect(const std::string& adb_path, const std::string& a
         return false;
     }
 
+#ifdef __APPLE__
+    // 只在创建新连接时应用，避免切换设置影响正在使用的截图后端。
+    if (auto adb_controller = std::dynamic_pointer_cast<AdbController>(m_controller)) {
+        adb_controller->set_screencap_agent_enabled(m_screencap_agent_enabled.load());
+    }
+#endif
     sync_params();
 
     if (!m_controller->connect(adb_path, address, config)) {
@@ -458,6 +464,13 @@ void asst::Controller::set_adb_lite_enabled(bool enable) noexcept
 {
     m_platform_type = enable ? PlatformType::AdbLite : PlatformType::Native;
 }
+
+#ifdef __APPLE__
+void asst::Controller::set_screencap_agent_enabled(bool enable) noexcept
+{
+    m_screencap_agent_enabled = enable;
+}
+#endif
 
 void asst::Controller::set_kill_adb_on_exit(bool enable) noexcept
 {

@@ -22,6 +22,9 @@
 #include "Utils/Logger.hpp"
 #include "Utils/Platform.hpp"
 #include "Utils/StringMisc.hpp"
+#ifdef __APPLE__
+#include "Utils/WorkingDir.hpp"
+#endif
 
 #include <boost/regex.hpp>
 
@@ -402,6 +405,83 @@ void asst::AdbController::init_modavd_extras(const AdbCfg& adb_cfg, const std::s
     m_modavd_extras.init(modavd_root, address);
 }
 
+#ifdef __APPLE__
+void asst::AdbController::init_screencap_agent()
+{
+    LogTraceFunction;
+    using namespace asst::utils::path_literals;
+
+    if (!m_screencap_agent_enabled) {
+        LogInfo << __FUNCTION__ << "disabled";
+        return;
+    }
+
+    const auto& adb_cfg = m_conn_ctx.adb_cfg;
+    if (adb_cfg.push_screencap_agent.empty() || adb_cfg.call_screencap_agent.empty()) {
+        return;
+    }
+    // 代理只截取默认显示屏，按 displayId 取指定显示屏的连接配置不适用
+    if (!adb_cfg.display_id.empty()) {
+        return;
+    }
+
+    // 截图 API 只存在于 Android API 31 ~ 33。仅在启用功能时查询 SDK，避免额外 ADB 往返。
+    auto sdk_ret = call_command(m_conn_ctx.replace_cmd("[Adb] -s [AdbSerial] shell getprop ro.build.version.sdk"));
+    if (!sdk_ret) {
+        LogInfo << __FUNCTION__ << "skip, failed to query Android SDK";
+        return;
+    }
+    std::string sdk_text = std::move(sdk_ret.value());
+    convert_lf(sdk_text);
+    const auto first = sdk_text.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        LogInfo << __FUNCTION__ << "skip, empty Android SDK";
+        return;
+    }
+    sdk_text = sdk_text.substr(first, sdk_text.find_last_not_of(" \t\r\n") - first + 1);
+    if (sdk_text != "31" && sdk_text != "32" && sdk_text != "33") {
+        LogInfo << __FUNCTION__ << "skip, unsupported Android SDK" << VAR(sdk_text);
+        return;
+    }
+
+    const auto local_path = ResDir.get() / "screencap_agent"_p / "agent.dex"_p;
+    if (!std::filesystem::exists(local_path)) {
+        LogWarn << __FUNCTION__ << "agent not found" << VAR(local_path);
+        return;
+    }
+
+    auto agent_cmd_rep = [&](const std::string& cfg_cmd) -> std::string {
+        return utils::string_replace_all(
+            m_conn_ctx.replace_cmd(cfg_cmd),
+            {
+                { "[ScreencapAgentLocalPath]", utils::path_to_utf8_string(local_path) },
+                { "[ScreencapAgentWorkingFile]", m_uuid + ".screencap" },
+            });
+    };
+
+    if (!call_command(agent_cmd_rep(adb_cfg.push_screencap_agent))) {
+        LogWarn << __FUNCTION__ << "failed to push the agent";
+        return;
+    }
+
+    auto launcher = [this,
+                     call_cmd = agent_cmd_rep(adb_cfg.call_screencap_agent)](uint16_t port, const std::string& token) {
+        const std::string cmd = utils::string_replace_all(
+            call_cmd,
+            {
+                { "[ScreencapAgentPort]", std::to_string(port) },
+                { "[ScreencapAgentToken]", token },
+            });
+        LogInfo << __FUNCTION__ << "launching screenshot agent";
+        return m_platform_io->interactive_shell(cmd);
+    };
+
+    // 画面只需缩到识别用的尺寸，再大也会在识别前被缩小
+    const bool ready = m_screencap_agent.init(std::move(launcher), WindowHeightDefault);
+    LogInfo << __FUNCTION__ << VAR(ready);
+}
+#endif
+
 void asst::AdbController::close_socket() noexcept
 {
     m_platform_io->close_socket();
@@ -419,11 +499,17 @@ void asst::AdbController::clear_info() noexcept
     if (m_fps_future.valid()) {
         m_fps_future.wait();
     }
+#ifdef __APPLE__
+    m_screencap_agent.uninit();
+#endif
     m_adb = decltype(m_adb)();
     m_uuid.clear();
     m_width = 0;
     m_height = 0;
     m_screen_size = { 0, 0 };
+#ifdef __APPLE__
+    m_last_screencap_size = { 0, 0 };
+#endif
     m_last_fps_check_time = {}; // 重置帧率检测计时，重连后立即检测一次
 }
 
@@ -631,6 +717,9 @@ bool asst::AdbController::reprobe_screen_size()
 void asst::AdbController::release()
 {
     close_socket();
+#ifdef __APPLE__
+    m_screencap_agent.uninit();
+#endif
 
     if (m_kill_adb_on_exit && !m_adb.release.empty()) {
         m_platform_io->release_adb(m_adb.release, 20'000);
@@ -826,6 +915,37 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             }
         }
 
+#ifdef __APPLE__
+        // 之前选中过代理、后来出错导致重新探测时，先尝试把它拉回来；拉不回来就不再尝试
+        if (!m_screencap_agent.inited() && m_screencap_agent.restartable() && !m_screencap_agent.reload()) {
+            m_screencap_agent.uninit();
+        }
+        if (m_screencap_agent.inited()) {
+            start_time = steady_clock::now();
+            // 取整幅画面的耗时，即最坏情况；画面变化不大时只传变化的区块，实际更快
+            auto image = m_screencap_agent.screencap(true);
+            const auto [source_width, source_height] = m_screencap_agent.source_size();
+            if (image && (std::max)(source_width, source_height) == m_width &&
+                (std::min)(source_width, source_height) == m_height) {
+                auto duration = duration_cast<milliseconds>(steady_clock::now() - start_time);
+                if (duration < min_cost) {
+                    fastest_method = AdbProperty::ScreencapMethod::ScreencapAgent;
+                    m_inited = true;
+                    min_cost = duration;
+                    image_payload = std::move(*image);
+                }
+                LogInfo << "ScreencapAgent cost" << duration.count() << "ms";
+                all_methods_cost.emplace_back(
+                    AdbProperty::ScreencapMethod::ScreencapAgent,
+                    std::to_string(duration.count()));
+            }
+            else {
+                LogInfo << "ScreencapAgent is not supported" << VAR(source_width) << VAR(source_height);
+                all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::ScreencapAgent, "???");
+            }
+        }
+#endif
+
 #if ASST_WITH_EMULATOR_EXTRAS
         if (m_mumu_extras.inited()) {
             start_time = steady_clock::now();
@@ -867,12 +987,22 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
 
         m_adb.screencap_method = fastest_method;
 
+#ifdef __APPLE__
+        if (fastest_method != AdbProperty::ScreencapMethod::ScreencapAgent) {
+            // 没选中就结束代理，不占用设备资源
+            m_screencap_agent.uninit();
+        }
+#endif
+
         static const std::unordered_map<AdbProperty::ScreencapMethod, std::string> MethodName = {
             { AdbProperty::ScreencapMethod::UnknownYet, "UnknownYet" },
             { AdbProperty::ScreencapMethod::RawByNc, "RawByNc" },
             { AdbProperty::ScreencapMethod::RawWithGzip, "RawWithGzip" },
             { AdbProperty::ScreencapMethod::Encode, "Encode" },
             { AdbProperty::ScreencapMethod::ModAvdExtras, "ModAvdExtras" },
+#ifdef __APPLE__
+            { AdbProperty::ScreencapMethod::ScreencapAgent, "ScreencapAgent" },
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
             { AdbProperty::ScreencapMethod::MumuExtras, "MumuExtras" },
             { AdbProperty::ScreencapMethod::LDExtras, "LDExtras" },
@@ -928,6 +1058,27 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
                 image_payload = img_opt.value();
             }
         } break;
+#ifdef __APPLE__
+        case AdbProperty::ScreencapMethod::ScreencapAgent: {
+            auto img_opt = m_screencap_agent.screencap();
+            screencap_result = img_opt.has_value() ? ScreencapResult::Success : ScreencapResult::Reprobe;
+
+            if (screencap_result == ScreencapResult::Success) {
+                // 代理给出的画面是缩小后的，帧尺寸不随设备分辨率变化；改用它带回的设备分辨率
+                // 发现运行中分辨率被外部修改，处理方式与 adb 截图的协议头校验一致
+                const auto [source_width, source_height] = m_screencap_agent.source_size();
+                const int norm_w = (std::max)(source_width, source_height);
+                const int norm_h = (std::min)(source_width, source_height);
+                if (norm_w != m_width || norm_h != m_height) {
+                    invalidate_connection("Size from screencap agent", norm_w, norm_h);
+                    screencap_result = ScreencapResult::Failed;
+                }
+                else {
+                    image_payload = std::move(*img_opt);
+                }
+            }
+        } break;
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
         case AdbProperty::ScreencapMethod::MumuExtras: {
             auto img_opt = m_mumu_extras.screencap();
@@ -1004,25 +1155,29 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
         // 每 1 分钟检测一次模拟器帧率
         check_fps();
 
-        if (screencap_ret &&
-            (image_payload.cols != m_last_screencap_size.first || image_payload.rows != m_last_screencap_size.second)) {
-            // 截图尺寸发生帧间变化：模拟器分辨率可能被外部修改（MumuExtras/LDExtras
-            // 输出原生分辨率且无协议头校验点，Encode 路径同理，统一在此检测）。
-            // 宽高互换为显示方向旋转而非分辨率修改，只更新基准、不触发连接失效。
-            // 以图像自身历史尺寸为基准，连接初期 fallback 桌面等持续性差异不会误触发；
-            // 首帧不触发。分辨率变化后触控倍率等整套映射全部过期，标记连接失效，
-            // 通知上层走整体重连，本帧画面有效照常返回
-            bool rotated =
-                image_payload.cols == m_last_screencap_size.second && image_payload.rows == m_last_screencap_size.first;
-            if (m_last_screencap_size.first != 0) {
-                if (!rotated) {
-                    invalidate_connection("Screencap size changed", image_payload.cols, image_payload.rows);
-                }
-                else {
-                    on_display_rotated();
-                }
+        if (screencap_ret) {
+            std::pair<int, int> source_size { image_payload.cols, image_payload.rows };
+#ifdef __APPLE__
+            // 代理返回缩小后的画面，使用其未缩放尺寸，避免切换后端被误判为分辨率变化。
+            if (m_adb.screencap_method == AdbProperty::ScreencapMethod::ScreencapAgent) {
+                source_size = m_screencap_agent.source_size();
             }
-            m_last_screencap_size = { image_payload.cols, image_payload.rows };
+#endif
+            if (source_size != m_last_screencap_size) {
+                // 以历史尺寸为基准，首帧不触发；宽高互换仅更新方向，其他变化使连接失效。
+                // 统一覆盖没有协议头校验的 Encode / 模拟器增强后端，本帧仍正常返回。
+                const bool rotated = source_size.first == m_last_screencap_size.second &&
+                                     source_size.second == m_last_screencap_size.first;
+                if (m_last_screencap_size.first != 0) {
+                    if (!rotated) {
+                        invalidate_connection("Screencap size changed", source_size.first, source_size.second);
+                    }
+                    else {
+                        on_display_rotated();
+                    }
+                }
+                m_last_screencap_size = source_size;
+            }
         }
 
         return screencap_ret;
@@ -1441,6 +1596,13 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
     if (need_exit()) {
         return false;
     }
+
+#ifdef __APPLE__
+    init_screencap_agent();
+    if (need_exit()) {
+        return false;
+    }
+#endif
 
     return true;
 }

@@ -1,5 +1,10 @@
 file(GLOB_RECURSE maa_src *.h *.hpp *.cpp)
 
+# 截图代理是 macOS 专用模块，其他宿主不将它加入构建。
+if(NOT APPLE)
+    list(FILTER maa_src EXCLUDE REGEX "/Controller/ScreencapAgent(Crypto)?\\.(cpp|h)$")
+endif()
+
 # Exclude the platform-specific OCR implementation that is not needed on this target
 if(ANDROID)
     list(FILTER maa_src EXCLUDE REGEX "OcrPack\\.cpp$")

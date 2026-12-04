@@ -146,7 +146,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   - `height` (number, required): 현재 높이.
 - `FastestWayToScreencap`  
   가장 빠른 스크린샷 방식을 찾음, `details` 구조:
-  - `method` (string, required): 가장 빠른 스크린샷 방식.
+  - `method` (string, required): 가장 빠른 스크린샷 방식. macOS 호스트에서 스크린샷 에이전트를 활성화하고 속도 테스트에서 선택되면 이 값은 `ScreencapAgent`입니다.
   - `cost` (number, required): 소요 시간 (밀리초).
   - `alternatives` (array`<object>`, required): 모든 후보 방식과 소요 시간.
 

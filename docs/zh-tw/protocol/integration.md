@@ -1879,4 +1879,10 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @optional  
 客戶端類型（遊戲渠道）。大多數連線設定不需要設定。僅當傳給 `AsstConnect` / `AsstAsyncConnect` 的 `config` 在連線階段命令中使用 `[PackageName]` 時，才需要在連線前呼叫 `AsstSetInstanceOption(..., ClientType, ...)`。目前內建設定中僅 `Androws` 與 `WSA` 的 `displayId` 查詢依賴該值。此選項不取代 StartUp / CloseDown 等任務參數中的 `client_type`。列舉值：6。  
 :::  
+::: field ScreencapAgentEnabled  
+@type boolean  
+@default false  
+@optional  
+是否允許裝置內截圖代理。僅在 macOS 主機上可用，裝置須為 Android 12 ~ 13（API 31 ~ 33）。非 macOS 主機不支援此選項，呼叫 `AsstSetInstanceOption` 設定列舉值 `7` 會回傳 false。可用值："0" 或 "1"，預設 "0"。在連線前設定，修改僅在下次連線時生效，不影響目前連線。關閉時不推送、不啟動代理，也不參與代理截圖測速；啟用後僅在支援且測速選中時使用，否則仍使用原有截圖方式。此選項與是否允許 Gzip 獨立，不會對代理資料疊加 Gzip 壓縮。列舉值：7。  
+:::  
 ::::
