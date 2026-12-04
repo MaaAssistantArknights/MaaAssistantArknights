@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <format>
 #include <fstream>
 
@@ -25,6 +26,10 @@ bool asst::ArpsCapture::init(
     LogTraceFunction;
 
     uninit();
+    {
+        std::lock_guard lock(m_mutex);
+        m_stopping = false;
+    }
     if (!platform_io) {
         LogError << __FUNCTION__ << "| platform_io is null";
         return false;
@@ -46,7 +51,6 @@ bool asst::ArpsCapture::init(
         return false;
     }
 
-    m_stopping = false;
     m_idle_thread = std::thread(&ArpsCapture::idle_proc, this);
     m_inited = true;
     return true;
@@ -82,22 +86,28 @@ bool asst::ArpsCapture::device_apk_matches(const std::filesystem::path& apk_path
     return status && *status == 0 && output.substr(0, output.find_first_of(" \t\r\n")) == local_hash;
 }
 
-void asst::ArpsCapture::uninit()
+void asst::ArpsCapture::uninit() noexcept
 {
-    {
-        std::lock_guard lock(m_mutex);
-        m_stopping = true;
-    }
-    m_idle_cv.notify_all();
-    if (m_idle_thread.joinable()) {
-        m_idle_thread.join();
-    }
-
-    std::lock_guard lock(m_mutex);
-    close_session("host_uninit");
     m_inited = false;
-    m_platform_io = nullptr;
-    m_should_stop = {};
+    try {
+        {
+            std::lock_guard lock(m_mutex);
+            m_stopping = true;
+        }
+        m_idle_cv.notify_all();
+        if (m_idle_thread.joinable()) {
+            m_idle_thread.join();
+        }
+
+        std::lock_guard lock(m_mutex);
+        close_session("host_uninit");
+        m_verified = false;
+        m_platform_io = nullptr;
+        m_should_stop = {};
+    }
+    catch (const std::exception& e) {
+        LogError << __FUNCTION__ << "| exception:" << e.what();
+    }
 }
 
 bool asst::ArpsCapture::ensure_session()
@@ -110,8 +120,7 @@ bool asst::ArpsCapture::ensure_session()
         return true;
     }
     if (!open_session()) {
-        LogError << __FUNCTION__ << "| failed to open session, ARPS is disabled for this connection";
-        m_inited = false;
+        on_failure("failed to open session");
         return false;
     }
     return true;
@@ -121,11 +130,10 @@ std::optional<cv::Mat> asst::ArpsCapture::screencap()
 {
     std::lock_guard lock(m_mutex);
 
-    // 会话中途失效（设备端被杀、连接断开）时重建一次；建立会话或连续取帧失败则本次连接不再使用 ARPS
+    // 会话中途失效（设备端被杀、连接断开）时重建一次
     for (int attempt = 0; attempt < 2 && m_inited; ++attempt) {
         if (!m_receiver && !open_session()) {
-            LogError << __FUNCTION__ << "| failed to open session, ARPS is disabled for this connection";
-            m_inited = false;
+            on_failure("failed to open session");
             return std::nullopt;
         }
         if (m_idle && !resume_power()) {
@@ -133,6 +141,7 @@ std::optional<cv::Mat> asst::ArpsCapture::screencap()
             continue;
         }
         if (auto image = request_frame()) {
+            m_verified = true;
             m_last_capture = std::chrono::steady_clock::now();
             m_idle_cv.notify_all();
             return image;
@@ -140,10 +149,19 @@ std::optional<cv::Mat> asst::ArpsCapture::screencap()
         close_session("request_frame_failed");
     }
     if (m_inited) {
-        LogError << __FUNCTION__ << "| failed to capture frame after retry, ARPS is disabled for this connection";
-        m_inited = false;
+        on_failure("failed to capture frame after retry");
     }
     return std::nullopt;
+}
+
+void asst::ArpsCapture::on_failure(const std::string& what)
+{
+    if (m_verified) {
+        LogWarn << __FUNCTION__ << "|" << what << ", keep ARPS for later retry";
+        return;
+    }
+    LogError << __FUNCTION__ << "|" << what << ", ARPS is disabled for this connection";
+    m_inited = false;
 }
 
 bool asst::ArpsCapture::open_session()
@@ -165,7 +183,15 @@ bool asst::ArpsCapture::open_session()
         close_session("cancelled");
         return false;
     }
-    if (!run_command(session_command(m_commands.reverse), 10'000)) {
+    auto reverse_output = run_command(session_command(m_commands.reverse), 10'000);
+    if (!reverse_output) {
+        close_session("reverse_failed");
+        return false;
+    }
+    utils::string_trim(*reverse_output, [](char c) { return !std::isspace(static_cast<unsigned char>(c)); });
+    if (!utils::chars_to_number<std::uint16_t, true>(*reverse_output, m_device_port) || m_device_port == 0) {
+        LogError << __FUNCTION__ << "| unexpected reverse output:" << *reverse_output;
+        m_device_port = 0;
         close_session("reverse_failed");
         return false;
     }
@@ -275,6 +301,7 @@ void asst::ArpsCapture::close_session(const std::string& reason)
     }
 
     m_port = 0;
+    m_device_port = 0;
     m_token.clear();
     m_idle = false;
 }
@@ -290,13 +317,14 @@ bool asst::ArpsCapture::resume_power()
     if (m_config.keep_screen_on) {
         keep_screen_on = true;
     }
-    return send_power_control("screencap_resume", keep_screen_on, m_config.power_on_if_screen_off);
+    return send_power_control("screencap_resume", keep_screen_on, m_config.power_on_if_screen_off, true);
 }
 
 bool asst::ArpsCapture::send_power_control(
     const std::string& reason,
     std::optional<bool> keep_screen_on,
-    bool power_on_if_screen_off)
+    bool power_on_if_screen_off,
+    bool wait_reply)
 {
     arps::ArpsPowerControlOptions options;
     options.display_id = m_config.display_id;
@@ -311,6 +339,10 @@ bool asst::ArpsCapture::send_power_control(
     if (!m_receiver->SendPowerControl(options, &error)) {
         LogWarn << __FUNCTION__ << "| send POWER_CONTROL failed:" << error;
         return false;
+    }
+    if (!wait_reply) {
+        LogInfo << __FUNCTION__ << "| reason:" << reason << "sent without waiting for reply";
+        return true;
     }
 
     const auto result = read_reply(arps::ArpsReadStatus::PowerState, options.request_id, kReplyTimeoutMs);
@@ -385,10 +417,10 @@ arps::ArpsReadResult
     }
 }
 
-bool asst::ArpsCapture::run_command(const std::string& cmd, int64_t timeout_ms)
+std::optional<std::string> asst::ArpsCapture::run_command(const std::string& cmd, int64_t timeout_ms)
 {
     if (!m_platform_io) {
-        return false;
+        return std::nullopt;
     }
 
     std::string pipe_data;
@@ -397,9 +429,9 @@ bool asst::ArpsCapture::run_command(const std::string& cmd, int64_t timeout_ms)
         m_platform_io->call_command(cmd, false, pipe_data, sock_data, timeout_ms, std::chrono::steady_clock::now());
     if (!ret || *ret != 0) {
         LogWarn << __FUNCTION__ << "| command failed:" << cmd << "output:" << pipe_data;
-        return false;
+        return std::nullopt;
     }
-    return true;
+    return pipe_data;
 }
 
 std::string asst::ArpsCapture::session_command(const std::string& cmd) const
@@ -408,6 +440,7 @@ std::string asst::ArpsCapture::session_command(const std::string& cmd) const
         cmd,
         {
             { "[ArpsPort]", std::to_string(m_port) },
+            { "[ArpsDevicePort]", std::to_string(m_device_port) },
             { "[ArpsToken]", m_token },
         });
 }
@@ -431,9 +464,9 @@ void asst::ArpsCapture::idle_proc()
             continue;
         }
 
-        // 任务间隙释放 wake lock，避免实体机屏幕一直常亮；下次截图前由 resume_power 恢复
+        // 任务间隙释放 wake lock，避免实体机屏幕一直常亮；下次截图前由 resume_power 恢复。不等回复以免持锁阻塞截图
         m_idle = true;
-        if (m_config.keep_screen_on && !send_power_control("screencap_idle", false, false)) {
+        if (m_config.keep_screen_on && !send_power_control("screencap_idle", false, false, false)) {
             close_session("idle_release_failed");
         }
     }
@@ -454,14 +487,14 @@ std::optional<cv::Mat> asst::ArpsCapture::to_bgr(const arps::ArpsFrame& frame)
     const auto width = static_cast<int>(frame.meta.width);
     const auto height = static_cast<int>(frame.meta.height);
     const auto row_bytes = static_cast<size_t>(frame.meta.row_bytes);
-    if (!frame.argb8888 || width <= 0 || height <= 0 || row_bytes < static_cast<size_t>(width) * 4 ||
-        frame.argb8888_len < row_bytes * static_cast<size_t>(height)) {
+    if (width <= 0 || height <= 0 || row_bytes < static_cast<size_t>(width) * 4 ||
+        frame.argb8888.size() < row_bytes * static_cast<size_t>(height)) {
         LogError << __FUNCTION__ << "| invalid frame" << width << "x" << height << "row_bytes:" << row_bytes;
         return std::nullopt;
     }
 
     // ARPS 像素按 R, G, B, A 字节序排列
-    cv::Mat rgba(height, width, CV_8UC4, const_cast<std::uint8_t*>(frame.argb8888), row_bytes);
+    cv::Mat rgba(height, width, CV_8UC4, const_cast<std::uint8_t*>(frame.argb8888.data()), row_bytes);
     cv::Mat bgr;
     cv::cvtColor(rgba, bgr, cv::COLOR_RGBA2BGR);
     return bgr;

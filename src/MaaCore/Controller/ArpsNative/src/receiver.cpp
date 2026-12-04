@@ -293,8 +293,6 @@ using namespace detail;
 class ArpsReceiver::Impl
 {
 public:
-    std::vector<std::uint8_t> frame_buffer;
-
     ArpsReadResult ReadPacket(ArpsSocket socket, std::uint32_t max_packet_len, int timeout_ms)
     {
         RawPacket packet;
@@ -414,23 +412,24 @@ private:
             return ProtocolError("payload_checksum mismatch", &packet);
         }
 
+        std::vector<std::uint8_t> pixels;
         if (meta.compression_type == kCompressionRaw) {
             if (packet.bitmap.size() != meta.uncompressed_len) {
                 return ProtocolError("raw bitmap_len does not equal uncompressed_len", &packet);
             }
-            frame_buffer = packet.bitmap;
+            pixels = std::move(packet.bitmap);
         }
         else if (meta.compression_type == kCompressionLz4Block) {
             if (packet.bitmap.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()) ||
                 meta.uncompressed_len > static_cast<std::uint32_t>(std::numeric_limits<int>::max())) {
                 return ProtocolError("LZ4 input or output exceeds decoder limits", &packet);
             }
-            frame_buffer.assign(meta.uncompressed_len, 0);
+            pixels.resize(meta.uncompressed_len);
             int decoded = LZ4_decompress_safe(
                 reinterpret_cast<const char*>(packet.bitmap.data()),
-                reinterpret_cast<char*>(frame_buffer.data()),
+                reinterpret_cast<char*>(pixels.data()),
                 static_cast<int>(packet.bitmap.size()),
-                static_cast<int>(frame_buffer.size()));
+                static_cast<int>(pixels.size()));
             if (decoded < 0 || static_cast<std::uint32_t>(decoded) != meta.uncompressed_len) {
                 return ProtocolError("LZ4 decompression failed or produced wrong length", &packet);
             }
@@ -446,8 +445,7 @@ private:
         result.protocol_minor = packet.minor;
         result.sequence = packet.sequence;
         result.frame.meta = meta;
-        result.frame.argb8888 = frame_buffer.data();
-        result.frame.argb8888_len = frame_buffer.size();
+        result.frame.argb8888 = std::move(pixels);
         auto ext = json::parse(packet.ext);
         if (!ext || !ext->is_object()) {
             return ProtocolError("invalid FRAME metadata", &packet);

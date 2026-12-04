@@ -1,8 +1,8 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace arps
 {
@@ -30,8 +30,7 @@ struct ArpsFrameMeta
 struct ArpsFrame
 {
     ArpsFrameMeta meta;
-    const std::uint8_t* argb8888 = nullptr;
-    std::size_t argb8888_len = 0;
+    std::vector<std::uint8_t> argb8888;
     std::string request_id;
 };
 

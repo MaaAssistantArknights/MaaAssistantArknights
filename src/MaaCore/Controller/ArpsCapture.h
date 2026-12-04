@@ -34,7 +34,7 @@ public:
         std::uint32_t max_packet_len = arps::kDefaultMaxPacketLen;
     };
 
-    // 已替换 [Adb] / [AdbSerial] 等通用占位符的 adb 命令；[ArpsPort] 与 [ArpsToken] 由本类按会话填充
+    // 已替换 [Adb] / [AdbSerial] 等通用占位符的 adb 命令；[ArpsPort] / [ArpsDevicePort] / [ArpsToken] 由本类按会话填充
     struct Commands
     {
         std::string hash;
@@ -57,12 +57,12 @@ public:
         Config config,
         PlatformIO* platform_io,
         std::function<bool()> should_stop = {});
-    void uninit();
+    void uninit() noexcept;
 
     // 建立或复用设备端会话（首次调用包含冷启动与预热）；失败时置 inited() 为 false
     bool ensure_session();
 
-    // 建立会话或连续取帧失败后置为 false，本次连接不再尝试 ARPS
+    // 首帧成功前建立会话或取帧失败则置为 false，本次连接不再尝试 ARPS；首帧成功后的失败视为暂时性，保持为 true
     bool inited() const noexcept { return m_inited; }
 
     std::optional<cv::Mat> screencap();
@@ -72,10 +72,15 @@ private:
     bool open_session();
     void close_session(const std::string& reason);
     bool resume_power();
-    bool send_power_control(const std::string& reason, std::optional<bool> keep_screen_on, bool power_on_if_screen_off);
+    bool send_power_control(
+        const std::string& reason,
+        std::optional<bool> keep_screen_on,
+        bool power_on_if_screen_off,
+        bool wait_reply);
     std::optional<cv::Mat> request_frame();
     arps::ArpsReadResult read_reply(arps::ArpsReadStatus expected, const std::string& request_id, int timeout_ms);
-    bool run_command(const std::string& cmd, int64_t timeout_ms);
+    void on_failure(const std::string& what);
+    std::optional<std::string> run_command(const std::string& cmd, int64_t timeout_ms);
     std::string session_command(const std::string& cmd) const;
     bool is_stopping() const;
     void idle_proc();
@@ -95,10 +100,12 @@ private:
     std::shared_ptr<IOHandler> m_device_process;
     bool m_reverse_added = false;
     std::uint16_t m_port = 0;
+    std::uint16_t m_device_port = 0;
     std::string m_token;
     std::uint64_t m_request_seq = 0;
     std::chrono::steady_clock::time_point m_last_capture;
-    bool m_idle = false; // 空闲期间已释放 wake lock，下次截图前需恢复
+    bool m_idle = false;     // 空闲期间已释放 wake lock，下次截图前需恢复
+    bool m_verified = false; // 本次连接已成功取到过帧
 
     std::condition_variable m_idle_cv;
     std::thread m_idle_thread;

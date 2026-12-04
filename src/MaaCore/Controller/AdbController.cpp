@@ -1018,11 +1018,17 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
         } break;
 #endif
         case AdbProperty::ScreencapMethod::ARPS: {
-            // 会话重建由 ArpsCapture 内部处理，失败即交回上层重新探测
+            // 会话重建由 ArpsCapture 内部处理；ARPS 仍可用时先经 adb 重连流程确认连接再重试，被禁用后才重新探测
             auto image = m_arps.screencap();
-            screencap_result = image ? ScreencapResult::Success : ScreencapResult::Reprobe;
+            if (!image && allow_reconnect && m_arps.inited() && call_command(m_adb.version, 20'000, true)) {
+                image = m_arps.screencap();
+            }
             if (image) {
+                screencap_result = ScreencapResult::Success;
                 image_payload = std::move(*image);
+            }
+            else {
+                screencap_result = m_arps.inited() ? ScreencapResult::Failed : ScreencapResult::Reprobe;
             }
         } break;
         default:
@@ -1337,7 +1343,8 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
     }
     /* get android version */
     {
-        auto version_ret = call_command(m_conn_ctx.replace_cmd(adb_cfg.version));
+        m_adb.version = m_conn_ctx.replace_cmd(adb_cfg.version);
+        auto version_ret = call_command(m_adb.version);
         if (!version_ret) {
             json::value info = get_info_json() | json::object {
                 { "what", "ConnectFailed" },

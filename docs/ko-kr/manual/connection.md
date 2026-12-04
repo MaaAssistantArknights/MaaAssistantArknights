@@ -241,7 +241,7 @@ AVD 스크린샷 향상 모드는 MaaFramework에서 구현되므로, AVD 스크
 
 Android 12 이상의 실제 기기용입니다. MAA는 [ARPS](https://github.com/VisoTC/ARPS) 기기 측 프로그램을 `/data/local/tmp`에 전송하여 shell 권한으로 실행하며, 앱은 설치되지 않습니다. 스크린샷마다 `adb reverse`를 통해 LZ4로 압축된 원본 프레임을 한 장 가져오므로 실제 기기의 스크린샷 시간을 크게 줄일 수 있습니다.
 
-1. [Android 디바이스 지원](./device/android.md)를 참고하여 ADB 연결을 설정하세요. 유선 연결을 권장합니다.
+1. [Android 디바이스 지원](./device/android.md)을 참고하여 ADB 연결을 설정하세요. 유선 연결을 권장합니다.
 
 2. `설정` - `연결 설정` - `연결 프리셋`에서 `ARPS (실험적)`을 선택합니다.
 
