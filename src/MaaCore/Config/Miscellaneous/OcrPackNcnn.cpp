@@ -440,44 +440,54 @@ bool asst::OcrPackNcnn::load(
         }
     }
 
-    auto probe_rec = [this](int width, ncnn::Mat& out) {
-        ncnn::Mat dummy(width, kRecImgH, 3);
-        dummy.fill(0.f);
-        ncnn::Extractor ex = m_rec->create_extractor();
-        ex.input("in0", dummy);
-        return ex.extract("out0", out) == 0;
-    };
-
     int num_classes = 0;
     int steps = 0;
     {
-        ncnn::Mat out;
-        if (!probe_rec(kRecImgW, out)) {
-            Log.error("OcrPackNcnn rec probe extract failed");
-            m_loaded = false;
-            return false;
+        // 使用临时局部池执行冷启探测，探测结束后立即释放，避免 640px 中间缓冲长期滞留 m_rec 内部池
+        ncnn::PoolAllocator probe_blob;
+        ncnn::PoolAllocator probe_ws;
+        probe_blob.set_size_compare_ratio(0.f);
+        probe_ws.set_size_compare_ratio(0.f);
+
+        auto probe_rec = [this, &probe_blob, &probe_ws](int width, ncnn::Mat& out) {
+            ncnn::Mat dummy(width, kRecImgH, 3);
+            dummy.fill(0.f);
+            ncnn::Extractor ex = m_rec->create_extractor();
+            ex.set_blob_allocator(&probe_blob);
+            ex.set_workspace_allocator(&probe_ws);
+            ex.input("in0", dummy);
+            return ex.extract("out0", out) == 0;
+        };
+
+        {
+            ncnn::Mat out;
+            if (!probe_rec(kRecImgW, out)) {
+                LogError << __FUNCTION__ << "rec probe extract failed";
+                m_loaded = false;
+                return false;
+            }
+            num_classes = out.w;
+            steps = out.h;
+            const float* row0 = out.row(0);
+            float s = 0.f;
+            float mn = row0[0];
+            for (int c = 0; c < num_classes; ++c) {
+                s += row0[c];
+                mn = std::min(mn, row0[c]);
+            }
+            m_rec_output_is_prob = (mn >= -1e-6f) && (std::abs(s - 1.f) < 1e-2f);
         }
-        num_classes = out.w;
-        steps = out.h;
-        const float* row0 = out.row(0);
-        float s = 0.f;
-        float mn = row0[0];
-        for (int c = 0; c < num_classes; ++c) {
-            s += row0[c];
-            mn = std::min(mn, row0[c]);
-        }
-        m_rec_output_is_prob = (mn >= -1e-6f) && (std::abs(s - 1.f) < 1e-2f);
-    }
-    {
-        // pnnx 动态转换的 rec 在 2 倍宽度下输出 2 倍时间步；静态转换的仍输出 320 宽对应的步数
-        ncnn::Mat out;
-        if (!probe_rec(kRecImgW * 2, out)) {
-            m_rec_dynamic_width = false;
-            LogWarn << __FUNCTION__ << "rec probe extract failed at width" << kRecImgW * 2
-                    << ", fall back to static width";
-        }
-        else {
-            m_rec_dynamic_width = out.h == steps * 2 && out.w == num_classes;
+        {
+            // pnnx 动态转换的 rec 在 2 倍宽度下输出 2 倍时间步；静态转换的仍输出 320 宽对应的步数
+            ncnn::Mat out;
+            if (!probe_rec(kRecImgW * 2, out)) {
+                m_rec_dynamic_width = false;
+                LogWarn << __FUNCTION__ << "rec probe extract failed at width" << kRecImgW * 2
+                        << ", fall back to static width";
+            }
+            else {
+                m_rec_dynamic_width = out.h == steps * 2 && out.w == num_classes;
+            }
         }
     }
 
@@ -694,15 +704,67 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(
     float score = 0.f;
     int count = 0;
     int prev = -1;
+    const int charset_size = static_cast<int>(m_charset.size());
     for (int t = 0; t < T; ++t) {
         const float* row = out.row(t);
         int best = 0;
         float best_v = row[0];
-        for (int c = 1; c < nc; ++c) {
-            if (row[c] > best_v) {
-                best_v = row[c];
-                best = c;
+        if (nc >= 4) {
+            float v0 = row[0], v1 = row[1], v2 = row[2], v3 = row[3];
+            int i0 = 0, i1 = 1, i2 = 2, i3 = 3;
+            int c = 4;
+            for (; c + 3 < nc; c += 4) {
+                const float r0 = row[c], r1 = row[c + 1], r2 = row[c + 2], r3 = row[c + 3];
+                if (r0 > v0) {
+                    v0 = r0;
+                    i0 = c;
+                }
+                if (r1 > v1) {
+                    v1 = r1;
+                    i1 = c + 1;
+                }
+                if (r2 > v2) {
+                    v2 = r2;
+                    i2 = c + 2;
+                }
+                if (r3 > v3) {
+                    v3 = r3;
+                    i3 = c + 3;
+                }
             }
+            // 按严格左到右下标顺序归并，保持并列值语义与原标量循环完全一致
+            best_v = v0;
+            best = i0;
+            if (v1 > best_v || (v1 == best_v && i1 < best)) {
+                best_v = v1;
+                best = i1;
+            }
+            if (v2 > best_v || (v2 == best_v && i2 < best)) {
+                best_v = v2;
+                best = i2;
+            }
+            if (v3 > best_v || (v3 == best_v && i3 < best)) {
+                best_v = v3;
+                best = i3;
+            }
+            for (; c < nc; ++c) {
+                if (row[c] > best_v) {
+                    best_v = row[c];
+                    best = c;
+                }
+            }
+        }
+        else {
+            for (int c = 1; c < nc; ++c) {
+                if (row[c] > best_v) {
+                    best_v = row[c];
+                    best = c;
+                }
+            }
+        }
+        if (best == 0 || best == prev || best >= charset_size) {
+            prev = best;
+            continue;
         }
         float conf = best_v;
         if (!m_rec_output_is_prob) {
@@ -712,11 +774,9 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(
             }
             conf = denom > 0.f ? 1.f / denom : 0.f;
         }
-        if (best != 0 && best != prev && best < static_cast<int>(m_charset.size())) {
-            text += m_charset[best];
-            score += conf;
-            ++count;
-        }
+        text += m_charset[best];
+        score += conf;
+        ++count;
         prev = best;
     }
     score /= (count + 1e-6f);
