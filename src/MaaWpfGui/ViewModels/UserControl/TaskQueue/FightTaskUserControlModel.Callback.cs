@@ -12,12 +12,10 @@
 // </copyright>
 
 #nullable enable
-using System;
 using System.Linq;
 using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Configuration.Single.MaaTask;
 using MaaWpfGui.Constants;
-using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Main;
 using MaaWpfGui.Models;
@@ -56,17 +54,11 @@ public partial class FightTaskUserControlModel
                     var expireOut = "--";
                     if (item is not null && item.Index >= 0 && item.Index < ConfigFactory.CurrentConfig.TaskQueue.Count)
                     {
-                        if (ConfigFactory.CurrentConfig.TaskQueue[item.Index] is FightTask fightTask)
-                        {
-                            var yjTime = DateTimeOffset.Now.ToYjDateTime().ToLocalTime();
-                            var daysUntilEndOfWeek = ((7 - (int)yjTime.DayOfWeek + 7) % 7) + 1; // 距离本周结束的天数, 用鹰历计算
-                            var expireDays = Math.Max(
-                                fightTask.UseExpiringMedicine
-                                    ? fightTask.MedicineExpireDays : 0,
-                                Instance.ActivityExpireIn2Days && fightTask.UseExpireMedicineForActivity
-                                    ? daysUntilEndOfWeek : 0);
-                            expireOut = $"{expireDays}";
-                        }
+                        expireOut = ConfigFactory.CurrentConfig.TaskQueue[item.Index] switch {
+                            FightTask fightTask => $"{GetMedicineExpireDays(fightTask)}",
+                            DepotMaintainTask depotTask => $"{DepotMaintainTaskUserControlModel.GetMedicineExpireDays(depotTask)}",
+                            _ => expireOut,
+                        };
                     }
                     medicineLog = LocalizationHelper.GetStringFormat("Asst.Fight.ExpiringMedicineUsed", expireOut) + $" {ExpiringMedicineUsedTimes}(+{report.Count})";
                     AchievementTrackerHelper.Instance.SetProgress(AchievementIds.SanityExpire, ExpiringMedicineUsedTimes);

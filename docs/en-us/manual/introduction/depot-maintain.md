@@ -81,7 +81,13 @@ Controls whether the corresponding potion/Originium rows are shown in each plan.
 
 ### Use expiring sanity potions within 48 hours
 
-When checked, all plans will prioritize using sanity potions expiring within 48 hours (fixed 2-day threshold). Plans without a potion budget will also try to use expiring potions. Such plans are only skipped for insufficient sanity under the following condition: some Depot Maintain plan or Target Inventory mode Fight task in this queue run has ended normally without reaching its target inventory, meaning potions within the window were tried and used up yet the fight still could not continue. Count-limited Fight tasks can end for other reasons and do not constitute this proof.
+When checked, all plans will prioritize using sanity potions expiring within 48 hours (fixed 2-day threshold). Plans without a potion budget will also try to use expiring potions. Such plans are only skipped for insufficient sanity when some Depot Maintain plan or Target Inventory mode Fight task in this queue run has used up its expiring potions and still ended normally without reaching its target inventory, and every expiring potion the current plan may use was also usable by that task. Count-limited Fight tasks can end for other reasons and are not counted.
+
+### Use sanity potions that expire this week within 48 hours before the activity ends
+
+When checked and the current event has less than 48 hours left, all plans will use sanity potions expiring this week, including plans without a potion budget. If "[Use expiring sanity potions within 48 hours](#use-expiring-sanity-potions-within-48-hours)" is also checked, potions covered by either option will be used.
+
+The skip rule for insufficient sanity is the same as in "Use expiring sanity potions within 48 hours". For example, with 4 days left in the week, if the previous plan used up the potions expiring within 4 days and still ended due to insufficient sanity, later plans without a budget can only use the same potions, so they are skipped directly when sanity is insufficient. When a later plan can use a wider range of potions (e.g., an earlier task only uses potions expiring within 48 hours), it still enters the stage and tries.
 
 ### Skip during events
 

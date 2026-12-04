@@ -2076,6 +2076,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.DepotMaintain.CountDualChipAsChipPack.Tip" xml:space="preserve">统计芯片组库存时，对应职业的双芯片按合成配方折算计入，每个双芯片折算为 2 个芯片组。&#10;计划摘要以 原始 (+折算) 形式显示，达标判定与缺口计算使用折算后数量。&#10;仅改变计数口径，不会自动合成。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseMedicine">启用 ｢{key=TaskQueue.Fight.UseSanityPotion}｣ 勾选框</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseStone">启用 ｢{key=TaskQueue.Fight.UseOriginitePrime}｣ 勾选框</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition">只有当本轮任务队列中已有战斗任务吃完临期药后仍未达到目标库存而结束，且本关卡能吃的临期药都在那个任务能吃的范围内时，未设预算的关卡才会被理智不足跳过。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupSanityRecovery">理智恢复</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupStageAndBattle">关卡与战斗</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupTaskBehavior">任务行为</system:String>
@@ -2114,8 +2115,9 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.DepotMaintain.UpdateBeforeStart.Tip" xml:space="preserve">任务开始时会先用当时缓存的库存数据逐条计划判定缺口，这一步称为预检。预检中已充足的计划不会加入本轮刷取列表，之后也不再复查。&#10;每条计划开始时都会用最新缓存重新判定缺口，前序关卡的掉落会实时计入缓存。&#10;勾选后，计划执行前会先跑一次仓库识别，把缓存纠正为实际库存。&#10;识别后若发现已跳过的计划实际库存不足，因预检跳过的计划无法在运行中添加，仅记录提示，重新运行任务即可刷取。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries">AUTO 代理倍率</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries.Tip" xml:space="preserve">未勾选时按单倍代理；勾选后按当前理智可刷的最大倍率代理，单次刷取可能超过目标库存上限。</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpireMedicineForActivity.Tip" xml:space="preserve">对全部关卡生效，包括未设药剂预算的关卡。&#10;当前活动剩余不足 48 小时时，会吃本周内过期的理智药；与 ｢{key=TaskQueue.DepotMaintain.UseExpiringMedicine}｣ 同时开启时，两者范围内的理智药都会吃。&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine">使用 48 小时内过期的理智药</system:String>
-    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">对全部关卡生效，包括未设药剂预算的关卡。&#10;开启后，未设预算的关卡也会尝试使用 48 小时内过期的理智药。&#10;未设预算的关卡被理智不足跳过的前提：本轮任务队列中已有战斗任务因理智不足结束，且其临期药窗口不小于本设置（本窗口内的临期药已用完）。</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">对全部关卡生效，包括未设药剂预算的关卡。&#10;开启后，未设预算的关卡也会尝试使用 48 小时内过期的理智药。&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.Farming">一键长草</system:String>
     <system:String x:Key="TaskQueue.Fight.AddCandidateStage">添加候选</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave">允许使用源石保存状态</system:String>
