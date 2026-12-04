@@ -402,6 +402,15 @@ void asst::AdbController::init_modavd_extras(const AdbCfg& adb_cfg, const std::s
     m_modavd_extras.init(modavd_root, address);
 }
 
+void asst::AdbController::init_weston_screencap([[maybe_unused]] const std::string& socket_path)
+{
+#if ASST_WITH_WESTON_SCREENCAP
+    if (!socket_path.empty()) {
+        m_adb.weston_screencap = std::make_unique<WestonScreencap>(utils::path(socket_path));
+    }
+#endif
+}
+
 void asst::AdbController::close_socket() noexcept
 {
     m_platform_io->close_socket();
@@ -697,6 +706,15 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
                      static_cast<uint32_t>(static_cast<unsigned char>(data[5])) << 8 |
                      static_cast<uint32_t>(static_cast<unsigned char>(data[6])) << 16 |
                      static_cast<uint32_t>(static_cast<unsigned char>(data[7])) << 24;
+        if (w == 0 || h == 0 || w > INT_MAX || h > INT_MAX) {
+            return false;
+        }
+        const uint64_t pixel_bytes = 4ULL * w * h;
+        // Validate the payload and its last alpha byte before trusting the dimensions.
+        if (pixel_bytes > data.size() - 8 || static_cast<unsigned char>(data.back()) != 255) {
+            return false;
+        }
+        const size_t header_size = data.size() - static_cast<size_t>(pixel_bytes);
         // 归一化后与 m_width/m_height（同为 reprobe 的 max/min 归一化产物）同口径比较，
         // 显示方向旋转不影响判定
         const int norm_w = (std::max)(int(w), int(h));
@@ -705,23 +723,17 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             // 截图头与已知分辨率不符，通常为运行中模拟器分辨率被外部修改。
             // 分辨率变化后触控倍率等整套映射全部过期，原地修补无法覆盖所有层，
             // 标记连接失效并通知上层走整体重连，本帧按失败处理
-            invalidate_connection("Size from image header", norm_w, norm_h);
+            if (header_size == 12 || header_size == 16) {
+                invalidate_connection("Size from image header", norm_w, norm_h);
+            }
             return false;
         }
-        size_t std_size = 4ULL * w * h;
-        if (data.size() < std_size) {
-            return false;
-        }
-        const size_t header_size = data.size() - std_size; // 12 or 16. ref:
+        // Android's 12-byte and 16-byte headers:
         // https://android.googlesource.com/platform/frameworks/base/+/26a2b97dbe48ee45e9ae70110714048f2f360f97%5E%21/cmds/screencap/screencap.cpp
         auto img_data_beg = data.cbegin() + header_size;
         // 旋转帧宽高与成员互换，按协议头实际方向构造
         cv::Mat temp(int(h), int(w), CV_8UC4, const_cast<char*>(&*img_data_beg));
         if (temp.empty()) {
-            return false;
-        }
-        const auto& br = *(temp.end<cv::Vec4b>() - 1);
-        if (br[3] != 255) { // only check alpha
             return false;
         }
         cv::cvtColor(temp, temp, cv::COLOR_RGBA2BGR);
@@ -768,6 +780,9 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             Log.info("RawByNc is not supported");
             all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::RawByNc, "???");
         }
+        if (m_connection_expired) {
+            return false;
+        }
         clear_lf_info();
 
         start_time = steady_clock::now();
@@ -785,6 +800,9 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
         else {
             Log.info("RawWithGzip is not supported");
             all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::RawWithGzip, "???");
+        }
+        if (m_connection_expired) {
+            return false;
         }
         clear_lf_info();
 
@@ -804,6 +822,9 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::Encode, "???");
         }
 
+#if ASST_WITH_WESTON_SCREENCAP
+        const auto adb_frame_size = image_payload.size();
+#endif
         if (m_modavd_extras.inited()) {
             start_time = steady_clock::now();
             if (auto image = m_modavd_extras.screencap()) {
@@ -865,6 +886,33 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
         }
 #endif
 
+#if ASST_WITH_WESTON_SCREENCAP
+        if (m_adb.weston_screencap) {
+            start_time = steady_clock::now();
+            cv::Mat frame;
+            // The Android display command reports size independently of frame orientation.
+            const auto [short_edge, long_edge] = std::minmax(adb_frame_size.width, adb_frame_size.height);
+            if (long_edge == m_width && short_edge == m_height &&
+                m_adb.weston_screencap->screencap(frame, adb_frame_size.width, adb_frame_size.height)) {
+                const auto duration = duration_cast<milliseconds>(steady_clock::now() - start_time);
+                all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::Weston, std::to_string(duration.count()));
+                if (duration < min_cost) {
+                    fastest_method = AdbProperty::ScreencapMethod::Weston;
+                    m_inited = true;
+                    min_cost = duration;
+                    m_last_screencap_size = { frame.cols, frame.rows };
+                    image_payload = std::move(frame);
+                }
+            }
+            else {
+                all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::Weston, "???");
+            }
+            if (fastest_method != AdbProperty::ScreencapMethod::Weston) {
+                m_adb.weston_screencap.reset();
+            }
+        }
+#endif
+
         m_adb.screencap_method = fastest_method;
 
         static const std::unordered_map<AdbProperty::ScreencapMethod, std::string> MethodName = {
@@ -873,6 +921,9 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             { AdbProperty::ScreencapMethod::RawWithGzip, "RawWithGzip" },
             { AdbProperty::ScreencapMethod::Encode, "Encode" },
             { AdbProperty::ScreencapMethod::ModAvdExtras, "ModAvdExtras" },
+#if ASST_WITH_WESTON_SCREENCAP
+            { AdbProperty::ScreencapMethod::Weston, "Weston" },
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
             { AdbProperty::ScreencapMethod::MumuExtras, "MumuExtras" },
             { AdbProperty::ScreencapMethod::LDExtras, "LDExtras" },
@@ -914,6 +965,21 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
         case AdbProperty::ScreencapMethod::Encode:
             screencap_result = screencap(m_adb.screencap_encode, decode_encode, allow_reconnect);
             break;
+#if ASST_WITH_WESTON_SCREENCAP
+        case AdbProperty::ScreencapMethod::Weston: {
+            const auto [width, height] = m_last_screencap_size;
+            if (m_adb.weston_screencap->screencap(image_payload, width, height)) {
+                screencap_result = ScreencapResult::Success;
+                break;
+            }
+            LogWarn << __FUNCTION__ << "Weston capture unavailable, probing ADB screenshot methods";
+            m_adb.weston_screencap.reset();
+            m_adb.screencap_method = AdbProperty::ScreencapMethod::UnknownYet;
+            screencap_result = AdbController::screencap(image_payload, allow_reconnect) ? ScreencapResult::Success
+                                                                                        : ScreencapResult::Failed;
+            break;
+        }
+#endif
         case AdbProperty::ScreencapMethod::ModAvdExtras: {
             auto img_opt = m_modavd_extras.screencap();
             screencap_result = img_opt.has_value() ? ScreencapResult::Success : ScreencapResult::Reprobe;
@@ -1004,7 +1070,7 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
         // 每 1 分钟检测一次模拟器帧率
         check_fps();
 
-        if (screencap_ret &&
+        if (screencap_ret && !image_payload.empty() &&
             (image_payload.cols != m_last_screencap_size.first || image_payload.rows != m_last_screencap_size.second)) {
             // 截图尺寸发生帧间变化：模拟器分辨率可能被外部修改（MumuExtras/LDExtras
             // 输出原生分辨率且无协议头校验点，Encode 路径同理，统一在此检测）。
@@ -1438,6 +1504,7 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
     else if (config == "ModAVD") {
         init_modavd_extras(adb_cfg, address);
     }
+    init_weston_screencap(adb_cfg.weston_socket);
     if (need_exit()) {
         return false;
     }

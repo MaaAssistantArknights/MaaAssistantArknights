@@ -1,5 +1,9 @@
 file(GLOB_RECURSE maa_src *.h *.hpp *.cpp)
 
+if(NOT WITH_WESTON_SCREENCAP)
+    list(FILTER maa_src EXCLUDE REGEX "/WestonScreencap\\.cpp$")
+endif()
+
 # Exclude the platform-specific OCR implementation that is not needed on this target
 if(ANDROID)
     list(FILTER maa_src EXCLUDE REGEX "OcrPack\\.cpp$")
@@ -18,6 +22,28 @@ endif()
 
 add_library(MaaCore SHARED ${maa_src})
 
+if(WITH_WESTON_SCREENCAP)
+    if(NOT LINUX)
+        message(FATAL_ERROR "Weston screen capture is only supported on Linux")
+    endif()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
+    find_program(WAYLAND_SCANNER NAMES wayland-scanner NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+
+    set(weston_protocol ${CMAKE_CURRENT_SOURCE_DIR}/Controller/Wayland/weston-output-capture.xml)
+    set(weston_header ${CMAKE_CURRENT_BINARY_DIR}/weston-output-capture.h)
+    set(weston_code ${CMAKE_CURRENT_BINARY_DIR}/weston-output-capture.c)
+    add_custom_command(
+        OUTPUT ${weston_header} ${weston_code}
+        COMMAND ${WAYLAND_SCANNER} client-header ${weston_protocol} ${weston_header}
+        COMMAND ${WAYLAND_SCANNER} private-code ${weston_protocol} ${weston_code}
+        DEPENDS ${weston_protocol}
+        VERBATIM)
+    target_sources(MaaCore PRIVATE ${weston_header} ${weston_code})
+    target_include_directories(MaaCore PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+    target_link_libraries(MaaCore PkgConfig::WAYLAND_CLIENT)
+endif()
+
 if(WITH_EMULATOR_EXTRAS)
     if(EXISTS ${PROJECT_SOURCE_DIR}/3rdparty/EmulatorExtras/Mumu)
         target_include_directories(MaaCore PUBLIC ${PROJECT_SOURCE_DIR}/3rdparty/EmulatorExtras)
@@ -30,6 +56,7 @@ endif()
 target_compile_definitions(MaaCore PRIVATE ASST_WITH_EMULATOR_EXTRAS=$<BOOL:${WITH_EMULATOR_EXTRAS}>)
 target_compile_definitions(MaaCore PUBLIC ASST_WITH_EXTRA_CALLERS=$<BOOL:${WITH_EXTRA_CALLERS}>)
 target_compile_definitions(MaaCore PRIVATE ASST_WITH_MAC_SCK=$<BOOL:${WITH_MAC_SCK}>)
+target_compile_definitions(MaaCore PRIVATE ASST_WITH_WESTON_SCREENCAP=$<BOOL:${WITH_WESTON_SCREENCAP}>)
 
 target_include_directories(MaaCore PUBLIC ${PROJECT_SOURCE_DIR}/include PRIVATE .)
 add_dependencies(MaaCore MaaUtils)
