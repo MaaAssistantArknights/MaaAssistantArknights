@@ -158,7 +158,7 @@ jobs:
               }
             }
 
-            // ===== 原有逻辑：未仔细阅读 / 未勾选必选项 =====
+            // 原有逻辑：未仔细阅读 / 未勾选必选项
             var checkList = /###([^#]+)###/.exec(body)[1];
             const UnreadRegexCn = /- \[x\]\s*.*?我.*未仔细阅读/i;
             const UnreadRegexCn_ = /- \[ \]\s*.*?我.*未仔细阅读/i;
