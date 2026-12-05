@@ -362,6 +362,9 @@
     <system:String x:Key="Asst.Connection.AttachWindow.Found">ウィンドウ "{0}" が見つかりました</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.MultipleFound">{0} 個の "{1}" ウィンドウが見つかりました。最初のものを使用します</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.NotFound">ウィンドウ "{0}" が見つかりません。ゲームが起動していることを確認してください</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeAdjustFailed">ゲームウィンドウサイズの自動調整に失敗しました</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeRatioUnsupported">ゲームウィンドウが 16:9 ではないため（{0}x{1}）、ウィンドウサイズを自動的に調整できません</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeResized">ゲームウィンドウを {0}x{1} から {2}x{3} に調整しました</system:String>
     <system:String x:Key="Asst.Connection.CurrentResolution">現在の解像度: {0}x{1}</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.ErrorTip">エミュレータの設定フレームレートが低すぎます（{0} FPS）。タスクが異常になる可能性があります。エミュレータの設定でバックグラウンドのフレームレート低下をオフにし、フレームレートを 60 FPS に設定してください</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.HighTip">エミュレータの設定フレームレートが {0} FPS で、ゲームのネイティブフレームレート上限（60 FPS）を上回っています。これはエミュレータのフレーム補間機能の可能性があり、画面の異常や認識の不安定化を招くことがあります。フレーム補間を無効にし、フレームレートを 60 FPS に設定することを推奨します</system:String>
@@ -823,6 +826,11 @@ MAA を新しい独立したフォルダーに解凍するか、MAA に属さな
 5. アークナイツ設定で マウスカーソルサイズ を小さくし、認識領域の隠れを軽減してください
 6. ゲーム解像度は 16:9 である必要があります。推奨設定：1280x720 または 1920x1080</system:String>
     <system:String x:Key="Connection.AttachWindow.WarningRecommendation" xml:space="preserve">7. マウス入力方式には PostMsg-WindowPos の使用を推奨します。この方式により、PC クライアントでの認識エラーやフリーズの問題を大幅に軽減できます</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize">自動調整</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.None">調整しない</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Size1280x720">1280x720</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Size1920x1080">1920x1080</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Tip" xml:space="preserve">ゲームウィンドウが 16:9 で、選択したサイズではない場合、接続前にウィンドウサイズを自動的に調整します。&#10;タスク終了後、元のウィンドウサイズと位置は自動的に復元されます。</system:String>
     <!--ワンタイム代理SS一般パスとして ｢SSReopen-XX｣ を入力できます</system:String>-->
     <system:String x:Key="Connection.AutoDetectConnection">接続自動認識</system:String>
     <system:String x:Key="Connection.AutoDetectConnection.NotSupported">この接続構成では自動接続検出はサポートされていません。手動でポート番号を入力してみてください</system:String>
