@@ -170,15 +170,25 @@ Please note that JSON files do not support comments. The comments in this docume
                                             //      - Vertical:     column-major (top-to-bottom within a column)
                                             //      - Score:        by score from high to low
 
+        "colorFilter": {                    // Optional. Binarizes the OCR ROI. Pixels in any range become white, and the rest become black.
+            "colorSpace": "HSV",            // Color spaces: RGB and HSV take three-channel bounds, and Gray takes [lower, upper].
+            "colorScales": [                // Bounds are inclusive integers. HSV hue is 0–179. Other channels are 0–255. At least one range is required.
+                [[0, 120, 180], [10, 255, 255]],
+                [[170, 120, 180], [179, 255, 255]]
+            ]
+        },                                  // Omit to inherit from baseTask (disabled without a base). An object replaces the entire filter. Use {} to disable it.
+                                            // With colorFilter active, the task cannot specify useRaw or binThreshold. Both settings from the base task are ignored.
+                                            // Set colorFilter to {} to disable an inherited filter before using these settings. With withoutDet, the same mask locates the text.
+
         "withoutDet": false,                // Optional, whether to skip detection model
                                             // Default false
 
         /* Fields below only valid when algorithm is OcrDetect and withoutDet is true */
 
-        "useRaw": true,                     // Optional, whether to use original image for matching
+        // "useRaw": true,                  // Optional, whether to use original image for matching
                                             // Default true, false for grayscale matching
 
-        "binThreshold": [140, 255],         // Optional, threshold for grayscale binarization (default [140, 255])
+        // "binThreshold": [140, 255],      // Optional, threshold for grayscale binarization (default [140, 255])
                                             // Pixels with grayscale out of range are considered background, excluded from text area
                                             // Final text foreground includes pixels in [lower, upper] range
 

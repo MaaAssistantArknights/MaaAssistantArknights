@@ -169,15 +169,25 @@ icon: material-symbols:task
                                             //      - Vertical:     列優先（列內從上到下）
                                             //      - Score:        按分數從高到低
 
+        "colorFilter": {                    // 選填，依顏色範圍將 OCR 的 ROI 二值化，符合任一範圍為白色，其餘為黑色。
+            "colorSpace": "HSV",            // 色彩空間為 RGB、HSV 或 Gray。前兩者用三通道上下限，Gray 用 [lower, upper]。
+            "colorScales": [                // 上下限均為整數且包含端點，HSV 的 H 為 0–179，其餘通道為 0–255。範圍清單至少有一組。
+                [[0, 120, 180], [10, 255, 255]],
+                [[170, 120, 180], [179, 255, 255]]
+            ]
+        },                                  // 省略時繼承基礎任務，無基礎任務時停用。物件整體覆寫，{} 明確停用。
+                                            // 啟用 colorFilter 時，目前任務不能設定 useRaw 或 binThreshold，基任務的這兩項設定不生效。
+                                            // 繼承了 colorFilter 的任務可用 {} 關閉後再設定這兩項。withoutDet 為 true 時仍用同一遮罩定位文字。
+
         "withoutDet": false,                // 選填，是否不使用檢測模型
                                             // 不填寫預設為 false
 
         /* 以下欄位僅當 algorithm 為 OcrDetect 且 withoutDet 為 true 時有效 */
 
-        "useRaw": true,                     // 選填，是否使用原圖比對
+        // "useRaw": true,                  // 選填，是否使用原圖比對
                                             // 不填寫預設為 true，false 時為灰階比對
 
-        "binThreshold": [140, 255],         // 選填，二值化灰階門檻值（預設 [140, 255]）
+        // "binThreshold": [140, 255],      // 選填，二值化灰階門檻值（預設 [140, 255]）
                                             // 灰階值不在範圍的像素將被視為背景，排除在文字區域之外
                                             // 最終保留 [lower, upper] 區間的像素作為文字前景
 

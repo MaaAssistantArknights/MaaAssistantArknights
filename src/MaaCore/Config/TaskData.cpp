@@ -783,6 +783,62 @@ asst::TaskPtr asst::TaskData::generate_match_task_info(
     return match_task_info_ptr;
 }
 
+bool asst::OcrColorFilter::check_json(const json::value& value) const
+{
+    const auto space = value.find<std::string>("colorSpace");
+    const auto scales = value.find<json::array>("colorScales");
+    if (!space || (*space != "RGB" && *space != "HSV" && *space != "Gray") || !scales || scales->empty()) {
+        return false;
+    }
+
+    const auto in_range = [](int lower, int upper, int maximum) {
+        return lower >= 0 && lower <= upper && upper <= maximum;
+    };
+    const Channels maximum { *space == "HSV" ? 179 : 255, 255, 255 };
+    for (const auto& scale : *scales) {
+        if (!scale.is_array() || scale.as_array().size() != 2) {
+            return false;
+        }
+        const auto& bounds = scale.as_array();
+        if (*space == "Gray") {
+            if (!bounds[0].is<int>() || !bounds[1].is<int>() ||
+                !in_range(bounds[0].as_integer(), bounds[1].as_integer(), maximum[0])) {
+                return false;
+            }
+            continue;
+        }
+        if (!bounds[0].is<Channels>() || !bounds[1].is<Channels>()) {
+            return false;
+        }
+        const auto lower = bounds[0].as<Channels>();
+        const auto upper = bounds[1].as<Channels>();
+        for (size_t channel = 0; channel < maximum.size(); ++channel) {
+            if (!in_range(lower[channel], upper[channel], maximum[channel])) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool asst::OcrColorFilter::from_json(const json::value& value)
+{
+    const auto& space = value.at("colorSpace").as_string();
+    color_space = space == "Gray" ? ColorSpace::Gray : (space == "HSV" ? ColorSpace::HSV : ColorSpace::RGB);
+
+    const auto& scales = value.at("colorScales").as_array();
+    ranges.clear();
+    ranges.reserve(scales.size());
+    const auto read_bound = [this](const json::value& bound) {
+        return color_space == ColorSpace::Gray ? Channels { bound.as_integer(), 0, 0 } : bound.as<Channels>();
+    };
+    for (const auto& scale : scales) {
+        const auto& bounds = scale.as_array();
+        ranges.emplace_back(read_bound(bounds[0]), read_bound(bounds[1]));
+    }
+    return true;
+}
+
 asst::TaskPtr asst::TaskData::generate_ocr_task_info(
     const std::string& name,
     const json::value& task_json,
@@ -850,6 +906,20 @@ asst::TaskPtr asst::TaskData::generate_ocr_task_info(
         ocr_task_info_ptr->bin_threshold,
         default_ptr->bin_threshold);
     utils::get_and_check_value_or(name, task_json, "useRaw", ocr_task_info_ptr->use_raw, default_ptr->use_raw);
+    if (const auto color_filter = task_json.find("colorFilter"); !color_filter) {
+        ocr_task_info_ptr->color_filter = default_ptr->color_filter;
+    }
+    else if (!color_filter->is_object() || !color_filter->as_object().empty()) {
+        if (!color_filter->is<OcrColorFilter>()) {
+            LogError << __FUNCTION__ << "Invalid colorFilter in task" << name;
+            return nullptr;
+        }
+        ocr_task_info_ptr->color_filter = color_filter->as<OcrColorFilter>();
+    }
+    if (ocr_task_info_ptr->color_filter && (task_json.contains("useRaw") || task_json.contains("binThreshold"))) {
+        LogError << __FUNCTION__ << "colorFilter cannot be combined with useRaw or binThreshold in task" << name;
+        return nullptr;
+    }
     return ocr_task_info_ptr;
 }
 
@@ -1121,7 +1191,7 @@ bool asst::TaskData::syntax_check(const std::string& task_name, const json::valu
               // specific
               "cache",         "fullMatch",   "isAscii",         "ocrReplace",   "rectMove",
               "replaceFull",   "roi",         "text",            "withoutDet",   "useRaw",
-              "binThreshold",  "orderBy",
+              "binThreshold",  "orderBy",      "colorFilter",
           } },
         { AlgorithmType::FeatureMatch,
           {

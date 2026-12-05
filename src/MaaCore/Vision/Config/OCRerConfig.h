@@ -20,6 +20,7 @@ public:
         bool use_char_model = false;
         bool use_raw = true;
         ResultOrderBy order_by = ResultOrderBy::None;
+        std::optional<OcrColorFilter> color_filter;
 
         int bin_threshold_lower = 140;
         int bin_threshold_upper = 255;
@@ -51,6 +52,7 @@ public:
     void set_bin_trim_threshold(int left, int right);
 
 protected:
+    static cv::Mat make_color_mask(const cv::Mat& image, const OcrColorFilter& filter);
     virtual void _set_roi(const Rect& roi) = 0;
     virtual void _set_task_info(OcrTaskInfo task_info);
 
