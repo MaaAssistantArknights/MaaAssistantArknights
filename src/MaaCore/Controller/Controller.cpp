@@ -251,6 +251,12 @@ bool asst::Controller::press_esc()
     return m_controller->press_esc();
 }
 
+bool asst::Controller::close_overlay_popup()
+{
+    CHECK_EXIST(m_controller, false);
+    return m_controller->close_overlay_popup();
+}
+
 asst::ControlFeat::Feat asst::Controller::support_features()
 {
     static_assert(std::is_integral_v<ControlFeat::Feat>, "ControlFeat::Feat must be an integral bitmask type");
