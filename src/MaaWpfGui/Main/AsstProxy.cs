@@ -989,6 +989,9 @@ public class AsstProxy
     private string _lastConnectionError = string.Empty;
     private IntPtr _attachWindowHwnd = IntPtr.Zero;
 
+    // PC 连接中「记录窗口位置 → 调整大小 → Core 绑定」的串行锁
+    private readonly object _attachWindowLock = new();
+
     /// <summary>
     /// MuMu 触控增强是否实际生效（由 core 连接后通过 MuMuExtrasInputStatus 回调报告）。
     /// </summary>
@@ -3448,14 +3451,17 @@ public class AsstProxy
     /// 按连接配置把明日方舟窗口的客户区调整为所选大小；窗口不是 16:9 或已是目标大小时不作改动。
     /// </summary>
     /// <param name="hwnd">游戏窗口句柄。</param>
-    private void ApplyPcClientWindowSize(IntPtr hwnd)
+    /// <returns>「自动调整」所选的目标客户区大小；未启用、或正在停止任务而不作调整时为 null。</returns>
+    private (int Width, int Height)? ApplyPcClientWindowSize(IntPtr hwnd)
     {
         var size = SettingsViewModel.ConnectSettings.ExtraConfig is Win32Extra win32Extra
             ? win32Extra.WindowSize
             : PcClientWindowSize.None;
-        if (size == PcClientWindowSize.None)
+
+        // 连接期间点了停止：连接完成后任务不会开始，不必再调整
+        if (size == PcClientWindowSize.None || _runningState.GetStopping())
         {
-            return;
+            return null;
         }
 
         var outcome = GameWindowResizeManager.Apply(hwnd, size);
@@ -3490,6 +3496,55 @@ public class AsstProxy
                     UiLogColor.Warning);
                 break;
         }
+
+        return (outcome.TargetWidth, outcome.TargetHeight);
+    }
+
+    /// <summary>
+    /// 连接后核对游戏窗口的客户区是否为「自动调整」所选的大小，未启用或一致时为 true。
+    /// 不一致时与 Core 报出的分辨率不支持同样处理：记录连接错误并使连接失败，任务不会开始。
+    /// </summary>
+    /// <param name="hwnd">游戏窗口句柄。</param>
+    /// <param name="target">所选的目标客户区大小。</param>
+    /// <returns>客户区是否为所选大小。</returns>
+    private bool IsPcClientWindowSizeMet(IntPtr hwnd, (int Width, int Height)? target)
+    {
+        if (target is not { } expected)
+        {
+            return true;
+        }
+
+        var actual = GameWindowResizeManager.GetClientSize(hwnd);
+        if (actual == expected)
+        {
+            return true;
+        }
+
+        Connected = false;
+        _lastConnectionError =
+            $"{LocalizationHelper.GetString("Asst.Connection.ResolutionNotSupported")} ({LocalizationHelper.GetStringFormat("Asst.Connection.CurrentResolution", actual?.Width ?? 0, actual?.Height ?? 0)})";
+        _logger.Warning(
+            "Game window client size after connect differs from the selected size, selected: {SelectedWidth}x{SelectedHeight}, actual: {ActualWidth}x{ActualHeight}, hwnd: {Hwnd}",
+            expected.Width,
+            expected.Height,
+            actual?.Width ?? 0,
+            actual?.Height ?? 0,
+            hwnd);
+        return false;
+    }
+
+    /// <summary>
+    /// 仅连接而不运行任务的操作（如远程控制截图）结束后，还原连接时记录的游戏窗口位置与大小。
+    /// 这类操作不经过任务的忙闲切换，运行结束时的窗口还原不会触发。任务运行期间不还原，窗口正被任务使用。
+    /// </summary>
+    public void RestoreGameWindowAfterConnectOnlyUse()
+    {
+        if (!_runningState.GetIdle())
+        {
+            return;
+        }
+
+        GameAudioMuteManager.Restore();
     }
 
     /// <summary>
@@ -3563,34 +3618,53 @@ public class AsstProxy
         var mouseMethod = (ulong)win32Extra.MouseMethod;
         var keyboardMethod = (ulong)win32Extra.KeyboardMethod;
 
-        // Connecting Core takes screenshots that can already move or transparently restore the window.
-        GameAudioMuteManager.CaptureWindowPlacement(hwnd);
-
-        // 须在 CaptureWindowPlacement 之后：那里记录的是调整前的窗口位置与大小，运行结束的窗口还原会据此把大小一并恢复
-        ApplyPcClientWindowSize(hwnd);
-
-        bool ret = AsstAttachWindow(GetHandle(), hwnd, screencapMethod, mouseMethod, keyboardMethod);
-
-        if (!ret)
+        // 记录窗口位置、调整大小与 Core 绑定须一起串行执行：并发连接时，后到的连接若在前一个调整到一半时
+        // 记录窗口，会把调整后的尺寸记成原始尺寸
+        lock (_attachWindowLock)
         {
-            GameAudioMuteManager.Restore();
-
-            // 等待回调完成以获取详细错误信息
-            System.Threading.Thread.Sleep(1000);
-
-            if (!string.IsNullOrEmpty(_lastConnectionError))
+            // Core 执行任务期间会拒绝重新绑定。此时既不记录、调整窗口，失败后也不还原：
+            // 否则正在运行的任务会被中途改回原始的窗口位置与大小
+            bool coreRunning = AsstRunning();
+            (int Width, int Height)? windowSize = null;
+            if (!coreRunning)
             {
-                error = _lastConnectionError;
-            }
-            else
-            {
-                error = LocalizationHelper.GetString("Asst.Connection.AttachWindow.Failed");
+                // Connecting Core takes screenshots that can already move or transparently restore the window.
+                GameAudioMuteManager.CaptureWindowPlacement(hwnd);
+
+                // 须在 CaptureWindowPlacement 之后：那里记录的是调整前的窗口位置与大小，运行结束的窗口还原会据此把大小一并恢复
+                windowSize = ApplyPcClientWindowSize(hwnd);
             }
 
-            Instances.TaskQueueViewModel.AddLog(error, UiLogColor.Error);
+            bool ret = AsstAttachWindow(GetHandle(), hwnd, screencapMethod, mouseMethod, keyboardMethod);
+            if (ret && !IsPcClientWindowSizeMet(hwnd, windowSize))
+            {
+                ret = false;
+            }
+
+            if (!ret)
+            {
+                if (!coreRunning)
+                {
+                    GameAudioMuteManager.Restore();
+                }
+
+                // 等待回调完成以获取详细错误信息
+                System.Threading.Thread.Sleep(1000);
+
+                if (!string.IsNullOrEmpty(_lastConnectionError))
+                {
+                    error = _lastConnectionError;
+                }
+                else
+                {
+                    error = LocalizationHelper.GetString("Asst.Connection.AttachWindow.Failed");
+                }
+
+                Instances.TaskQueueViewModel.AddLog(error, UiLogColor.Error);
+            }
+
+            return ret;
         }
-
-        return ret;
     }
 
     /// <summary>

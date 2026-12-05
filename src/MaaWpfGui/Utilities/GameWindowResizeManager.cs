@@ -179,6 +179,17 @@ internal static class GameWindowResizeManager
 
         ClampToWorkArea(window, ref target);
 
+        // 窗口一旦被改动，之后任何失败路径都要还原到调整前的窗口，不留一个改了一半的尺寸
+        bool changed = false;
+
+        void RestoreOriginal()
+        {
+            if (changed)
+            {
+                _ = ApplyOuterRect(window, current, hwnd);
+            }
+        }
+
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
             if (attempt > 0)
@@ -188,12 +199,16 @@ internal static class GameWindowResizeManager
 
             if (!ApplyOuterRect(window, target, hwnd))
             {
+                RestoreOriginal();
                 return outcome;
             }
+
+            changed = true;
 
             if (!PInvoke.GetClientRect(window, out var client))
             {
                 LogWin32Failure("get game window client rect", hwnd);
+                RestoreOriginal();
                 return outcome;
             }
 
@@ -210,17 +225,39 @@ internal static class GameWindowResizeManager
             ClampToWorkArea(window, ref target);
         }
 
-        // 始终到不了目标大小（如游戏只接受固定档位）：还原到调整前的窗口，不留一个改了一半的尺寸
-        _ = ApplyOuterRect(window, current, hwnd);
+        // 始终到不了目标大小（如游戏只接受固定档位）
+        RestoreOriginal();
         return outcome;
     }
 
-    private static (int Width, int Height) GetTargetSize(PcClientWindowSize size) => size switch
+    /// <summary>
+    /// Gets <paramref name="size"/> 对应的目标客户区大小，未启用调整时为 0x0。
+    /// </summary>
+    /// <param name="size">目标客户区大小。</param>
+    /// <returns>目标客户区的宽与高。</returns>
+    public static (int Width, int Height) GetTargetSize(PcClientWindowSize size) => size switch
     {
         PcClientWindowSize.Size1280x720 => (1280, 720),
         PcClientWindowSize.Size1920x1080 => (1920, 1080),
         _ => (0, 0),
     };
+
+    /// <summary>
+    /// 读取窗口当前的客户区大小，窗口已失效、最小化或读取失败时为 null。
+    /// </summary>
+    /// <param name="hwnd">窗口句柄。</param>
+    /// <returns>客户区的宽与高。</returns>
+    public static (int Width, int Height)? GetClientSize(IntPtr hwnd)
+    {
+        var window = (HWND)hwnd;
+        if (!PInvoke.IsWindow(window) || PInvoke.IsIconic(window) || !PInvoke.GetClientRect(window, out var client) ||
+            client.right <= 0 || client.bottom <= 0)
+        {
+            return null;
+        }
+
+        return (client.right, client.bottom);
+    }
 
     /// <summary>
     /// 把窗口矩形设为指定的外框矩形。
