@@ -1324,9 +1324,18 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="Guide.User">User Guide</system:String>
     <system:String x:Key="Guide.ViewLog">You can go to "{key=Settings.Title} - {key=Settings.IssueReport.Title} - {key=Error.OpenDebugFolder}" to view logs and understand the specific cause of the error.</system:String>
     <system:String x:Key="InferenceBackend">Inference Backend</system:String>
+    <system:String x:Key="InferenceBackend.OpenVino">OpenVINO (Experimental)</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice">OpenVINO device</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Cpu">CPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Hybrid">Hybrid (CPU+NPU)</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Npu">NPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoExtensionMissing.Warning">OpenVINO extension pack (extensions/openvino/) not found. Download and extract the extension pack into the MAA directory and restart to enable OpenVINO.</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoHybrid.Warning">OpenVINO Hybrid is experimental: OCR runs on OpenVINO CPU, while NPU only accelerates ONNX sessions — it is not full-pipeline NPU acceleration. It requires a working Intel NPU driver; some models or driver versions may be incompatible and cause crashes or an automatic fallback to CPU. Validate tasks on a small scale first.</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoNpu.Warning">OpenVINO NPU is experimental: it requires a working Intel NPU driver. Some models or driver versions may be incompatible and cause crashes or an automatic fallback to CPU. Validate tasks on a small scale first.</system:String>
+    <system:String x:Key="InferenceBackend.Unavailable.Warning">The selected OpenVINO backend is unavailable in this build or on this device; falling back to an available inference backend.</system:String>
     <system:String x:Key="InferenceBackendAuto">Auto (Recommended)</system:String>
     <system:String x:Key="InferenceBackendDirectML">DirectML</system:String>
-    <system:String x:Key="InferenceBackendTip" xml:space="preserve">Select the execution provider for model inference.&#10;Auto mode selects the most stable provider (DirectML); WebGPU is still experimental.</system:String>
+    <system:String x:Key="InferenceBackendTip" xml:space="preserve">Select the execution provider for model inference.&#10;Auto mode selects the most stable provider (DirectML); WebGPU is still experimental. OpenVINO targets Intel CPU/NPU and requires the matching driver and runtime.</system:String>
     <system:String x:Key="InferenceBackendWebGpu">WebGPU (Experimental)</system:String>
     <system:String x:Key="Infrast.ContinueTraining">After training is complete, try to continue mastering the current Skill</system:String>
     <system:String x:Key="Infrast.Custom.File">Base Configuration</system:String>
@@ -1838,6 +1847,9 @@ When difficulty ≥ N6, 6★ Hope cost +1; some squads may be unable to recruit 
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">The driver information of the selected GPU ({0}) for inference acceleration cannot be read. The driver may not be installed correctly or may be in an abnormal state, which may cause compatibility issues.\nIt is recommended to update or reinstall the graphics driver, or switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">The driver version ({1}, release date: {2}) of the selected GPU ({0}) for inference acceleration is over {3} years old, which may cause compatibility issues.\nIt is recommended to update the graphics driver or switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">System default GPU</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverInfoUnavailableMessage">The driver information of the selected Intel NPU ({0}) cannot be read. The driver may not be installed correctly or may be in an abnormal state.\nIt is recommended to update or reinstall the Intel NPU driver, or switch to OpenVINO CPU or another backend in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverOutdatedMessage">The driver version ({1}, release date: {2}) of the selected Intel NPU ({0}) is over {3} years old, which may cause compatibility issues.\nIt is recommended to update the Intel NPU driver or switch to another backend in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverVersionTooOldMessage">The driver version ({1}) of the selected Intel NPU ({0}) is below the minimum version ({2}) recommended for OpenVINO 2026.1, which may cause model compilation failures, hangs, or automatic fallback to CPU.\nIt is recommended to update the Intel NPU driver.</system:String>
     <system:String x:Key="Settings.Performance.Title">Performance</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">Use GPU for inference acceleration</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">Using GPU inference can significantly reduce CPU load with minimal GPU usage</system:String>

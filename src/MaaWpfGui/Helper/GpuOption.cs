@@ -296,6 +296,107 @@ public abstract class GpuOption
         return false;
     }
 
+    private static readonly Guid ComputeAcceleratorClassGuid = new("f01a9d53-3ff6-48d2-9f97-c8a7004be10c");
+
+    /// <summary>
+    /// OpenVINO 2026.1 在 Windows 平台推荐的最低 Intel NPU 驱动版本（对应 ov::intel_npu::driver_version 1004724）。
+    /// </summary>
+    public static readonly Version MinimumOpenVinoNpuDriverVersion = new(32, 0, 100, 4724);
+
+    /// <summary>
+    /// 校验 NPU 驱动版本字符串是否达到最低推荐版本。
+    /// </summary>
+    /// <param name="driverVersion">PnP 驱动版本字符串。</param>
+    /// <param name="minimumVersion">最低推荐版本。</param>
+    /// <returns>解析成功且大于等于最低版本返回 <see langword="true"/>；可解析但低于最低版本返回 <see langword="false"/>；无法解析时返回 <see langword="null"/>。</returns>
+    public static bool? IsNpuDriverVersionSupported(string? driverVersion, Version? minimumVersion = null)
+    {
+        if (string.IsNullOrWhiteSpace(driverVersion) || !Version.TryParse(driverVersion.Trim(), out var parsed))
+        {
+            return null;
+        }
+
+        return parsed >= (minimumVersion ?? MinimumOpenVinoNpuDriverVersion);
+    }
+
+    /// <summary>
+    /// 通过 Windows PnP 查询已安装的 Intel NPU 设备名称、驱动版本及发布日期。
+    /// </summary>
+    /// <returns>若系统存在 ComputeAccelerator 设备则返回驱动信息，否则返回 <see langword="null"/>。</returns>
+    public static unsafe GpuDriverInformation? GetNpuDriverInformation()
+    {
+        try
+        {
+            var classFilter = ComputeAcceleratorClassGuid.ToString("B");
+            var flags = PInvoke.CM_GETIDLIST_FILTER_CLASS | PInvoke.CM_GETIDLIST_FILTER_PRESENT;
+            uint cchList = 0;
+            var err = PInvoke.CM_Get_Device_ID_List_Size(out cchList, classFilter, flags);
+            if (err != CONFIGRET.CR_SUCCESS || cchList <= 1)
+            {
+                return null;
+            }
+
+            var buf = new char[cchList];
+            fixed (char* ptr = buf)
+            {
+                err = PInvoke.CM_Get_Device_ID_List(classFilter, ptr, cchList, flags);
+            }
+
+            if (err != CONFIGRET.CR_SUCCESS)
+            {
+                return null;
+            }
+
+            var multiSz = new string(buf);
+            var instanceIds = multiSz.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+            if (instanceIds.Length == 0)
+            {
+                return null;
+            }
+
+            // 优先匹配 Intel PCI NPU（VEN_8086），无则取首个 ComputeAccelerator 设备。
+            var selectedId = instanceIds.FirstOrDefault(id => id.Contains("VEN_8086", StringComparison.OrdinalIgnoreCase))
+                ?? instanceIds[0];
+            var description = ReadDevNodeStringProperty(selectedId, PInvoke.DEVPKEY_Device_DeviceDesc) ?? "Intel(R) NPU";
+            return GetGpuDriverInformation(description, selectedId);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static unsafe string? ReadDevNodeStringProperty(string instancePath, DEVPROPKEY propertyKey)
+    {
+        uint devInst;
+        fixed (char* ptr = instancePath)
+        {
+            if (PInvoke.CM_Locate_DevNode(out devInst, ptr, CM_LOCATE_DEVNODE_FLAGS.CM_LOCATE_DEVNODE_NORMAL) != CONFIGRET.CR_SUCCESS)
+            {
+                return null;
+            }
+        }
+
+        uint size = 0;
+        var err = PInvoke.CM_Get_DevNode_Property(devInst, propertyKey, out _, Span<byte>.Empty, ref size, 0);
+        if (err != CONFIGRET.CR_BUFFER_SMALL || size < 2)
+        {
+            return null;
+        }
+
+        var buf = new byte[size];
+        err = PInvoke.CM_Get_DevNode_Property(devInst, propertyKey, out _, buf.AsSpan(), ref size, 0);
+        if (err != CONFIGRET.CR_SUCCESS)
+        {
+            return null;
+        }
+
+        fixed (byte* ptr = buf)
+        {
+            return Marshal.PtrToStringUni((nint)ptr);
+        }
+    }
+
     private static unsafe GpuDriverInformation GetGpuDriverInformation(string description, string? instancePath)
     {
         if (instancePath == null)

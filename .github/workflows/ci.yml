@@ -154,6 +154,7 @@ jobs:
           cmake --build --preset ${{ matrix.arch == 'arm64' && 'windows-publish-arm64' || 'windows-publish-x64' }} --parallel $env:NUMBER_OF_PROCESSORS
           cmake --build build --target MAA.Updater --config RelWithDebInfo --parallel $env:NUMBER_OF_PROCESSORS
           cmake --install build --config RelWithDebInfo
+          if (Test-Path install/extensions) { throw 'main install unexpectedly contains extensions/' }
 
       - name: Download MaaFramework
         uses: robinraju/release-downloader@v1
@@ -310,6 +311,7 @@ jobs:
           cmake --preset ${{ matrix.arch == 'x86_64' && 'linux-publish-x64' || 'linux-publish-arm64' }} -DMAA_HASH_VERSION='${{ needs.meta.outputs.tag }}'
           cmake --build --preset ${{ matrix.arch == 'x86_64' && 'linux-publish-x64' || 'linux-publish-arm64' }} --parallel $(nproc)
           cmake --install build --config RelWithDebInfo
+          if [ -d install/extensions ]; then echo 'main install unexpectedly contains extensions'; exit 1; fi
         env:
           CLICOLOR_FORCE: 1
 
@@ -318,7 +320,7 @@ jobs:
         with:
           repository: MaaXYZ/MaaFramework
           latest: true
-          fileName: '*linux-${{ matrix.arch }}*.zip'
+          fileName: "*linux-${{ matrix.arch }}*.zip"
           extract: true
           out-file-path: MaaFramework-temp
 
@@ -620,7 +622,6 @@ jobs:
           path: runtime/MAA-${{ needs.meta.outputs.tag }}-macos-runtime-universal.zip
           compression-level: 0
 
-
       - name: Build XCFramework
         run: |
           xcodebuild -create-xcframework -library libMaaCore.dylib -headers ../include -output MaaCore.xcframework
@@ -837,10 +838,85 @@ jobs:
           name: MAAUnified-${{ matrix.name }}
           path: release/*
 
+  openvino-extension:
+    name: Build OpenVINO Extension (${{ matrix.name }})
+    needs: meta
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: win-x64
+            os: windows-2025-vs2026
+            deps_triplet: x64-windows
+            preset: windows-publish-x64
+          - name: linux-x64
+            os: ubuntu-latest
+            deps_triplet: x64-linux
+            preset: linux-publish-x64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+
+      - name: Fetch submodules
+        shell: bash
+        run: bash ./.github/scripts/sync-optional-submodules.sh --init --depth 1 src/MaaUtils
+
+      - name: Cache MaaDeps
+        id: cache-maadeps
+        uses: actions/cache@v6
+        continue-on-error: true
+        with:
+          path: ./src/MaaUtils/MaaDeps
+          key: ${{ runner.os }}-${{ matrix.deps_triplet }}-maadeps-${{ hashFiles('tools/maadeps-download.py') }}
+
+      - name: Bootstrap MaaDeps
+        if: steps.cache-maadeps.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/maadeps-download.py ${{ matrix.deps_triplet }}
+
+      - name: Install OpenVINO SDK
+        run: |
+          python3 -m pip install --no-deps --target openvino-sdk openvino==2026.1.0
+
+      - name: Build MaaOpenVino (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -B build --preset ${{ matrix.preset }} -DBUILD_WPF_GUI=OFF -DMAA_HASH_VERSION='${{ needs.meta.outputs.tag }}' -DOpenVINO_DIR="${{ github.workspace }}/openvino-sdk/openvino/cmake"
+          cmake --build build --target MaaOpenVino --config RelWithDebInfo --parallel $env:NUMBER_OF_PROCESSORS
+          New-Item -ItemType Directory -Path openvino-pack/extensions -Force | Out-Null
+          Copy-Item build/bin/RelWithDebInfo/extensions/openvino openvino-pack/extensions/ -Recurse -Force
+          Get-ChildItem -Path openvino-pack/extensions/openvino -Recurse -Filter '*.pdb' -File | Remove-Item -Force
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          Compress-Archive -Path openvino-pack/extensions -DestinationPath "release/MAA-OpenVINO-${{ needs.meta.outputs.tag }}-${{ matrix.name }}.zip"
+
+      - name: Build MaaOpenVino (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cmake --preset ${{ matrix.preset }} -DMAA_HASH_VERSION='${{ needs.meta.outputs.tag }}' -DOpenVINO_DIR="${{ github.workspace }}/openvino-sdk/openvino/cmake"
+          cmake --build build --target MaaOpenVino --config RelWithDebInfo --parallel $(nproc)
+          mkdir -p openvino-pack/extensions release
+          cp -a build/bin/RelWithDebInfo/extensions/openvino openvino-pack/extensions/
+          find openvino-pack/extensions/openvino -type f -name '*.pdb' -delete
+          tar -czf "release/MAA-OpenVINO-${{ needs.meta.outputs.tag }}-${{ matrix.name }}.tar.gz" -C openvino-pack extensions
+
+      - name: Upload OpenVINO extension package
+        uses: actions/upload-artifact@v7
+        with:
+          name: MAA-OpenVINO-${{ matrix.name }}
+          path: release/MAA-OpenVINO-*
+          compression-level: 0
+
   release:
     name: Publish Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [meta, windows, ubuntu, android, macOS-Core, macOS-GUI]
+    needs: [meta, windows, ubuntu, android, macOS-Core, macOS-GUI, openvino-extension]
     runs-on: ubuntu-latest
     steps:
       - name: Download MAA from GitHub

@@ -58,6 +58,7 @@ void asst::BattleHelper::clear()
     m_cur_deployment_opers.clear();
     m_battlefield_opers.clear();
     m_used_tiles.clear();
+    m_skill_ready_lease.reset();
 }
 
 bool asst::BattleHelper::calc_tiles_info(const std::string& stage_name, double shift_x, double shift_y)
@@ -616,9 +617,13 @@ bool asst::BattleHelper::is_skill_ready(const Point& loc, const cv::Mat& reusabl
     if (!screen_rect.include(battlefield_point)) {
         return false;
     }
+    if (!m_skill_ready_lease) {
+        m_skill_ready_lease.emplace(OnnxSessions::get_instance().acquire_lease("skill_ready_cls"));
+    }
     BattlefieldClassifier skill_analyzer(image);
     skill_analyzer.set_object_of_interest({ .skill_ready = true });
     skill_analyzer.set_base_point(battlefield_point);
+    skill_analyzer.set_skill_ready_lease(&*m_skill_ready_lease);
 
     return skill_analyzer.analyze()->skill_ready.ready;
 }

@@ -1325,9 +1325,18 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="Guide.User">사용 가이드</system:String>
     <system:String x:Key="Guide.ViewLog">"{key=Settings.Title} - {key=Settings.IssueReport.Title} - {key=Error.OpenDebugFolder}"로 이동하여 로그를 확인하고 오류의 구체적인 원인을 파악할 수 있습니다.</system:String>
     <system:String x:Key="InferenceBackend">추론 백엔드</system:String>
+    <system:String x:Key="InferenceBackend.OpenVino">OpenVINO (실험적)</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice">OpenVINO 장치</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Cpu">CPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Hybrid">Hybrid (CPU+NPU)</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Npu">NPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoExtensionMissing.Warning">OpenVINO 확장 팩(extensions/openvino/)이 설치되지 않았습니다. OpenVINO를 사용하려면 해당 확장 팩을 MAA 디렉터리에 압축 해제한 후 다시 시작하세요.</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoHybrid.Warning">OpenVINO Hybrid는 실험적 기능입니다. OCR은 OpenVINO CPU에서 실행되고 NPU는 ONNX 세션만 가속합니다(전체 파이프라인 NPU 가속이 아님). 정상 동작하는 Intel NPU 드라이버가 필요하며, 일부 모델이나 드라이버 버전은 호환되지 않아 충돌하거나 CPU로 자동 폴백될 수 있습니다. 먼저 소규모 작업으로 검증하세요.</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoNpu.Warning">OpenVINO NPU는 실험적 기능입니다. 정상 동작하는 Intel NPU 드라이버가 필요하며, 일부 모델이나 드라이버 버전은 호환되지 않아 충돌하거나 CPU로 자동 폴백될 수 있습니다. 먼저 소규모 작업으로 검증하세요.</system:String>
+    <system:String x:Key="InferenceBackend.Unavailable.Warning">선택한 OpenVINO 백엔드를 이 빌드나 장치에서 사용할 수 없어 사용 가능한 추론 백엔드로 폴백했습니다.</system:String>
     <system:String x:Key="InferenceBackendAuto">자동 (권장)</system:String>
     <system:String x:Key="InferenceBackendDirectML">DirectML</system:String>
-    <system:String x:Key="InferenceBackendTip" xml:space="preserve">모델 추론 실행 백엔드를 선택합니다.&#10;자동 모드는 가장 안정적인 백엔드(DirectML)를 선택하며, WebGPU 지원은 현재 실험적 단계입니다.</system:String>
+    <system:String x:Key="InferenceBackendTip" xml:space="preserve">모델 추론 실행 백엔드를 선택합니다.&#10;자동 모드는 가장 안정적인 백엔드(DirectML)를 선택하며, WebGPU 지원은 현재 실험적 단계입니다. OpenVINO는 Intel CPU/NPU용이며 해당 드라이버와 런타임이 필요합니다.</system:String>
     <system:String x:Key="InferenceBackendWebGpu">WebGPU (실험적)</system:String>
     <system:String x:Key="Infrast.ContinueTraining">마스터리 훈련 완료 시 이어서 시도</system:String>
     <system:String x:Key="Infrast.Custom.File">기반시설 구성</system:String>
@@ -1839,6 +1848,9 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">현재 선택된 추론 가속 GPU({0})의 드라이버 정보를 읽을 수 없습니다. 드라이버가 올바르게 설치되지 않았거나 상태가 비정상일 수 있으며, 호환성 문제가 발생할 수 있습니다.\n그래픽 드라이버를 업데이트하거나 다시 설치하거나, ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">현재 선택된 추론 가속 GPU({0})의 드라이버 버전({1}, 릴리스 날짜: {2})이 {3}년 이상 경과되어 호환성 문제가 발생할 수 있습니다.\n그래픽 드라이버를 업데이트하거나 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">시스템 기본 GPU</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverInfoUnavailableMessage">선택한 Intel NPU({0})의 드라이버 정보를 읽을 수 없습니다. 드라이버가 올바르게 설치되지 않았거나 상태가 비정상일 수 있습니다.\nIntel NPU 드라이버를 업데이트하거나 다시 설치하거나, ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣에서 OpenVINO CPU 또는 다른 백엔드로 전환하는 것을 권장합니다.</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverOutdatedMessage">선택한 Intel NPU({0})의 드라이버 버전({1}, 릴리스 날짜: {2})이 {3}년 이상 경과되어 호환성 문제가 발생할 수 있습니다.\nIntel NPU 드라이버를 업데이트하거나 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣에서 다른 백엔드로 전환하는 것을 권장합니다.</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverVersionTooOldMessage">선택한 Intel NPU({0})의 드라이버 버전({1})이 OpenVINO 2026.1 권장 최소 버전({2})보다 낮아 모델 컴파일 실패, 멈춤 또는 CPU 자동 폴백이 발생할 수 있습니다.\nIntel NPU 드라이버를 업데이트하는 것을 권장합니다.</system:String>
     <system:String x:Key="Settings.Performance.Title">성능 설정</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">추론 가속화를 위해 GPU 사용</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">GPU 추론을 사용하면 매우 적은 GPU 점유로 CPU 부담을 크게 줄일 수 있습니다</system:String>
