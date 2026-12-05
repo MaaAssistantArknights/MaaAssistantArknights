@@ -119,29 +119,81 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
+            const body = context.payload.issue.body;
+
             // 找不到###就算了
-            if (!/###([^#]+)###/.test(context.payload.issue.body)) {
+            if (!/###([^#]+)###/.test(body)) {
               return false;
             }
-            var checkList = /###([^#]+)###/.exec(context.payload.issue.body)[1];
+
+            // 强制要求勾选 AI 相关确认选项
+            const labels = context.payload.issue.labels || [];
+            const requiresAiConfirmation = labels.some(l => {
+              const name = typeof l === 'string' ? l : l.name;
+              return name === 'bug' || name === 'enhancement';
+            });
+
+            if (requiresAiConfirmation) {
+              const aiConfirmationTexts = [
+                // 中文 Bug 模板
+                '我确认此 issue 中的大部分内容是由人类编写，不包含由 AI 生成的所谓「根因分析」以及「解决方案」',
+                // 中文 功能建议模板
+                '我知晓并明白建议中包含具有明显 AI 生成特征的文本可能导致建议被忽略或直接关闭',
+                // 英文 Bug 模板
+                'I confirm that the vast majority of this issue is written by human and does not contain AI-generated so-called *root cause analysis* or *solution*',
+                // 英文 功能建议模板
+                'I acknowledge that suggestions containing text with obvious AI-generated characteristics may result in the suggestion being ignored or closed outright'
+              ];
+
+              const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+              const hasAiConfirmation = aiConfirmationTexts.some(text =>
+                new RegExp('- \\[x\\]\\s*' + escapeRegExp(text)).test(body)
+              );
+
+              if (!hasAiConfirmation) {
+                console.log('AI confirmation checkbox is missing or unchecked; treating as template not used.');
+                core.setOutput('reason', 'ai-confirmation-missing');
+                return true;
+              }
+            }
+
+            // 原有逻辑：未仔细阅读 / 未勾选必选项
+            var checkList = /###([^#]+)###/.exec(body)[1];
             const UnreadRegexCn = /- \[x\]\s*.*?我.*未仔细阅读/i;
             const UnreadRegexCn_ = /- \[ \]\s*.*?我.*未仔细阅读/i;
+
             if (/- \[(x| )\]\s*.*?[\u4e00-\u9fa5]+/i.test(checkList)) { // 中英区分
               if (UnreadRegexCn.test(checkList)) {
+                core.setOutput('reason', 'unread');
                 return true;
               }
               checkList = checkList.replace(UnreadRegexCn_, "");
-              return /- \[ \]\s*.*?[\u4e00-\u9fa5]+/i.test(checkList);
+              if (/- \[ \]\s*.*?[\u4e00-\u9fa5]+/i.test(checkList)) {
+                core.setOutput('reason', 'unread');
+                return true;
+              }
+            } else {
+              const texts = [
+                'I have checked all the options without carefully reading the content and believe this will not affect issue resolution.'
+              ];
+              if (texts.some(text => new RegExp(`- \\[x\\]\\s*${text}`).test(body))) {
+                core.setOutput('reason', 'unread');
+                return true;
+              }
             }
-            const texts = [
-            'I have checked all the options without carefully reading the content and believe this will not affect issue resolution.'];
-            return texts.some(text => new RegExp(`- \\[x\\]\\s*${text}`).test(context.payload.issue.body));
+
+            return false;
 
       - name: Close low-quality issue
         if: steps.unread-checkbox-check.outputs.result == 'true'
+        env:
+          REASON: ${{ steps.unread-checkbox-check.outputs.reason }}
         uses: actions/github-script@v9
         with:
           script: |
+            const isAi = process.env.REASON === 'ai-confirmation-missing';
+
             await github.rest.issues.update({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -157,11 +209,19 @@ jobs:
               labels: ['low-quality-report']
             });
 
+            const commentBody = isAi
+              ? [
+                  '本 Issue 疑似由 AI 提交（未勾选 Issue 模板中的 AI 相关确认选项），触发了自动关闭规则。',
+                  '',
+                  'This issue appears to be submitted by AI (the AI-related confirmation checkbox in the template is not checked), so the automatic closing rule was triggered.'
+                ].join('\n')
+              : '因为未阅读模板提示并正确提交，触发了自动关闭规则\n\nBecause the template prompt was not read and submitted correctly, the automatic closing rule was triggered';
+
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: '因为未阅读模板提示并正确提交，触发了自动关闭规则\n\nBecause the template prompt was not read and submitted correctly, the automatic closing rule was triggered'
+              body: commentBody
             });
 
       - name: Fold checkboxes
