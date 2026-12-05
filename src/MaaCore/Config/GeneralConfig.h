@@ -90,6 +90,11 @@ struct AdbCfg
     std::string chmod_minitouch;
     std::string call_minitouch;
     std::string call_maatouch;
+    std::string hash_arps;
+    std::string push_arps;
+    std::string reverse_arps;
+    std::string remove_reverse_arps;
+    std::string call_arps;
     std::string event_id;
     std::string back_to_home;
     std::string fps; // 获取模拟器刷新率（SurfaceFlinger 帧间隔，单位纳秒）

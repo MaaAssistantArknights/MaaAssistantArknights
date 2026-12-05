@@ -760,6 +760,15 @@
     <system:String x:Key="Common.Tip">提示</system:String>
     <system:String x:Key="Common.Warning">警告</system:String>
     <system:String x:Key="Common.Yes">是</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode">斷開後的螢幕狀態</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.KeepOn">保持亮屏</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">恢復連線前狀態</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">熄屏</system:String>
+    <system:String x:Key="Connection.ARPS.KeepScreenOn">保持螢幕常亮</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截圖後端未生效，請確認裝置為 Android 12 及以上的實體機、未使用 MaaFwAdb 觸控模式，並檢查 USB 偵錯連線</system:String>
+    <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">熄屏時點亮螢幕</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">適用於 Android 12 及以上的實體機，建議使用 USB 偵錯連線。
+不支援 MaaFwAdb 觸控模式。</system:String>
     <system:String x:Key="Connection.AccountSwitch">帳號切換</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">立即切換</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">需要切換到的帳號，留空以停用。
@@ -830,6 +839,7 @@
 偵測時請確保只開啟需要連線的模擬器，同時開啟多個模擬器可能會導致連線到錯誤的目標。</system:String>
     <system:String x:Key="Connection.CheckSettings">請 ｢檢查連線設定｣ → ｢嘗試重開模擬器與 ADB｣ → ｢重開電腦｣</system:String>
     <system:String x:Key="Connection.Config">連線類型</system:String>
+    <system:String x:Key="Connection.Config.ARPS">ARPS（實驗性）</system:String>
     <system:String x:Key="Connection.Config.AVD">Android 虛擬裝置（AVD）</system:String>
     <system:String x:Key="Connection.Config.Androws">應用寶模擬器</system:String>
     <system:String x:Key="Connection.Config.BlueStacks">藍疊模擬器</system:String>

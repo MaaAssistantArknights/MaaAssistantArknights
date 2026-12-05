@@ -760,6 +760,16 @@ Click "{key=Common.Confirm}" to attempt installing/updating VC++ runtime and exi
     <system:String x:Key="Common.Tip">Tip</system:String>
     <system:String x:Key="Common.Warning">Warning</system:String>
     <system:String x:Key="Common.Yes">Yes</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode">Screen after disconnect</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.KeepOn">Keep on</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">Restore previous state</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">Turn off</system:String>
+    <system:String x:Key="Connection.ARPS.KeepScreenOn">Keep screen on</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS screenshot backend is not active. Make sure the device is a physical device running Android 12 or later, Touch Mode is not set to MaaFwAdb, and check the USB debugging connection</system:String>
+    <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">Wake screen if off</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">For physical devices running Android 12 or later.
+A USB debugging connection is recommended.
+Not compatible with MaaFwAdb touch mode.</system:String>
     <system:String x:Key="Connection.AccountSwitch">Account Switch</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">Switch now</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">Fill in the account that needs to be switched to, leave blank to close the account switching.
@@ -830,6 +840,7 @@ Only check the "{key=Connection.AlwaysAutoDetectConnection}" option when the por
 Please ensure only the target emulator is running during detection. Running multiple emulators simultaneously may result in connecting to the wrong target.</system:String>
     <system:String x:Key="Connection.CheckSettings">Please ｢Check connection settings｣ → ｢Try restarting the emulator and ADB｣ → ｢Restart the computer｣</system:String>
     <system:String x:Key="Connection.Config">Connection Preset</system:String>
+    <system:String x:Key="Connection.Config.ARPS">ARPS (Experimental)</system:String>
     <system:String x:Key="Connection.Config.AVD">Android Virtual Device (AVD)</system:String>
     <system:String x:Key="Connection.Config.Androws">Androws</system:String>
     <system:String x:Key="Connection.Config.BlueStacks">BlueStacks</system:String>

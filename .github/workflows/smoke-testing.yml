@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/smoke-testing.yml"
       - "3rdparty/include/**"
+      - "3rdparty/lz4/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "include/**"
@@ -22,6 +23,7 @@ on:
     paths:
       - ".github/workflows/smoke-testing.yml"
       - "3rdparty/include/**"
+      - "3rdparty/lz4/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "include/**"
@@ -51,7 +53,7 @@ jobs:
         id: cache_key
         continue-on-error: true
         run: |
-          echo "key=Smoke-testing-v3-${{ hashFiles('src/Cpp/**', 'src/MaaCore/**', '3rdparty/include/**', 'include/**', 'cmake/**', 'CMakeLists.txt', 'tools/maadeps-download.py', 'tools/linux-toolchain-download.py') }}" >> $GITHUB_OUTPUT
+          echo "key=Smoke-testing-v3-${{ hashFiles('src/Cpp/**', 'src/MaaCore/**', '3rdparty/include/**', '3rdparty/lz4/**', 'include/**', 'cmake/**', 'CMakeLists.txt', 'tools/maadeps-download.py', 'tools/linux-toolchain-download.py') }}" >> $GITHUB_OUTPUT
 
       - name: Restore cache for Smoke Test
         if: ${{ steps.cache_key.outputs.key != '' }}

@@ -760,6 +760,16 @@ MAA를 독립된 새 폴더에 압축 해제하거나, MAA에 속하지 않는 D
     <system:String x:Key="Common.Tip">도움말</system:String>
     <system:String x:Key="Common.Warning">경고</system:String>
     <system:String x:Key="Common.Yes">네</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode">연결 해제 후 화면 상태</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.KeepOn">켜진 상태 유지</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">연결 전 상태로 복원</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">끄기</system:String>
+    <system:String x:Key="Connection.ARPS.KeepScreenOn">화면 항상 켜기</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 스크린샷 백엔드가 활성화되지 않았습니다. Android 12 이상의 실제 기기인지, 터치 모드가 MaaFwAdb로 설정되어 있지 않은지, USB 디버깅 연결을 확인하세요</system:String>
+    <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">화면이 꺼져 있으면 켜기</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">Android 12 이상의 실제 기기용입니다.
+USB 디버깅 연결을 권장합니다.
+MaaFwAdb 터치 모드와는 호환되지 않습니다.</system:String>
     <system:String x:Key="Connection.AccountSwitch">계정 전환</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">수동 스위치</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">전환할 계정을 입력하고, 계정 전환을 비활성화하려면 공백으로 남겨두세요.
@@ -830,6 +840,7 @@ MAA를 독립된 새 폴더에 압축 해제하거나, MAA에 속하지 않는 D
 감지 시 연결할 에뮬레이터만 실행되어 있는지 확인하세요. 여러 에뮬레이터를 동시에 실행하면 잘못된 대상에 연결될 수 있습니다.</system:String>
     <system:String x:Key="Connection.CheckSettings">｢연결 설정 확인｣ → ｢에뮬레이터와 ADB 재시작 시도｣ → ｢컴퓨터 재부팅｣ 해 주세요</system:String>
     <system:String x:Key="Connection.Config">연결 프리셋</system:String>
+    <system:String x:Key="Connection.Config.ARPS">ARPS (실험적)</system:String>
     <system:String x:Key="Connection.Config.AVD">Android Virtual Device (AVD)</system:String>
     <system:String x:Key="Connection.Config.Androws">Androws</system:String>
     <system:String x:Key="Connection.Config.BlueStacks">BlueStacks</system:String>
