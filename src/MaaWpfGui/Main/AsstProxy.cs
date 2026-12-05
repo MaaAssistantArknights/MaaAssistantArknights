@@ -3440,6 +3440,59 @@ public class AsstProxy
     }
 
     /// <summary>
+    /// 等游戏按新尺寸重建渲染目标的时间（毫秒）。
+    /// </summary>
+    private const int PcClientWindowSizeSettleMilliseconds = 500;
+
+    /// <summary>
+    /// 按连接配置把明日方舟窗口的客户区调整为所选大小；窗口不是 16:9 或已是目标大小时不作改动。
+    /// </summary>
+    /// <param name="hwnd">游戏窗口句柄。</param>
+    private void ApplyPcClientWindowSize(IntPtr hwnd)
+    {
+        var size = SettingsViewModel.ConnectSettings.ExtraConfig is Win32Extra win32Extra
+            ? win32Extra.WindowSize
+            : PcClientWindowSize.None;
+        if (size == PcClientWindowSize.None)
+        {
+            return;
+        }
+
+        var outcome = GameWindowResizeManager.Apply(hwnd, size);
+        switch (outcome.Result)
+        {
+            case GameWindowResizeManager.ResizeResult.Resized:
+                Instances.TaskQueueViewModel.AddLog(
+                    LocalizationHelper.GetStringFormat(
+                        "Asst.Connection.AttachWindow.WindowSizeResized",
+                        outcome.OriginalWidth,
+                        outcome.OriginalHeight,
+                        outcome.TargetWidth,
+                        outcome.TargetHeight),
+                    UiLogColor.Info);
+
+                // Core 连接时以首帧截图的尺寸作为屏幕分辨率，等游戏完成重绘，避免首帧仍是旧尺寸
+                System.Threading.Thread.Sleep(PcClientWindowSizeSettleMilliseconds);
+                break;
+
+            case GameWindowResizeManager.ResizeResult.NotAspectRatio:
+                Instances.TaskQueueViewModel.AddLog(
+                    LocalizationHelper.GetStringFormat(
+                        "Asst.Connection.AttachWindow.WindowSizeRatioUnsupported",
+                        outcome.OriginalWidth,
+                        outcome.OriginalHeight),
+                    UiLogColor.Warning);
+                break;
+
+            case GameWindowResizeManager.ResizeResult.Failed:
+                Instances.TaskQueueViewModel.AddLog(
+                    LocalizationHelper.GetString("Asst.Connection.AttachWindow.WindowSizeAdjustFailed"),
+                    UiLogColor.Warning);
+                break;
+        }
+    }
+
+    /// <summary>
     /// 通过 AttachWindow 绑定 Win32 窗口。
     /// 自动搜索当前客户端版本对应的游戏窗口。
     /// </summary>
@@ -3512,6 +3565,10 @@ public class AsstProxy
 
         // Connecting Core takes screenshots that can already move or transparently restore the window.
         GameAudioMuteManager.CaptureWindowPlacement(hwnd);
+
+        // 须在 CaptureWindowPlacement 之后：那里记录的是调整前的窗口位置与大小，运行结束的窗口还原会据此把大小一并恢复
+        ApplyPcClientWindowSize(hwnd);
+
         bool ret = AsstAttachWindow(GetHandle(), hwnd, screencapMethod, mouseMethod, keyboardMethod);
 
         if (!ret)
