@@ -2355,6 +2355,15 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.TaskRenamed">タスク名を変更しました: {0}</system:String>
     <system:String x:Key="TaskQueue.TaskSerialize.Error">{0}: {1} のシリアライズに失敗しました</system:String>
     <system:String x:Key="TaskQueue.TaskSettings">タスク設定</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard">UI 設定を保護</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RandomRestored">ランダムローテーションを再度オンにしました</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RandomTurnedOff">ランダムローテーションを一時的にオフにしました</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RestoreFailed">UI 設定の復元に失敗しました。次回の実行時に再度復元を試みます</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Restored">UI テーマを復元しました：{0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Saved">現在の UI テーマを記録しました：{0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.TaskName">UI 設定を復元</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Tip" xml:space="preserve">｢{key=TaskQueue.Task.WakeUp}｣ でホーム画面に到達した後、現在の UI 設定のテーマを記録し、｢界面配置｣ の ｢随机轮换｣ を一時的にオフにします。&#10;実行中に別の設定へ切り替わり、昼間テーマで上書きされるのを防ぎます。&#10;すべてのタスク終了後に元のテーマへ戻し、必要に応じてランダムローテーションを再度オンにします。&#10;中国大陸版の新しい着せ替えパネルのみ対応しています。</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Unsupported">新しい着せ替えパネルが見つからないため、UI 設定の保護をスキップしました</system:String>
     <system:String x:Key="TaskQueue.UnselectedTask">タスクが選択されていません</system:String>
     <system:String x:Key="TaskQueue.UpdateConfirmExit.Text">更新を実行中です。この時点でMAAを終了するとリソースが損傷する可能性があります。\n終了しますか？</system:String>
     <system:String x:Key="TaskQueue.UpdateConfirmExit.Title">MAAが更新中です</system:String>

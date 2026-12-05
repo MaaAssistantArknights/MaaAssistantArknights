@@ -83,6 +83,22 @@ Bilibili：`张三`、入力可能：`张三`、`张`、`三`
 <br>
 繁体字中国語サーバー：Eメール形式（例：`ab****01@gmail.com`）。アスタリスクを含まない明文部分（例：`01@gmail`）の入力を推奨  
 :::  
+::: field ui_config_guard  
+@type boolean  
+@default false  
+@optional  
+ホーム画面に到達した後、現在の UI 設定のテーマと ｢ランダムローテーション｣ スイッチの状態を記録し、ランダムローテーションをオフにします。復元するには、タスクキューの最後に `UiConfigGuard`（`mode` は `restore`）を追加してください。中国大陸版の新しい着せ替えパネルのみ対応しています。  
+:::  
+::: field ui_config_guard_theme  
+@type string  
+@optional  
+前回記録されたまま復元されていないテーマ名。指定した場合は再認識せず、すでに変更されたテーマを元のテーマとして記録してしまうのを防ぎます。  
+:::  
+::: field ui_config_guard_random  
+@type boolean  
+@optional  
+前回記録されたまま復元されていないランダムローテーションの状態。用途は上と同じです。  
+:::  
 ::::
 
 <details>
@@ -804,6 +820,45 @@ OF-1 実行時に使用する編成スロットのインデックス。
 {
    "enable": true,
    "themes": ["夜间", "银凇"]
+}
+```
+
+</details>
+
+- `UiConfigGuard`  
+  UI 設定の保護：`StartUp` の `ui_config_guard` で記録したテーマとランダムローテーションを復元します
+
+:::: field-group  
+::: field enable  
+@type boolean  
+@default true  
+@optional  
+このタスクを有効にするかどうか。  
+:::  
+::: field mode  
+@type string  
+@optional  
+@default save  
+`save`：現在のテーマとランダムローテーションの状態を記録し、ランダムローテーションをオフにします（`StartUp` で `ui_config_guard` を有効にすると自動実行されます）。`restore`：記録したテーマに戻し、元々オンだった場合はランダムローテーションを再度オンにします。  
+:::  
+::: field theme  
+@type string  
+@optional  
+予備のテーマ名。このインスタンスに記録がない場合に使用します。通常は呼び出し側が前回復元できなかった値を保存しておき、渡します。  
+:::  
+::: field random  
+@type boolean  
+@optional  
+予備のランダムローテーション状態。用途は上と同じです。  
+:::  
+::::
+
+<details>
+<summary>Example</summary>
+
+```json
+{
+   "mode": "restore"
 }
 ```
 

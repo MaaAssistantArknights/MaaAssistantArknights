@@ -2354,6 +2354,15 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.TaskRenamed">작업 이름 변경: {0}</system:String>
     <system:String x:Key="TaskQueue.TaskSerialize.Error">{0}: {1} 직렬화 실패</system:String>
     <system:String x:Key="TaskQueue.TaskSettings">작업 설정</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard">UI 설정 보호</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RandomRestored">무작위 순환을 다시 켰습니다</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RandomTurnedOff">무작위 순환을 일시적으로 껐습니다</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.RestoreFailed">UI 설정 복원에 실패했습니다. 다음 실행 시 다시 복원을 시도합니다</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Restored">UI 테마 복원됨: {0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Saved">현재 UI 테마 기록됨: {0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.TaskName">UI 설정 복원</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Tip" xml:space="preserve">｢{key=TaskQueue.Task.WakeUp}｣ 후 메인 화면에 도착하면 현재 UI 설정의 테마를 기록하고 ｢界面配置｣ 화면의 ｢随机轮换｣ 스위치를 일시적으로 끕니다.&#10;실행 중 다른 설정으로 순환되어 주간 테마로 덮어쓰이는 것을 방지합니다.&#10;모든 작업이 끝나면 원래 테마로 되돌리고, 필요하면 무작위 순환을 다시 켭니다.&#10;중국 서버의 새 꾸미기 패널만 지원합니다.</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.Unsupported">새 꾸미기 패널을 찾지 못해 UI 설정 보호를 건너뜁니다</system:String>
     <system:String x:Key="TaskQueue.UnselectedTask">선택된 작업이 없습니다</system:String>
     <system:String x:Key="TaskQueue.UpdateConfirmExit.Text">업데이트를 실행 중입니다. 지금 MAA를 종료하면 리소스가 손상될 수 있습니다.\n정말로 종료하시겠습니까?</system:String>
     <system:String x:Key="TaskQueue.UpdateConfirmExit.Title">MAA가 업데이트 중입니다</system:String>
