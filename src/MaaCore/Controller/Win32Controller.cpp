@@ -3,10 +3,12 @@
 #include "Win32Controller.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <future>
 #include <numeric>
 #include <sstream>
+#include <string_view>
 #include <thread>
 
 #include "Config/GeneralConfig.h"
@@ -532,6 +534,73 @@ bool Win32Controller::press_esc()
 {
     LogTraceFunction;
     return unit_click_key(VK_ESCAPE); // VK_ESCAPE = 0x1B, defined in WinUser.h
+}
+
+struct OverlayPopupSearchContext
+{
+    HWND owner_hwnd = nullptr;
+    HWND found_hwnd = nullptr;
+};
+
+static BOOL CALLBACK enum_overlay_popup_proc(HWND hwnd, LPARAM lparam)
+{
+    auto* ctx = reinterpret_cast<OverlayPopupSearchContext*>(lparam);
+    if (!ctx || hwnd == ctx->owner_hwnd || !IsWindowVisible(hwnd)) {
+        return TRUE;
+    }
+    if (GetWindow(hwnd, GW_OWNER) != ctx->owner_hwnd) {
+        return TRUE;
+    }
+    RECT rect {};
+    if (!GetWindowRect(hwnd, &rect) || rect.right <= rect.left || rect.bottom <= rect.top) {
+        return TRUE;
+    }
+    std::array<wchar_t, 64> title {};
+    const int len = GetWindowTextW(hwnd, title.data(), static_cast<int>(title.size()));
+    if (len <= 0) {
+        return TRUE;
+    }
+    if (std::wstring_view(title.data(), static_cast<size_t>(len)) == L"UIPlatform") {
+        ctx->found_hwnd = hwnd;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+bool Win32Controller::close_overlay_popup()
+{
+    LogTraceFunction;
+
+    if (!m_hwnd) {
+        return false;
+    }
+    HWND owner_hwnd = static_cast<HWND>(m_hwnd);
+    if (!IsWindow(owner_hwnd)) {
+        return false;
+    }
+
+    // PC 端公告是游戏子进程 PlatformProcess.exe 创建的独立顶层窗口 UIPlatform（owner 为游戏主窗口），
+    // 窗口级截图抓不到它，直接向其后台投递 ESC 即可关闭，不抢焦点
+    OverlayPopupSearchContext ctx { .owner_hwnd = owner_hwnd };
+    EnumWindows(&enum_overlay_popup_proc, reinterpret_cast<LPARAM>(&ctx));
+    if (!ctx.found_hwnd) {
+        return false;
+    }
+
+    LogInfo << __FUNCTION__ << "found UIPlatform overlay popup:" << static_cast<void*>(ctx.found_hwnd)
+            << "owner:" << m_hwnd << ", sending VK_ESCAPE";
+
+    constexpr LPARAM kEscKeyDownLParam = 0x00010001;
+    constexpr LPARAM kEscKeyUpLParam = static_cast<LPARAM>(0xC0010001u);
+    const bool down_ok = PostMessageW(ctx.found_hwnd, WM_KEYDOWN, VK_ESCAPE, kEscKeyDownLParam) != 0;
+    std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
+    const bool up_ok = PostMessageW(ctx.found_hwnd, WM_KEYUP, VK_ESCAPE, kEscKeyUpLParam) != 0;
+    if (!down_ok || !up_ok) {
+        LogWarn << __FUNCTION__ << "PostMessageW VK_ESCAPE failed, down:" << down_ok << "up:" << up_ok
+                << "last_error:" << GetLastError();
+        return false;
+    }
+    return true;
 }
 
 void Win32Controller::set_main_screen_recognition(bool on)
