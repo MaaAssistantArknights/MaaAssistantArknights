@@ -488,6 +488,9 @@ std::pair<ProcessTask::NodeStatus, TaskConstPtr> ProcessTask::find_and_run_task(
         if (hits = find_first(list); hits.task_ptr != nullptr) {
             break;
         }
+        if (need_exit()) {
+            return { NodeStatus::Interrupted, nullptr };
+        }
         if (cur_retry < m_retry_times && has_close_anno_task(list)) {
             ctrler()->close_overlay_popup();
         }

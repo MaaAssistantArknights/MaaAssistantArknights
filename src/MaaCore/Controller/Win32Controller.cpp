@@ -593,11 +593,18 @@ bool Win32Controller::close_overlay_popup()
     constexpr LPARAM kEscKeyDownLParam = 0x00010001;
     constexpr LPARAM kEscKeyUpLParam = static_cast<LPARAM>(0xC0010001u);
     const bool down_ok = PostMessageW(ctx.found_hwnd, WM_KEYDOWN, VK_ESCAPE, kEscKeyDownLParam) != 0;
+    if (!down_ok) {
+        LogWarn << __FUNCTION__ << "PostMessageW WM_KEYDOWN VK_ESCAPE failed, last_error:" << GetLastError();
+        return false;
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
+    if (!IsWindow(ctx.found_hwnd)) {
+        // 弹窗已在收到 key down 后自行关闭，无需再发 key up
+        return true;
+    }
     const bool up_ok = PostMessageW(ctx.found_hwnd, WM_KEYUP, VK_ESCAPE, kEscKeyUpLParam) != 0;
-    if (!down_ok || !up_ok) {
-        LogWarn << __FUNCTION__ << "PostMessageW VK_ESCAPE failed, down:" << down_ok << "up:" << up_ok
-                << "last_error:" << GetLastError();
+    if (!up_ok) {
+        LogWarn << __FUNCTION__ << "PostMessageW WM_KEYUP VK_ESCAPE failed, last_error:" << GetLastError();
         return false;
     }
     return true;
