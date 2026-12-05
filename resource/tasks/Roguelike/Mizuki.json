@@ -156,6 +156,7 @@
     "Mizuki@Roguelike@ExitThenAbandon": {
         "template": "Roguelike@ExitThenAbandon.png",
         "next": [
+            "Mizuki@Roguelike@ExitThenAbandon@(Mizuki@Roguelike@CloseCollectionClose)",
             "Mizuki@Roguelike@ExitThenAbandon",
             "Mizuki@Roguelike@Abandon",
             "Mizuki@Roguelike@DiceConfirmThenAbandon",
