@@ -75,19 +75,38 @@ public class ServerChanNotificationProvider(IHttpService httpService, ServerChan
 
     private static string ConstructUrl(string sendKey)
     {
-        if (!sendKey.StartsWith("sctp"))
+        var trimmedKey = sendKey?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(trimmedKey))
         {
-            return $"https://sctapi.ftqq.com/{sendKey}.send";
+            throw new ArgumentException("Invalid ServerChan send key: key is empty.");
         }
 
-        // Server酱3
-        var match = Regex.Match(sendKey, @"^sctp(\d+)t");
-        if (!match.Success)
+        if (trimmedKey.StartsWith("scx-", StringComparison.Ordinal))
         {
-            throw new ArgumentException("Invalid key format for sctp.");
+            // Server酱 Max
+            var maxMatch = Regex.Match(trimmedKey, @"^scx-([1-9][0-9]{0,19})-(.+)$");
+            if (!maxMatch.Success)
+            {
+                throw new ArgumentException("Invalid key format for ServerChan Max.");
+            }
+
+            var uid = maxMatch.Groups[1].Value;
+            return $"https://{uid}.max.ft07.com/{trimmedKey}.send";
         }
 
-        var num = match.Groups[1].Value;
-        return $"https://{num}.push.ft07.com/send/{sendKey}.send";
+        if (trimmedKey.StartsWith("sctp", StringComparison.Ordinal))
+        {
+            // Server酱3
+            var match = Regex.Match(trimmedKey, @"^sctp(\d+)t");
+            if (!match.Success)
+            {
+                throw new ArgumentException("Invalid key format for sctp.");
+            }
+
+            var num = match.Groups[1].Value;
+            return $"https://{num}.push.ft07.com/send/{trimmedKey}.send";
+        }
+
+        return $"https://sctapi.ftqq.com/{trimmedKey}.send";
     }
 }
