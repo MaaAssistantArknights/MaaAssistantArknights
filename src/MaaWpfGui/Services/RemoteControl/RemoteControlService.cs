@@ -548,7 +548,7 @@ public class RemoteControlService
 
         if (Bootstrapper.TryGetTaskBlockReason() is { } reason)
         {
-            Instances.TaskQueueViewModel.AddLog(reason, UiLogColor.Error);
+            TaskQueueViewModel.NotifyTaskError(reason);
             _logger.Warning("RemoteControl LinkStart blocked");
             return;
         }
@@ -699,9 +699,8 @@ public class RemoteControlService
 
                 // 仅 CombatError 有译文 key（TaskQueue.CombatError），其余任务名拼接产物
                 // 无对应译文，回退显示拼接原文
-                Instances.TaskQueueViewModel.AddLog(
-                    item == "Combat" ? LocalizationHelper.GetString("TaskQueue.CombatError") : item + "Error",
-                    UiLogColor.Error);
+                TaskQueueViewModel.NotifyTaskError(
+                    item == "Combat" ? LocalizationHelper.GetString("TaskQueue.CombatError") : item + "Error");
                 taskRet = true;
                 --count;
             }
@@ -723,7 +722,7 @@ public class RemoteControlService
             }
             else
             {
-                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Error.UnknownErrorOccurs"));
+                TaskQueueViewModel.NotifyTaskError(LocalizationHelper.GetString("Error.UnknownErrorOccurs"));
                 await Instances.TaskQueueViewModel.Stop();
                 Instances.TaskQueueViewModel.SetStopped();
             }
