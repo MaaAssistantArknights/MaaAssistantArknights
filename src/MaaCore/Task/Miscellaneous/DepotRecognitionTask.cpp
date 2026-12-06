@@ -19,7 +19,7 @@ bool asst::DepotRecognitionTask::_run()
     m_invalid_templates = false;
     bool ret = swipe_and_analyze();
 
-    // 材料页扫完后，切到 ｢全部｣ 标签页识别基础物品（源石、合成玉、龙门币、赤金、采购凭证）
+    // 材料页扫完后，切到 ｢全部｣ 标签页识别基础物品（源石、合成玉、源石碎片、龙门币、赤金、采购凭证）
     if (!m_invalid_templates) {
         ret &= analyze_basic_items();
     }
@@ -50,7 +50,8 @@ bool asst::DepotRecognitionTask::analyze_basic_items()
     sleep(500);
 
     DepotImageAnalyzer analyzer(ctrler()->get_image());
-    analyzer.set_item_ids({ "4002", "4003", "4001", "3003", "4006" }); // 源石 合成玉 龙门币 赤金 采购凭证（红票）
+    analyzer.set_item_ids(
+        { "4002", "4003", "3141", "4001", "3003", "4006" }); // 源石 合成玉 源石碎片 龙门币 赤金 采购凭证（红票）
     analyzer.set_is_basic(true);
     const bool analyzed = analyzer.analyze();
     if (report_invalid_templates(analyzer) || !analyzed) {
