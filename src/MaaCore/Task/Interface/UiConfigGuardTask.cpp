@@ -98,39 +98,54 @@ bool asst::UiConfigGuardTask::save()
     if (theme.empty()) {
         theme = read_theme_name();
     }
+    if (theme.empty()) {
+        // 读不到主题名，结束时就无法切回原主题；此时也不去动随机轮换，本轮放弃保护
+        LogWarn << __FUNCTION__ << "| theme name unknown, skip";
+        return_home();
+        callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("UiConfigGuardSaveFailed"));
+        return false;
+    }
 
-    bool random_turned_off = false;
+    std::optional<bool> random_on;
     if (open_config_page()) {
-        auto random_on = is_random_on();
-        if (!random.has_value()) {
-            random = random_on.value_or(false);
-        }
-        if (random_on.value_or(false)) {
-            random_turned_off = set_random(false);
-        }
+        random_on = is_random_on();
     }
     else {
         LogWarn << __FUNCTION__ << "| config page not found";
     }
-
-    return_home();
-
-    if (theme.empty() && !random.value_or(false)) {
-        LogWarn << __FUNCTION__ << "| nothing recorded";
-        callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("UiConfigGuardUnsupported"));
+    if (!random_on) {
+        // 开关状态未知时不点它，也不把未知当成关闭记下来；沿用的旧记录保持不变，下一轮仍可恢复
+        LogWarn << __FUNCTION__ << "| random switch state unknown, skip";
+        return_home();
+        callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("UiConfigGuardSaveFailed"));
         return false;
     }
+    if (!random) {
+        random = *random_on;
+    }
 
+    // 接下来可能会点随机轮换开关，先把记录写下，即使后面失败，恢复时也能把开关打开
     status()->set_properties(ThemeKey, theme);
-    status()->set_properties(RandomKey, random.value_or(false) ? "1" : "0");
+    status()->set_properties(RandomKey, *random ? "1" : "0");
 
-    LogInfo << __FUNCTION__ << "| saved, theme:" << theme << "random:" << random.value_or(false);
-    json::value info = basic_info_with_what("UiConfigGuardSaved");
+    bool random_off = !*random_on;
+    bool random_turned_off = false;
+    if (*random_on) {
+        random_turned_off = set_random(false);
+        random_off = random_turned_off;
+    }
+    const bool home_ok = return_home();
+    const bool ok = random_off && home_ok;
+
+    LogInfo << __FUNCTION__ << "| saved, theme:" << theme << "random:" << *random << "random off:" << random_off
+            << "home:" << home_ok;
+    // 失败时也带上记录，GUI 据此持久化，下一轮还能恢复
+    json::value info = basic_info_with_what(ok ? "UiConfigGuardSaved" : "UiConfigGuardSaveFailed");
     info["details"]["theme"] = theme;
-    info["details"]["random"] = random.value_or(false);
+    info["details"]["random"] = *random;
     info["details"]["random_turned_off"] = random_turned_off;
     callback(AsstMsg::SubTaskExtraInfo, info);
-    return true;
+    return ok;
 }
 
 bool asst::UiConfigGuardTask::restore()
@@ -176,9 +191,10 @@ bool asst::UiConfigGuardTask::restore()
     if (random) {
         random_ok = open_side_panel() && open_config_page() && set_random(true);
     }
-    return_home();
+    // 回不到主界面时后续任务会从错误的界面开始，同样按失败处理并保留记录
+    const bool home_ok = return_home();
 
-    if (!theme_ok || !random_ok) {
+    if (!theme_ok || !random_ok || !home_ok) {
         // 不清除记录，下一轮还能接着恢复
         json::value info = basic_info_with_what("UiConfigGuardRestoreFailed");
         info["details"]["theme"] = theme;

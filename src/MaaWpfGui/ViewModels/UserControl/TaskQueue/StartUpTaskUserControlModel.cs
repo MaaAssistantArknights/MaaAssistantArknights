@@ -142,6 +142,19 @@ public class StartUpTaskUserControlModel : TaskSettingsViewModel, StartUpTaskUse
                     break;
                 }
 
+            case "UiConfigGuardSaveFailed":
+                {
+                    // 开关可能已被点过时 Core 会带上记录，照样持久化，结束时或下一轮据此恢复
+                    var theme = details!.Details?["theme"]?.ToString();
+                    if (!string.IsNullOrEmpty(theme))
+                    {
+                        SetUiConfigGuardPending(theme, details!.Details?["random"]?.ToObject<bool>() ?? false);
+                    }
+
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.SaveFailed"), UiLogColor.Warning);
+                    break;
+                }
+
             case "UiConfigGuardNothingToRestore":
                 SetUiConfigGuardPending(string.Empty, null);
                 break;

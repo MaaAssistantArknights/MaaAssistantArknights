@@ -2345,6 +2345,7 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.UiConfigGuard.RandomTurnedOff">Random rotation temporarily turned off</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.RestoreFailed">Failed to restore the UI config, will retry on the next run</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.Restored">UI theme restored: {0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.SaveFailed">UI config protection incomplete: could not record the theme or turn off random rotation, the UI config may change during this run</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.Saved">Current UI theme recorded: {0}</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.TaskName">Restore UI config</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.Tip" xml:space="preserve">After ｢{key=TaskQueue.Task.WakeUp}｣ reaches the home screen, record the theme of the current UI config and temporarily turn off ｢随机轮换｣ (Random Rotation) on the ｢界面配置｣ (UI Config) page, so a rotation to another config mid-run is not overwritten with the daytime theme.&#10;After all tasks finish, switch back to the original theme and turn Random Rotation back on if it was on.&#10;Only the CN client with the new outfit panel is supported.</system:String>

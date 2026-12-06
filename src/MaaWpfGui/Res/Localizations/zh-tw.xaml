@@ -2346,6 +2346,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.UiConfigGuard.RandomTurnedOff">已暫時關閉隨機輪換</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.RestoreFailed">恢復介面配置失敗，下次執行時會繼續嘗試恢復</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.Restored">已恢復介面主題：{0}</system:String>
+    <system:String x:Key="TaskQueue.UiConfigGuard.SaveFailed">介面配置保護未完成：未能記下主題或關閉隨機輪換，本輪執行中介面配置可能被改動</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.Saved">已記錄目前介面主題：{0}</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.TaskName">恢復介面配置</system:String>
     <system:String x:Key="TaskQueue.UiConfigGuard.Tip" xml:space="preserve">｢{key=TaskQueue.Task.WakeUp}｣ 到達主介面後，記下目前介面配置使用的主題，並暫時關閉 ｢界面配置｣ 中的 ｢随机轮换｣，避免執行途中輪換到其他配置後被改成日間主題。&#10;所有任務結束後自動切回原主題，並視情況重新開啟隨機輪換。&#10;僅支援國服新版裝扮面板。</system:String>
