@@ -1618,6 +1618,14 @@ public class TaskQueueViewModel : Screen
             () => DisplayLog(content, color, weight, toolTip, updateCardImage, fetchLatestImage, useCardImageAsToolTip, splitMode), color);
     }
 
+    internal static void NotifyTaskError(string message, string? title = null)
+    {
+        Instances.NotificationService.Notify(
+            NotificationSource.TaskQueue,
+            new(NotificationKind.TaskError, title ?? message, message),
+            UiLogColor.Error);
+    }
+
     // Presentation only: mirrors and notification callbacks do not publish another event.
     internal void DisplayLog(string? content,
         string color = UiLogColor.Trace,
@@ -2350,7 +2358,15 @@ public class TaskQueueViewModel : Screen
         // Window attachment does not use ADB recovery.
         if (!connected && SettingsViewModel.ConnectSettings.IsPCConnectConfig)
         {
-            AddLog(errMsg, UiLogColor.Error);
+            if (!_runningState.GetStopping())
+            {
+                NotifyTaskError(errMsg, LocalizationHelper.GetString("Connection.ConnectFailed"));
+            }
+            else
+            {
+                AddLog(errMsg, UiLogColor.Error);
+            }
+
             SetStopped();
             return false;
         }
@@ -2424,7 +2440,15 @@ public class TaskQueueViewModel : Screen
             return true;
         }
 
-        AddLog(errMsg, UiLogColor.Error);
+        if (!_runningState.GetStopping())
+        {
+            NotifyTaskError(errMsg, LocalizationHelper.GetString("Connection.ConnectFailed"));
+        }
+        else
+        {
+            AddLog(errMsg, UiLogColor.Error);
+        }
+
         SetStopped();
         return false;
     }
@@ -2542,7 +2566,7 @@ public class TaskQueueViewModel : Screen
         // 拦截判定收敛于 Bootstrapper.TryGetTaskBlockReason；热键/托盘/远程等入口汇入于此（启动自动运行在 AsstProxy 另有前置检查）
         if (Bootstrapper.TryGetTaskBlockReason() is { } reason)
         {
-            AddLog(reason, UiLogColor.Error);
+            NotifyTaskError(reason);
             return;
         }
 
@@ -2571,7 +2595,7 @@ public class TaskQueueViewModel : Screen
         var coreVersion = VersionUpdateSettingsUserControlModel.CoreVersion;
         if (!Instances.VersionUpdateDialogViewModel.IsDebugVersion() && uiVersion != coreVersion)
         {
-            AddLog(LocalizationHelper.GetStringFormat("VersionUpdate.VersionMismatch", uiVersion, coreVersion), UiLogColor.Error);
+            NotifyTaskError(LocalizationHelper.GetStringFormat("VersionUpdate.VersionMismatch", uiVersion, coreVersion));
             return;
         }
 
@@ -2673,7 +2697,7 @@ public class TaskQueueViewModel : Screen
                         break;
                     case false:
                         serializeFailed = true;
-                        AddLog(LocalizationHelper.GetStringFormat("TaskQueue.TaskSerialize.Error", LocalizationHelper.GetString(item.TaskType.LocalizationKey()), item.NameOrTaskType), UiLogColor.Error);
+                        NotifyTaskError(LocalizationHelper.GetStringFormat("TaskQueue.TaskSerialize.Error", LocalizationHelper.GetString(item.TaskType.LocalizationKey()), item.NameOrTaskType));
                         SetTaskItemStatus(index, TaskItemStatus.Error);
                         break;
                     case null:
@@ -2684,7 +2708,8 @@ public class TaskQueueViewModel : Screen
             catch (Exception ex)
             {
                 serializeFailed = true;
-                AddLog(LocalizationHelper.GetStringFormat("TaskQueue.TaskSerialize.Error", LocalizationHelper.GetString(item.TaskType.LocalizationKey()), item.NameOrTaskType) + "\n" + ex.Message, UiLogColor.Error);
+                var serializeErrorTitle = LocalizationHelper.GetStringFormat("TaskQueue.TaskSerialize.Error", LocalizationHelper.GetString(item.TaskType.LocalizationKey()), item.NameOrTaskType);
+                NotifyTaskError(serializeErrorTitle + "\n" + ex.Message, serializeErrorTitle);
             }
         }
 
@@ -2727,7 +2752,7 @@ public class TaskQueueViewModel : Screen
         }
         else
         {
-            AddLog(LocalizationHelper.GetString("Error.UnknownErrorOccurs"));
+            NotifyTaskError(LocalizationHelper.GetString("Error.UnknownErrorOccurs"));
             await Stop();
             SetStopped();
         }
