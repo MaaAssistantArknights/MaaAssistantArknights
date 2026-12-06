@@ -83,6 +83,22 @@ B服：`张三`，可输入 `张三`、`张`、`三`
 <br>
 繁中服：账号为 Email，如 `ab****01@gmail.com`，建议填不含星号的明文片段，如 `01@gmail`  
 :::  
+::: field ui_config_guard  
+@type boolean  
+@default false  
+@optional  
+到达主界面后记下当前界面配置使用的主题与 ｢随机轮换｣ 开关状态，并关闭随机轮换。需在任务队列最后追加 `UiConfigGuard`（`mode` 为 `restore`）以恢复。仅支持国服新版装扮面板。  
+:::  
+::: field ui_config_guard_theme  
+@type string  
+@optional  
+上一轮已记录但未恢复的主题名。提供时不再重新识别，避免把已被改过的主题当作原主题记下。  
+:::  
+::: field ui_config_guard_random  
+@type boolean  
+@optional  
+上一轮已记录但未恢复的随机轮换状态，用途同上。  
+:::  
 ::::
 
 <details>
@@ -804,6 +820,45 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 {
    "enable": true,
    "themes": ["夜间", "银凇"]
+}
+```
+
+</details>
+
+- `UiConfigGuard`  
+  界面配置保护：恢复 `StartUp` 中 `ui_config_guard` 记下的主题与随机轮换
+
+:::: field-group  
+::: field enable  
+@type boolean  
+@default true  
+@optional  
+是否启用本任务。  
+:::  
+::: field mode  
+@type string  
+@optional  
+@default save  
+`save`：记下当前主题与随机轮换状态并关闭随机轮换（`StartUp` 开启 `ui_config_guard` 时会自动执行）；`restore`：切回记下的主题，并在原先开启时重新打开随机轮换。  
+:::  
+::: field theme  
+@type string  
+@optional  
+兜底主题名。本实例没有记录时使用，一般由上层持久化上一轮未恢复的值后传入。  
+:::  
+::: field random  
+@type boolean  
+@optional  
+兜底随机轮换状态，用途同上。  
+:::  
+::::
+
+<details>
+<summary>Example</summary>
+
+```json
+{
+   "mode": "restore"
 }
 ```
 
