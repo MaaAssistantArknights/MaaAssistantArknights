@@ -1017,7 +1017,14 @@ void Assistant::append_callback(AsstMsg msg, const json::value& detail)
     }
 
     // 加入回调消息队列，由回调消息线程外抛给外部
-    Log.info("Assistant::append_callback |", msg, more_detail.to_string());
+    if (msg == AsstMsg::SubTaskExtraInfo && more_detail.get("what", std::string()) == "AmmeterReverseStep") {
+        // 步骤回调可携带截图，只记录步骤名称，避免把图像数据写进日志文件。
+        LogInfo << "Assistant::append_callback |" << msg << "AmmeterReverseStep"
+                << more_detail.get("details", "step", std::string());
+    }
+    else {
+        Log.info("Assistant::append_callback |", msg, more_detail.to_string());
+    }
 
     std::unique_lock<std::mutex> lock(m_msg_mutex);
     m_msg_queue.emplace(msg, std::move(more_detail));

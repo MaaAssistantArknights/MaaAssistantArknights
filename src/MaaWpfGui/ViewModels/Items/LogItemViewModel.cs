@@ -13,8 +13,10 @@
 
 #nullable enable
 using System;
+using System.IO;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Utilities;
 using MaaWpfGui.ViewModels.UI;
@@ -88,6 +90,31 @@ public class LogItemViewModel : PropertyChangedBase
     /// </summary>
     [PropertyDependsOn(nameof(Content))]
     public string DisplayContent => Content;
+
+    public byte[]? InlineScreenshot { get; init; }
+
+    public bool HasInlineScreenshot => InlineScreenshot is { Length: > 0 };
+
+    public BitmapSource? InlineScreenshotSource
+    {
+        get
+        {
+            if (InlineScreenshot is not { Length: > 0 } bytes)
+            {
+                return null;
+            }
+
+            // 可滚动的日志只保留压缩数据，图片由可见行按需解码。
+            using var stream = new MemoryStream(bytes, writable: false);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+    }
 
     private string _color;
 
