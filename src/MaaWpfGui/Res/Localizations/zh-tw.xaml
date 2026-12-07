@@ -1589,7 +1589,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
 若希望啟用此機制，請確保選擇的難度為 N3 及以上（不包括 ｢{key=TaskQueue.NotSwitch} (-1)｣）。</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.AutoIterate">月度小隊自動切換</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.CheckComms">月度小隊通訊</system:String>
-    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">勾選後，MAA會檢查是否已解鎖目前小隊的全部通訊，全部解鎖後才會切換至下一個月度小隊&#10;若只需取得獎勵，可取消勾選以減少重複探索&#10;獎勵已取得但通訊未全部解鎖時，MAA不會依小隊任務提前結束探索</system:String>
+    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">勾選後，MAA會檢查是否已解鎖目前小隊的全部通訊，全部解鎖後才會切換至下一個月度小隊&#10;若只需取得獎勵，可取消勾選以減少重複探索&#10;MAA會繼續探索到通訊全部解鎖：抵達第三層的小隊任務不會在第三層結束，其他小隊任務在獎勵取得後不再提前結束探索</system:String>
     <system:String x:Key="Roguelike.OnlyStartWithEliteTwo">只凹 ｢{key=Roguelike.StartingCoreChar}｣ 直升精二，不進行作戰</system:String>
     <system:String x:Key="Roguelike.Playtime.Ling">令 - 擲地有聲</system:String>
     <system:String x:Key="Roguelike.Playtime.Nian">年 - 三缺一</system:String>
