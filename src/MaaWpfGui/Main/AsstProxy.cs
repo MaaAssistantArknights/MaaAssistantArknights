@@ -212,6 +212,11 @@ public class AsstProxy
         AsstSetConnectionExtras("WSA", extras);
     }
 
+    private static void AsstSetConnectionExtrasArps(string extras)
+    {
+        AsstSetConnectionExtras("ARPS", extras);
+    }
+
     private static unsafe AsstTaskId AsstAppendTask(AsstHandle handle, string type, string taskParams)
     {
         fixed (byte* ptr1 = EncodeNullTerminatedUtf8(type),
@@ -1261,6 +1266,16 @@ public class AsstProxy
                             }
 
                             break;
+
+                        case ConnectConfig.ARPS:
+                            if (method != "ARPS")
+                            {
+                                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.ARPS.NotEnabledMessage"), UiLogColor.Error);
+                                Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Connection.ARPS.NotEnabledMessage"), UiLogColor.Error, showTime: false);
+                                needToStop = true;
+                            }
+
+                            break;
                     }
 
                     // WsaExtras 既可在 WSA 预设下启用，也可在通用等其他 ConnectConfig 下生效，
@@ -1395,7 +1410,7 @@ public class AsstProxy
                 default:
                     {
                         // 高配电脑未开截图增强时耗时也常在 100ms 以上，此档不告警，仅提示可优化
-                        if (avgInt >= 100 && SettingsViewModel.ConnectSettings.ScreencapMethod is not ("MumuExtras" or "LDExtras" or "ModAvdExtras" or "WsaExtras"))
+                        if (avgInt >= 100 && SettingsViewModel.ConnectSettings.ScreencapMethod is not ("MumuExtras" or "LDExtras" or "ModAvdExtras" or "WsaExtras" or "ARPS"))
                         {
                             AddLog(LocalizationHelper.GetStringFormat("Asst.Connection.FastestWayToScreencap.InfoTip", avgInt), UiLogColor.Info);
                         }
@@ -3573,7 +3588,10 @@ public class AsstProxy
         // 也拿不到 ClientType（游戏包名/窗口名匹配失败）。
         // 对 MuMu12 / LDPlayer / ModAVD 无副作用：探测只会把 ConnectConfig 改成它们之一，
         // 那时取到的正是探测结果对应的 Extras，与探测前保持一致的语义，链路反而更一致。
-        ApplyConnectionExtras();
+        if (!ApplyConnectionExtras(ref error))
+        {
+            return false;
+        }
 
         if (Connected && _connectedAdb == SettingsViewModel.ConnectSettings.AdbPath &&
             _connectedAddress == SettingsViewModel.ConnectSettings.ConnectAddress)
@@ -3674,7 +3692,7 @@ public class AsstProxy
     /// 下发当前连接配置对应的模拟器 Extras 与实例选项 <see cref="InstanceOptionKey.ClientType"/>。
     /// 必须在自动探测之后调用，否则核心拿到的是探测前的旧预设。
     /// </summary>
-    private void ApplyConnectionExtras()
+    private bool ApplyConnectionExtras(ref string error)
     {
         if (ConnectSettingsUserControlModel.Instance.ExtraConfig is MuMu12Extra mumu12)
         {
@@ -3692,6 +3710,20 @@ public class AsstProxy
         {
             AsstSetConnectionExtrasWsa(wsa.Config);
         }
+        else if (SettingsViewModel.ConnectSettings.ExtraConfig is ArpsExtra arps)
+        {
+            // ARPS 仅在 AdbController 链路实现，与 MaaFwAdb 控制器不兼容
+            if (SettingsViewModel.ConnectSettings.TouchMode == TouchMode.MaaFwAdb)
+            {
+                var arpsError = LocalizationHelper.GetString("Connection.ARPS.NotEnabledMessage");
+                Instances.TaskQueueViewModel.AddLog(arpsError, UiLogColor.Error);
+                Instances.CopilotViewModel.AddLog(arpsError, UiLogColor.Error, showTime: false);
+                error = arpsError;
+                return false;
+            }
+
+            AsstSetConnectionExtrasArps(arps.Config);
+        }
 
         switch (SettingsViewModel.ConnectSettings.ConnectConfig)
         {
@@ -3703,6 +3735,8 @@ public class AsstProxy
                 AsstSetInstanceOption(InstanceOptionKey.ClientType, string.Empty);
                 break;
         }
+
+        return true;
     }
 
     private static bool AutoDetectConnection(ref string error)

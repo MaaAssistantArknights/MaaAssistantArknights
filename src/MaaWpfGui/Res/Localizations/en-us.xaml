@@ -760,6 +760,16 @@ Click "{key=Common.Confirm}" to attempt installing/updating VC++ runtime and exi
     <system:String x:Key="Common.Tip">Tip</system:String>
     <system:String x:Key="Common.Warning">Warning</system:String>
     <system:String x:Key="Common.Yes">Yes</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode">Screen after disconnect</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.KeepOn">Keep on</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">Restore previous state</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">Turn off</system:String>
+    <system:String x:Key="Connection.ARPS.KeepScreenOn">Keep screen on</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS screenshot backend is not active. Make sure the device is a physical device running Android 12 or later, Touch Mode is not set to MaaFwAdb, and check the USB debugging connection</system:String>
+    <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">Wake screen if off</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">For physical devices running Android 12 or later.
+A USB debugging connection is recommended.
+Not compatible with MaaFwAdb touch mode.</system:String>
     <system:String x:Key="Connection.AccountSwitch">Account Switch</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">Switch now</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">Fill in the account that needs to be switched to, leave blank to close the account switching.
@@ -830,6 +840,7 @@ Only check the "{key=Connection.AlwaysAutoDetectConnection}" option when the por
 Please ensure only the target emulator is running during detection. Running multiple emulators simultaneously may result in connecting to the wrong target.</system:String>
     <system:String x:Key="Connection.CheckSettings">Please ｢Check connection settings｣ → ｢Try restarting the emulator and ADB｣ → ｢Restart the computer｣</system:String>
     <system:String x:Key="Connection.Config">Connection Preset</system:String>
+    <system:String x:Key="Connection.Config.ARPS">ARPS (Experimental)</system:String>
     <system:String x:Key="Connection.Config.AVD">Android Virtual Device (AVD)</system:String>
     <system:String x:Key="Connection.Config.Androws">Androws</system:String>
     <system:String x:Key="Connection.Config.BlueStacks">BlueStacks</system:String>
@@ -2086,6 +2097,7 @@ Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS r
     <system:String x:Key="TaskQueue.DepotMaintain.CountDualChipAsChipPack.Tip" xml:space="preserve">When counting chip pack inventory, dual chips of the matching class are converted at the synthesis ratio (each dual chip counts as 2 chip packs).&#10;The plan summary shows raw (+converted), and completion checks use the converted count.&#10;This only changes the counting method; no synthesis is performed automatically.</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseMedicine">Enable "{key=TaskQueue.Fight.UseSanityPotion}" checkbox</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseStone">Enable "{key=TaskQueue.Fight.UseOriginitePrime}" checkbox</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition">Plans without a budget are only skipped for insufficient sanity when a fight task in this queue run has already used up its expiring potions and still ended short of its target inventory, and every expiring potion this plan may use was also usable by that task.</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupSanityRecovery">Sanity Recovery</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupStageAndBattle">Stage &amp; Battle</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupTaskBehavior">Task Behavior</system:String>
@@ -2124,8 +2136,9 @@ Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS r
     <system:String x:Key="TaskQueue.DepotMaintain.UpdateBeforeStart.Tip" xml:space="preserve">When the task starts, MAA first checks each plan's shortfall against the inventory data cached at that moment; this step is called the pre-check. Plans already meeting their targets are not added to this run's farming list and will not be re-evaluated afterwards.&#10;Each plan is re-checked against the latest cache when it starts, and drops from earlier stages are added to the cache in real time.&#10;When enabled, a depot recognition runs before the plans and corrects the cache to the actual inventory.&#10;If a skipped plan turns out to be insufficient after recognition, it cannot be added while running; it is only logged, and re-running the task farms it.</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries">Auto Series</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries.Tip" xml:space="preserve">When unchecked, runs at 1×; when checked, runs at the highest series multiplier allowed by current sanity, so drops from a single run may exceed the target inventory limit.</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpireMedicineForActivity.Tip" xml:space="preserve">Applies to all plans, including those without a potion budget.&#10;When the current event has less than 48 hours left, sanity potions expiring this week will be used; if "{key=TaskQueue.DepotMaintain.UseExpiringMedicine}" is also enabled, potions covered by either option will be used.&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine">Use expiring sanity potions (within 48 hours)</system:String>
-    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">Applies to all plans, including those without a potion budget.&#10;When enabled, plans without a budget will also try to use sanity potions expiring within 48 hours.&#10;Such plans are only skipped for insufficient sanity after some fight task in this queue run has ended due to insufficient sanity, with an expiring-medicine window not smaller than this setting (i.e., potions within this window are used up).</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">Applies to all plans, including those without a potion budget.&#10;When enabled, plans without a budget will also try to use sanity potions expiring within 48 hours.&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.Farming">Farming</system:String>
     <system:String x:Key="TaskQueue.Fight.AddCandidateStage">Add</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave">Save ｢Use Originium｣</system:String>

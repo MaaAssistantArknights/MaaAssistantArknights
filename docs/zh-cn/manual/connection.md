@@ -235,6 +235,25 @@ AVD 截图增强模式在 MaaFramework 中实现，必须选择 MaaFwAdb 触控�
 
 3. `触控模式` 选择 `WSA 增强触控`：默认通过 `MaaTouch`（不可用时自动回退 ADB）并按 WSA 自由窗口的实时 `Task bounds` 自动换算坐标，无需把游戏拉伸铺满整个虚拟屏；勾选 `启用 WSA 宿主 Win32 输入` 后可改由宿主侧直接向 WSA 窗口发送 Win32 消息。
 
+### ARPS 截图模式
+
+::: warning  
+该功能为实验性功能，目前只在少量设备上测试过。  
+:::
+
+适用于 Android 12 及以上的实体机。MAA 会把 [ARPS](https://github.com/VisoTC/ARPS) 设备端程序推送到 `/data/local/tmp` 并以 shell 权限运行（不安装应用），每次截图时经 `adb reverse` 取回一帧 LZ4 压缩的原始画面，能明显降低实体机的截图耗时。
+
+1. 参考 [Android 实体设备](./device/android.md) 完成 ADB 连接，推荐使用有线连接。
+
+2. `设置` - `连接设置` - `连接配置` 选择 `ARPS（实验性）`。
+
+3. 按需调整以下选项：
+   - `熄屏时点亮屏幕`：开始截图时若屏幕已熄灭，自动按电源键点亮。
+   - `保持屏幕常亮`：截图期间阻止系统自动熄屏，空闲 5 秒后释放。
+   - `断开后的屏幕状态`：MAA 断开连接后恢复连接前的状态、保持亮屏或熄屏。
+
+ARPS 仅在常规 ADB 控制器中实现，不支持 `MaaFwAdb` 触控模式（请使用 `MaaTouch` 等其余触控模式）。ARPS 未能生效时 MAA 会停止任务并提示，请检查 Android 版本与 ADB 连接，或改用 `通用模式`。
+
 ## 触控模式
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch)：使用 C 编写的 Android 触控事件器，操作 `evdev` 设备，提供 Socket 接口供外部程序触发触控事件和手势。从 Android 10 开始，Minitouch 在 SELinux 为 `Enforcing` 模式时不再可用。<sup>[源](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup>（默认）
