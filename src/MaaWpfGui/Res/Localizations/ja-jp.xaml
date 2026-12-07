@@ -1591,7 +1591,7 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
 この機能を有効にするには、難易度を N3 以上に設定してください（｢{key=TaskQueue.NotSwitch} (-1)｣ を除く）。</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.AutoIterate">月次小隊自動切替</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.CheckComms">月次小隊通信</system:String>
-    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">有効にすると、MAAは現在の小隊の通信がすべて解放されているかを確認し、すべて解放されてから次の月次小隊に切り替えます。&#10;報酬の獲得のみが目的の場合は、この設定を無効にすると探索の繰り返しを減らせます。&#10;MAAは通信がすべて解放されるまで探索を続けます。第3層到達の小隊任務では第3層で探索を終了せず、その他の小隊任務では報酬獲得後に探索の早期終了を行いません。</system:String>
+    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">有効にすると、MAAは現在の小隊の通信がすべて解放されているかを確認し、すべて解放されてから次の月次小隊に切り替えます。&#10;報酬の獲得のみが目的の場合は、この設定を無効にすると探索の繰り返しを減らせます。&#10;MAAは通信がすべて解放されるまで探索を続けます。&#10;第3層到達の小隊任務では第3層で探索を終了せず、その他の小隊任務では報酬獲得後に探索の早期終了を行いません。</system:String>
     <system:String x:Key="Roguelike.OnlyStartWithEliteTwo">｢{key=Roguelike.StartingCoreChar}｣ の昇進招集までリセマラし、戦闘を行わない</system:String>
     <system:String x:Key="Roguelike.Playtime.Ling">リィン - 地に擲ちて声有り</system:String>
     <system:String x:Key="Roguelike.Playtime.Nian">ニェン - 一人足らぬ</system:String>
