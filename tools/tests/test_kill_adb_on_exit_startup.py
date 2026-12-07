@@ -90,9 +90,7 @@ class KillAdbOnExitStartupTests(unittest.TestCase):
         cls.adb_controller_header = ADB_CONTROLLER_HEADER.read_text(
             encoding="utf-8-sig"
         )
-        cls.option_source = startup_option_source(
-            cls.asst_proxy, cls.connect_model
-        )
+        cls.option_source = startup_option_source(cls.asst_proxy, cls.connect_model)
 
     def test_saved_enabled_value_is_pushed_during_startup(self):
         expression = kill_adb_expression(self.option_source)
