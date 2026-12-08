@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "Common/AsstTypes.h"
 #include "InstHelper.h"
 #include "MaaUtils/NoWarningCVMat.hpp"
@@ -59,6 +61,9 @@ protected:
     bool m_log_tracing = true;
 
 private:
+    void update_reference_roi();
+    std::optional<Rect> m_reference_roi;
+
     using InstHelper::ctrler;
     using InstHelper::need_exit;
 };

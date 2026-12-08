@@ -2,6 +2,7 @@
 
 #ifdef _WIN32
 
+#include <atomic>
 #include <deque>
 #include <memory>
 #include <string>
@@ -74,6 +75,7 @@ public: // ControllerAPI 接口
 
 private:
     bool screencap_impl(cv::Mat& image_payload, bool move_cursor);
+    void invalidate_resolution(int width, int height);
     void callback(AsstMsg msg, const json::value& details);
     // 记录窗口当前位置，任务结束时恢复
     void save_window_position();
@@ -98,9 +100,10 @@ private:
     void* m_unit_handle = nullptr;
     void* m_hwnd = nullptr;
 
-    bool m_inited = false;
+    std::atomic_bool m_inited = false;
     std::string m_uuid;
     std::pair<int, int> m_screen_size = { 0, 0 };
+    std::pair<LONG, LONG> m_client_size = { 0, 0 };
 
     Win32ScreencapMethod m_screencap_method = Win32Screencap::None;
     Win32InputMethod m_mouse_method = Win32Input::None;

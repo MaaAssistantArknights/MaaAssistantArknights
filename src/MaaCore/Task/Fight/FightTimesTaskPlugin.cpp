@@ -106,9 +106,14 @@ bool asst::FightTimesTaskPlugin::_run()
     if (m_series == -1) { // 禁用切换
     }
     else if (m_series == 0) {
-        auto ret = is_new_series_list ? change_series_new(sanity->current, *sanity_cost, *series)
-                                      : change_series(sanity->current, *sanity_cost, *series);
-        if (ret) {
+        const bool wide_window = image.cols > WindowWidthDefault;
+        const auto selected = is_new_series_list ? change_series_new(sanity->current, *sanity_cost, *series)
+                                                 : change_series(sanity->current, *sanity_cost, *series);
+        if (!selected && wide_window) {
+            LogError << "Cannot select automatic repeat count";
+            return false;
+        }
+        if (selected) {
             // 调整完代理倍率后，获取当前的理智消耗及代理倍率
             image = ctrler()->get_image();
             sanity_cost = analyze_sanity_cost(image);
@@ -116,6 +121,10 @@ bool asst::FightTimesTaskPlugin::_run()
             if (sanity_cost.value_or(-1) < 0 || !series || *series < 1 || *series > 10) [[unlikely]] {
                 Log.error(__FUNCTION__, "unable to analyze sanity cost or series");
                 callback(AsstMsg::SubTaskExtraInfo, fight);
+                return false;
+            }
+            if (wide_window && series != selected) {
+                LogError << "Automatic repeat count did not match selection" << *selected << *series;
                 return false;
             }
         }

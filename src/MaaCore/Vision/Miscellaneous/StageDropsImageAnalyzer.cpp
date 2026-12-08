@@ -60,7 +60,7 @@ bool asst::StageDropsImageAnalyzer::analyze_stage_code()
 
     // 先用默认 char 模型识别
     {
-        RegionOCRer analyzer(m_image);
+        RegionOCRer analyzer(result_viewport());
         analyzer.set_task_info("StageDrops-StageName");
         if (analyzer.analyze()) {
             stage_code = analyzer.get_result().text;
@@ -71,7 +71,7 @@ bool asst::StageDropsImageAnalyzer::analyze_stage_code()
 
     // 如果不带 '-'，用非 char 模型再识别一次（适配剿灭/活动等特殊关卡码）
     if (stage_code != invalid_stage_code && stage_code.find('-') == std::string::npos) {
-        RegionOCRer analyzer(m_image);
+        RegionOCRer analyzer(result_viewport());
         analyzer.set_task_info("StageDrops-StageName");
         analyzer.set_use_char_model(false);
         if (analyzer.analyze()) {
@@ -104,7 +104,7 @@ bool asst::StageDropsImageAnalyzer::analyze_stage_code()
 bool asst::StageDropsImageAnalyzer::analyze_times()
 {
     LogTraceFunction;
-    RegionOCRer check_analyzer(m_image);
+    RegionOCRer check_analyzer(result_viewport());
     check_analyzer.set_task_info("StageDrops-TimesCheck");
     check_analyzer.set_use_raw(true);
     if (!check_analyzer.analyze()) {
@@ -125,7 +125,7 @@ bool asst::StageDropsImageAnalyzer::analyze_times()
         return true;
     }
 
-    RegionOCRer rec_analyzer(m_image);
+    RegionOCRer rec_analyzer(result_viewport());
     rec_analyzer.set_task_info("StageDrops-TimesRec");
     rec_analyzer.set_use_raw(true);
     if (!rec_analyzer.analyze()) {
@@ -179,7 +179,7 @@ bool asst::StageDropsImageAnalyzer::analyze_stars()
         { "StageDrops-Stars-Adverse", 3 },
     };
 
-    Matcher analyzer(m_image);
+    Matcher analyzer(result_viewport());
     int matched_stars = 0;
     double max_score = 0.0;
 
@@ -227,7 +227,7 @@ bool asst::StageDropsImageAnalyzer::analyze_difficulty()
     LogTraceFunction;
 
     auto task_ptr = Task.get("StageDrops-Difficulty-Tough");
-    Matcher analyzer(m_image);
+    Matcher analyzer(result_viewport());
     analyzer.set_task_info(task_ptr);
 
     auto log = [&]() {
@@ -375,7 +375,7 @@ bool asst::StageDropsImageAnalyzer::analyze_drops_for_CF()
 
     bool has_error = false;
 
-    OCRer food_analyzer(m_image);
+    OCRer food_analyzer(result_viewport());
     food_analyzer.set_task_info("StageDrops-StageCF-FoodBonusFlag");
     if (food_analyzer.analyze()) {
         // 这个企鹅物流不收，而且也不好识别，直接报错拉倒
@@ -436,7 +436,7 @@ bool asst::StageDropsImageAnalyzer::analyze_drops_for_12()
     }
     LogTraceFunction;
 
-    OCRer flag_analyzer(m_image);
+    OCRer flag_analyzer(result_viewport());
     flag_analyzer.set_task_info("StageDrops-Stage12-TripleFlag");
     return !flag_analyzer.analyze();
 }
@@ -500,6 +500,9 @@ std::optional<int> asst::StageDropsImageAnalyzer::merge_image(const cv::Mat& new
     m_image.copyTo(new_strip(cv::Rect { 0, 0, m_image.cols, m_image.rows }));
     new_img(overlay_rect).copyTo(new_strip(overlay_rect_on_strip));
 
+    if (m_first_frame.empty()) {
+        m_first_frame = m_image;
+    }
     m_image = new_strip;
 
     return offset;

@@ -37,11 +37,23 @@ void VisionHelper::set_image(const cv::Mat& image)
     m_image_draw = image.clone();
 #endif
 
-    set_roi(m_roi);
+    if (m_reference_roi) {
+        update_reference_roi();
+    }
+    else {
+        set_roi(m_roi);
+    }
 }
 
 void VisionHelper::set_reference_roi(const Rect& roi)
 {
+    m_reference_roi = roi;
+    update_reference_roi();
+}
+
+void VisionHelper::update_reference_roi()
+{
+    const Rect roi = *m_reference_roi;
     if (m_image.rows == WindowHeightDefault && m_image.cols > WindowWidthDefault) {
         // Some UI elements follow the edge of the viewport, others move proportionally.
         // Include both possible positions while keeping the original template unscaled.
@@ -53,15 +65,16 @@ void VisionHelper::set_reference_roi(const Rect& roi)
             bounds.x = roi.x + roi.width <= WindowWidthDefault / 2 ? roi.x : bounds.x;
             bounds.width = right - bounds.x;
         }
-        set_roi(bounds);
+        m_roi = correct_rect(bounds, m_image);
     }
     else {
-        set_roi(roi);
+        m_roi = correct_rect(roi, m_image);
     }
 }
 
 void VisionHelper::set_roi(const Rect& roi)
 {
+    m_reference_roi.reset();
     m_roi = correct_rect(roi, m_image);
 }
 

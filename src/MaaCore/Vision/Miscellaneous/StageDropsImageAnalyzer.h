@@ -52,6 +52,9 @@ protected:
     StageDropType match_droptype(const Rect& roi);
     std::string match_item(const Rect& roi, StageDropType type, int index, int size);
 
+    const cv::Mat& result_viewport() const noexcept { return m_first_frame.empty() ? m_image : m_first_frame; }
+
+    cv::Mat m_first_frame;
     std::string m_stage_code;
     int m_times = -1; // -2 means recognition failed, -1 means not found
     StageDifficulty m_difficulty = StageDifficulty::Normal;
