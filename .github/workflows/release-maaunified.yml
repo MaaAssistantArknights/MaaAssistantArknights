@@ -248,7 +248,7 @@ jobs:
       - name: Install dmgbuild (macOS)
         if: runner.os == 'macOS'
         shell: bash
-        run: python3 -m pip install dmgbuild
+        run: python3 -m pip install -r src/MAAUnified/CI/requirements-dmgbuild.txt
 
       - name: Install AppImage packaging dependencies
         if: runner.os == 'Linux'
