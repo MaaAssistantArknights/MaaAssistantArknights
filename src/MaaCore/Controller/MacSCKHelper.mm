@@ -1,32 +1,104 @@
 #include "MacSCKHelper.h"
 
-#ifdef ASST_WITH_MAC_SCK
+#if ASST_WITH_MAC_SCK
 
 #import <Accelerate/Accelerate.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 
+#include <algorithm>
+#include <cctype>
+#include <mach/mach_time.h>
+
 #include "Utils/Logger.hpp"
+
+static uint64_t machTimeToNanoseconds(uint64_t machTime)
+{
+    static const mach_timebase_info_data_t timebase = [] {
+        mach_timebase_info_data_t info;
+        mach_timebase_info(&info);
+        return info;
+    }();
+    return machTime * timebase.numer / timebase.denom;
+}
+
+static bool isFrameStatusUnavailable(SCFrameStatus status)
+{
+    switch (status) {
+    case SCFrameStatusBlank:
+    case SCFrameStatusSuspended:
+    case SCFrameStatusStopped:
+        return true;
+    default:
+        return false;
+    }
+}
 
 @interface MacSCKOutput : NSObject <SCStreamDelegate, SCStreamOutput>
 
 @property (nonatomic, readonly) CVImageBufferRef buffer;
 
+@property (nonatomic, readonly) uint64_t frameTime;
+
+@property (nonatomic, readonly) SCFrameStatus frameStatus;
+
 @property (atomic, assign) BOOL running;
+
+- (instancetype)initWithQueue:(dispatch_queue_t)queue;
+
+- (void)setWaiter:(dispatch_semaphore_t)semaphore after:(uint64_t)after;
+
+- (void)clearWaiter:(dispatch_semaphore_t)semaphore;
 
 @end
 
 @implementation MacSCKOutput {
-    std::atomic_bool _initialized;
+    dispatch_queue_t _queue;
+    dispatch_semaphore_t _waiter;
+    uint64_t _waitAfter;
 }
 
-- (instancetype)init
+- (instancetype)initWithQueue:(dispatch_queue_t)queue
 {
     self = [super init];
     if (self) {
-        _initialized.store(false, std::memory_order_relaxed);
+        dispatch_retain(queue);
+        _queue = queue;
+        _frameStatus = SCFrameStatusStopped;
     }
     return self;
+}
+
+- (void)setWaiter:(dispatch_semaphore_t)semaphore after:(uint64_t)after
+{
+    dispatch_retain(semaphore);
+    if (_waiter) {
+        dispatch_release(_waiter);
+    }
+    _waiter = semaphore;
+    _waitAfter = after;
+    [self notifyWaiterIfNeeded];
+}
+
+- (void)clearWaiter:(dispatch_semaphore_t)semaphore
+{
+    if (_waiter == semaphore) {
+        dispatch_release(_waiter);
+        _waiter = nil;
+    }
+}
+
+- (void)notifyWaiterIfNeeded
+{
+    if (!_waiter) {
+        return;
+    }
+    const bool frameReady = _buffer && _frameTime >= _waitAfter;
+    if (frameReady || !self.running || isFrameStatusUnavailable(_frameStatus)) {
+        dispatch_semaphore_signal(_waiter);
+        dispatch_release(_waiter);
+        _waiter = nil;
+    }
 }
 
 - (void)stream:(SCStream*)stream didStopWithError:(NSError*)error
@@ -37,8 +109,9 @@
         Log.trace(__FUNCTION__, "| Stream stopped without error");
     }
     self.running = NO;
-    _initialized.store(true, std::memory_order_release);
-    _initialized.notify_all();
+    dispatch_async(_queue, ^{
+        [self notifyWaiterIfNeeded];
+    });
 }
 
 - (void)stream:(SCStream*)stream didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer ofType:(SCStreamOutputType)type
@@ -51,53 +124,68 @@
     if (!attachments || CFArrayGetCount(attachments) == 0) {
         return;
     }
-    bool complete = false;
-    if (auto frameInfo = CFArrayGetValueAtIndex(attachments, 0)) {
-        if (auto value = CFDictionaryGetValue((CFDictionaryRef)frameInfo, SCStreamFrameInfoStatus)) {
-            SCFrameStatus status;
-            if (CFNumberGetValue((CFNumberRef)value, kCFNumberNSIntegerType, &status)) {
-                switch (status) {
-                case SCFrameStatusComplete:
-                case SCFrameStatusStarted:
-                    complete = true;
-                    break;
-                default:
-                    break;
-                }
-            }
-        }
+    const auto frameInfo = (CFDictionaryRef)CFArrayGetValueAtIndex(attachments, 0);
+    if (!frameInfo) {
+        return;
     }
-    if (!complete) {
+
+    SCFrameStatus status;
+    const auto statusValue = (CFNumberRef)CFDictionaryGetValue(frameInfo, SCStreamFrameInfoStatus);
+    if (!statusValue || !CFNumberGetValue(statusValue, kCFNumberNSIntegerType, &status)) {
+        return;
+    }
+
+    uint64_t displayTime = 0;
+    if (const auto timeValue = (CFNumberRef)CFDictionaryGetValue(frameInfo, SCStreamFrameInfoDisplayTime)) {
+        CFNumberGetValue(timeValue, kCFNumberSInt64Type, &displayTime);
+    }
+    const auto frameTime = displayTime ? machTimeToNanoseconds(displayTime) : clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+
+    if (status != _frameStatus) {
+        Log.trace(__FUNCTION__, "| Frame status changed:", static_cast<long>(_frameStatus), "->", static_cast<long>(status));
+    }
+    _frameStatus = status;
+
+    switch (status) {
+    case SCFrameStatusComplete:
+    case SCFrameStatusStarted:
+        break;
+    case SCFrameStatusIdle:
+        if (_buffer) {
+            _frameTime = std::max(_frameTime, frameTime);
+            [self notifyWaiterIfNeeded];
+        }
+        return;
+    default:
+        [self notifyWaiterIfNeeded];
         return;
     }
 
     const auto newBuffer = CMSampleBufferGetImageBuffer(sampleBuffer);
+    if (!newBuffer) {
+        return;
+    }
 
-    if (newBuffer && _buffer != newBuffer) {
+    if (_buffer != newBuffer) {
         CFRetain(newBuffer);
         if (_buffer) {
             CFRelease(_buffer);
         }
         _buffer = newBuffer;
-
-        if (!_initialized.load(std::memory_order::relaxed)) {
-            _initialized.store(true, std::memory_order_release);
-            _initialized.notify_all();
-        }
     }
-}
-
-- (void)waitForInitialized
-{
-    _initialized.wait(false, std::memory_order_acquire);
+    _frameTime = std::max(_frameTime, frameTime);
+    [self notifyWaiterIfNeeded];
 }
 
 - (void)dealloc
 {
     if (_buffer) {
         CFRelease(_buffer);
-        _buffer = NULL;
     }
+    if (_waiter) {
+        dispatch_release(_waiter);
+    }
+    dispatch_release(_queue);
     [super dealloc];
 }
 
@@ -122,10 +210,19 @@ struct asst::MacSCKHelper::Impl {
     dispatch_queue_t m_queue = nil;
 
     bool init(std::string_view bundle_id, std::string_view port, std::pair<int, int> size, std::array<int16_t, 8> rect);
+    void reset();
+
+    bool running() const;
     bool capture(std::vector<uint8_t>& bgrData) const;
+    bool wait_for_frame(uint64_t after_ns, uint64_t timeout_ns) const;
 };
 
 asst::MacSCKHelper::Impl::~Impl()
+{
+    reset();
+}
+
+void asst::MacSCKHelper::Impl::reset()
 {
     const auto stream = m_stream;
     const auto output = m_output;
@@ -143,7 +240,7 @@ asst::MacSCKHelper::Impl::~Impl()
         }
     };
 
-    if (stream) {
+    if (stream && output.running) {
         [stream stopCaptureWithCompletionHandler:^(NSError* _Nullable error) {
             if (error) {
                 Log.error("Error stopping capture:", error.localizedDescription.UTF8String);
@@ -155,33 +252,94 @@ asst::MacSCKHelper::Impl::~Impl()
     }
 }
 
+bool asst::MacSCKHelper::Impl::running() const
+{
+    if (!m_queue) {
+        return false;
+    }
+    dispatch_assert_queue_not(m_queue);
+    __block bool result = false;
+    dispatch_sync(m_queue, ^{
+        result = m_output.running;
+    });
+    return result;
+}
+
 bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view port, std::pair<int, int> size, std::array<int16_t, 8> rect)
 {
-    auto sem = dispatch_semaphore_create(0);
-    __block bool result = false;
+    reset();
+
+    constexpr int64_t kInitTimeout = 10ll * NSEC_PER_SEC;
+
+    const auto queue = dispatch_queue_create("plus.maa.MacSCKOutput", NULL);
+    const auto sem = dispatch_semaphore_create(0);
+    const std::string target_bundle_id(bundle_id);
+    const std::string target_port(port);
+
+    enum class InitState {
+        Pending,
+        Succeeded,
+        Abandoned
+    };
+
+    __block SCStream* stream = nil;
+    __block MacSCKOutput* output = nil;
+    __block InitState state = InitState::Pending;
+
+    const auto finish = ^(bool ok) {
+        dispatch_async(queue, ^{
+            if (ok && state == InitState::Pending) {
+                state = InitState::Succeeded;
+                dispatch_semaphore_signal(sem);
+                return;
+            }
+            const auto s = stream;
+            const auto o = output;
+            stream = nil;
+            output = nil;
+            if (s && ok) {
+                [s stopCaptureWithCompletionHandler:^(NSError* _Nullable) {
+                    [s release];
+                    [o release];
+                }];
+            } else {
+                [s release];
+                [o release];
+            }
+            dispatch_semaphore_signal(sem);
+        });
+    };
 
     const auto handler = ^(SCShareableContent* _Nullable content, NSError* _Nullable error) {
         if (error) {
             Log.error("Cannot get shareable content:", error.localizedDescription.UTF8String);
-            dispatch_semaphore_signal(sem);
+            finish(false);
             return;
         }
 
+        const auto needle = ":" + target_port;
+        const auto titleHasPort = [&](std::string_view title) {
+            for (auto pos = title.find(needle); pos != std::string_view::npos; pos = title.find(needle, pos + 1)) {
+                const auto end = pos + needle.size();
+                if (end == title.size() || !std::isdigit(static_cast<unsigned char>(title[end]))) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
         SCWindow* targetWindow = nil;
         for (SCWindow* window in content.windows) {
-            auto bundleID = window.owningApplication.bundleIdentifier.UTF8String;
-            if (bundleID && bundleID != bundle_id) {
-                continue;
-            }
-            auto title = window.title.UTF8String;
-            if (title && std::string_view(title).find(port) != std::string_view::npos) {
+            const auto bundleID = window.owningApplication.bundleIdentifier.UTF8String;
+            const auto title = window.title.UTF8String;
+            if (bundleID && bundleID == target_bundle_id && title && titleHasPort(title)) {
                 targetWindow = window;
                 break;
             }
         }
         if (!targetWindow) {
-            Log.error("No window found with bundle ID:", bundle_id, ", port:", port);
-            dispatch_semaphore_signal(sem);
+            Log.error("No window found with bundle ID:", target_bundle_id, ", port:", target_port);
+            finish(false);
             return;
         }
 
@@ -194,6 +352,7 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
         config.pixelFormat = kCVPixelFormatType_32BGRA;
         config.colorSpaceName = kCGColorSpaceSRGB;
         config.showsCursor = NO;
+        config.minimumFrameInterval = CMTimeMake(1, 60);
 
         const auto window_height = rect[3];
         const auto content_width = rect[6];
@@ -205,35 +364,30 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
             config.sourceRect = CGRectMake(0, titlebar_height, content_width, content_height);
         }
 
-        m_output = [[MacSCKOutput alloc] init];
-        m_stream = [[SCStream alloc] initWithFilter:filter configuration:config delegate:m_output];
+        output = [[MacSCKOutput alloc] initWithQueue:queue];
+        stream = [[SCStream alloc] initWithFilter:filter configuration:config delegate:output];
 
         [config release];
         [filter release];
 
-        m_queue = dispatch_queue_create("plus.maa.MacSCKOutput", NULL);
-        [m_stream addStreamOutput:m_output
-                             type:SCStreamOutputTypeScreen
-               sampleHandlerQueue:m_queue
-                            error:&error];
+        [stream addStreamOutput:output type:SCStreamOutputTypeScreen sampleHandlerQueue:queue error:&error];
 
         if (error) {
             Log.error("Cannot add stream output:", error.localizedDescription.UTF8String);
-            dispatch_semaphore_signal(sem);
+            finish(false);
             return;
         }
 
-        [m_stream startCaptureWithCompletionHandler:^(NSError* _Nullable error) {
+        [stream startCaptureWithCompletionHandler:^(NSError* _Nullable error) {
             if (error) {
                 Log.error("Cannot start capture:", error.localizedDescription.UTF8String);
-                dispatch_semaphore_signal(sem);
+                finish(false);
                 return;
             }
 
             Log.trace("Started capture for window:", targetWindow.title.UTF8String);
-            m_output.running = YES;
-            result = true;
-            dispatch_semaphore_signal(sem);
+            output.running = YES;
+            finish(true);
         }];
     };
 
@@ -241,9 +395,58 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
                                                onScreenWindowsOnly:YES
                                                  completionHandler:handler];
 
-    dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
+    if (dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, kInitTimeout)) != 0) {
+        Log.error("Timed out initializing ScreenCaptureKit stream");
+    }
     dispatch_release(sem);
+
+    __block bool result = false;
+    dispatch_sync(queue, ^{
+        if (state != InitState::Succeeded) {
+            state = InitState::Abandoned;
+        }
+        result = state == InitState::Succeeded;
+        if (result) {
+            m_stream = stream;
+            m_output = output;
+        }
+    });
+
+    if (result) {
+        m_queue = queue;
+    } else {
+        dispatch_release(queue);
+    }
     return result;
+}
+
+bool asst::MacSCKHelper::Impl::wait_for_frame(uint64_t after_ns, uint64_t timeout_ns) const
+{
+    dispatch_assert_queue_not(m_queue);
+
+    const auto sem = dispatch_semaphore_create(0);
+    const auto isReady = ^{
+        return m_output.running && m_output.buffer && m_output.frameTime >= after_ns;
+    };
+
+    __block bool ready = false;
+    dispatch_sync(m_queue, ^{
+        ready = isReady();
+        if (!ready) {
+            [m_output setWaiter:sem after:after_ns];
+        }
+    });
+
+    if (!ready) {
+        dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(timeout_ns)));
+        dispatch_sync(m_queue, ^{
+            [m_output clearWaiter:sem];
+            ready = isReady();
+        });
+    }
+
+    dispatch_release(sem);
+    return ready;
 }
 
 struct BufferGuard {
@@ -271,17 +474,32 @@ struct BufferGuard {
 
 bool asst::MacSCKHelper::Impl::capture(std::vector<uint8_t>& bgrData) const
 {
-    if (!m_queue || !m_output) {
+    if (!m_queue) {
         Log.error("Stream output is not initialized");
         return false;
     }
 
-    [m_output waitForInitialized];
+    constexpr uint64_t kFrameInterval = NSEC_PER_SEC / 60;
+    constexpr uint64_t kFreshFrameTimeout = 3 * kFrameInterval;
+    constexpr uint64_t kFirstFrameTimeout = 3ull * NSEC_PER_SEC;
+
+    const auto request_time = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+
+    if (!wait_for_frame(0, kFirstFrameTimeout)) {
+        Log.error("No frame received from stream");
+        return false;
+    }
+
+    wait_for_frame(request_time - kFrameInterval, kFreshFrameTimeout);
 
     __block CVImageBufferRef buffer = nullptr;
     dispatch_sync(m_queue, ^{
         if (!m_output.running) {
             Log.error("Stream is not running");
+            return;
+        }
+        if (isFrameStatusUnavailable(m_output.frameStatus)) {
+            Log.error("Window content is unavailable, frame status:", static_cast<long>(m_output.frameStatus));
             return;
         }
         if (m_output.buffer) {
@@ -349,6 +567,16 @@ bool asst::MacSCKHelper::capture(std::vector<uint8_t>& bgrData) const
 {
     LogTraceFunction;
     return pImpl->capture(bgrData);
+}
+
+bool asst::MacSCKHelper::running() const
+{
+    return pImpl->running();
+}
+
+void asst::MacSCKHelper::reset()
+{
+    pImpl->reset();
 }
 
 #endif // ASST_WITH_MAC_SCK

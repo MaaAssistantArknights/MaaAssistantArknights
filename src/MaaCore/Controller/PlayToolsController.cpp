@@ -79,7 +79,21 @@ bool asst::PlayToolsController::screencap(cv::Mat& image_payload, bool allow_rec
         return screencap_bgr(image_payload, allow_reconnect);
     case ScreencapMethod::MacSCK: {
 #if ASST_WITH_MAC_SCK
+        if (!open()) {
+            return false;
+        }
+        if (!m_sck_helper.running()) {
+            Log.info("MacSCK stream is not running, reinitializing");
+            if (!init_sck()) {
+                return false;
+            }
+        }
         if (!m_sck_helper.capture(m_screencap_buffer)) {
+            return false;
+        }
+        const auto expected_size = static_cast<size_t>(m_screen_size.first) * m_screen_size.second * 3;
+        if (m_screencap_buffer.size() != expected_size) {
+            Log.error("Unexpected screencap size:", m_screencap_buffer.size(), "expected:", expected_size);
             return false;
         }
         auto mat = cv::Mat(m_screen_size.second, m_screen_size.first, CV_8UC3, m_screencap_buffer.data());
@@ -326,7 +340,9 @@ void asst::PlayToolsController::toucher_wait(const int delay)
 void asst::PlayToolsController::close()
 {
     m_screen_size = { 0, 0 };
-
+#if ASST_WITH_MAC_SCK
+    m_sck_helper.reset();
+#endif // ASST_WITH_MAC_SCK
     if (m_socket.is_open()) {
         try {
             m_socket.shutdown(tcp::socket::shutdown_both);
@@ -381,11 +397,8 @@ bool asst::PlayToolsController::open()
     }
 
     if (m_screencap_method == ScreencapMethod::MacSCK) {
-        if (!fetch_frame_rect() || !fetch_bundle_id()) {
-            return false;
-        }
 #if ASST_WITH_MAC_SCK
-        return m_sck_helper.init(m_bundle_id, port, m_screen_size, m_frame_rect);
+        return init_sck();
 #else
         Log.error("MacSCK is not built, fallback to BGR screencap method");
         m_screencap_method = ScreencapMethod::BGR;
@@ -490,6 +503,19 @@ bool asst::PlayToolsController::fetch_frame_rect()
     }
 
     return true;
+}
+
+bool asst::PlayToolsController::init_sck()
+{
+#if ASST_WITH_MAC_SCK
+    if (!fetch_frame_rect() || !fetch_bundle_id()) {
+        return false;
+    }
+    const auto port = m_address.substr(m_address.find(':') + 1);
+    return m_sck_helper.init(m_bundle_id, port, m_screen_size, m_frame_rect);
+#else
+    return false;
+#endif // ASST_WITH_MAC_SCK
 }
 
 bool asst::PlayToolsController::fetch_bundle_id()
