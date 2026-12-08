@@ -433,6 +433,15 @@
                     "name": "维什戴尔"
                 },
                 {
+                    "name": "莫菲丝",
+                    "skill": 3,
+                    "alternate_skill": 2,
+                    "is_key": true,
+                    "is_start": true,
+                    "recruit_priority": 990,
+                    "promote_priority": 1001
+                },
+                {
                     "name": "新约能天使",
                     "skill": 2,
                     "is_key": true,
@@ -2357,6 +2366,9 @@
             "name": "术师",
             "opers": [
                 {
+                    "name": "莫菲丝"
+                },
+                {
                     "name": "圣聆初雪"
                 },
                 {
@@ -2367,6 +2379,21 @@
                 },
                 {
                     "name": "澄闪"
+                },
+                {
+                    "role": "CASTER",
+                    "name": "阿米娅",
+                    "skill": 1,
+                    "is_key": true,
+                    "is_start": true,
+                    "recruit_priority": 620,
+                    "recruit_priority_offsets": [
+                        {
+                            "groups": ["百嘉", "基石", "召唤", "号角", "地面C"],
+                            "threshold": 2,
+                            "offset": -300
+                        }
+                    ]
                 },
                 {
                     "name": "夕"
@@ -2424,21 +2451,6 @@
                     "skill": 2,
                     "recruit_priority": 439,
                     "promote_priority": 680
-                },
-                {
-                    "role": "CASTER",
-                    "name": "阿米娅",
-                    "skill": 1,
-                    "is_key": true,
-                    "is_start": true,
-                    "recruit_priority": 620,
-                    "recruit_priority_offsets": [
-                        {
-                            "groups": ["百嘉", "基石", "召唤", "号角", "地面C"],
-                            "threshold": 2,
-                            "offset": -300
-                        }
-                    ]
                 },
                 {
                     "name": "雪绒",
@@ -3637,6 +3649,9 @@
             "opers": [
                 {
                     "name": "维什戴尔"
+                },
+                {
+                    "name": "莫菲丝"
                 },
                 {
                     "name": "新约能天使"

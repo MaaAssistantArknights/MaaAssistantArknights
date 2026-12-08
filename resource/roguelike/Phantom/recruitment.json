@@ -121,6 +121,15 @@
                     "name": "维什戴尔"
                 },
                 {
+                    "name": "莫菲丝",
+                    "skill": 3,
+                    "alternate_skill": 2,
+                    "is_key": true,
+                    "is_start": true,
+                    "recruit_priority": 990,
+                    "promote_priority": 1001
+                },
+                {
                     "name": "新约能天使",
                     "skill": 2,
                     "is_key": true,
@@ -2454,6 +2463,9 @@
             "name": "术师",
             "opers": [
                 {
+                    "name": "莫菲丝"
+                },
+                {
                     "name": "圣聆初雪"
                 },
                 {
@@ -3639,6 +3651,9 @@
             "opers": [
                 {
                     "name": "维什戴尔"
+                },
+                {
+                    "name": "莫菲丝"
                 },
                 {
                     "name": "新约能天使"
