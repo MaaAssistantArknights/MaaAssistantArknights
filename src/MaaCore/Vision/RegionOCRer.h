@@ -23,7 +23,7 @@ public:
 protected:
     using OCRerConfig::set_without_det;
 
-    virtual void _set_roi(const Rect& roi) override { set_roi(roi); }
+    virtual void _set_roi(const Rect& roi) override { set_reference_roi(roi); }
 
     void bin_left_trim(cv::Mat& bin) const;
     void bin_right_trim(cv::Mat& bin) const;

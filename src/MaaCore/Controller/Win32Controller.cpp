@@ -227,6 +227,11 @@ bool Win32Controller::screencap_impl(cv::Mat& image_payload, bool move_cursor)
     if (m_screen_size.first == 0) {
         m_screen_size = { image_payload.cols, image_payload.rows };
     }
+    else if (m_screen_size != std::pair { image_payload.cols, image_payload.rows }) {
+        LogError << "Window capture size changed; reconnect before sending input" << image_payload.cols
+                 << image_payload.rows;
+        return false;
+    }
 
     const bool is_first_screencap = m_screencap_cost.empty();
     m_screencap_cost.emplace_back(cost);

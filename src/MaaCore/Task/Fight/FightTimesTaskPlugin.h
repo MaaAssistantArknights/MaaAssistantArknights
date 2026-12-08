@@ -33,6 +33,7 @@ public:
     using AbstractTaskPlugin::AbstractTaskPlugin;
     virtual ~FightTimesTaskPlugin() override = default;
 
+    bool run() override;
     virtual bool verify(AsstMsg msg, const json::value& details) const override;
 
     void set_series(int series) { m_series = series; }

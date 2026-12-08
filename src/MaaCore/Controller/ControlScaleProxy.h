@@ -18,7 +18,8 @@ public:
     ControlScaleProxy(
         std::shared_ptr<ControllerAPI> controller,
         ControllerType controller_type,
-        ProxyCallback proxy_callback);
+        ProxyCallback proxy_callback,
+        bool fit_window = false);
     ~ControlScaleProxy() = default;
 
     ControlScaleProxy(const ControlScaleProxy&) = delete;
@@ -64,6 +65,7 @@ private:
     std::mt19937 m_rand_engine;
 
     std::pair<int, int> m_scale_size = { WindowWidthDefault, WindowHeightDefault };
-    double m_control_scale = 1.0;
+    double m_control_scale_x = 1.0;
+    double m_control_scale_y = 1.0;
 };
 }

@@ -40,6 +40,18 @@ bool asst::FightTimesTaskPlugin::verify(AsstMsg msg, const json::value& details)
     return false;
 }
 
+bool asst::FightTimesTaskPlugin::run()
+{
+    const bool ok = AbstractTaskPlugin::run();
+    if (!ok && ctrler()->get_scale_size().first > WindowWidthDefault) {
+        // ProcessTask invokes plugins for their side effects. A failed run alone
+        // does not cancel the pending StartButton1 click.
+        LogError << "Stopping before battle: could not verify repeat count on a wide window";
+        m_task_ptr->set_enable(false);
+    }
+    return ok;
+}
+
 bool asst::FightTimesTaskPlugin::_run()
 {
     LogTraceFunction;
@@ -73,6 +85,10 @@ bool asst::FightTimesTaskPlugin::_run()
     if (sanity_cost.value_or(-1) < 0 || (series && (*series < 1 || *series > 10))) [[unlikely]] {
         Log.error(__FUNCTION__, "unable to analyze sanity cost or series");
         callback(AsstMsg::SubTaskExtraInfo, fight);
+        return false;
+    }
+    if (!series && image.cols > WindowWidthDefault) {
+        LogError << "Cannot verify current repeat count";
         return false;
     }
     if (!series) { // 默认代理倍率为1, 部分关卡不支持代理倍率
@@ -116,6 +132,11 @@ bool asst::FightTimesTaskPlugin::_run()
                 return false;
             }
         }
+    }
+
+    if (image.cols > WindowWidthDefault && m_series > 0 && *series != m_series) {
+        LogError << "Requested repeat count was not selected" << m_series << *series;
+        return false;
     }
 
     // 连续战斗次数+当前战斗次数 <= 最大战斗次数
@@ -335,6 +356,15 @@ bool asst::FightTimesTaskPlugin::select_series_new(int times)
         return 0;
     };
 
+    // The repeat-count menu is attached to the right edge of the stage panel.
+    const auto swipe_list = [&](const auto& task) {
+        Rect from = task->specific_rect;
+        Rect to = task->rect_move;
+        const int offset = image.cols - WindowWidthDefault;
+        from.x += offset;
+        to.x += offset;
+        ctrler()->swipe(from, to, 300, SwipeExtraDirection::None, 3.7, 0.1);
+    };
     const int retry_times = 5;
     const int quick_dist = 4; // 快速滑动的阈值, 超过这个阈值就滑动, 否则点击
 
@@ -343,7 +373,7 @@ bool asst::FightTimesTaskPlugin::select_series_new(int times)
         if (std::abs(dis) > quick_dist) {
             if (dis > 0) {
                 const auto& task = Task.get("FightSeries-List-SlideUp");
-                ctrler()->swipe(task->specific_rect, task->rect_move, 300, SwipeExtraDirection::None, 3.7, 0.1);
+                swipe_list(task);
                 sleep(task->post_delay);
                 if (!reanalyze()) {
                     return false;
@@ -351,7 +381,7 @@ bool asst::FightTimesTaskPlugin::select_series_new(int times)
             }
             else if (dis < 0) {
                 const auto& task = Task.get("FightSeries-List-SlideDown");
-                ctrler()->swipe(task->specific_rect, task->rect_move, 300, SwipeExtraDirection::None, 3.7, 0.1);
+                swipe_list(task);
                 sleep(task->post_delay);
                 if (!reanalyze()) {
                     return false;

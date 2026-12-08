@@ -6,7 +6,8 @@
 asst::ControlScaleProxy::ControlScaleProxy(
     std::shared_ptr<ControllerAPI> controller,
     ControllerType controller_type,
-    ProxyCallback proxy_callback) :
+    ProxyCallback proxy_callback,
+    bool fit_window) :
     m_controller(controller),
     m_controller_type(controller_type),
     m_callback(proxy_callback),
@@ -31,30 +32,25 @@ asst::ControlScaleProxy::ControlScaleProxy(
         callback(info);
         throw std::runtime_error("Unsupported resolution");
     }
-    else if (
-        std::fabs(
-            static_cast<double>(WindowWidthDefault) / static_cast<double>(WindowHeightDefault) -
-            static_cast<double>(width) / static_cast<double>(height)) > 1e-7) {
+
+    const bool standard_ratio =
+        static_cast<int64_t>(width) * WindowHeightDefault == static_cast<int64_t>(height) * WindowWidthDefault;
+    const double scale_x = static_cast<double>(width) / WindowWidthDefault;
+    const double scale_y = static_cast<double>(height) / WindowHeightDefault;
+    // Only normalize the small aspect change caused by the title bar and taskbar.
+    if (!standard_ratio && !(fit_window && scale_x >= scale_y && scale_x <= scale_y * 1.10)) {
         info["what"] = "UnsupportedResolution";
         info["why"] = "Not 16:9";
         callback(info);
         throw std::runtime_error("Unsupported resolution");
     }
 
-    /* calc ratio */
-    constexpr double DefaultRatio = static_cast<double>(WindowWidthDefault) / static_cast<double>(WindowHeightDefault);
-    double cur_ratio = static_cast<double>(width) / static_cast<double>(height);
-
-    if (cur_ratio >= DefaultRatio // 说明是宽屏或默认16:9，按照高度计算缩放
-        || std::fabs(cur_ratio - DefaultRatio) < DoubleDiff) {
-        int scale_width = static_cast<int>(cur_ratio * WindowHeightDefault);
-        m_scale_size = std::make_pair(scale_width, WindowHeightDefault);
-        m_control_scale = static_cast<double>(height) / static_cast<double>(WindowHeightDefault);
-    }
-    else { // 否则可能是偏正方形的屏幕，按宽度计算
-        int scale_height = static_cast<int>(WindowWidthDefault / cur_ratio);
-        m_scale_size = std::make_pair(WindowWidthDefault, scale_height);
-        m_control_scale = static_cast<double>(width) / static_cast<double>(WindowWidthDefault);
+    // Keep the game's aspect ratio so glyphs and templates have the same shape as at 720p.
+    m_scale_size.first = static_cast<int>(std::lround(width / scale_y));
+    m_control_scale_x = static_cast<double>(width) / m_scale_size.first;
+    m_control_scale_y = scale_y;
+    if (!standard_ratio) {
+        LogInfo << "Work-area window analysis size" << m_scale_size.first << m_scale_size.second;
     }
 
     info["what"] = "ResolutionInfo";
@@ -64,10 +60,10 @@ asst::ControlScaleProxy::ControlScaleProxy(
 
 bool asst::ControlScaleProxy::click(const Point& p)
 {
-    int x = static_cast<int>(p.x * m_control_scale);
-    int y = static_cast<int>(p.y * m_control_scale);
+    int x = static_cast<int>(p.x * m_control_scale_x);
+    int y = static_cast<int>(p.y * m_control_scale_y);
 
-    Log.trace("Click with scaled coordinates", p, m_control_scale);
+    Log.trace("Click with scaled coordinates", p, m_control_scale_x, m_control_scale_y);
 
     return m_controller->click(Point(x, y));
 }
@@ -87,8 +83,8 @@ bool asst::ControlScaleProxy::swipe(
     bool with_pause,
     bool high_resolution_swipe_fix)
 {
-    int x1 = static_cast<int>(p1.x * m_control_scale);
-    int y1 = static_cast<int>(p1.y * m_control_scale);
+    int x1 = static_cast<int>(p1.x * m_control_scale_x);
+    int y1 = static_cast<int>(p1.y * m_control_scale_y);
     int x2, y2;
     if (high_resolution_swipe_fix) {
         // 保持滑动距离一致：先计算原始的相对偏移，再加到缩放后的起点上
@@ -99,11 +95,11 @@ bool asst::ControlScaleProxy::swipe(
         Log.trace("High-resolution swipe fix, offset", Point(dx, dy));
     }
     else {
-        x2 = static_cast<int>(p2.x * m_control_scale);
-        y2 = static_cast<int>(p2.y * m_control_scale);
+        x2 = static_cast<int>(p2.x * m_control_scale_x);
+        y2 = static_cast<int>(p2.y * m_control_scale_y);
     }
 
-    Log.trace("Swipe with scaled coordinates", p1, p2, m_control_scale);
+    Log.trace("Swipe with scaled coordinates", p1, p2, m_control_scale_x, m_control_scale_y);
 
     return m_controller->swipe(Point(x1, y1), Point(x2, y2), duration, extra_swipe, slope_in, slope_out, with_pause);
 }
@@ -154,8 +150,8 @@ bool asst::ControlScaleProxy::inject_input_event(InputEvent event)
     switch (event.type) {
     case InputEvent::Type::TOUCH_DOWN:
     case InputEvent::Type::TOUCH_MOVE:
-        event.point.x = static_cast<int>(event.point.x * m_control_scale);
-        event.point.y = static_cast<int>(event.point.y * m_control_scale);
+        event.point.x = static_cast<int>(event.point.x * m_control_scale_x);
+        event.point.y = static_cast<int>(event.point.y * m_control_scale_y);
         break;
     default:
         break;

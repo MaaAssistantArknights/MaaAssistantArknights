@@ -1,5 +1,7 @@
 #include "VisionHelper.h"
 
+#include "Common/WindowScale.h"
+
 #include "MaaUtils/NoWarningCV.hpp"
 
 #include "Assistant.h"
@@ -36,6 +38,26 @@ void VisionHelper::set_image(const cv::Mat& image)
 #endif
 
     set_roi(m_roi);
+}
+
+void VisionHelper::set_reference_roi(const Rect& roi)
+{
+    if (m_image.rows == WindowHeightDefault && m_image.cols > WindowWidthDefault) {
+        // Some UI elements follow the edge of the viewport, others move proportionally.
+        // Include both possible positions while keeping the original template unscaled.
+        Rect bounds = map_reference_rect(roi, m_image.cols);
+        if (!roi.empty()) {
+            const int excess = m_image.cols - WindowWidthDefault;
+            const int right =
+                std::max(bounds.x + bounds.width, roi.x + roi.width + (roi.x >= WindowWidthDefault / 2 ? excess : 0));
+            bounds.x = roi.x + roi.width <= WindowWidthDefault / 2 ? roi.x : bounds.x;
+            bounds.width = right - bounds.x;
+        }
+        set_roi(bounds);
+    }
+    else {
+        set_roi(roi);
+    }
 }
 
 void VisionHelper::set_roi(const Rect& roi)

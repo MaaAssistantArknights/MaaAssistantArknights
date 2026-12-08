@@ -32,6 +32,7 @@ public:
 
     virtual void set_image(const cv::Mat& image);
     virtual void set_roi(const Rect& roi);
+    void set_reference_roi(const Rect& roi);
     virtual void set_log_tracing(bool enable);
 
     bool save_img(const std::filesystem::path& relative_dir = utils::path("debug"));

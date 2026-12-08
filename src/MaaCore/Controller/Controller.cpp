@@ -338,6 +338,24 @@ bool asst::Controller::connect(const std::string& adb_path, const std::string& a
 }
 
 #ifdef _WIN32
+static bool fits_monitor_work_area(HWND hwnd, const std::pair<int, int>& captured)
+{
+    MONITORINFO monitor {};
+    monitor.cbSize = sizeof(monitor);
+    RECT window {}, client {};
+    if (!GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL), &monitor) || !GetWindowRect(hwnd, &window) ||
+        !GetClientRect(hwnd, &client)) {
+        return false;
+    }
+
+    const auto& screen = monitor.rcMonitor;
+    const auto& work = monitor.rcWork;
+    // Unity can fill the work area without setting WS_MAXIMIZE.
+    return (screen.right - screen.left) * 9 == (screen.bottom - screen.top) * 16 && window.left <= work.left &&
+           window.right >= work.right && window.top <= work.top && window.bottom >= work.bottom &&
+           captured.first == client.right && captured.second == client.bottom;
+}
+
 bool asst::Controller::attach_window(
     void* hwnd,
     Win32ScreencapMethod screencap_method,
@@ -379,7 +397,9 @@ bool asst::Controller::attach_window(
     };
 
     try {
-        m_scale_proxy = std::make_shared<ControlScaleProxy>(m_controller, m_controller_type, proxy_callback);
+        const bool fit_window = fits_monitor_work_area(static_cast<HWND>(hwnd), m_controller->get_screen_res());
+        m_scale_proxy =
+            std::make_shared<ControlScaleProxy>(m_controller, m_controller_type, proxy_callback, fit_window);
     }
     catch (const std::exception& e) {
         Log.error("Cannot create controller proxy: {}", e.what());

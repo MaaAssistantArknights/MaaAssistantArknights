@@ -39,7 +39,7 @@ public:
     const auto& get_result() const { return m_result; }
 
 protected:
-    virtual void _set_roi(const Rect& roi) override { set_roi(roi); }
+    virtual void _set_roi(const Rect& roi) override { set_reference_roi(roi); }
 
 private:
     using MatcherConfig::set_templ;

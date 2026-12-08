@@ -8,6 +8,7 @@
 
 #include <meojson/json.hpp>
 
+#include "Common/WindowScale.h"
 #include "Config/GeneralConfig.h"
 #include "Config/ResourceLoader.h"
 #include "Config/TaskData.h"
@@ -313,7 +314,7 @@ ProcessTask::NodeStatus ProcessTask::run_action(const HitDetail& hits) const
     const auto& task = hits.task_ptr;
     switch (task->action) {
     case ProcessTaskAction::ClickRect:
-        exec_click_task(task->specific_rect);
+        exec_click_task(map_reference_rect(task->specific_rect, ctrler()->get_scale_size().first));
         return NodeStatus::Success;
     case ProcessTaskAction::ClickSelf: {
         Rect rect = hits.rect;
@@ -332,8 +333,8 @@ ProcessTask::NodeStatus ProcessTask::run_action(const HitDetail& hits) const
         // Warning: 这里的后两个参数 slope_in 和 slope_out 是 double 类型，但是在 json 中是 int 类型
         // specialParams: [duration, extra_swipe 方向(0 不启用, 1/2/3/4 为上/下/左/右), slope_in, slope_out]
         exec_swipe_task(
-            task->specific_rect,
-            task->rect_move,
+            map_reference_rect(task->specific_rect, ctrler()->get_scale_size().first),
+            map_reference_rect(task->rect_move, ctrler()->get_scale_size().first),
             (param_size > 0) ? task->special_params.at(0) : 0,
             (param_size > 1) ? to_swipe_extra_direction(task->special_params.at(1)) : SwipeExtraDirection::None,
             (param_size > 2) ? task->special_params.at(2) / 10.0 : 1,
