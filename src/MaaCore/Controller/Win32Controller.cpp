@@ -8,6 +8,7 @@
 #include <numeric>
 #include <sstream>
 #include <thread>
+#include <utility>
 
 #include "Config/GeneralConfig.h"
 #include "SwipeHelper.hpp"
@@ -67,6 +68,8 @@ bool Win32Controller::attach(
     restore_window_position();
     m_inited = false;
     m_hwnd = hwnd;
+    m_screen_size = {};
+    m_client_size = {};
     m_screencap_method = screencap_method;
     m_mouse_method = mouse_method;
     m_keyboard_method = keyboard_method;
@@ -118,6 +121,10 @@ bool Win32Controller::attach(
         Log.info("Screen size:", m_screen_size.first, "x", m_screen_size.second);
     }
 
+    RECT client {};
+    if (GetClientRect(static_cast<HWND>(m_hwnd), &client)) {
+        m_client_size = { client.right, client.bottom };
+    }
     m_inited = true;
     return true;
 }
@@ -154,6 +161,10 @@ bool Win32Controller::screencap_for_preview(cv::Mat& image_payload, bool allow_r
 bool Win32Controller::screencap_impl(cv::Mat& image_payload, bool move_cursor)
 {
     LogTraceFunction;
+
+    if (!inited()) {
+        return false;
+    }
 
     // 截图前把鼠标移走，避免光标出现在截图中影响识别
     // AnchoredTouch 注入合成触控，全程不移动真实光标，游戏自绘光标也不随合成触控移动，
@@ -206,7 +217,8 @@ bool Win32Controller::screencap_impl(cv::Mat& image_payload, bool move_cursor)
     }
 
     const auto start_time = std::chrono::steady_clock::now();
-    const bool ret = unit_screencap(image_payload);
+    cv::Mat frame;
+    const bool ret = inited() && unit_screencap(frame);
     const auto cost =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count();
 
@@ -220,13 +232,19 @@ bool Win32Controller::screencap_impl(cv::Mat& image_payload, bool move_cursor)
         BlockInput(FALSE);
     }
 
-    if (!ret) {
+    if (!ret || frame.empty() || !inited() || !check_client_size()) {
         return false;
     }
 
+    const std::pair frame_size { frame.cols, frame.rows };
     if (m_screen_size.first == 0) {
-        m_screen_size = { image_payload.cols, image_payload.rows };
+        m_screen_size = frame_size;
     }
+    else if (m_screen_size != frame_size) {
+        invalidate_resolution(frame.cols, frame.rows);
+        return false;
+    }
+    image_payload = std::move(frame);
 
     const bool is_first_screencap = m_screencap_cost.empty();
     m_screencap_cost.emplace_back(cost);
@@ -354,12 +372,14 @@ bool Win32Controller::click(const Point& p)
     // 需要使用 touch_down/touch_up 替代 click
     // down/up 之间保持一小段时间（hold time），模拟器才能识别为一次完整的点击；
     // up 之后再等同样时间，为下一次 click 留出间隔。
-    bool down = unit_touch_down(0, p.x, p.y, 0);
+    if (!unit_touch_down(0, p.x, p.y, 0)) {
+        return false;
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
     bool up = unit_touch_up(0);
     std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
 
-    return up && down;
+    return up;
 }
 
 bool Win32Controller::input(const std::string& text)
@@ -623,8 +643,54 @@ bool Win32Controller::unit_connect()
     return unit->connect();
 }
 
+bool Win32Controller::check_client_size()
+{
+    RECT client {};
+    if (!GetClientRect(static_cast<HWND>(m_hwnd), &client)) {
+        return false;
+    }
+    const std::pair<int, int> client_size { client.right, client.bottom };
+    if (m_client_size.first > 0 && m_client_size != client_size) {
+        invalidate_resolution(client_size.first, client_size.second);
+        return false;
+    }
+    return true;
+}
+
+void Win32Controller::invalidate_resolution(int width, int height)
+{
+    invalidate_connection(
+        "ResolutionChanged",
+        "Win32ResolutionChanged",
+        json::object { { "width", width }, { "height", height } });
+}
+
+void Win32Controller::disconnect_on_screencap_failure()
+{
+    invalidate_connection("Disconnect", "Win32ScreencapFailed", json::object {});
+}
+
+void Win32Controller::invalidate_connection(std::string_view what, std::string_view why, const json::object& details)
+{
+    if (!m_inited.exchange(false)) {
+        return;
+    }
+    LogWarn << "Win32 connection invalidated" << why;
+    callback(
+        AsstMsg::ConnectionInfo,
+        json::object {
+            { "uuid", m_uuid },
+            { "what", std::string(what) },
+            { "why", std::string(why) },
+            { "details", details },
+        });
+}
+
 bool Win32Controller::prepare_window_for_input()
 {
+    if (!inited()) {
+        return false;
+    }
     // 后台截图会先把最小化窗口透明还原。必须在移动窗口或发送激活消息之前完成，
     // 否则输入可能先恢复窗口，截图侧就无法感知用户的最小化意图。
     if ((m_screencap_method & (Win32Screencap::PrintWindow | Win32Screencap::FramePool)) != 0 &&
@@ -635,6 +701,9 @@ bool Win32Controller::prepare_window_for_input()
             LogError << "Failed to prepare minimized window for input";
             return false;
         }
+    }
+    if (!check_client_size()) {
+        return false;
     }
     if ((m_mouse_method & (Win32Input::SendMessageWithWindowPos | Win32Input::PostMessageWithWindowPos)) != 0 &&
         (m_screencap_method &

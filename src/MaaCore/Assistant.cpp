@@ -579,6 +579,10 @@ void Assistant::working_proc()
             }
 
             if (m_thread_idle || m_tasks_list.empty()) {
+                if (m_thread_idle && m_running) {
+                    m_tasks_list.clear();
+                    clear_cache();
+                }
                 finished_tasks.clear();
                 m_thread_idle = true;
                 m_running = false;
@@ -662,7 +666,11 @@ void Assistant::working_proc()
             };
 
             lock.lock();
-            if (!m_tasks_list.empty()) {
+            if (m_thread_idle) {
+                m_tasks_list.clear();
+                clear_cache();
+            }
+            else if (!m_tasks_list.empty()) {
                 m_tasks_list.pop_front();
             }
             lock.unlock();
@@ -1005,13 +1013,18 @@ void Assistant::append_callback(AsstMsg msg, const json::value& detail)
     case AsstMsg::InitFailed:
         stop(false);
         break;
-    case AsstMsg::ConnectionInfo:
-        // 分辨率被外部修改后连接已失效（invalidate_connection），
-        // 自动停止当前任务，待上层整体重连后再重新开始
-        if (more_detail["what"] == "ResolutionChanged") {
+    case AsstMsg::ConnectionInfo: {
+        const auto why = more_detail.get("why", std::string());
+        if (why == "Win32ResolutionChanged" || why == "Win32ScreencapFailed") {
+            // Win32 截图回调可能持有图像锁，也可能来自预览线程。由任务线程在锁内清理队列。
+            m_thread_idle = true;
+            m_condvar.notify_one();
+        }
+        else if (more_detail["what"] == "ResolutionChanged") {
             stop(false);
         }
         break;
+    }
     default:
         break;
     }
