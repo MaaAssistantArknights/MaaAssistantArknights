@@ -584,6 +584,7 @@ void Assistant::working_proc()
     LogTraceFunction;
 
     std::vector<TaskId> finished_tasks;
+    bool terminal_callback_sent = false;
     while (true) {
         try {
             std::unique_lock<std::mutex> lock(m_mutex);
@@ -597,7 +598,12 @@ void Assistant::working_proc()
                 if (m_thread_idle && m_running) {
                     m_tasks_list.clear();
                     clear_cache();
+                    if (!terminal_callback_sent && m_ctrler->uses_win32() && !inited()) {
+                        // The window can become invalid before the first chain or between chains.
+                        append_callback(AsstMsg::TaskChainStopped, json::object {});
+                    }
                 }
+                terminal_callback_sent = false;
                 finished_tasks.clear();
                 m_thread_idle = true;
                 m_running = false;
@@ -605,11 +611,12 @@ void Assistant::working_proc()
 #ifdef _WIN32
                 m_ctrler->restore_window_position();
 #endif
-                m_condvar.wait(lock, [&] { return m_thread_exit || !m_thread_idle; });
+                m_condvar.wait(lock, [&] { return m_thread_exit || m_running; });
                 continue;
             }
 
             m_running = true;
+            terminal_callback_sent = false;
             const auto [id, task_ptr] = m_tasks_list.front();
             lock.unlock();
             // only one instance of working_proc running, unlock here to allow set_task_param to the running task
@@ -689,7 +696,6 @@ void Assistant::working_proc()
             else if (!m_tasks_list.empty()) {
                 m_tasks_list.pop_front();
             }
-            const bool queue_empty = m_tasks_list.empty();
             lock.unlock();
 
             if (exception_kind != TaskExceptionKind::OutOfMemory) {
@@ -731,11 +737,14 @@ void Assistant::working_proc()
                     save_fail_img();
                 }
                 append_callback(msg, callback_json);
+                terminal_callback_sent = msg == AsstMsg::TaskChainStopped;
             }
 
+            lock.lock();
+            apply_win32_stop_request();
             if (m_thread_idle) {
                 finished_tasks.clear();
-                if (exception_kind != TaskExceptionKind::None) {
+                if (!terminal_callback_sent) {
                     if (exception_kind == TaskExceptionKind::OutOfMemory) {
                         best_effort([&] { clear_cache(); });
                         best_effort([&] { append_callback(AsstMsg::TaskChainStopped, callback_json); });
@@ -744,23 +753,25 @@ void Assistant::working_proc()
                         clear_cache();
                         append_callback(AsstMsg::TaskChainStopped, callback_json);
                     }
+                    terminal_callback_sent = true;
                 }
                 continue;
             }
 
-            if (queue_empty) {
+            if (m_tasks_list.empty()) {
                 callback_json["finished_tasks"] = json::array(finished_tasks);
                 append_callback(AsstMsg::AllTasksCompleted, callback_json);
+                terminal_callback_sent = true;
                 finished_tasks.clear();
                 clear_cache();
             }
 
             const int delay = Config.get_options().task_delay;
-            lock.lock();
-            m_condvar.wait_for(lock, std::chrono::milliseconds(delay), [&]() -> bool { return m_thread_idle; });
+            m_condvar.wait_for(lock, std::chrono::milliseconds(delay), [&] { return m_thread_idle; });
 
-            if (m_thread_idle) {
+            if (m_thread_idle && !terminal_callback_sent) {
                 append_callback(AsstMsg::TaskChainStopped, callback_json);
+                terminal_callback_sent = true;
             }
         }
         catch (...) {
@@ -773,6 +784,7 @@ void Assistant::working_proc()
             });
             // 任务链可能在 TaskChainStart 后中断于此，补发停止消息，避免上层等待链终结回调悬挂
             best_effort([&] { append_callback(AsstMsg::TaskChainStopped, json::object {}); });
+            terminal_callback_sent = true;
         }
     }
 }
