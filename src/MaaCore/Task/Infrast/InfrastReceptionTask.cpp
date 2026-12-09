@@ -239,8 +239,12 @@ bool asst::InfrastReceptionTask::proc_clue_vacancy()
     // 优先检测官服新增的“快捷置入”按钮，如果存在则尝试根据数字与空位一致时批量置入
     if (ProcessTask(*this, { "InfrastClueQuickInsert" }).set_retry_times(3).run()) {
         // 先把线索都移除掉，避免因快捷赠送重复线索无法识别线索版上的线索导致线索达到上限，而无法获得新线索
-        if (!remove_clue()) {
-            Log.warn(__FUNCTION__, "| remove_clue failed");
+        // 偶尔会有一条线索找不到图钉而没取下，此时板上只剩它一条，直接返回会让板子停在未满的状态，
+        // 随后的开启线索交流点击无效。再取一次，仍失败也照常补满空位
+        if (!remove_clue() && !need_exit() && !remove_clue()) {
+            LogWarn << __FUNCTION__ << "| remove_clue failed, fill the vacancies anyway";
+        }
+        if (need_exit()) {
             return false;
         }
 
@@ -264,11 +268,12 @@ bool asst::InfrastReceptionTask::proc_clue_vacancy()
                     if (available == vacancy_cnt) {
                         Rect click_rect = confirm_task->roi.move(confirm_task->rect_move);
                         ctrler()->click(click_rect);
+                        return true;
                     }
                 }
             }
-
-            return true;
+            // 数量对不上（如有线索没取下）时不点快捷置入，改为下面逐个空位放置
+            LogInfo << __FUNCTION__ << "| quick insert skipped, place clues one by one";
         }
     }
 
