@@ -12,6 +12,8 @@
 
 #include "Utils/Logger.hpp"
 
+static constexpr const char* kOutputQueueLabel = "plus.maa.MacSCKOutput";
+
 static uint64_t machTimeToNanoseconds(uint64_t machTime)
 {
     static const mach_timebase_info_data_t timebase = [] {
@@ -50,6 +52,8 @@ static bool isFrameStatusUnavailable(SCFrameStatus status)
 
 - (void)clearWaiter:(dispatch_semaphore_t)semaphore;
 
+- (void)notifyWaiterIfNeeded;
+
 @end
 
 @implementation MacSCKOutput {
@@ -64,7 +68,8 @@ static bool isFrameStatusUnavailable(SCFrameStatus status)
     if (self) {
         dispatch_retain(queue);
         _queue = queue;
-        _frameStatus = SCFrameStatusStopped;
+        // 首帧到达前不能视为不可用，否则首次截图会立即失败
+        _frameStatus = SCFrameStatusIdle;
     }
     return self;
 }
@@ -104,9 +109,9 @@ static bool isFrameStatusUnavailable(SCFrameStatus status)
 - (void)stream:(SCStream*)stream didStopWithError:(NSError*)error
 {
     if (error) {
-        Log.error(__FUNCTION__, "| Stream stopped with error:", error.localizedDescription.UTF8String);
+        LogError << __FUNCTION__ << "Stream stopped with error:" << error.localizedDescription.UTF8String;
     } else {
-        Log.trace(__FUNCTION__, "| Stream stopped without error");
+        LogTrace << __FUNCTION__ << "Stream stopped without error";
     }
     self.running = NO;
     dispatch_async(_queue, ^{
@@ -142,7 +147,7 @@ static bool isFrameStatusUnavailable(SCFrameStatus status)
     const auto frameTime = displayTime ? machTimeToNanoseconds(displayTime) : clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
 
     if (status != _frameStatus) {
-        Log.trace(__FUNCTION__, "| Frame status changed:", static_cast<long>(_frameStatus), "->", static_cast<long>(status));
+        LogTrace << __FUNCTION__ << "Frame status changed:" << static_cast<long>(_frameStatus) << "->" << static_cast<long>(status);
     }
     _frameStatus = status;
 
@@ -202,6 +207,7 @@ bool asst::MacSCKHelper::requestPermission()
 }
 
 struct asst::MacSCKHelper::Impl {
+    Impl();
     ~Impl();
 
     SCStream* m_stream = nil;
@@ -217,33 +223,45 @@ struct asst::MacSCKHelper::Impl {
     bool wait_for_frame(uint64_t after_ns, uint64_t timeout_ns) const;
 };
 
+asst::MacSCKHelper::Impl::Impl()
+    : m_queue(dispatch_queue_create(kOutputQueueLabel, NULL))
+{
+}
+
 asst::MacSCKHelper::Impl::~Impl()
 {
     reset();
+    dispatch_release(m_queue);
 }
 
 void asst::MacSCKHelper::Impl::reset()
 {
-    const auto stream = m_stream;
-    const auto output = m_output;
-    const auto queue = m_queue;
+    dispatch_assert_queue_not(m_queue);
 
-    m_stream = nil;
-    m_output = nil;
-    m_queue = nil;
+    __block SCStream* stream = nil;
+    __block MacSCKOutput* output = nil;
+    __block bool was_running = false;
+    dispatch_sync(m_queue, ^{
+        stream = m_stream;
+        output = m_output;
+        m_stream = nil;
+        m_output = nil;
+        if (output) {
+            was_running = output.running;
+            output.running = NO;
+            [output notifyWaiterIfNeeded];
+        }
+    });
 
     const auto cleanup = ^{
         [stream release];
         [output release];
-        if (queue) {
-            dispatch_release(queue);
-        }
     };
 
-    if (stream && output.running) {
+    if (stream && was_running) {
         [stream stopCaptureWithCompletionHandler:^(NSError* _Nullable error) {
             if (error) {
-                Log.error("Error stopping capture:", error.localizedDescription.UTF8String);
+                LogError << "Error stopping capture:" << error.localizedDescription.UTF8String;
             }
             cleanup();
         }];
@@ -254,9 +272,6 @@ void asst::MacSCKHelper::Impl::reset()
 
 bool asst::MacSCKHelper::Impl::running() const
 {
-    if (!m_queue) {
-        return false;
-    }
     dispatch_assert_queue_not(m_queue);
     __block bool result = false;
     dispatch_sync(m_queue, ^{
@@ -271,7 +286,7 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
 
     constexpr int64_t kInitTimeout = 10ll * NSEC_PER_SEC;
 
-    const auto queue = dispatch_queue_create("plus.maa.MacSCKOutput", NULL);
+    const auto queue = m_queue;
     const auto sem = dispatch_semaphore_create(0);
     const std::string target_bundle_id(bundle_id);
     const std::string target_port(port);
@@ -312,7 +327,7 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
 
     const auto handler = ^(SCShareableContent* _Nullable content, NSError* _Nullable error) {
         if (error) {
-            Log.error("Cannot get shareable content:", error.localizedDescription.UTF8String);
+            LogError << "Cannot get shareable content:" << error.localizedDescription.UTF8String;
             finish(false);
             return;
         }
@@ -338,7 +353,7 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
             }
         }
         if (!targetWindow) {
-            Log.error("No window found with bundle ID:", target_bundle_id, ", port:", target_port);
+            LogError << "No window found with bundle ID:" << target_bundle_id << "port:" << target_port;
             finish(false);
             return;
         }
@@ -360,7 +375,7 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
 
         const auto titlebar_height = window_height - content_height;
         if (titlebar_height > 0) {
-            Log.trace("Titlebar logical height:", titlebar_height);
+            LogTrace << "Titlebar logical height:" << titlebar_height;
             config.sourceRect = CGRectMake(0, titlebar_height, content_width, content_height);
         }
 
@@ -373,19 +388,19 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
         [stream addStreamOutput:output type:SCStreamOutputTypeScreen sampleHandlerQueue:queue error:&error];
 
         if (error) {
-            Log.error("Cannot add stream output:", error.localizedDescription.UTF8String);
+            LogError << "Cannot add stream output:" << error.localizedDescription.UTF8String;
             finish(false);
             return;
         }
 
         [stream startCaptureWithCompletionHandler:^(NSError* _Nullable error) {
             if (error) {
-                Log.error("Cannot start capture:", error.localizedDescription.UTF8String);
+                LogError << "Cannot start capture:" << error.localizedDescription.UTF8String;
                 finish(false);
                 return;
             }
 
-            Log.trace("Started capture for window:", targetWindow.title.UTF8String);
+            LogTrace << "Started capture for window:" << targetWindow.title.UTF8String;
             output.running = YES;
             finish(true);
         }];
@@ -396,7 +411,7 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
                                                  completionHandler:handler];
 
     if (dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, kInitTimeout)) != 0) {
-        Log.error("Timed out initializing ScreenCaptureKit stream");
+        LogError << __FUNCTION__ << "Timed out initializing ScreenCaptureKit stream";
     }
     dispatch_release(sem);
 
@@ -412,11 +427,6 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
         }
     });
 
-    if (result) {
-        m_queue = queue;
-    } else {
-        dispatch_release(queue);
-    }
     return result;
 }
 
@@ -430,14 +440,16 @@ bool asst::MacSCKHelper::Impl::wait_for_frame(uint64_t after_ns, uint64_t timeou
     };
 
     __block bool ready = false;
+    __block bool waiting = false;
     dispatch_sync(m_queue, ^{
         ready = isReady();
-        if (!ready) {
+        if (!ready && m_output) {
             [m_output setWaiter:sem after:after_ns];
+            waiting = true;
         }
     });
 
-    if (!ready) {
+    if (waiting) {
         dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(timeout_ns)));
         dispatch_sync(m_queue, ^{
             [m_output clearWaiter:sem];
@@ -474,19 +486,19 @@ struct BufferGuard {
 
 bool asst::MacSCKHelper::Impl::capture(std::vector<uint8_t>& bgrData) const
 {
-    if (!m_queue) {
-        Log.error("Stream output is not initialized");
+    if (!running()) {
+        LogError << __FUNCTION__ << "Stream is not running";
         return false;
     }
 
     constexpr uint64_t kFrameInterval = NSEC_PER_SEC / 60;
-    constexpr uint64_t kFreshFrameTimeout = 3 * kFrameInterval;
+    constexpr uint64_t kFreshFrameTimeout = 2 * kFrameInterval;
     constexpr uint64_t kFirstFrameTimeout = 3ull * NSEC_PER_SEC;
 
     const auto request_time = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
 
     if (!wait_for_frame(0, kFirstFrameTimeout)) {
-        Log.error("No frame received from stream");
+        LogError << __FUNCTION__ << "No frame received from stream";
         return false;
     }
 
@@ -495,11 +507,11 @@ bool asst::MacSCKHelper::Impl::capture(std::vector<uint8_t>& bgrData) const
     __block CVImageBufferRef buffer = nullptr;
     dispatch_sync(m_queue, ^{
         if (!m_output.running) {
-            Log.error("Stream is not running");
+            LogError << "Stream is not running";
             return;
         }
         if (isFrameStatusUnavailable(m_output.frameStatus)) {
-            Log.error("Window content is unavailable, frame status:", static_cast<long>(m_output.frameStatus));
+            LogError << "Window content is unavailable, frame status:" << static_cast<long>(m_output.frameStatus);
             return;
         }
         if (m_output.buffer) {
@@ -509,7 +521,7 @@ bool asst::MacSCKHelper::Impl::capture(std::vector<uint8_t>& bgrData) const
     });
 
     if (!buffer) {
-        Log.error("No image buffer available");
+        LogError << __FUNCTION__ << "No image buffer available";
         return false;
     }
 
@@ -517,7 +529,7 @@ bool asst::MacSCKHelper::Impl::capture(std::vector<uint8_t>& bgrData) const
 
     long ret = CVPixelBufferLockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
     if (ret != kCVReturnSuccess) [[unlikely]] {
-        Log.error("Failed to lock pixel buffer:", ret);
+        LogError << __FUNCTION__ << "Failed to lock pixel buffer:" << ret;
         return false;
     }
 
@@ -543,7 +555,7 @@ bool asst::MacSCKHelper::Impl::capture(std::vector<uint8_t>& bgrData) const
 
     ret = vImageConvert_RGBA8888toRGB888(&srcBuffer, &dstBuffer, kvImageNoFlags);
     if (ret != kvImageNoError) [[unlikely]] {
-        Log.error("Failed to convert buffer channels:", ret);
+        LogError << __FUNCTION__ << "Failed to convert buffer channels:" << ret;
         return false;
     }
 

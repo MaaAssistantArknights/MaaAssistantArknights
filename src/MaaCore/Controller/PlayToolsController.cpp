@@ -83,7 +83,7 @@ bool asst::PlayToolsController::screencap(cv::Mat& image_payload, bool allow_rec
             return false;
         }
         if (!m_sck_helper.running()) {
-            Log.info("MacSCK stream is not running, reinitializing");
+            LogInfo << __FUNCTION__ << "MacSCK stream is not running, reinitializing";
             if (!init_sck()) {
                 return false;
             }
@@ -93,7 +93,8 @@ bool asst::PlayToolsController::screencap(cv::Mat& image_payload, bool allow_rec
         }
         const auto expected_size = static_cast<size_t>(m_screen_size.first) * m_screen_size.second * 3;
         if (m_screencap_buffer.size() != expected_size) {
-            Log.error("Unexpected screencap size:", m_screencap_buffer.size(), "expected:", expected_size);
+            LogError << __FUNCTION__ << "Unexpected screencap size:" << m_screencap_buffer.size()
+                     << "expected:" << expected_size;
             return false;
         }
         auto mat = cv::Mat(m_screen_size.second, m_screen_size.first, CV_8UC3, m_screencap_buffer.data());
@@ -549,4 +550,18 @@ bool asst::PlayToolsController::fetch_bundle_id()
     }
 
     return true;
+}
+
+bool asst::PlayToolsController::release_screencap()
+{
+#if ASST_WITH_MAC_SCK
+    if (m_screencap_method != ScreencapMethod::MacSCK) {
+        return false;
+    }
+    LogInfo << __FUNCTION__ << "Stopping MacSCK stream";
+    m_sck_helper.reset();
+    return true;
+#else
+    return false;
+#endif // ASST_WITH_MAC_SCK
 }

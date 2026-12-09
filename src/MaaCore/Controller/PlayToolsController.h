@@ -62,6 +62,8 @@ public:
 
     virtual void back_to_home() noexcept override;
 
+    bool release_screencap();
+
 protected:
     AsstCallback m_callback;
 
