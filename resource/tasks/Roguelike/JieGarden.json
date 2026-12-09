@@ -676,7 +676,7 @@
     },
     "JieGarden@Roguelike@MonthlySquadRewardCompleted": {
         "template": "Roguelike@RewardCompleted.png",
-        "specificRect": [490, 530, 45, 55]
+        "specificRect": [500, 536, 25, 45]
     },
     "JieGarden@Roguelike@NextLevel": {
         "Doc": "截图时间过长可能会识别不到，所以其他地方用到了#next，跳过点击，感觉其他肉鸽也可以这样",
