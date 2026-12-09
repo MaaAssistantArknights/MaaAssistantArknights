@@ -1,0 +1,38 @@
+{
+    "0": {
+        "n": 30,
+        "median": 2537.89,
+        "mean": 2524.077333333333,
+        "p95": 2574.34,
+        "min": 2382.9,
+        "max": 2596.33,
+        "match": 30,
+        "fallback": 0,
+        "valid": 30,
+        "median_expansions": 3366.0
+    },
+    "1": {
+        "n": 30,
+        "median": 2537.69,
+        "mean": 2517.93,
+        "p95": 2575.64,
+        "min": 2322.8,
+        "max": 2606.07,
+        "match": 29,
+        "fallback": 0,
+        "valid": 30,
+        "median_expansions": 3500.5
+    },
+    "2": {
+        "n": 30,
+        "median": 1332.655,
+        "mean": 2504.3796,
+        "p95": 5294.66,
+        "min": 767.85,
+        "max": 5350.48,
+        "match": 23,
+        "fallback": 9,
+        "valid": 30,
+        "median_expansions": 5983.0
+    }
+}
