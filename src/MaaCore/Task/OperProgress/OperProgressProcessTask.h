@@ -74,6 +74,8 @@ private:
     bool reset_trainer_list_page();
     bool run_task(const std::string& task_name, int retry_times = RetryTimesDefault);
     bool run_task(std::vector<std::string> tasks, int retry_times = RetryTimesDefault);
+    // 从训练室等页面退回当前干员的档案页；已在档案页时不动。
+    bool back_to_oper_files();
     // task_type 区分精英化、技能升级与技能专精页面；material_index 对应页面上的材料槽 0-2。
     // 返回 FormulaLocked 表示该材料在快速跳转弹窗中的配方尚未解锁,调用方应据此跳过当前任务。
     ResultDetail synthesize_missing_material(OperProgressAction task_type, int material_index);
@@ -90,6 +92,7 @@ private:
     std::vector<OperProgressTask::ProgressPlan> m_plan_finish;
 
     bool m_entry_completed = false; // 首条目标已定位:任务开始时可能停在主页走完整入口链,之后换干员保证不去主页。
+    bool m_left_oper_files = false; // 专精流程已进入训练室、尚未回到当前干员的档案页
     int m_success = 0;
     int m_failed = 0;
     int m_skipped = 0;

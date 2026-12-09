@@ -130,6 +130,7 @@ bool asst::OperProgressProcessTask::_run()
         }
 
         const ResultDetail located = find_and_open_operator(target.role, target.name);
+        m_left_oper_files = false;
         if (located != ResultDetail::Completed) {
             auto info = basic_info_with_what("OperProgressDetail");
             info["details"] |= json::object {
@@ -155,6 +156,11 @@ bool asst::OperProgressProcessTask::_run()
             for (int i = 0; i < 3; ++i) {
                 if (arr[i] <= 0) {
                     continue;
+                }
+                // 上一个技能进过训练室但没有回到档案页（如命中 MAX 已达成、材料不足），
+                // 本技能的精英阶段、等级与专精图标都要在档案页识别，先退回档案页
+                if (m_left_oper_files && !back_to_oper_files()) {
+                    LogWarn << __FUNCTION__ << "| failed to return to the operator files page before skill" << i + 1;
                 }
                 int training_level = 0;
                 auto skill_ret = execute_mastery(target.role, target.name, i + 1, arr[i], training_level);
@@ -523,6 +529,7 @@ asst::OperProgressProcessTask::ResultDetail asst::OperProgressProcessTask::execu
     if (!run_task("OperProgress@MasteryPageEnter")) {
         return ResultDetail::RecognitionFailed;
     }
+    m_left_oper_files = true;
 
     // 若领取会使正在专精的技能等级产生变化,或者领取到非目标干员的专精完成,需要选完人后重新识别。
     bool need_re_recognize_mastery = false;
@@ -544,7 +551,9 @@ asst::OperProgressProcessTask::ResultDetail asst::OperProgressProcessTask::execu
             LogInfo << __FUNCTION__ << "| training room occupied" << training_operator << training_skill << "mastery"
                     << busy_training_level;
         }
-        run_task("OperProgress@ReturnToOperFilesPage");
+        if (run_task("OperProgress@ReturnToOperFilesPage")) {
+            m_left_oper_files = false;
+        }
         return ResultDetail::TrainingRoomBusy;
     }
     // 专精会长期占用训练室,一次运行只启动下一级；导师选择任务负责结合职业、等级、技能与心情评分。
@@ -571,7 +580,9 @@ asst::OperProgressProcessTask::ResultDetail asst::OperProgressProcessTask::execu
         current_level = *re_recognized_opt;
         if (*re_recognized_opt >= target_level) {
             // 领取后专精等级已达到计划目标,不再启动下一级。
-            run_task("OperProgress@ReturnToOperFilesPage");
+            if (run_task("OperProgress@ReturnToOperFilesPage")) {
+                m_left_oper_files = false;
+            }
             return ResultDetail::AlreadySatisfied;
         }
     }
@@ -614,6 +625,16 @@ asst::OperProgressProcessTask::ResultDetail asst::OperProgressProcessTask::execu
         LogWarn << __FUNCTION__ << "| trainer selection failed, training already started";
     }
     return current_level == target_level ? ResultDetail::Completed : ResultDetail::PrerequisiteTraining;
+}
+
+bool asst::OperProgressProcessTask::back_to_oper_files()
+{
+    // 已在档案页时点返回会退回干员列表，先确认画面再决定是否返回
+    if (!run_task("OperProgress@OperFiles", 1) && !run_task("OperProgress@ReturnToOperFilesPage")) {
+        return false;
+    }
+    m_left_oper_files = false;
+    return true;
 }
 
 void asst::OperProgressProcessTask::report_skill_result(
