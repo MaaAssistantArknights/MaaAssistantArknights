@@ -26,6 +26,7 @@ using System.Net.Http;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls.Primitives;
@@ -643,6 +644,16 @@ public class AsstProxy
             return;
         }
 
+        if (PerformanceUserControlModel.IsOpenVino(SettingsViewModel.PerformanceSettings.ActiveBackend))
+        {
+            if (SettingsViewModel.PerformanceSettings.ActiveBackend is InferenceBackend.OpenVINONpu or InferenceBackend.OpenVINOHybrid)
+            {
+                LogNpuStatus();
+            }
+
+            return;
+        }
+
         if (GpuOption.GetCurrent() is not GpuOption.EnableOption x)
         {
             return;
@@ -656,11 +667,11 @@ public class AsstProxy
         if (x.IsDeprecated)
         {
             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.DeprecatedMessage", description), UiLogColor.Warning);
-            _logger.Warning("Using deprecated GPU {0} (Driver {1} {2})", description, version, date);
+            _logger.Warning("Using deprecated GPU {GpuDescription} (Driver {GpuDriverVersion} {GpuDriverDate})", description, version, date);
         }
         else
         {
-            _logger.Information("Using GPU {0} (Driver {1} {2})", description, version, date);
+            _logger.Information("Using GPU {GpuDescription} (Driver {GpuDriverVersion} {GpuDriverDate})", description, version, date);
         }
 
         // Check if driver date is over two years old
@@ -673,7 +684,7 @@ public class AsstProxy
                 var driverAgeYears = Math.Round((DateTime.Now - driverDate).TotalDays / 365.25, 1);
                 var message = LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.DriverOutdatedMessage", description, version ?? "Unknown", dateStr, driverAgeYears);
                 Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
-                _logger.Warning("Using GPU {0} with outdated driver {1} (release date: {2}, over {3} years old)", description, version, dateStr, driverAgeYears);
+                _logger.Warning("Using GPU {GpuDescription} with outdated driver {GpuDriverVersion} (release date: {GpuDriverDate}, over {GpuDriverAgeYears} years old)", description, version, dateStr, driverAgeYears);
             }
         }
         else if (info is { DriverDate: null })
@@ -681,8 +692,133 @@ public class AsstProxy
             // DriverDate 缺失即版本与日期一并读不到（PnP 驱动属性查询失败），过旧检查无从进行，且该状态多为驱动安装异常
             var message = LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.DriverInfoUnavailableMessage", description);
             Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
-            _logger.Warning("Using GPU {0} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
+            _logger.Warning("Using GPU {GpuDescription} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
         }
+    }
+
+    /// <summary>
+    /// 校验当前系统的 Intel NPU 驱动版本与发布日期，并在日志与任务队列中输出提示。
+    /// </summary>
+    public void LogNpuStatus()
+    {
+        if (Bootstrapper.IsDemoMode)
+        {
+            return;
+        }
+
+        var info = GpuOption.GetNpuDriverInformation();
+        if (info is null)
+        {
+            var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverInfoUnavailableMessage", "Intel NPU");
+            Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+            _logger.Warning("Using OpenVINO NPU without detectable ComputeAccelerator driver info");
+            return;
+        }
+
+        var description = info.Description;
+        var version = info.DriverVersion;
+        var date = info.DriverDate?.ToString("yyyy-MM-dd");
+        _logger.Information("Using NPU {NpuDescription} (Driver {DriverVersion} {DriverDate})", description, version ?? "Unknown", date ?? "Unknown");
+
+        if (info.DriverDate is null || string.IsNullOrWhiteSpace(version))
+        {
+            var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverInfoUnavailableMessage", description);
+            Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+            _logger.Warning("Using NPU {NpuDescription} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
+            return;
+        }
+
+        if (GpuOption.IsNpuDriverVersionSupported(version) == false)
+        {
+            var minVer = GpuOption.MinimumOpenVinoNpuDriverVersion.ToString();
+            var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverVersionTooOldMessage", description, version, minVer);
+            Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+            _logger.Warning("Intel NPU {NpuDescription} driver {DriverVersion} is below recommended minimum {MinimumVersion}", description, version, minVer);
+            return;
+        }
+
+        if (info.DriverDate is { } driverDate)
+        {
+            var twoYearsAgo = DateTime.Now.AddYears(-2);
+            if (driverDate < twoYearsAgo)
+            {
+                var dateStr = driverDate.ToString("yyyy-MM-dd");
+                var driverAgeYears = Math.Round((DateTime.Now - driverDate).TotalDays / 365.25, 1);
+                var message = LocalizationHelper.GetStringFormat("Settings.Performance.Npu.DriverOutdatedMessage", description, version, dateStr, driverAgeYears);
+                Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+                _logger.Warning("Using NPU {NpuDescription} with outdated driver {DriverVersion} (release date: {DriverDate}, over {DriverAgeYears} years old)", description, version, dateStr, driverAgeYears);
+            }
+        }
+    }
+
+    public static bool OpenVinoExtensionInstalled { get; private set; }
+
+    public static bool OpenVinoCpuAvailable { get; private set; }
+
+    public static bool OpenVinoNpuAvailable { get; private set; }
+
+    public static bool OpenVinoProbed { get; private set; }
+
+    public static event Action? OpenVinoAvailabilityChanged;
+
+    private static int _openVinoProbeState;
+
+    private void ProbeOpenVino()
+    {
+        if (Interlocked.CompareExchange(ref _openVinoProbeState, 1, 0) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            OpenVinoExtensionInstalled = AsstSetStaticOption(AsstStaticOptionKey.OpenVINOProbe, "extension");
+            if (!OpenVinoExtensionInstalled)
+            {
+                OpenVinoCpuAvailable = false;
+                OpenVinoNpuAvailable = false;
+            }
+            else
+            {
+                // Probe both devices in parallel with one shared deadline. Waiting
+                // independently keeps one faulting probe from discarding the other
+                // probe's successful result without doubling the startup delay.
+                var cpuTask = Task.Run(() => AsstSetStaticOption(AsstStaticOptionKey.OpenVINOProbe, "cpu"));
+                var npuTask = Task.Run(() => AsstSetStaticOption(AsstStaticOptionKey.OpenVINOProbe, "npu"));
+                var deadline = DateTime.UtcNow.AddSeconds(6);
+
+                void WaitProbe(Task task, string device)
+                {
+                    var remaining = deadline - DateTime.UtcNow;
+                    try
+                    {
+                        task.Wait(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
+                    }
+                    catch (AggregateException ex)
+                    {
+                        _logger.Warning(ex, "OpenVINO {Device} probe failed", device);
+                    }
+                }
+
+                WaitProbe(cpuTask, "CPU");
+                WaitProbe(npuTask, "NPU");
+
+                OpenVinoCpuAvailable = cpuTask.IsCompletedSuccessfully && cpuTask.Result;
+                OpenVinoNpuAvailable = npuTask.IsCompletedSuccessfully && npuTask.Result;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "OpenVINO capability probe failed");
+        }
+
+        OpenVinoProbed = true;
+        _logger.Information(
+            "OpenVINO availability: Extension={Extension}, CPU={Cpu}, NPU={Npu}",
+            OpenVinoExtensionInstalled,
+            OpenVinoCpuAvailable,
+            OpenVinoNpuAvailable);
+        Execute.OnUIThread(() => OpenVinoAvailabilityChanged?.Invoke());
     }
 
     /// <summary>
@@ -698,17 +834,78 @@ public class AsstProxy
             return;
         }
 
-        if (GpuOption.GetCurrent() is GpuOption.EnableOption x)
+        var backend = SettingsViewModel.PerformanceSettings.ActiveBackend;
+        bool isOpenVino = PerformanceUserControlModel.IsOpenVino(backend);
+
+        // Only block startup on the OpenVINO probe when that backend is selected;
+        // otherwise probe in the background so a slow device cannot delay loading.
+        if (isOpenVino)
+        {
+            ProbeOpenVino();
+        }
+        else
+        {
+            _ = Task.Run(ProbeOpenVino);
+        }
+
+        if (isOpenVino)
+        {
+            // Hybrid 同时需要 OpenVINO CPU（OCR）与 NPU（ONNX）。
+            // 首选后端不可用时回退到仍可用的 OpenVINO 模式，而不是直接丢弃加速。
+            var fallback = PerformanceUserControlModel.GetAvailableFallback(
+                backend,
+                OpenVinoCpuAvailable,
+                OpenVinoNpuAvailable);
+            if (fallback != backend)
+            {
+                var warningKey = !OpenVinoExtensionInstalled
+                    ? "InferenceBackend.OpenVinoExtensionMissing.Warning"
+                    : "InferenceBackend.Unavailable.Warning";
+                var warning = LocalizationHelper.GetString(warningKey);
+                _logger.Warning(
+                    "Saved OpenVINO backend {Backend} is unavailable; falling back to {Fallback}. {Warning}",
+                    backend,
+                    fallback,
+                    warning);
+                Instances.TaskQueueViewModel.AddLog(warning, UiLogColor.Warning);
+                SettingsViewModel.PerformanceSettings.SetBackendWithoutRestart(fallback);
+                backend = fallback;
+            }
+        }
+
+        string? selector = backend switch
+        {
+            InferenceBackend.OpenVINOCpu => "openvino:cpu",
+            InferenceBackend.OpenVINONpu => "openvino:npu",
+            InferenceBackend.OpenVINOHybrid => "openvino:hybrid",
+            _ => null,
+        };
+
+        if (selector is null && GpuOption.GetCurrent() is GpuOption.EnableOption x)
         {
             LogGpuStatus();
-            var backend = ConfigFactory.Root.Gui.Performance.Backend;
-            var selector = backend switch
+            selector = backend switch
             {
                 InferenceBackend.WebGPU => $"webgpu:{x.DeviceSelector}",
                 InferenceBackend.DirectML => $"directml:{x.DeviceSelector}",
                 _ => x.DeviceSelector,
             };
-            AsstSetStaticOption(AsstStaticOptionKey.GpuOCR, selector);
+        }
+
+        if (selector is not null && !AsstSetStaticOption(AsstStaticOptionKey.GpuOCR, selector))
+        {
+            _logger.Warning("Failed to apply inference device selector {Selector}", selector);
+        }
+
+        if (backend is InferenceBackend.OpenVINONpu or InferenceBackend.OpenVINOHybrid)
+        {
+            LogNpuStatus();
+            var warning = LocalizationHelper.GetString(
+                backend == InferenceBackend.OpenVINOHybrid
+                    ? "InferenceBackend.OpenVinoHybrid.Warning"
+                    : "InferenceBackend.OpenVinoNpu.Warning");
+            _logger.Warning("OpenVINO NPU backend is experimental: {Warning}", warning);
+            Instances.TaskQueueViewModel.AddLog(warning, UiLogColor.Warning);
         }
 
         // 上次更新失败的持久标志存在时跳过资源加载（安装可能处于半更新状态），视同资源损坏走修复流程；
@@ -4336,6 +4533,11 @@ public enum AsstStaticOptionKey
     /// 用GPU进行OCR
     /// </summary>
     GpuOCR,
+
+    /// <summary>
+    /// 查询 OpenVINO 设备是否可用，值为 "cpu" 或 "npu"
+    /// </summary>
+    OpenVINOProbe,
 }
 
 public enum InstanceOptionKey

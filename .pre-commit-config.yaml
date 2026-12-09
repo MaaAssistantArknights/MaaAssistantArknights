@@ -17,8 +17,8 @@ repos:
     rev: v23.1.1
     hooks:
       - id: clang-format
-        name: Clang-Format (MaaCore)
-        files: ^src/MaaCore/.*
+        name: Clang-Format (C++ Sources)
+        files: ^src/(MaaCore|MaaOpenVino|MaaBackendApi)/.*
         args: ["--assume-filename", ".clang-format"]
 
   - repo: https://github.com/rbubley/mirrors-prettier

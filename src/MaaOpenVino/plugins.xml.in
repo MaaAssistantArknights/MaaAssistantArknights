@@ -1,0 +1,6 @@
+<ie>
+    <plugins>
+        <plugin name="CPU" location="@_maa_ov_cpu_plugin@" />
+        <plugin name="NPU" location="@_maa_ov_npu_plugin@" />
+    </plugins>
+</ie>
