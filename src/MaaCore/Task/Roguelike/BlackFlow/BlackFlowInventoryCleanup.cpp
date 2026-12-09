@@ -242,6 +242,7 @@ bool BlackFlowInventoryCleanup::survey(
     m_view_left_column.reset();
     bool base_known = false;
     int consecutive_same = 0;
+    std::size_t fallback_seen = 0;
     std::vector<VisibleScrap> previous;
     const auto discardable = static_cast<std::size_t>(policy.discard_max_rank);
 
@@ -321,6 +322,8 @@ bool BlackFlowInventoryCleanup::survey(
         }
 
         if (m_rank_fallback) {
+            // 降级扫描不建模型，相邻两屏的重叠格会被重复计入，只会偏大，用作丢弃次数上限足够
+            fallback_seen += visible.size();
             if (best_updated && m_fallback_best.has_value()) {
                 LogInfo << std::format(
                     "BlackFlow inventory | event=best_candidate | name={} | rank={}",
@@ -337,11 +340,15 @@ bool BlackFlowInventoryCleanup::survey(
                     set_error(error, "rank fallback found no discardable scrap");
                     return false;
                 }
+                // 降级发生在中途时，此前精确扫描到的格子已记在模型里
+                m_cells_bound = std::max(m_cells_bound, m_model.size() + fallback_seen);
                 LogInfo << std::format(
-                    "BlackFlow inventory | event=rank_fallback_completed | steps={} | best_name={} | best_rank={}",
+                    "BlackFlow inventory | event=rank_fallback_completed | steps={} | best_name={} | best_rank={} | "
+                    "seen={}",
                     MaxSurveySteps,
                     m_fallback_best->name,
-                    m_fallback_best->rank);
+                    m_fallback_best->rank,
+                    m_model.size() + fallback_seen);
                 return true;
             }
             if (!advance(context, previous, true, error)) {
@@ -379,6 +386,7 @@ bool BlackFlowInventoryCleanup::survey(
             m_model.size());
 
         if (step > 0 && (fresh == 0 || stalled)) {
+            m_cells_bound = std::max(m_cells_bound, m_model.size());
             LogInfo << std::format(
                 "BlackFlow inventory | event=survey_completed | mode=exact | columns={} | cells={} | fresh={} | "
                 "stalled={}",
@@ -593,6 +601,7 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
     m_rescans = 0;
     m_rank_fallback = false;
     m_fallback_best.reset();
+    m_cells_bound = 0;
 
     const InventoryCleanupPolicy* policy = resolve_policy(error);
     if (policy == nullptr) {
@@ -613,11 +622,15 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
 
     const auto discardable = static_cast<std::size_t>(policy->discard_max_rank);
     // 背包格数有限，逐格丢完仍未解除即属本模块异常，此上限只用于防止死循环。
-    const int attempts_limit = static_cast<int>(m_model.size()) + 1;
+    // 上限取各次扫描到的格数：降级扫描时模型只有降级前的几格，不能用 m_model.size()，
+    // 否则同名零件塞满时丢不到解除超载所需的件数就会放弃。
+    const auto attempts_limit = [this] {
+        return static_cast<int>(m_cells_bound) + 1;
+    };
     // 超载解除后按策略再多丢若干件留出富余；解除前不赋值。
     std::optional<int> remaining_after_clear;
 
-    for (int attempt = 0; attempt < attempts_limit; ++attempt) {
+    for (int attempt = 0; attempt < attempts_limit(); ++attempt) {
         if (context.interrupted()) {
             set_error(error, "inventory cleanup interrupted");
             return abandon(context, error);
@@ -844,6 +857,10 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
         LogInfo << std::format("BlackFlow inventory | event=model_size | cells={}", m_model.size());
     }
 
+    LogWarn << std::format(
+        "BlackFlow inventory | event=attempts_exhausted | limit={} | discarded={}",
+        attempts_limit(),
+        m_discarded);
     set_error(error, "inventory is still overloaded after discarding every candidate");
     return abandon(context, error);
 }

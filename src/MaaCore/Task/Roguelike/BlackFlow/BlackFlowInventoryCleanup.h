@@ -100,5 +100,7 @@ private:
     int m_rescans = 0;
     bool m_rank_fallback = false;
     std::optional<InventoryCell> m_fallback_best;
+    // 本次清理各次扫描到的格数上限，用于限制丢弃轮数
+    std::size_t m_cells_bound = 0;
 };
 }

@@ -594,9 +594,19 @@
         "template": "Roguelike@ExitThenAbandon.png",
         "next": ["BlackFlow@Roguelike@ExitThenAbandon", "BlackFlow@Roguelike@Abandon"]
     },
+    "BlackFlow@Roguelike@ExitThenAbandon-CollapseInventory": {
+        "Doc": "零件箱或移动加工品面板开着时地图左上的退出按钮不显示，例如零件箱清理失败后，先点 ｢收起｣ 回到地图再退出",
+        "template": "BlackFlow@Roguelike@MovementInventoryCollapse.png",
+        "roi": [589, 639, 101, 80],
+        "action": "ClickSelf",
+        "postDelay": 500,
+        "next": ["BlackFlow@Roguelike@ExitThenAbandon", "#self"],
+        "maxTimes": 3,
+        "exceededNext": ["BlackFlow@Roguelike@ExitThenAbandon"]
+    },
     "BlackFlow@Roguelike@ExitThenAbandon-Enter": {
         "algorithm": "JustReturn",
-        "next": ["BlackFlow@Roguelike@ExitThenAbandon"]
+        "next": ["BlackFlow@Roguelike@ExitThenAbandon", "BlackFlow@Roguelike@ExitThenAbandon-CollapseInventory"]
     },
     "BlackFlow@Roguelike@GamePass": {
         "template": "BlackFlow@Roguelike@GamePass.png"
