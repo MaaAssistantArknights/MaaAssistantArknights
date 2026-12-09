@@ -119,19 +119,13 @@ int asst::RoguelikeDifficultySelectionTaskPlugin::detect_current_difficulty() co
     }
 }
 
-void asst::RoguelikeDifficultySelectionTaskPlugin::swipe_to_top() const
-{
-    ProcessTask(*this, { "SwipeToTheDown" }).run();
-    ProcessTask(*this, { "SwipeToTheDown" }).run();
-}
-
 bool asst::RoguelikeDifficultySelectionTaskPlugin::walk_down_to(const int difficulty) const
 {
     LogTraceFunction;
 
     const std::string& theme = m_config->get_theme();
 
-    // 难度列表从当前难度往下逐个点，点到目标难度后，下方一格应为 目标难度 - 1，读到它才算到位。
+    // 先划到最高难度，再逐个往下点。点到目标难度后下方一格应为 目标难度 - 1，读到它才算到位。
     // 读数碎裂或停在滚动动画的脏帧时两个任务都不命中，由 ProcessTask 重新截图重试，
     // 不能像原来那样直接 Stop，否则会停在目标难度之上
     std::vector<std::string> clickable;
@@ -141,10 +135,7 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::walk_down_to(const int diffic
     Task.get<OcrTaskInfo>(theme + "@Roguelike@ChooseDifficulty_Specified")->text = std::move(clickable);
     Task.get<OcrTaskInfo>(theme + "@Roguelike@ChooseDifficulty_Reached")->text = { std::to_string(difficulty - 1) };
 
-    return ProcessTask(
-               *this,
-               { theme + "@Roguelike@ChooseDifficulty_Specified", theme + "@Roguelike@ChooseDifficulty_Reached" })
-        .run();
+    return ProcessTask(*this, { theme + "@Roguelike@ChooseDifficulty_SwipeToTop" }).run();
 }
 
 void asst::RoguelikeDifficultySelectionTaskPlugin::report_not_reached(const int difficulty)
@@ -200,7 +191,8 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
     }
 
     if (difficulty == INT_MAX) {
-        swipe_to_top();
+        ProcessTask(*this, { "SwipeToTheDown" }).run();
+        ProcessTask(*this, { "SwipeToTheDown" }).run();
         m_current_difficulty = detect_current_difficulty();
     }
     else if (difficulty == 0) {
@@ -211,23 +203,10 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
         m_current_difficulty = 0;
     }
     else {
-        const int detected = detect_current_difficulty();
-        Log.info("Target difficulty:", difficulty);
-        Log.info("Detected difficulty:", detected);
-
-        // 读数不可靠，即使读数等于目标也走一遍逐级点击：已在目标难度时第一帧就会读到 目标难度 - 1
-        if (detected < difficulty) {
-            swipe_to_top();
-        }
-        bool reached = walk_down_to(difficulty);
-        if (!reached && !need_exit()) {
-            // 起点读错（实际低于目标）时往下点不到目标，从最高难度重新往下点一次
-            LogWarn << __FUNCTION__ << "target difficulty not reached, retry from the highest one" << difficulty;
-            swipe_to_top();
-            reached = walk_down_to(difficulty);
-        }
+        LogInfo << __FUNCTION__ << "target difficulty:" << difficulty;
+        // 当前难度读数在部分主题上不可靠（如黑流），不据此决定从哪里开始点，固定从最高难度往下点。
         // 中途停止时 ProcessTask 也返回 true，不能当作已到位
-        if (!reached || need_exit()) {
+        if (!walk_down_to(difficulty) || need_exit()) {
             m_current_difficulty = -1;
             return false;
         }

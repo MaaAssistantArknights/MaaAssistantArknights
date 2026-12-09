@@ -463,6 +463,13 @@
         "postDelay": 0,
         "next": []
     },
+    "Roguelike@ChooseDifficulty_SwipeToTop": {
+        "doc": "用于 RoguelikeDifficultySelectionTaskPlugin，划两次到最高难度，再从上往下逐个点到目标难度",
+        "baseTask": "SwipeToTheDown",
+        "next": ["#self"],
+        "maxTimes": 2,
+        "exceededNext": ["Roguelike@ChooseDifficulty_Specified", "Roguelike@ChooseDifficulty_Reached"]
+    },
     "Roguelike@ChooseOper": {
         "Doc": "本任务注册了插件 RoguelikeRecruitTaskPlugin",
         "algorithm": "JustReturn"

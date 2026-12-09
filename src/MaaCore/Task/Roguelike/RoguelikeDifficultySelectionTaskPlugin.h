@@ -16,7 +16,6 @@ protected:
 
 private:
     int detect_current_difficulty() const;
-    void swipe_to_top() const;
     bool walk_down_to(const int difficulty) const;
     // 返回 false 表示没能确认切到目标难度（含中途停止），此时未点击 ｢选择｣
     bool select_difficulty(const int difficulty = 0);
