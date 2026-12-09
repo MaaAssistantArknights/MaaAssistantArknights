@@ -1233,8 +1233,15 @@
         "action": "ClickRect",
         "specificRect": [617, 653, 49, 57],
         "postDelay": 500,
-        "next": ["BlackFlow@Roguelike@MovementInventoryOpened", "#self"],
-        "maxTimes": 3
+        "next": ["BlackFlow@Roguelike@MovementInventoryOpened", "BlackFlow@Roguelike@MovementInventoryOpenWait"],
+        "maxTimes": 3,
+        "exceededNext": ["BlackFlow@Roguelike@RecoveryFailed"]
+    },
+    "BlackFlow@Roguelike@MovementInventoryOpenWait": {
+        "Doc": "点开面板后第一帧没认出收起图标时多等一会再认，避免面板还在展开时又点一次把它收回去",
+        "algorithm": "JustReturn",
+        "postDelay": 1000,
+        "next": ["BlackFlow@Roguelike@MovementInventoryOpened", "BlackFlow@Roguelike@MovementInventoryOpen"]
     },
     "BlackFlow@Roguelike@MovementInventoryOpened": {
         "template": "BlackFlow@Roguelike@MovementInventoryCollapse.png",
