@@ -48,6 +48,7 @@
             "BlackFlow@Roguelike@InventoryCleanupClose*3",
             "BlackFlow@Roguelike@InventoryCleanupReturnToMap*5",
             "BlackFlow@Roguelike@MovementInventoryClose*3",
+            "BlackFlow@Roguelike@ExitThenAbandon-CollapseInventory*3",
             "BlackFlow@Roguelike@Page-Door-Wait*10",
             "BlackFlow@Roguelike@StageEncounterLeaveConfirm*3",
             "BlackFlow@Roguelike@StageTraderInvestSystemEnter*3",
