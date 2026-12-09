@@ -261,8 +261,8 @@ bool asst::InfrastReceptionTask::proc_clue_vacancy()
             RegionOCRer ocr_analyzer(image);
             ocr_analyzer.set_task_info(confirm_task);
 
+            int available = 0;
             if (auto ocr_res = ocr_analyzer.analyze()) {
-                int available = 0;
                 if (utils::chars_to_number(ocr_res->text, available)) {
                     Log.info("vacancy_cnt:", vacancy_cnt, ", available:", available);
                     if (available == vacancy_cnt) {
@@ -272,8 +272,12 @@ bool asst::InfrastReceptionTask::proc_clue_vacancy()
                     }
                 }
             }
-            // 数量对不上（如有线索没取下）时不点快捷置入，改为下面逐个空位放置
-            LogInfo << __FUNCTION__ << "| quick insert skipped, place clues one by one";
+            // 凑不齐一整套时不放，避免撞上个人线索上限。可放的比空位多只会是有线索没取下，
+            // 这时快捷置入的数字对不上，改为下面逐个空位放置把板子补满
+            if (available <= vacancy_cnt) {
+                return true;
+            }
+            LogInfo << __FUNCTION__ << "| a clue is still on the board, place clues one by one";
         }
     }
 
