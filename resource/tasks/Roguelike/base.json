@@ -454,7 +454,14 @@
         "fullMatch": true,
         "action": "ClickSelf",
         "postDelay": 800,
-        "next": ["#self", "Stop"]
+        "next": ["#self", "Roguelike@ChooseDifficulty_Reached"]
+    },
+    "Roguelike@ChooseDifficulty_Reached": {
+        "doc": "用于 RoguelikeDifficultySelectionTaskPlugin，text 由插件设为 目标难度 - 1，读到即已点到目标难度",
+        "baseTask": "Roguelike@ChooseDifficulty_Specified",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "next": []
     },
     "Roguelike@ChooseOper": {
         "Doc": "本任务注册了插件 RoguelikeRecruitTaskPlugin",

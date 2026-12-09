@@ -725,6 +725,10 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `StageInfoError`  
   自動作戰關卡辨識錯誤。`details` 欄位為空。
 
+- `RoguelikeDifficultyNotReached`  
+  集成戰略未能切換到目標難度，已停在難度選擇介面且未確認難度，任務停止。`details` 欄位結構如下：
+  - `difficulty` (number, required): 目標難度。
+
 - `DepotInfo`  
   倉庫辨識結果。`details` 欄位結構如下：
   - `done` (boolean, required)：是否已經辨識完了，為 false 表示仍在辨識中（過程中的數據）。

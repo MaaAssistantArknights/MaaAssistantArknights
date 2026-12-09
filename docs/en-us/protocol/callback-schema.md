@@ -639,6 +639,10 @@ Todo
 - `StageInfoError`  
   Auto combat stage recognition error
 
+- `RoguelikeDifficultyNotReached`  
+  Integrated Strategy failed to switch to the target difficulty. The task stops on the difficulty selection screen without confirming the difficulty. The `details` field is structured as follows:
+  - `difficulty` (number, required): Target difficulty.
+
 - `DepotInfo`  
   Depot recognition result
 

@@ -664,6 +664,7 @@
     <system:String x:Key="Asst.Roguelike.DeepExplorationCompleted">심층 조사 보상을 모두 획득했습니다!</system:String>
     <system:String x:Key="Asst.Roguelike.DeepExplorationNotUnlocked">심층 조사 미해금</system:String>
     <system:String x:Key="Asst.Roguelike.DeepenParadigm">붕괴 패러다임 {0} → {1} 심화</system:String>
+    <system:String x:Key="Asst.Roguelike.DifficultyNotReached">난이도 {0}(으)로 전환하지 못해 난이도 선택 화면에서 중지했습니다. 난이도를 직접 확인한 후 다시 시도하세요</system:String>
     <system:String x:Key="Asst.Roguelike.DreadfulFoe">작전: 험난한 길</system:String>
     <system:String x:Key="Asst.Roguelike.EmergencyOps">작전: 긴급 작전</system:String>
     <system:String x:Key="Asst.Roguelike.EncounterDisabledOption">불가능한 선택지: {0}</system:String>

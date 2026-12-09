@@ -83,7 +83,14 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::_run()
     Log.info(__FUNCTION__, "| current_difficulty:", m_current_difficulty, "next difficulty:", difficulty);
 
     // 仅在插件记录的当前难度与目标难度不一致时重新选择难度
-    select_difficulty(difficulty);
+    if (!select_difficulty(difficulty)) {
+        // 没能确认切到目标难度时停在难度面板，不点 ｢选择｣，避免以错误难度开局后任务仍报成功
+        if (!need_exit()) {
+            report_not_reached(difficulty);
+        }
+        m_task_ptr->set_enable(false);
+        return true;
+    }
 
     m_has_changed = true;
     return true;
@@ -112,6 +119,43 @@ int asst::RoguelikeDifficultySelectionTaskPlugin::detect_current_difficulty() co
     }
 }
 
+void asst::RoguelikeDifficultySelectionTaskPlugin::swipe_to_top() const
+{
+    ProcessTask(*this, { "SwipeToTheDown" }).run();
+    ProcessTask(*this, { "SwipeToTheDown" }).run();
+}
+
+bool asst::RoguelikeDifficultySelectionTaskPlugin::walk_down_to(const int difficulty) const
+{
+    LogTraceFunction;
+
+    const std::string& theme = m_config->get_theme();
+
+    // 难度列表从当前难度往下逐个点，点到目标难度后，下方一格应为 目标难度 - 1，读到它才算到位。
+    // 读数碎裂或停在滚动动画的脏帧时两个任务都不命中，由 ProcessTask 重新截图重试，
+    // 不能像原来那样直接 Stop，否则会停在目标难度之上
+    std::vector<std::string> clickable;
+    for (int i = 20; i >= difficulty; --i) {
+        clickable.emplace_back(std::to_string(i));
+    }
+    Task.get<OcrTaskInfo>(theme + "@Roguelike@ChooseDifficulty_Specified")->text = std::move(clickable);
+    Task.get<OcrTaskInfo>(theme + "@Roguelike@ChooseDifficulty_Reached")->text = { std::to_string(difficulty - 1) };
+
+    return ProcessTask(
+               *this,
+               { theme + "@Roguelike@ChooseDifficulty_Specified", theme + "@Roguelike@ChooseDifficulty_Reached" })
+        .run();
+}
+
+void asst::RoguelikeDifficultySelectionTaskPlugin::report_not_reached(const int difficulty)
+{
+    LogError << __FUNCTION__ << "failed to switch to the target difficulty, stop in place" << difficulty;
+
+    auto info = basic_info_with_what("RoguelikeDifficultyNotReached");
+    info["details"]["difficulty"] = difficulty;
+    callback(AsstMsg::SubTaskExtraInfo, info);
+}
+
 bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int difficulty)
 {
     LogTraceFunction;
@@ -133,8 +177,9 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
                 ctrler()->click(start_explore_matcher.get_result().rect);
             }
             else {
+                // 找不到难度界面时沿用原有处理：不选难度，交给后续 StartExplore 流程
                 Log.error("Failed to find Roguelike@StartExplore button. Cannot proceed with difficulty selection.");
-                return false;
+                return true;
             }
         }
 
@@ -155,32 +200,38 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
     }
 
     if (difficulty == INT_MAX) {
-        ProcessTask(*this, { "SwipeToTheDown" }).run();
-        ProcessTask(*this, { "SwipeToTheDown" }).run();
+        swipe_to_top();
         m_current_difficulty = detect_current_difficulty();
     }
     else if (difficulty == 0) {
         ProcessTask(*this, { "SwipeToTheUp" }).run();
         ProcessTask(*this, { "SwipeToTheUp" }).run();
-        m_current_difficulty = detect_current_difficulty();
+        // 划到底就是 0 难度。部分主题的面板上当前难度读数不可靠（如黑流会读到 DIFFICULTY 标签），
+        // 不用它覆盖已知结果，否则下一局会凭错误的记录跳过难度面板
+        m_current_difficulty = 0;
     }
     else {
-        m_current_difficulty = detect_current_difficulty();
+        const int detected = detect_current_difficulty();
         Log.info("Target difficulty:", difficulty);
-        Log.info("Current difficulty:", m_current_difficulty);
-        if (m_current_difficulty != difficulty) {
-            if (m_current_difficulty < difficulty) {
-                ProcessTask(*this, { "SwipeToTheDown" }).run();
-                ProcessTask(*this, { "SwipeToTheDown" }).run();
-            }
-            std::vector<std::string> difficulty_list;
-            for (int i = 20; i >= difficulty; --i) { // 难度识别内容为 20 ~ difficulty
-                difficulty_list.push_back(std::to_string(i));
-            }
-            Task.get<OcrTaskInfo>(theme + "@Roguelike@ChooseDifficulty_Specified")->text = difficulty_list;
-            ProcessTask(*this, { theme + "@Roguelike@ChooseDifficulty_Specified", "Stop" }).run();
-            m_current_difficulty = detect_current_difficulty();
+        Log.info("Detected difficulty:", detected);
+
+        // 读数不可靠，即使读数等于目标也走一遍逐级点击：已在目标难度时第一帧就会读到 目标难度 - 1
+        if (detected < difficulty) {
+            swipe_to_top();
         }
+        bool reached = walk_down_to(difficulty);
+        if (!reached && !need_exit()) {
+            // 起点读错（实际低于目标）时往下点不到目标，从最高难度重新往下点一次
+            LogWarn << __FUNCTION__ << "target difficulty not reached, retry from the highest one" << difficulty;
+            swipe_to_top();
+            reached = walk_down_to(difficulty);
+        }
+        // 中途停止时 ProcessTask 也返回 true，不能当作已到位
+        if (!reached || need_exit()) {
+            m_current_difficulty = -1;
+            return false;
+        }
+        m_current_difficulty = difficulty;
     }
 
     Log.info("Target difficulty:", difficulty);

@@ -665,6 +665,7 @@
     <system:String x:Key="Asst.Roguelike.DeepExplorationCompleted">深入调查清完啦！</system:String>
     <system:String x:Key="Asst.Roguelike.DeepExplorationNotUnlocked">深入调查未解锁</system:String>
     <system:String x:Key="Asst.Roguelike.DeepenParadigm">坍缩范式 {0} 加深为 {1}</system:String>
+    <system:String x:Key="Asst.Roguelike.DifficultyNotReached">未能切换到难度 {0}，已停在难度选择界面，请手动确认难度后重试</system:String>
     <system:String x:Key="Asst.Roguelike.DreadfulFoe">关卡: 险路恶敌</system:String>
     <system:String x:Key="Asst.Roguelike.EmergencyOps">关卡: 紧急作战</system:String>
     <system:String x:Key="Asst.Roguelike.EncounterDisabledOption">不可选选项: {0}</system:String>

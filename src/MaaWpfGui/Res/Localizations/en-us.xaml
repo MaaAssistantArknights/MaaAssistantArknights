@@ -664,6 +664,7 @@
     <system:String x:Key="Asst.Roguelike.DeepExplorationCompleted">Deep Investigation all clear! Congratulations!</system:String>
     <system:String x:Key="Asst.Roguelike.DeepExplorationNotUnlocked">Deep Investigation not unlocked yet</system:String>
     <system:String x:Key="Asst.Roguelike.DeepenParadigm">Collapsal Paradigm {0} Deepened to {1}</system:String>
+    <system:String x:Key="Asst.Roguelike.DifficultyNotReached">Failed to switch to difficulty {0}. Stopped on the difficulty selection screen; please check the difficulty manually and retry</system:String>
     <system:String x:Key="Asst.Roguelike.DreadfulFoe">Stage: Dreadful Foe</system:String>
     <system:String x:Key="Asst.Roguelike.EmergencyOps">Stage: Emergency Operation</system:String>
     <system:String x:Key="Asst.Roguelike.EncounterDisabledOption">Unavailable option: {0}</system:String>

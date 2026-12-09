@@ -2660,6 +2660,10 @@ public class AsstProxy
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Roguelike.StageInfoError"), UiLogColor.Error, splitMode: TaskQueueViewModel.LogCardSplitMode.Both, updateCardImage: true);
                 break;
 
+            case "RoguelikeDifficultyNotReached":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("Asst.Roguelike.DifficultyNotReached", subTaskDetails!["difficulty"]?.ToString() ?? string.Empty), UiLogColor.Error);
+                break;
+
             case "CopilotPrecheckFile":
                 var navName = subTaskDetails!["nav_name"]?.ToString() ?? string.Empty;
                 var filename = subTaskDetails!["filename"]?.ToString() ?? string.Empty;

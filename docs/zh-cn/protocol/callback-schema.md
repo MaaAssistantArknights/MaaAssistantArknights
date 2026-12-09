@@ -725,6 +725,10 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `StageInfoError`  
   自动作战关卡识别错误。`details` 字段为空。
 
+- `RoguelikeDifficultyNotReached`  
+  集成战略没能切换到目标难度，已停在难度选择界面且未确认难度，任务停止。`details` 字段结构如下：
+  - `difficulty` (number, required): 目标难度。
+
 - `DepotInfo`  
   仓库识别结果。`details` 字段结构如下：
   - `done` (boolean, required): 是否已经识别完了，为 `false` 表示仍在识别中（过程中的数据）。

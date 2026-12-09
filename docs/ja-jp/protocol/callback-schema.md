@@ -661,6 +661,10 @@ Todo
 - `StageInfoError`  
   自動戦闘ステージの情報エラー
 
+- `RoguelikeDifficultyNotReached`  
+  統合戦略で目標難易度に切り替えられませんでした。難易度を確定せずに難易度選択画面でタスクを停止します。`details` フィールドの構造は以下の通りです：
+  - `difficulty` (number, required): 目標難易度。
+
 - `DepotInfo`  
   倉庫のアイテムの認識結果
 

@@ -664,6 +664,7 @@
     <system:String x:Key="Asst.Roguelike.DeepExplorationCompleted">深部探索全てクリアしました！おめでとうございます！</system:String>
     <system:String x:Key="Asst.Roguelike.DeepExplorationNotUnlocked">深部探索はまだアンロックされていません</system:String>
     <system:String x:Key="Asst.Roguelike.DeepenParadigm">パラダイムロスト {0} が {1} に深化した</system:String>
+    <system:String x:Key="Asst.Roguelike.DifficultyNotReached">難易度 {0} に切り替えられませんでした。難易度選択画面で停止しました。難易度を手動で確認してから再試行してください</system:String>
     <system:String x:Key="Asst.Roguelike.DreadfulFoe">ステージ: 悪路凶敵</system:String>
     <system:String x:Key="Asst.Roguelike.EmergencyOps">ステージ: 緊急作戦</system:String>
     <system:String x:Key="Asst.Roguelike.EncounterDisabledOption">選択不可の選択肢: {0}</system:String>

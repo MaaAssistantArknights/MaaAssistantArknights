@@ -719,6 +719,10 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `StageInfoError`  
   자동 작전 노드 식별 오류. `details` 필드는 비어 있습니다
 
+- `RoguelikeDifficultyNotReached`  
+  통합 전략에서 목표 난이도로 전환하지 못했습니다. 난이도를 확정하지 않고 난이도 선택 화면에서 작업을 중지합니다. `details` 필드 구조는 다음과 같습니다:
+  - `difficulty` (number, required): 목표 난이도.
+
 - `DepotInfo`  
   창고 인식 결과. `details` 필드 구조는 다음과 같습니다:
   - `done` (boolean, required): 인식 완료 여부, `false`는 아직 인식 중임(진행 중 데이터)을 의미
