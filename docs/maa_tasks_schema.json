@@ -332,7 +332,7 @@
             },
             "then": {
                 "not": {
-                    "anyOf": [{ "required": ["useRaw"] }, { "required": ["binThreshold"] }]
+                    "required": ["binThreshold"]
                 }
             },
             "properties": {
@@ -367,7 +367,7 @@
                 },
                 "colorFilter": {
                     "type": "object",
-                    "description": "可选项，按颜色范围对 OCR 区域二值化。省略时继承基任务，{} 显式关闭。每组范围的上限必须逐通道大于或等于下限。启用时不能同时设置 useRaw 或 binThreshold。",
+                    "description": "可选项，按颜色范围生成 OCR 掩码。省略时继承基任务，{} 显式关闭。每组范围的上限必须逐通道大于或等于下限。启用时不能同时设置 binThreshold，可配合 useRaw 控制保留原图像素或使用纯二值图。",
                     "anyOf": [{ "maxProperties": 0 }, { "required": ["colorSpace", "colorScales"] }],
                     "properties": {
                         "colorSpace": {
@@ -458,7 +458,7 @@
                 "useRaw": {
                     "type": "boolean",
                     "default": true,
-                    "description": "可选项，是否使用原图匹配\n不填写默认 true，false 时为灰度匹配\n仅当 algorithm 为 OcrDetect 且 withoutDet 为 false 时生效。"
+                    "description": "可选项，是否保留原图像素（默认 true）。\nwithoutDet 为 true 时：true 用掩码定位后送原图，false 用掩码屏蔽非激活区域后送原图。\nwithoutDet 为 false 且启用 colorFilter 时：true 保留激活区域原图像素并将非激活区域置黑，false 使用纯二值图。"
                 },
                 "binThreshold": {
                     "type": "array",
@@ -468,7 +468,7 @@
                         "type": "integer"
                     },
                     "default": [140, 255],
-                    "description": "可选项，二值化灰度阈值（默认 [140, 255]）\n灰度值不处于范围内的像素将被视为背景，排除在文字区域之外\n仅当 algorithm 为 OcrDetect 且 withoutDet 为 false 时生效。"
+                    "description": "可选项，二值化灰度阈值（默认 [140, 255]），等价于单区间 Gray 的 colorFilter，不能与 colorFilter 同任务混用。\n灰度值不处于范围内的像素将被视为背景，排除在文字区域之外。\n仅当 algorithm 为 OcrDetect 且 withoutDet 为 true 时生效。"
                 },
                 "orderBy": {
                     "type": "string",

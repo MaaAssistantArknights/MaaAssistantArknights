@@ -169,25 +169,28 @@ icon: material-symbols:task
                                             //      - Vertical:     列優先（列內從上到下）
                                             //      - Score:        按分數從高到低
 
-        "colorFilter": {                    // 選填，依顏色範圍將 OCR 的 ROI 二值化，符合任一範圍為白色，其餘為黑色。
+        "colorFilter": {                    // 選填，依顏色範圍產生 OCR 遮罩（符合任一範圍為啟動區域，其餘為背景）。
             "colorSpace": "HSV",            // 色彩空間為 RGB、HSV 或 Gray。前兩者用三通道上下限，Gray 用 [lower, upper]。
             "colorScales": [                // 上下限均為整數且包含端點，HSV 的 H 為 0–179，其餘通道為 0–255。範圍清單至少有一組。
                 [[0, 120, 180], [10, 255, 255]],
                 [[170, 120, 180], [179, 255, 255]]
             ]
         },                                  // 省略時繼承基礎任務，無基礎任務時停用。物件整體覆寫，{} 明確停用。
-                                            // 啟用 colorFilter 時，目前任務不能設定 useRaw 或 binThreshold，基任務的這兩項設定不生效。
-                                            // 繼承了 colorFilter 的任務可用 {} 關閉後再設定這兩項。withoutDet 為 true 時仍用同一遮罩定位文字。
+                                            // 啟用 colorFilter 時，目前任務不能同時設定 binThreshold（基礎任務的 binThreshold 也不生效）；
+                                            // 繼承了 colorFilter 的任務可用 {} 關閉後再設定 binThreshold。
+                                            // withoutDet 為 false 時：useRaw 為 true（預設）保留啟動區域原圖像素並將非啟動區域塗黑，false 時使用純二值圖辨識。
+                                            // withoutDet 為 true 時：用同一遮罩定位文字，並依 useRaw 決定送原圖或遮蔽非啟動區域後的原圖。
 
         "withoutDet": false,                // 選填，是否不使用檢測模型
                                             // 不填寫預設為 false
 
+        "useRaw": true,                     // 選填，是否保留原圖像素（withoutDet 為 true 或啟用 colorFilter 時生效，預設 true）
+                                            // withoutDet 為 true 時：true 用遮罩定位後送原圖，false 用遮罩遮蔽非啟動區域後送原圖
+                                            // withoutDet 為 false 且啟用 colorFilter 時：true 保留啟動區域原圖像素並將非啟動區域塗黑，false 送純二值圖
+
         /* 以下欄位僅當 algorithm 為 OcrDetect 且 withoutDet 為 true 時有效 */
 
-        // "useRaw": true,                  // 選填，是否使用原圖比對
-                                            // 不填寫預設為 true，false 時為灰階比對
-
-        // "binThreshold": [140, 255],      // 選填，二值化灰階門檻值（預設 [140, 255]）
+        // "binThreshold": [140, 255],      // 選填，二值化灰階門檻值（預設 [140, 255]），等價於單區間 Gray 的 colorFilter，不能與 colorFilter 同任務混用
                                             // 灰階值不在範圍的像素將被視為背景，排除在文字區域之外
                                             // 最終保留 [lower, upper] 區間的像素作為文字前景
 

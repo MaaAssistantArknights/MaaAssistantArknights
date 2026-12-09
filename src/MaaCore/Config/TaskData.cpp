@@ -916,8 +916,8 @@ asst::TaskPtr asst::TaskData::generate_ocr_task_info(
         }
         ocr_task_info_ptr->color_filter = color_filter->as<OcrColorFilter>();
     }
-    if (ocr_task_info_ptr->color_filter && (task_json.contains("useRaw") || task_json.contains("binThreshold"))) {
-        LogError << __FUNCTION__ << "colorFilter cannot be combined with useRaw or binThreshold in task" << name;
+    if (ocr_task_info_ptr->color_filter && task_json.contains("binThreshold")) {
+        LogError << __FUNCTION__ << "colorFilter cannot be combined with binThreshold in task" << name;
         return nullptr;
     }
     return ocr_task_info_ptr;

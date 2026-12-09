@@ -24,7 +24,14 @@ OCRer::ResultsVecOpt OCRer::analyze(RawCache* frame_cache) const
     if (!m_params.color_filter) {
         return analyze_roi(image_roi, frame_cache);
     }
-    return analyze_binary_roi(make_color_mask(image_roi, *m_params.color_filter));
+    const cv::Mat mask = make_color_mask(image_roi, *m_params.color_filter);
+    if (mask.empty() || cv::countNonZero(mask) == 0) {
+        return std::nullopt;
+    }
+    if (m_params.use_raw) {
+        return analyze_masked(mask, m_roi);
+    }
+    return analyze_binary_roi(mask);
 }
 
 OCRer::ResultsVecOpt OCRer::analyze_binary_roi(const cv::Mat& binary_roi) const

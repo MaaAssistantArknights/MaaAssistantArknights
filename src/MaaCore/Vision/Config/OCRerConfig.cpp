@@ -50,6 +50,14 @@ cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter&
     return mask;
 }
 
+cv::Mat OCRerConfig::make_bin_mask(const cv::Mat& image) const
+{
+    if (m_params.color_filter) {
+        return make_color_mask(image, *m_params.color_filter);
+    }
+    return make_color_mask(image, OcrColorFilter::gray(m_params.bin_threshold_lower, m_params.bin_threshold_upper));
+}
+
 void OCRerConfig::set_required(std::vector<std::string> required) noexcept
 {
     m_params.required.clear();

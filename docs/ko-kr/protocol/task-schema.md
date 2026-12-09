@@ -168,25 +168,28 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
                                             //      - Vertical:     열 우선(열 내에서 위→아래)
                                             //      - Score:        점수 높은 순
 
-        "colorFilter": {                    // 선택 사항. OCR의 ROI를 이진화하여 범위 하나라도 충족한 픽셀은 흰색으로, 나머지는 검은색으로 만듭니다.
+        "colorFilter": {                    // 선택 사항. 색상 범위로 OCR 마스크를 생성합니다(범위 하나라도 충족한 픽셀은 활성 영역, 나머지는 배경).
             "colorSpace": "HSV",            // 색 공간은 RGB, HSV, Gray입니다. RGB과 HSV는 3채널 상하한을, Gray는 [lower, upper]를 사용합니다.
             "colorScales": [                // 상하한은 양 끝을 포함하는 정수입니다. HSV의 H는 0–179, 나머지 채널은 0–255입니다. 범위는 하나 이상 필요합니다.
                 [[0, 120, 180], [10, 255, 255]],
                 [[170, 120, 180], [179, 255, 255]]
             ]
         },                                  // 생략하면 기본 태스크에서 상속하며, 기본 태스크가 없으면 비활성화됩니다. 객체 전체를 덮어쓰며 {}로 비활성화합니다.
-                                            // colorFilter가 활성화되어 있으면 현재 작업에 useRaw나 binThreshold를 지정할 수 없으며, 기본 작업의 두 설정도 적용되지 않습니다.
-                                            // 상속된 필터는 {}로 끈 뒤 두 설정을 지정할 수 있습니다. withoutDet가 true이면 같은 마스크로 문자 영역을 찾습니다.
+                                            // colorFilter가 활성화되어 있으면 현재 작업에 binThreshold를 지정할 수 없으며(기본 작업의 binThreshold도 적용되지 않음),
+                                            // 상속된 필터는 {}로 끈 뒤 binThreshold를 지정할 수 있습니다.
+                                            // withoutDet가 false일 때: useRaw가 true(기본값)면 활성 영역의 원본 픽셀을 유지하고 비활성 영역은 검게 채우며, false면 이진 마스크로 인식합니다.
+                                            // withoutDet가 true일 때: 같은 마스크로 문자 영역을 찾고, useRaw에 따라 원본 또는 비활성 영역을 가린 원본으로 인식합니다.
 
         "withoutDet": false,                // 선택 사항, 디텍션 모델 미사용 여부
                                             // 기본값 false
 
+        "useRaw": true,                     // 선택 사항, 원본 픽셀 유지 여부 (withoutDet가 true이거나 colorFilter 활성화 시 적용, 기본값 true)
+                                            // withoutDet가 true일 때: true는 마스크로 영역을 찾은 뒤 원본 사용, false는 비활성 영역을 가린 원본 사용
+                                            // withoutDet가 false이고 colorFilter 활성화 시: true는 활성 영역 원본 유지·비활성 영역 검정 처리, false는 순수 이진 이미지 사용
+
         /* 이하 필드는 algorithm이 OcrDetect이고 withoutDet가 true일 때만 유효 */
 
-        // "useRaw": true,                  // 선택 사항, 원본 이미지 사용 여부
-                                            // 기본값 true, false면 그레이스케일 매칭
-
-        // "binThreshold": [140, 255],      // 선택 사항, 이진화 임계값 (기본값 [140, 255])
+        // "binThreshold": [140, 255],      // 선택 사항, 이진화 임계값 (기본값 [140, 255]). 단일 구간 Gray colorFilter와 동일하며 colorFilter와 같은 작업에서 함께 지정 불가
                                             // 범위 밖 픽셀은 배경으로 간주되어 제외됨
                                             // [lower, upper] 구간 픽셀만 전경(글자)으로 남음
 

@@ -169,25 +169,28 @@ JSON 文件是不支持注释的，文本中的注释仅用于演示，请勿直
                                             //      - Vertical:     列优先（列内从上到下）
                                             //      - Score:        按分数从高到低
 
-        "colorFilter": {                    // 可选项，对 OCR 的 ROI 按颜色范围二值化，任一范围命中为白色，其余为黑色。
+        "colorFilter": {                    // 可选项，按颜色范围生成 OCR 掩码（命中任一范围为激活区域，其余为背景）。
             "colorSpace": "HSV",            // 颜色空间为 RGB、HSV 或 Gray。前两者用三通道上下限，Gray 用 [lower, upper]。
             "colorScales": [                // 上下限均为整数且包含端点，HSV 的 H 为 0–179，其余通道为 0–255。范围列表至少有一组。
                 [[0, 120, 180], [10, 255, 255]],
                 [[170, 120, 180], [179, 255, 255]]
             ]
         },                                  // 不填则继承基任务，无基任务时关闭。对象整体覆盖，{} 显式关闭。
-                                            // 启用 colorFilter 时，当前任务不能设置 useRaw 或 binThreshold，基任务的这两项设置不生效。
-                                            // 继承了 colorFilter 的任务可用 {} 关闭后再设置这两项。withoutDet 为 true 时仍用同一掩码定位文字。
+                                            // 启用 colorFilter 时，当前任务不能同时设置 binThreshold（基任务的 binThreshold 也不生效）；
+                                            // 继承了 colorFilter 的任务可用 {} 关闭后再设置 binThreshold。
+                                            // withoutDet 为 false 时：useRaw 为 true（默认）保留激活区域原图像素并将非激活区域置黑，false 时使用纯二值图识别。
+                                            // withoutDet 为 true 时：用同一掩码定位文字，并按 useRaw 决定送原图或屏蔽非激活区域后的原图。
 
         "withoutDet": false,                // 可选项，是否不使用检测模型
                                             // 不填写默认 false
 
+        "useRaw": true,                     // 可选项，是否保留原图像素（withoutDet 为 true 或启用 colorFilter 时生效，默认 true）
+                                            // withoutDet 为 true 时：true 用掩码定位后送原图，false 用掩码屏蔽非激活区域后送原图
+                                            // withoutDet 为 false 且启用 colorFilter 时：true 保留激活区域原图像素并将非激活区域置黑，false 送纯二值图
+
         /* 以下字段仅当 algorithm 为 OcrDetect 且 withoutDet 为 true 时有效 */
 
-        // "useRaw": true,                  // 可选项，是否使用原图匹配
-                                            // 不填写默认 true，false 时为灰度匹配
-
-        // "binThreshold": [140, 255],      // 可选项，二值化灰度阈值（默认 [140, 255]）
+        // "binThreshold": [140, 255],      // 可选项，二值化灰度阈值（默认 [140, 255]），等价于单区间 Gray 的 colorFilter，不能与 colorFilter 同任务混用
                                             // 灰度值不处于范围的像素将被视为背景，排除在文字区域之外
                                             // 最终保留 [lower, upper] 区间的像素作为文字前景
 

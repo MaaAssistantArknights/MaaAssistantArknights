@@ -53,6 +53,7 @@ public:
 
 protected:
     static cv::Mat make_color_mask(const cv::Mat& image, const OcrColorFilter& filter);
+    cv::Mat make_bin_mask(const cv::Mat& image) const;
     virtual void _set_roi(const Rect& roi) = 0;
     virtual void _set_task_info(OcrTaskInfo task_info);
 
