@@ -160,7 +160,13 @@ bool asst::OperProgressProcessTask::_run()
                 // 上一个技能进过训练室但没有回到档案页（如命中 MAX 已达成、材料不足），
                 // 本技能的精英阶段、等级与专精图标都要在档案页识别，先退回档案页
                 if (m_left_oper_files && !back_to_oper_files()) {
-                    LogWarn << __FUNCTION__ << "| failed to return to the operator files page before skill" << i + 1;
+                    LogWarn << __FUNCTION__ << "| failed to return to the operator files page, skip skill" << i + 1;
+                    report_skill_result(
+                        target.role,
+                        target.name,
+                        need_exit() ? ResultDetail::Interrupt : ResultDetail::RecognitionFailed,
+                        std::array<int, 3> { 0, 0, 0 });
+                    continue;
                 }
                 int training_level = 0;
                 auto skill_ret = execute_mastery(target.role, target.name, i + 1, arr[i], training_level);
@@ -629,8 +635,8 @@ asst::OperProgressProcessTask::ResultDetail asst::OperProgressProcessTask::execu
 
 bool asst::OperProgressProcessTask::back_to_oper_files()
 {
-    // 已在档案页时点返回会退回干员列表，先确认画面再决定是否返回
-    if (!run_task("OperProgress@OperFiles", 1) && !run_task("OperProgress@ReturnToOperFilesPage")) {
+    // 已在档案页时点返回会退回干员列表，所以档案页标志排在返回按钮前面
+    if (!run_task(std::vector<std::string> { "OperProgress@OperFiles", "OperProgress@ReturnToOperFilesPage" })) {
         return false;
     }
     m_left_oper_files = false;
