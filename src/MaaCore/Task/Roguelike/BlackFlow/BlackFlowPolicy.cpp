@@ -646,8 +646,22 @@ PolicyDecision PolicyExecutor::choose(
     }
     const std::size_t safe_count = eligible.size();
 
+    const bool local_fast = policy.profile_id == "start_run_animals" &&
+                            std::ranges::find(policy.modules, "local_fast_opening") != policy.modules.end();
+    const auto flag = [&](std::string_view key) {
+        const auto* value = facts.find(key);
+        const auto* boolean = value == nullptr ? nullptr : std::get_if<bool>(value);
+        return boolean != nullptr && *boolean;
+    };
+    const bool cultivation_done = flag("cultivation_target_obtained") || flag("cultivation_completed");
+    const bool explore_reveal = local_fast && run.floor <= 3 && !cultivation_done && !flag("scrap_shop_available") &&
+                                (run.floor > 1 || !flag("shop_seed_checked"));
     std::vector<const PolicyRule*> active_rules;
     for (const auto& rule : policy.rules) {
+        // In local preparation, ordinary and light landing gains use the same metric.
+        if (local_fast && rule.id == "light_reveals_three") {
+            continue;
+        }
         if (rule_is_active(rule, facts)) {
             active_rules.emplace_back(&rule);
         }
@@ -656,6 +670,12 @@ PolicyDecision PolicyExecutor::choose(
         return std::tie(lhs->tier, lhs->rank, lhs->id) < std::tie(rhs->tier, rhs->rank, rhs->id);
     });
 
+    const bool direct_shop_mode = std::ranges::any_of(active_rules, [](const PolicyRule* rule) {
+        return rule->id == "fast_opening_direct_cultivation";
+    });
+    const bool immediate_explore_mode = std::ranges::any_of(active_rules, [](const PolicyRule* rule) {
+        return rule->id == "fast_opening_immediate_hidden";
+    });
     const PolicyRule* decisive_hard_rule = nullptr;
     std::erase_if(eligible, [&](const PolicyCandidate* candidate) {
         for (const PolicyRule* rule : active_rules) {
@@ -828,8 +848,18 @@ PolicyDecision PolicyExecutor::choose(
                     const std::vector<const Milestone*> group(
                         active_milestones.begin() + begin,
                         active_milestones.begin() + end);
+                    // Ordinary shops are a small route bonus, not a reason to spend
+                    // scarce long-range mobility. The actual cultivation goal is unchanged.
+                    const bool ordinary_shop = local_fast && std::ranges::all_of(group, [](const Milestone* milestone) {
+                                                   return milestone->page_intent == "shop.seed_priority";
+                                               });
+                    const auto* mobility_fact = candidate->facts.find("candidate.route_mobility_cost");
+                    const auto* mobility =
+                        mobility_fact == nullptr ? nullptr : std::get_if<std::int64_t>(mobility_fact);
+                    const int mobility_cost = ordinary_shop && mobility != nullptr ? static_cast<int>(*mobility) : 0;
                     add_score(
                         candidate->estimated_duration + candidate->battle_count + candidate->processing_move_count +
+                            mobility_cost +
                             (minimize_intermediate_interactions ? candidate->intermediate_interaction_count : 0) -
                             progress_sum,
                         { .category = category, .milestones = group, .net_of_route_cost = true });
@@ -845,8 +875,81 @@ PolicyDecision PolicyExecutor::choose(
                 add_rule(*rule, DecisionReasonCategory::ResourceReserve);
             }
         }
+        const auto route_fact = [&](std::string_view key, int fallback = 0) -> int {
+            const auto* value = candidate->facts.find(key);
+            const auto* number = value == nullptr ? nullptr : std::get_if<std::int64_t>(value);
+            return number == nullptr ? fallback : static_cast<int>(*number);
+        };
+        if (direct_shop_mode) {
+            // No future floor after cultivation. Rank safe shop routes by time,
+            // not exploration value or residual processing-item inventory.
+            add_metric(candidate->battle_count, DecisionReasonCategory::RiskAvoidance, "battle_count");
+            add_metric(
+                candidate->intermediate_interaction_count,
+                DecisionReasonCategory::TieBreak,
+                "intermediate_interaction_count");
+            add_metric(candidate->estimated_duration, DecisionReasonCategory::TieBreak, "estimated_duration");
+            if (local_fast) {
+                add_metric(
+                    route_fact("candidate.route_mobility_cost"),
+                    DecisionReasonCategory::ResourceReserve,
+                    "mobility_opportunity_cost");
+            }
+            add_metric(candidate->risk_score, DecisionReasonCategory::RiskAvoidance, "risk_score");
+            ranked.emplace_back(std::move(entry));
+            continue;
+        }
+        // Local floor-three exploration: compare the next real AP cost after
+        // immediate reveal category, before speculative long-route rewards.
+        // Preview cost changes already invalidate the proposal and replan.
+        if (immediate_explore_mode) {
+            add_metric(
+                candidate->move.predicted_action_point_cost,
+                DecisionReasonCategory::RouteCost,
+                "immediate_action_point_cost");
+        }
         append_milestone_groups(MilestoneKind::Preferred, DecisionReasonCategory::PreferredGoal);
         append_milestone_groups(MilestoneKind::Opportunistic, DecisionReasonCategory::Development);
+        if (local_fast) {
+            // Compare useful, newly revealed nodes per full safe route cost.
+            // Remaining route cost matters: revealing a remote branch is not free.
+            if (explore_reveal) {
+                // Rank the best complete route's de-duplicated coverage, not
+                // the immediate landing's reveal count divided by exit cost.
+                const auto* complete = candidate->facts.find("candidate.route_complete");
+                if (run.floor <= 2) {
+                    add_metric(
+                        complete != nullptr && std::get_if<bool>(complete) && std::get<bool>(*complete) ? 0 : 1,
+                        DecisionReasonCategory::SafetyFallback,
+                        "complete_safe_route");
+                }
+                add_metric(
+                    -route_fact(
+                        "candidate.route_reveal_utility",
+                        8 * route_fact("candidate.useful_reveal_count") - 2 * candidate->estimated_duration),
+                    DecisionReasonCategory::Development,
+                    "cumulative_connected_reveal");
+                add_metric(
+                    -route_fact("candidate.route_useful_reveal_count"),
+                    DecisionReasonCategory::Development,
+                    "route_useful_reveal_count");
+            }
+            else if (run.floor <= 2) {
+                // Goal complete: no development detour. A safe direct exit wins
+                // over extra interactions, and unused flights have no value once
+                // the animal target is already secured.
+                add_metric(
+                    candidate->intermediate_interaction_count,
+                    DecisionReasonCategory::TieBreak,
+                    "intermediate_interaction_count");
+                if (cultivation_done) {
+                    add_metric(
+                        candidate->move.terminal_on_completion ? 0 : 1,
+                        DecisionReasonCategory::StrategyEnd,
+                        "direct_exit_after_cultivation");
+                }
+            }
+        }
         for (const PolicyTier tier : { PolicyTier::Development, PolicyTier::Risk }) {
             for (const PolicyRule* rule : active_rules) {
                 if ((rule->kind == RuleKind::Prefer || rule->kind == RuleKind::TieBreak) && rule->tier == tier) {
@@ -866,11 +969,28 @@ PolicyDecision PolicyExecutor::choose(
         }
         // 行动力本层用不完就作废，残值为零；跨层保留的加工品省下来下一层还能用，残值为正。
         // 所以收益打平时先比加工品，再比步数，不能反过来。
-        add_metric(
-            candidate->persistent_processing_move_count,
-            DecisionReasonCategory::ResourceReserve,
-            "persistent_processing_move_count");
+        if (!immediate_explore_mode) {
+            add_metric(
+                candidate->persistent_processing_move_count,
+                DecisionReasonCategory::ResourceReserve,
+                "persistent_processing_move_count");
+        }
+        if (local_fast) {
+            add_metric(
+                route_fact("candidate.route_mobility_cost"),
+                DecisionReasonCategory::ResourceReserve,
+                "mobility_opportunity_cost");
+        }
         add_metric(candidate->estimated_duration, DecisionReasonCategory::TieBreak, "estimated_duration");
+        if (local_fast && run.floor <= 2) {
+            const auto* complete = candidate->facts.find("candidate.route_complete");
+            const bool complete_route = complete != nullptr && std::get_if<bool>(complete) && std::get<bool>(*complete);
+            const auto* types = candidate->facts.find("candidate.guaranteed_route_node_types");
+            const auto* names = types == nullptr ? nullptr : std::get_if<std::vector<std::string>>(types);
+            const bool evacuate = complete_route && names != nullptr &&
+                                  std::ranges::find(*names, std::string("evacuate")) != names->end();
+            add_metric(evacuate ? 0 : 1, DecisionReasonCategory::TieBreak, "prefer_evacuate_exit");
+        }
         add_metric(candidate->processing_move_count, DecisionReasonCategory::ResourceReserve, "processing_move_count");
         add_metric(candidate->risk_score, DecisionReasonCategory::RiskAvoidance, "risk_score");
         for (const PolicyRule* rule : active_rules) {
@@ -895,6 +1015,20 @@ PolicyDecision PolicyExecutor::choose(
     // 页面意图不在这里决定。地图阶段只知道节点在地图上的身份，隐藏节点要进去才认得出，
     // 提前绑定会把秘境行商这类节点分流到通用页面。意图由 BlackFlowSession 在进入并分类之后解析。
     decision.selected = ranked.front().candidate->move;
+    if (const auto* reveal = ranked.front().candidate->facts.find("candidate.light_reveal_count")) {
+        if (const auto* count = std::get_if<std::int64_t>(reveal)) {
+            decision.light_reveal_count = *count;
+        }
+    }
+    const auto read_route_fact = [&](std::string_view key) -> std::int64_t {
+        const auto* v = ranked.front().candidate->facts.find(key);
+        const auto* n = v == nullptr ? nullptr : std::get_if<std::int64_t>(v);
+        return n == nullptr ? 0 : *n;
+    };
+    decision.route_reveal_count = read_route_fact("candidate.route_reveal_count");
+    decision.route_useful_reveal_count = read_route_fact("candidate.route_useful_reveal_count");
+    decision.route_mobility_cost = read_route_fact("candidate.route_mobility_cost");
+    decision.route_reveal_utility = read_route_fact("candidate.route_reveal_utility");
     decision.planned_route = ranked.front().candidate->planned_route;
     decision.planned_route_steps = ranked.front().candidate->planned_route_steps;
     decision.planned_milestone_progress = ranked.front().candidate->milestone_progress;

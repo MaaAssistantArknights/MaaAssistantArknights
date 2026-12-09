@@ -216,7 +216,17 @@ RoutingCycleOutcome execute_replanning_cycle(Session& session, IBlackFlowTaskPor
         return { RoutingCycleStatus::SessionTerminated, {}, {} };
     }
     BlackFlowPlan plan = session.plan(&error);
+    if constexpr (requires { session.request_exploration_probe(plan); }) {
+        if (session.request_exploration_probe(plan)) {
+            return { RoutingCycleStatus::MovementSelectionRequired, {}, {} };
+        }
+    }
     if (!plan) {
+        if constexpr (requires { session.request_inventory_retry(); }) {
+            if (session.request_inventory_retry()) {
+                return { RoutingCycleStatus::MovementInventoryObservationRequired, {}, {} };
+            }
+        }
         return { RoutingCycleStatus::Failed, "planning_failed", std::move(error) };
     }
     const MoveCandidate candidate = *plan.decision.selected;

@@ -544,8 +544,33 @@ std::optional<std::vector<CompactMoveAction>>
         }
     }
 
+    // M02 (报废假肢) and M03 (标准引擎) have identical range, AP,
+    // target mask, effects and lifetime. For the fast opening experiment,
+    // their remaining charges form an interchangeable capability. Keep the
+    // real item ID and consume the more plentiful item first: its existing
+    // ceil(6/charges) opportunity cost is no larger. Disable compression if
+    // any action-specific correction or prohibition could break equivalence.
+    MovementKind redundant_eight_neighbor = MovementKind::Walk;
+    if (m_options.compress_equivalent_moves && m_run->costs.action_cost_overrides.empty() &&
+        m_options.forbidden_action_ids.empty() && !m_run->cross_floor_expired.contains(MovementKind::M02) &&
+        !m_run->cross_floor_expired.contains(MovementKind::M03)) {
+        const auto* a = find_movement_spec(MovementKind::M02);
+        const auto* b = find_movement_spec(MovementKind::M03);
+        const int c2 = source.movement_charges[movement_index(MovementKind::M02)];
+        const int c3 = source.movement_charges[movement_index(MovementKind::M03)];
+        if (a && b && c2 > 0 && c3 > 0 && a->range == b->range && a->target_types == b->target_types &&
+            a->random_target == b->random_target && a->expires_on_floor_end == b->expires_on_floor_end &&
+            a->landing_type_after_move == b->landing_type_after_move &&
+            a->effect.action_point_gain == b->effect.action_point_gain && a->effect.hope_gain == b->effect.hope_gain &&
+            a->effect.ingot_gain == b->effect.ingot_gain &&
+            m_run->costs.movement_cost(*a) == m_run->costs.movement_cost(*b)) {
+            // Deterministic tie: retain M02, as in the original enumeration.
+            redundant_eight_neighbor = c2 >= c3 ? MovementKind::M03 : MovementKind::M02;
+        }
+    }
     for (const MovementSpec& movement : movement_specs()) {
-        if (movement.kind == MovementKind::Walk || movement.landing_type_after_move.has_value()) {
+        if (movement.kind == redundant_eight_neighbor || movement.kind == MovementKind::Walk ||
+            movement.landing_type_after_move.has_value()) {
             continue;
         }
         const int charges = source.movement_charges[movement_index(movement.kind)];

@@ -5,6 +5,8 @@
 #include "BlackFlowRoutingLoop.h"
 
 #include <algorithm>
+#include <chrono>
+#include <exception>
 #include <limits>
 #include <regex>
 #include <tuple>
@@ -183,6 +185,10 @@ bool BlackFlowSession::initialize(std::string profile, std::string* error)
     m_result.reset();
     m_result_reported = false;
     m_movement_inventory_refresh_required = true;
+    m_inventory_retry_origin = InvalidNodeId;
+    m_exploration_probe_origin = InvalidNodeId;
+    m_exploration_probed.clear();
+    m_exploration_probe.reset();
     m_persisted_image_packages = 0;
     ++m_run_revision;
     m_page_revision = 0;
@@ -243,7 +249,7 @@ void BlackFlowSession::set_cultivated_animal_types(std::vector<CultivatedAnimalT
     m_cultivated_animal_types.reserve(types.size());
     for (const CultivatedAnimalType type : types) {
         // 组合目标保留每只动物；旧的单品种模式继续使用原有的品种列表。
-        if (!m_cultivation_targets.empty() ||
+        if (!m_cultivation_targets.empty() || !m_cultivation_alternatives.empty() ||
             std::find(m_cultivated_animal_types.begin(), m_cultivated_animal_types.end(), type) ==
                 m_cultivated_animal_types.end()) {
             m_cultivated_animal_types.emplace_back(type);
@@ -253,13 +259,16 @@ void BlackFlowSession::set_cultivated_animal_types(std::vector<CultivatedAnimalT
     // 是否拿到目标动物必须在这里落成事实：培育插件先调本函数、再提交页面结果，而终止规则
     // 在页面结果提交的末尾求值，此刻写入才赶得上同一拍的结算。进店没能下种时收获为空，
     // 事实置假，正好落进 ｢培育已了结但没拿到目标｣ 那一条终止规则。
+    const auto matches = [&](const std::vector<CultivatedAnimalType>& targets) {
+        return std::ranges::all_of(targets, [&](CultivatedAnimalType target) {
+            return std::ranges::count(m_cultivated_animal_types, target) >= std::ranges::count(targets, target);
+        });
+    };
     const bool obtained =
-        m_cultivation_targets.empty()
-            ? std::ranges::find(m_cultivated_animal_types, m_cultivation_target) != m_cultivated_animal_types.end()
-            : std::ranges::all_of(m_cultivation_targets, [&](CultivatedAnimalType target) {
-                  return std::ranges::count(m_cultivated_animal_types, target) >=
-                         std::ranges::count(m_cultivation_targets, target);
-              });
+        (m_cultivation_targets.empty()
+             ? std::ranges::find(m_cultivated_animal_types, m_cultivation_target) != m_cultivated_animal_types.end()
+             : matches(m_cultivation_targets)) ||
+        std::ranges::any_of(m_cultivation_alternatives, matches);
     std::string error;
     if (!set_fact("cultivation_target_obtained", obtained, &error)) {
         Log.error("BlackFlow cultivation target fact update failed", error);
@@ -453,6 +462,12 @@ void BlackFlowSession::evaluate_terminal_rules()
         };
         result.next_action =
             rule.next_action.empty() ? (rule.succeeded ? "stop_run" : m_policy->failure_action) : rule.next_action;
+        if (m_profile == "start_run_animals") {
+            result.cultivated_animal_types.reserve(m_cultivated_animal_types.size());
+            for (const auto type : m_cultivated_animal_types) {
+                result.cultivated_animal_types.emplace_back(to_string(type));
+            }
+        }
         if (is_baby_animal_profile(m_profile) && result.outcome == "baby_cultivation_completed") {
             result.cultivation_target = std::string(to_string(m_cultivation_target));
             result.cultivated_animal_types.reserve(m_cultivated_animal_types.size());
@@ -837,6 +852,11 @@ void BlackFlowSession::queue_decision()
         { "reason_category", std::string(to_string(decision.reason_category)) },
         { "decisive_rule_id", decision.decisive_rule_id },
         { "decisive_metric", decision.decisive_metric },
+        { "light_reveal_count", decision.light_reveal_count },
+        { "route_reveal_count", decision.route_reveal_count },
+        { "route_useful_reveal_count", decision.route_useful_reveal_count },
+        { "route_mobility_cost", decision.route_mobility_cost },
+        { "route_reveal_utility", decision.route_reveal_utility },
         { "decisive_milestone_ids", string_array(decision.decisive_milestone_ids) },
         { "forgone_milestone_ids", string_array(decision.forgone_milestone_ids) },
         { "total_candidates", decision.total_candidates },
@@ -1288,12 +1308,83 @@ bool BlackFlowSession::apply_movement_panel_observation(
     return true;
 }
 
+bool BlackFlowSession::fast_preparation() const noexcept
+{
+    return m_policy.has_value() && m_profile == "start_run_animals" && m_run.floor >= 1 && m_run.floor <= 3 &&
+           std::ranges::find(m_policy->modules, "local_fast_opening") != m_policy->modules.end();
+}
+
+bool BlackFlowSession::fast_inventory_floor() const noexcept
+{
+    return m_run.floor >= 2 && fast_preparation();
+}
+
+bool BlackFlowSession::fast_cultivation_can_finish_in_shop() const
+{
+    if (!fast_preparation() || !m_policy.has_value()) {
+        return false;
+    }
+    if (m_result.has_value()) {
+        return m_result->next_action == "restart_current_run";
+    }
+    FactStore facts = m_facts.merged();
+    facts.set("cultivation_completed", true);
+    for (const auto& rule : m_policy->terminal_rules) {
+        if (!rule.when.evaluate(facts)) {
+            continue;
+        }
+        const auto action =
+            rule.next_action.empty() ? (rule.succeeded ? "stop_run" : m_policy->failure_action) : rule.next_action;
+        return action == "restart_current_run";
+    }
+    return false;
+}
+
+bool BlackFlowSession::fast_third_floor() const noexcept
+{
+    return m_run.floor == 3 && fast_inventory_floor();
+}
+
+bool BlackFlowSession::fast_third_floor_exploring() const noexcept
+{
+    return fast_third_floor() && !has_node_type(m_map_version.map.snapshot(), NodeType::ScrapShop);
+}
+
+bool BlackFlowSession::request_inventory_retry()
+{
+    if (!fast_inventory_floor() || m_inventory_retry_origin == m_run.current_node) {
+        return false;
+    }
+    m_inventory_retry_origin = m_run.current_node;
+    request_movement_inventory_observation();
+    Log.info("BlackFlow fast inventory retry before route failure");
+    return true;
+}
+
+bool BlackFlowSession::request_exploration_probe(const BlackFlowPlan& plan)
+{
+    // All owned deterministic movement kinds are already expanded by the planner.
+    // Do not equip every alternative just to check its range. The selected move
+    // still uses the ordinary preview and transaction validation.
+    (void)plan;
+    return false;
+}
+
 bool BlackFlowSession::apply_movement_inventory_observation(
     const std::unordered_map<MovementKind, int>& visible_movements,
     std::string* error)
 {
     BlackFlowSession staged = *this;
     const RunResources resources_before = staged.m_run.resources;
+    if (staged.fast_inventory_floor() && staged.m_movement_inventory_assumed && !visible_movements.empty() &&
+        !visible_movements.contains(MovementKind::M11)) {
+        staged.m_run.resources.movement_charges.erase(MovementKind::M11);
+        staged.m_run.resources.movement_pieces.erase(MovementKind::M11);
+        if (staged.m_run.active_movement == MovementKind::M11) {
+            staged.m_run.active_movement.reset();
+        }
+        Log.info("BlackFlow removed unobserved assumed full-map movement");
+    }
     for (const auto& [movement, pieces] : visible_movements) {
         const MovementSpec* spec = find_movement_spec(movement);
         if (movement == MovementKind::Walk || spec == nullptr || spec->initial_charges <= 0 || pieces <= 0) {
@@ -1320,6 +1411,15 @@ bool BlackFlowSession::apply_movement_inventory_observation(
         ++staged.m_run.resources_revision;
     }
     staged.m_movement_inventory_refresh_required = false;
+    if (staged.fast_inventory_floor()) {
+        staged.m_movement_inventory_assumed = false;
+        for (const auto& [kind, count] : staged.m_run.resources.movement_charges) {
+            const auto* spec = find_movement_spec(kind);
+            if (spec != nullptr && count > 0) {
+                Log.info("BlackFlow fast exploration inventory", spec->id, "estimated charges", count);
+            }
+        }
+    }
     if (!staged.synchronize_resource_facts(error)) {
         return false;
     }
@@ -1398,8 +1498,83 @@ BlackFlowPlan BlackFlowSession::plan(std::string* error)
         request.undemotable_binding_count = goals.undemotable_count;
         request.no_AP_is_terminal = m_policy->no_AP_is_terminal_floors.contains(m_run.floor);
         request.forbidden_actions = &m_unreachable_actions;
+        // A blocked-route probe is useful only while its node remains uncertain.
+        // Once a preview/observation identifies empty ground, rank it together
+        // with all safe moves; never let a stale probe bypass exploration rules.
+        if (fast_third_floor_exploring() && m_pending_probe_target.has_value()) {
+            const Node* probe = request.map->find_node(*m_pending_probe_target);
+            if (probe != nullptr && probe->type == NodeType::Empty) {
+                m_pending_probe_target.reset();
+            }
+        }
         request.probe_target = m_pending_probe_target;
-        result = BlackFlowPlanner {}.plan(request);
+        // Conservative observation pilot: keep transit/safety-critical floors serial.
+        const bool pilot = fast_third_floor_exploring() && request.no_AP_is_terminal &&
+                           goals.binding_candidates.empty() && goals.terminal_nodes.empty() &&
+                           !request.probe_target.has_value() && m_unreachable_actions.empty() &&
+                           m_run.costs.action_cost_overrides.empty() && m_run.costs.movement_cost_overrides.empty() &&
+                           m_run.costs.walk_cost_per_edge == 1;
+        request.route_search.cache_route_visibility = pilot;
+        request.route_search.compress_equivalent_moves = pilot;
+        const auto charges = [&](MovementKind kind) {
+            const auto found = m_run.resources.movement_charges.find(kind);
+            return found != m_run.resources.movement_charges.end() && found->second > 0 &&
+                   !m_run.cross_floor_expired.contains(kind);
+        };
+        // Limit multi-worker execution to the inventory family tested offline.
+        // Free moves, random destinations, dedicated merchant flights and other
+        // special effects keep the original serial path.
+        const bool tested_inventory = std::ranges::all_of(m_run.resources.movement_charges, [&](const auto& entry) {
+            if (!charges(entry.first)) {
+                return true;
+            }
+            switch (entry.first) {
+            case MovementKind::M02:
+            case MovementKind::M03:
+            case MovementKind::M05:
+            case MovementKind::M06:
+            case MovementKind::M11:
+                return true;
+            default:
+                return false;
+            }
+        });
+        if (pilot && tested_inventory && charges(MovementKind::M02) && charges(MovementKind::M03)) {
+            request.route_search.parallel_workers = 8;
+        }
+        const auto started = std::chrono::steady_clock::now();
+        bool retry_serial = false;
+        try {
+            result = BlackFlowPlanner {}.plan(request);
+        }
+        catch (const std::exception& ex) {
+            if (!pilot) {
+                throw;
+            }
+            Log.warn("BlackFlow routing pilot exception, retry original serial", ex.what());
+            retry_serial = true;
+        }
+        if (pilot && (retry_serial || !result)) {
+            retry_serial = true;
+            request.route_search.parallel_workers = 1;
+            request.route_search.compress_equivalent_moves = false;
+            request.route_search.cache_route_visibility = false;
+            result = BlackFlowPlanner {}.plan(request);
+        }
+        Log.info(
+            "BlackFlow route compute pilot",
+            "floor",
+            m_run.floor,
+            "enabled",
+            pilot,
+            "workers",
+            result.parallel_workers_used,
+            "fallback",
+            result.parallel_fallback || retry_serial,
+            "expansions",
+            result.route_search_expansions,
+            "elapsed_ms",
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
         Log.info(
             "BlackFlow strategy goals",
             "profile",
@@ -1565,7 +1740,8 @@ PreviewDisposition BlackFlowSession::accept_preview(MovePreview preview, std::st
     return result;
 }
 
-PreviewDisposition BlackFlowSession::accept_preview_in_place(MovePreview preview, std::string* error)
+PreviewDisposition
+    BlackFlowSession::accept_preview_in_place(MovePreview preview, std::string* error, bool reuse_corrected_preview)
 {
     if (!m_transaction.has_value()) {
         if (error != nullptr) {
@@ -1653,6 +1829,29 @@ PreviewDisposition BlackFlowSession::accept_preview_in_place(MovePreview preview
         m_transaction->invalidate();
         m_transaction.reset();
         m_transaction_id.clear();
+        // Replan on the corrected map while the preview remains open. Reuse
+        // only the exact same move at the newly verified cost and revision.
+        if (reuse_corrected_preview && fast_preparation() && proposal.controllable &&
+            m_run.active_movement.has_value() && *m_run.active_movement == proposal.movement &&
+            preview.reachability == PreviewReachability::Reachable) {
+            std::string replan_error;
+            const auto corrected = plan(&replan_error);
+            if (corrected && corrected.decision.selected.has_value()) {
+                const auto& selected = *corrected.decision.selected;
+                if (selected.controllable && selected.source == proposal.source && selected.target == proposal.target &&
+                    selected.landing == proposal.landing && selected.movement == proposal.movement &&
+                    selected.action_id == proposal.action_id &&
+                    selected.predicted_action_point_cost == preview.exact_action_point_cost &&
+                    begin_transaction(selected, &replan_error)) {
+                    const auto disposition = accept_preview_in_place(preview, &replan_error, false);
+                    if (disposition == PreviewDisposition::ReadyToCommit && validate_commit(&replan_error)) {
+                        Log.info("BlackFlow corrected preview reused without reopening", selected.action_id);
+                        return disposition;
+                    }
+                    cancel_transaction();
+                }
+            }
+        }
         return PreviewDisposition::ReplanAfterDismiss;
     }
 
@@ -2301,7 +2500,23 @@ bool BlackFlowSession::apply_node_task_result(
     m_page_context = std::move(updated_page);
     m_transaction = std::move(updated_transaction);
     if (result.kind == NodeTaskResultKind::PageCompleted) {
-        m_movement_inventory_refresh_required = true;
+        // Move transactions already debit the selected item's charges. Reward popups
+        // separately invalidate the inventory; shop transactions can replace items.
+        // Keep the floor-transition and exceptional recovery refreshes.
+        const NodeType completed_type = m_page_context->node_type;
+        const auto shop_rule = completed_type == NodeType::Shop ? shopping_rule() : std::nullopt;
+        const bool seed_only_shop = shop_rule.has_value() &&
+                                    (shop_rule->get().buy_table == "local_seedmax_v2_floor1" ||
+                                     shop_rule->get().buy_table == "local_seedmax_v2_seed") &&
+                                    shop_rule->get().sell_table.empty();
+        if (fast_preparation() && completed_type == NodeType::Shop && seed_only_shop) {
+            Log.info("BlackFlow seed-only shop: retain movement inventory cache");
+        }
+        if (!fast_preparation() || (completed_type == NodeType::Shop && !seed_only_shop) ||
+            completed_type == NodeType::ScrapShop || completed_type == NodeType::Expedition ||
+            is_combat_node_type(completed_type)) {
+            m_movement_inventory_refresh_required = true;
+        }
         queue_node_resolution(*m_page_context);
     }
     refresh_mission();

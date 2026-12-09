@@ -75,30 +75,44 @@ bool asst::RoguelikeStageEncounterTaskPlugin::_run()
     const std::string themed_ocr_task = theme + "@Roguelike@StageEncounterOcr";
     const auto event_name_task_ptr =
         Task.get(themed_ocr_task) != nullptr ? Task.get(themed_ocr_task) : Task.get("Roguelike@StageEncounterOcr");
-    sleep(event_name_task_ptr->pre_delay);
-
+    const bool fast =
+        theme == RoguelikeTheme::BlackFlow && m_blackflow_session != nullptr && m_blackflow_session->fast_preparation();
+    // Try the current page first; only wait when the title is not ready.
+    if (!fast) {
+        sleep(event_name_task_ptr->pre_delay);
+    }
     if (need_exit()) {
         return false;
     }
 
-    cv::Mat image = ctrler()->get_image();
-    OCRer name_analyzer(image);
-    name_analyzer.set_task_info(event_name_task_ptr);
-    name_analyzer.set_required(event_names);
+    auto read_title = [&](const cv::Mat& image) -> std::optional<std::string> {
+        OCRer analyzer(image);
+        analyzer.set_task_info(event_name_task_ptr);
+        analyzer.set_required(event_names);
+        if (!analyzer.analyze() || analyzer.get_result().empty()) {
+            return std::nullopt;
+        }
+        return analyzer.get_result().front().text;
+    };
+    auto title = read_title(ctrler()->get_image());
+    if (fast && !title.has_value()) {
+        const auto deadline =
+            std::chrono::steady_clock::now() + std::chrono::milliseconds(event_name_task_ptr->pre_delay);
+        do {
+            if (!sleep(100) || need_exit()) {
+                break;
+            }
+            title = read_title(ctrler()->get_image());
+        } while (!title.has_value() && std::chrono::steady_clock::now() < deadline && !need_exit());
+    }
 
-    if (!name_analyzer.analyze()) {
+    if (!title.has_value()) {
         Log.error("Unknown Event");
         callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("EncounterOcrError"));
         return true;
     }
 
-    const auto& result_vec = name_analyzer.get_result();
-    if (result_vec.empty()) {
-        Log.error("Unknown Event");
-        return true;
-    }
-
-    std::string current_event_name = result_vec.front().text;
+    std::string current_event_name = *title;
     m_reported_event_name.clear();
 
     // 处理主事件及其链式 next_event
@@ -468,7 +482,77 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_black
     size_t choose_option)
 {
     reset_option_list_and_view_data();
-    if (!update_option_list()) {
+    bool complete_current_view = false;
+    bool direct_exit = false;
+    std::string direct_text;
+    if (event.name == "险路尽头" && choose_option == 1) {
+        direct_text = "说服同伴";
+    }
+    else if (!event.continue_single_option && !event.option_text.empty()) {
+        direct_text = event.option_text.front();
+    }
+    if (m_blackflow_session != nullptr && m_blackflow_session->fast_preparation()) {
+        cv::Mat image = get_event_image();
+        if (!image.empty()) {
+            // Title was already recognized. The left-side narrative is safe to
+            // advance, but only do so when the option headers are not ready.
+            Matcher header(image);
+            header.set_task_info("BlackFlow@RoguelikeEncounterOptionAnalyzer-OptionHeaderBar");
+            if (!header.analyze() && !need_exit()) {
+                const auto click_task = Task.get("BlackFlow@Roguelike@StageEncounterJudgeClick");
+                if (click_task != nullptr && ctrler()->click(click_task->specific_rect)) {
+                    Log.info("BlackFlow encounter narrative fast-forward", event.name);
+                    for (int attempt = 0; attempt < 6 && !need_exit(); ++attempt) {
+                        if (!sleep(100)) {
+                            break;
+                        }
+                        image = get_event_image();
+                        if (image.empty()) {
+                            break;
+                        }
+                        Matcher ready(image);
+                        ready.set_task_info("BlackFlow@RoguelikeEncounterOptionAnalyzer-OptionHeaderBar");
+                        if (ready.analyze()) {
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!image.empty() && !need_exit()) {
+                RoguelikeEncounterOptionAnalyzer analyzer(image);
+                analyzer.set_theme(m_config->get_theme());
+                if (analyzer.analyze()) {
+                    const auto& options = analyzer.get_result();
+                    const bool all_text =
+                        std::ranges::all_of(options, [](const auto& option) { return !option.text.empty(); });
+                    const auto exact = std::ranges::find_if(options, [&](const auto& option) {
+                        return !direct_text.empty() && option.enabled && option.text == direct_text;
+                    });
+                    const bool full = event.option_num > 0 && all_text && options.size() == event.option_num;
+                    // Text-only defaults need not scan hidden alternatives when the first configured text is visible.
+                    // Explicit policy overrides are still resolved against the full list below.
+                    direct_exit = !full && exact != options.end();
+                    const auto index = static_cast<size_t>(std::distance(options.begin(), exact));
+                    if (direct_exit || full) {
+                        m_option_list = options;
+                        complete_current_view = update_view(image) &&
+                                                (direct_exit ? index >= m_view_begin && index < m_view_end &&
+                                                                   m_option_y_in_view[index] != UNDEFINED
+                                                             : m_view_begin == 0 && m_view_end == m_option_list.size());
+                        if (complete_current_view) {
+                            report_analyzed_options();
+                            Log.info("BlackFlow encounter options visible without scrolling", event.name);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    direct_exit = direct_exit && complete_current_view;
+    if (!complete_current_view) {
+        reset_option_list_and_view_data();
+    }
+    if (!complete_current_view && !update_option_list()) {
         LogError << "BlackFlow encounter option analysis failed";
         return std::nullopt;
     }
@@ -490,8 +574,22 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_black
         }
     }
     std::string error;
-    const auto context =
-        m_blackflow_session->prepare_encounter(event.name, m_option_list.size(), available_options, &error);
+    auto context = m_blackflow_session->prepare_encounter(event.name, m_option_list.size(), available_options, &error);
+    // Preserve explicit strategy overrides: scan the full list if a rule exists.
+    if (direct_exit && context.has_value() && context->rule.has_value()) {
+        reset_option_list_and_view_data();
+        if (!update_option_list()) {
+            return std::nullopt;
+        }
+        available_options.clear();
+        for (const auto& option : m_option_list) {
+            if (option.enabled) {
+                available_options.emplace_back(option.text);
+            }
+        }
+        context = m_blackflow_session->prepare_encounter(event.name, m_option_list.size(), available_options, &error);
+        direct_exit = false;
+    }
     if (!context.has_value()) {
         LogError << "BlackFlow encounter decision failed" << error;
         return std::nullopt;
@@ -499,14 +597,21 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_black
     const blackflow::EncounterRule* rule = context->rule.has_value() ? &*context->rule : nullptr;
     SelectionPlan plan = rule != nullptr ? plan_from_rule(*rule) : plan_from_event(event, choose_option);
     plan.continue_single_option = event.continue_single_option;
+    if (direct_exit && rule == nullptr) {
+        plan.option_text = { direct_text };
+        plan.allow_fallback = false;
+        Log.info("BlackFlow preferred text recognized, skip scrolling", event.name, direct_text);
+    }
 
     const auto selected = select_event_option(plan, event.name);
     if (!selected.has_value()) {
         set_blackflow_result(BlackFlowAbandonTask);
         return std::nullopt;
     }
-    // 保留黑流确认完成后的页面稳定等待，再记录策略结果。
-    if (!sleep(Task.get(std::string(BlackFlowLeaveConfirmCompletedTask))->post_delay)) {
+    // Fast preparation has already verified two consecutive post-confirm frames.
+    // All other modes retain the original page stabilization delay.
+    if (!m_blackflow_session->fast_preparation() &&
+        !sleep(Task.get(std::string(BlackFlowLeaveConfirmCompletedTask))->post_delay)) {
         return std::nullopt;
     }
     const std::string& selected_text = m_option_list[selected->index].text;
@@ -629,12 +734,15 @@ bool asst::RoguelikeStageEncounterTaskPlugin::select_analyzed_option(size_t inde
 
     using Clock = std::chrono::steady_clock;
     constexpr auto ClickRetryDelay = std::chrono::seconds(3);
-    constexpr unsigned ObservationDelay = 500;
+    const bool fast = m_config->get_theme() == RoguelikeTheme::BlackFlow && m_blackflow_session != nullptr &&
+                      m_blackflow_session->fast_preparation();
+    const unsigned ObservationDelay = fast ? 100 : 500;
 
     const auto confirm_task = Task.get(m_config->get_theme() + "@Roguelike@StageEncounterLeaveConfirm");
     auto next_click = Clock::time_point {};
     bool option_clicked = false;
     int confirmation_clicks = 0;
+    int absent_after_confirm = 0;
     while (!need_exit()) {
         const auto observed_at = Clock::now();
         const cv::Mat image = get_event_image();
@@ -652,8 +760,15 @@ bool asst::RoguelikeStageEncounterTaskPlugin::select_analyzed_option(size_t inde
                 return false;
             }
             if (confirmation_clicks > 0 && !confirmation) {
-                return true;
+                if (!fast || ++absent_after_confirm >= 2) {
+                    return true;
+                }
+                if (!sleep(ObservationDelay)) {
+                    return false;
+                }
+                continue;
             }
+            absent_after_confirm = 0;
         }
 
         if (confirmation) {

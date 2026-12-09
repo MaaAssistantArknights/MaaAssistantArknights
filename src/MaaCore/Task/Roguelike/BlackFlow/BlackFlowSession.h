@@ -167,16 +167,30 @@ public:
 
     [[nodiscard]] bool completed_page_changes_floor() const noexcept;
 
+    [[nodiscard]] bool fast_preparation() const noexcept;
+    [[nodiscard]] bool fast_inventory_floor() const noexcept;
+    [[nodiscard]] bool fast_third_floor() const noexcept;
+    [[nodiscard]] bool fast_cultivation_can_finish_in_shop() const;
+    [[nodiscard]] bool fast_third_floor_exploring() const noexcept;
+    bool request_inventory_retry();
+
     [[nodiscard]] bool movement_inventory_refresh_required() const noexcept
     {
-        return !m_movement_inventory_assumed && m_movement_inventory_refresh_required;
+        return m_movement_inventory_refresh_required && (!m_movement_inventory_assumed || fast_inventory_floor());
     }
+
+    bool request_exploration_probe(const BlackFlowPlan& plan);
+
+    [[nodiscard]] std::optional<MovementKind> exploration_probe() const noexcept { return m_exploration_probe; }
+
+    void clear_exploration_probe() noexcept { m_exploration_probe.reset(); }
 
     // 跳过背包时没人消费这个标志了，改由路由循环丢掉这一帧、重新观测一次。
     // 节点结算完的第一帧地图还在做揭示动画，目标节点可能没有屏幕坐标。
     [[nodiscard]] bool map_settle_required() const noexcept
     {
-        return m_movement_inventory_assumed && m_movement_inventory_refresh_required;
+        return m_movement_inventory_assumed && m_movement_inventory_refresh_required &&
+               !movement_inventory_refresh_required();
     }
 
     void mark_map_settled() noexcept { m_movement_inventory_refresh_required = false; }
@@ -198,6 +212,11 @@ public:
     void set_cultivation_targets(std::vector<CultivatedAnimalType> targets)
     {
         m_cultivation_targets = std::move(targets);
+    }
+
+    void set_cultivation_alternatives(std::vector<std::vector<CultivatedAnimalType>> alternatives)
+    {
+        m_cultivation_alternatives = std::move(alternatives);
     }
 
     [[nodiscard]] std::optional<std::reference_wrapper<const ShoppingRule>> shopping_rule() const;
@@ -279,7 +298,8 @@ private:
     void finalize_entered_node(const PageExecutionContext& context, bool page_completed);
     void queue_map_summary(std::optional<NodeId> corrected_node = std::nullopt);
     bool synchronize_map_facts(std::string* error);
-    PreviewDisposition accept_preview_in_place(MovePreview preview, std::string* error);
+    PreviewDisposition
+        accept_preview_in_place(MovePreview preview, std::string* error, bool reuse_corrected_preview = true);
     void queue_warning(std::string code, std::string message, DiagnosticTrigger trigger);
     void queue_decision();
     void queue_node_resolution(const PageExecutionContext& context);
@@ -299,6 +319,7 @@ private:
     CultivatedAnimalType m_cultivation_target = CultivatedAnimalType::Cat;
     std::vector<CultivatedAnimalType> m_cultivated_animal_types;
     std::vector<CultivatedAnimalType> m_cultivation_targets;
+    std::vector<std::vector<CultivatedAnimalType>> m_cultivation_alternatives;
     std::optional<ResolvedPolicy> m_policy;
     FactContext m_facts;
     MissionState m_mission;
@@ -329,6 +350,10 @@ private:
     bool m_result_reported = false;
     bool m_movement_inventory_refresh_required = true;
     bool m_movement_inventory_assumed = false;
+    NodeId m_inventory_retry_origin = InvalidNodeId;
+    NodeId m_exploration_probe_origin = InvalidNodeId;
+    std::unordered_set<MovementKind> m_exploration_probed;
+    std::optional<MovementKind> m_exploration_probe;
     DiagnosticSettings m_diagnostics;
     std::size_t m_persisted_image_packages = 0;
     std::uint64_t m_run_revision = 0;
