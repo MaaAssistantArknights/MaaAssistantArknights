@@ -114,6 +114,11 @@ void asst::Controller::clear_info() noexcept
     m_scale_size = { WindowWidthDefault, WindowHeightDefault };
     m_controller = nullptr;
     m_scale_proxy = nullptr;
+    clear_image_cache();
+}
+
+void asst::Controller::clear_image_cache()
+{
     std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
     m_cache_image.release();
     m_preview_image.release();
@@ -155,8 +160,15 @@ cv::Mat asst::Controller::get_resized_image_cache(bool for_preview) const
     const cv::Size d_size(m_scale_size.first, m_scale_size.second);
 
     std::shared_lock<std::shared_mutex> image_lock(m_image_mutex);
+    const bool win32 = uses_win32();
+    if (win32 && !m_controller->inited()) {
+        return {};
+    }
     const auto& image = for_preview && !m_preview_image.empty() ? m_preview_image : m_cache_image;
     if (image.empty()) {
+        if (for_preview || win32) {
+            return {};
+        }
         Log.error("image is empty");
         return { d_size, CV_8UC3 };
     }
@@ -410,6 +422,15 @@ bool asst::Controller::inited() noexcept
     return m_controller->inited();
 }
 
+bool asst::Controller::uses_win32() const noexcept
+{
+#ifdef _WIN32
+    return dynamic_cast<const Win32Controller*>(m_controller.get()) != nullptr;
+#else
+    return false;
+#endif
+}
+
 void asst::Controller::set_touch_mode(const TouchMode& mode) noexcept
 {
     m_touch_mode = mode;
@@ -518,9 +539,7 @@ cv::Mat asst::Controller::get_image(bool raw)
             win32->disconnect_on_screencap_failure();
         }
         if (!win32->inited()) {
-            std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
-            m_cache_image.release();
-            m_preview_image.release();
+            clear_image_cache();
         }
         return {};
     }

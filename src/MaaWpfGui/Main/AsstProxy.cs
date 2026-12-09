@@ -1119,7 +1119,7 @@ public class AsstProxy
 
             case "Disconnect":
                 Connected = false;
-                if (details["why"]?.ToString() == "Win32ScreencapFailed")
+                if (details["why"]?.ToString() is "Win32ScreencapFailed" or "Win32WindowUnavailable")
                 {
                     Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Connection.AttachWindow.Failed"), UiLogColor.Error);
                     break;

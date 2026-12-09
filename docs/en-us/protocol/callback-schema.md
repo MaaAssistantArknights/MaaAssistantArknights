@@ -106,6 +106,10 @@ Todo
   Connection lost (adb/emulator crashed), reconnection successful
 - `Disconnect`  
   Connection lost (adb/emulator crashed), and reconnection failed
+
+  For a Win32 connection, `why` identifies the cause:
+  - `Win32ScreencapFailed`: Task screenshot retries failed. `details` is an empty object `{}`.
+  - `Win32WindowUnavailable`: The window client area could not be queried. `details.error` (number) is the Win32 error code.
 - `ScreencapFailed`  
   Screenshot failed (adb/emulator crashed), and retry failed
 - `TouchModeNotAvailable`  

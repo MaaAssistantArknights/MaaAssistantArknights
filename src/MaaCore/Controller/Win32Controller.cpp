@@ -647,6 +647,8 @@ bool Win32Controller::check_client_size()
 {
     RECT client {};
     if (!GetClientRect(static_cast<HWND>(m_hwnd), &client)) {
+        const auto error = GetLastError();
+        invalidate_connection("Disconnect", "Win32WindowUnavailable", json::object { { "error", error } });
         return false;
     }
     const std::pair<int, int> client_size { client.right, client.bottom };

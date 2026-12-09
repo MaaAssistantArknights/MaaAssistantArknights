@@ -130,6 +130,10 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   连接断开（adb / 模拟器 炸了），重连成功
 - `Disconnect`  
   连接断开（adb / 模拟器 炸了），并重试失败
+
+  Win32 连接断开时通过 `why` 区分原因：
+  - `Win32ScreencapFailed`：任务截图重试失败，`details` 为空对象 `{}`。
+  - `Win32WindowUnavailable`：无法读取窗口客户区，`details.error`（number）为 Win32 错误码。
 - `ScreencapFailed`  
   截图失败（adb / 模拟器 炸了），并重试失败
 - `TouchModeNotAvailable`  

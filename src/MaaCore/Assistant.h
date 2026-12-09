@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <condition_variable>
 #include <future>
 #include <list>
@@ -10,6 +11,11 @@
 
 #include "Common/AsstMsg.h"
 #include "Common/AsstTypes.h"
+
+namespace cv
+{
+class Mat;
+} // namespace cv
 
 struct AsstExtAPI
 {
@@ -124,7 +130,7 @@ public:
 
     std::shared_ptr<Status> status() const { return m_status; }
 
-    bool need_exit() const { return m_thread_idle && m_running; }
+    bool need_exit() const { return (m_thread_idle || m_win32_stop_requested) && m_running; }
 
 private:
     void append_callback(AsstMsg msg, const json::value& detail);
@@ -191,7 +197,9 @@ private:
 
 private:
     void clear_cache();
+    void apply_win32_stop_request();
     bool inited() const noexcept;
+    cv::Mat get_preview_image() const;
 
     bool ctrl_connect(const std::string& adb_path, const std::string& address, const std::string& config);
 #ifdef _WIN32
@@ -216,6 +224,7 @@ private:
     void* m_callback_arg = nullptr;
 
     std::atomic_bool m_thread_idle = true;
+    std::atomic_bool m_win32_stop_requested = false;
     std::atomic_bool m_running = false;
     mutable std::mutex m_mutex;
     std::condition_variable m_condvar;
