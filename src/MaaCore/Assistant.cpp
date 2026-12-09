@@ -767,7 +767,7 @@ void Assistant::working_proc()
             }
 
             const int delay = Config.get_options().task_delay;
-            m_condvar.wait_for(lock, std::chrono::milliseconds(delay), [&] { return m_thread_idle; });
+            m_condvar.wait_for(lock, std::chrono::milliseconds(delay), [&] { return m_thread_idle.load(); });
 
             if (m_thread_idle && !terminal_callback_sent) {
                 append_callback(AsstMsg::TaskChainStopped, callback_json);
