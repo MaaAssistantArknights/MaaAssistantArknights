@@ -33,6 +33,9 @@ constexpr int MaxSurveySteps = 12;
 constexpr int RewindSwipes = 7;
 constexpr int MaxWalkSteps = 16;
 constexpr int MaxCardClickAttempts = 3;
+// 降级扫描不构建完整模型，以固定上限覆盖严重超载背包同时防止死循环。
+constexpr int MaxFallbackAttempts = 64;
+constexpr int MaxClearConfirmAttempts = 4;
 // 保留任务自身后置等待之外的稳定等待，供滑动、点击和丢弃后的识别使用。
 constexpr unsigned SettleDelay = 300;
 
@@ -47,6 +50,7 @@ void set_error(std::string* error, std::string message)
 const InventoryCleanupPolicy* BlackFlowInventoryCleanup::resolve_policy(std::string* error) const
 {
     if (Task.get<MatchTaskInfo>(std::string(FullFlagTask)) == nullptr ||
+        Task.get<MatchTaskInfo>(std::string(CloseTask)) == nullptr ||
         Task.get<OcrTaskInfo>(std::string(ItemsTask)) == nullptr) {
         set_error(error, "inventory cleanup recognition tasks are missing");
         return nullptr;
@@ -54,16 +58,54 @@ const InventoryCleanupPolicy* BlackFlowInventoryCleanup::resolve_policy(std::str
     return &BlackFlowStrategy.inventory_cleanup_policy();
 }
 
-bool BlackFlowInventoryCleanup::full_flag_visible(BlackFlowInventoryContext& context) const
+std::optional<bool> BlackFlowInventoryCleanup::probe_full_flag(BlackFlowInventoryContext& context) const
 {
-    const auto task = Task.get<MatchTaskInfo>(std::string(FullFlagTask));
+    const auto full_task = Task.get<MatchTaskInfo>(std::string(FullFlagTask));
+    const auto close_task = Task.get<MatchTaskInfo>(std::string(CloseTask));
     const cv::Mat image = context.capture();
-    if (task == nullptr || image.empty()) {
-        return false;
+    if (full_task == nullptr || close_task == nullptr || image.empty()) {
+        return std::nullopt;
     }
-    Matcher matcher(image);
-    matcher.set_task_info(task);
-    return matcher.analyze().has_value();
+    Matcher full_matcher(image);
+    full_matcher.set_task_info(full_task);
+    if (full_matcher.analyze().has_value()) {
+        return true;
+    }
+    // 截图失败时底层可能返回非空占位图，或正处于界面过渡帧；须同帧还能识别到收起按钮才视为有效未超载帧。
+    Matcher close_matcher(image);
+    close_matcher.set_task_info(close_task);
+    if (!close_matcher.analyze().has_value()) {
+        return std::nullopt;
+    }
+    return false;
+}
+
+std::optional<bool> BlackFlowInventoryCleanup::check_overload_state(BlackFlowInventoryContext& context) const
+{
+    // 需在有效背包帧上连续两次确认超载标记消失；反复出现无效帧时返回空，避免当作仍超载而误丢。
+    int valid_clear_count = 0;
+    for (int attempt = 0; attempt < MaxClearConfirmAttempts; ++attempt) {
+        if (context.interrupted()) {
+            return std::nullopt;
+        }
+        const std::optional<bool> full = probe_full_flag(context);
+        if (!full.has_value()) {
+            valid_clear_count = 0;
+        }
+        else if (*full) {
+            return true;
+        }
+        else {
+            ++valid_clear_count;
+            if (valid_clear_count >= 2) {
+                return false;
+            }
+        }
+        if (attempt + 1 < MaxClearConfirmAttempts) {
+            context.wait(SettleDelay);
+        }
+    }
+    return std::nullopt;
 }
 
 std::vector<VisibleScrap>
@@ -557,11 +599,11 @@ bool BlackFlowInventoryCleanup::discard(
 bool BlackFlowInventoryCleanup::finish(BlackFlowInventoryContext& context, bool report, std::string* error)
 {
     if (!context.execute({ std::string(CloseTask) }, error)) {
-        return abandon(context, error);
+        return abandon(context, error, false);
     }
     if (!context.last_task().ends_with(CleanupCompletedTask)) {
         set_error(error, "failed to close the scrap box and return to the map");
-        return abandon(context, error);
+        return abandon(context, error, false);
     }
     // 未超载时未做任何操作，不上报清理完成。
     if (report) {
@@ -571,12 +613,25 @@ bool BlackFlowInventoryCleanup::finish(BlackFlowInventoryContext& context, bool 
     return true;
 }
 
-bool BlackFlowInventoryCleanup::abandon(BlackFlowInventoryContext& context, std::string* error) const
+bool BlackFlowInventoryCleanup::abandon(BlackFlowInventoryContext& context, std::string* error, bool close_panel) const
 {
     // 主动停止时按成功返回，以免日志上留下一条移动事务失败。
     if (context.interrupted()) {
         LogInfo << std::format("BlackFlow inventory | event=cleanup_interrupted | discarded={}", m_discarded);
         return true;
+    }
+    if (close_panel) {
+        std::string close_error;
+        const bool closed = context.execute({ std::string(CloseTask) }, &close_error);
+        if (context.interrupted()) {
+            LogInfo << std::format("BlackFlow inventory | event=cleanup_interrupted | discarded={}", m_discarded);
+            return true;
+        }
+        if (!closed || !context.last_task().ends_with(CleanupCompletedTask)) {
+            LogWarn << std::format(
+                "BlackFlow inventory | event=abandon_close_failed | reason={}",
+                close_error.empty() ? "close task did not complete" : close_error);
+        }
     }
     const std::string reason = error != nullptr && !error->empty() ? *error : std::string("unknown error");
     LogError
@@ -596,11 +651,18 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
 
     const InventoryCleanupPolicy* policy = resolve_policy(error);
     if (policy == nullptr) {
-        return abandon(context, error);
+        return abandon(context, error, false);
     }
     m_model = InventoryModel();
 
-    if (!full_flag_visible(context)) {
+    const std::optional<bool> initial_full = check_overload_state(context);
+    if (!initial_full.has_value()) {
+        set_error(
+            error,
+            context.interrupted() ? "inventory cleanup interrupted" : "failed to confirm inventory overload status");
+        return abandon(context, error);
+    }
+    if (!*initial_full) {
         LogInfo << "BlackFlow inventory | event=cleanup_skipped | reason=not_overloaded";
         return finish(context, false, error);
     }
@@ -613,24 +675,83 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
 
     const auto discardable = static_cast<std::size_t>(policy->discard_max_rank);
     // 背包格数有限，逐格丢完仍未解除即属本模块异常，此上限只用于防止死循环。
-    const int attempts_limit = static_cast<int>(m_model.size()) + 1;
+    const int initial_bound = static_cast<int>(m_model.size()) + 1;
+    int attempts_limit = m_rank_fallback ? std::max(initial_bound, MaxFallbackAttempts) : initial_bound;
+    const auto update_attempts_limit = [&](int current_attempt) {
+        const int exact_bound = static_cast<int>(m_model.size()) + 1;
+        if (m_rank_fallback) {
+            attempts_limit = std::max({ attempts_limit, exact_bound, MaxFallbackAttempts });
+        }
+        else {
+            // 重扫或从降级切回精确模式时，按剩余模型补足迭代余量，同时受绝对上限约束防死循环。
+            const int hard_cap = std::max(MaxFallbackAttempts, exact_bound);
+            attempts_limit = std::max(attempts_limit, std::min(current_attempt + exact_bound + 1, hard_cap));
+        }
+    };
     // 超载解除后按策略再多丢若干件留出富余；解除前不赋值。
     std::optional<int> remaining_after_clear;
-
-    for (int attempt = 0; attempt < attempts_limit; ++attempt) {
-        if (context.interrupted()) {
-            set_error(error, "inventory cleanup interrupted");
+    const auto refresh_overload_state = [&](bool allow_inconclusive) -> std::optional<bool> {
+        if (remaining_after_clear.has_value()) {
+            return std::nullopt;
+        }
+        const std::optional<bool> overloaded = check_overload_state(context);
+        if (!overloaded.has_value()) {
+            if (context.interrupted()) {
+                set_error(error, "inventory cleanup interrupted");
+                return abandon(context, error);
+            }
+            if (allow_inconclusive) {
+                LogWarn << "BlackFlow inventory | event=overload_check_deferred | reason=inconclusive";
+                return std::nullopt;
+            }
+            set_error(error, "failed to confirm inventory overload status");
             return abandon(context, error);
         }
-        if (!remaining_after_clear.has_value() && !full_flag_visible(context)) {
+        if (!*overloaded) {
             remaining_after_clear = policy->extra_discards_after_clear;
             LogInfo << std::format(
                 "BlackFlow inventory | event=overload_cleared | discarded={} | extra_remaining={}",
                 m_discarded,
                 *remaining_after_clear);
         }
-        if (remaining_after_clear.has_value() && *remaining_after_clear <= 0) {
+        return std::nullopt;
+    };
+    const auto consume_extra_quota_after_discard = [&]() -> std::optional<bool> {
+        if (context.interrupted()) {
+            set_error(error, "inventory cleanup interrupted");
+            return abandon(context, error);
+        }
+        if (!remaining_after_clear.has_value()) {
+            return std::nullopt;
+        }
+        --*remaining_after_clear;
+        LogInfo << std::format(
+            "BlackFlow inventory | event=extra_discard_completed | remaining={}",
+            *remaining_after_clear);
+        if (*remaining_after_clear <= 0) {
             return finish(context, true, error);
+        }
+        return std::nullopt;
+    };
+
+    for (int attempt = 0; attempt <= attempts_limit; ++attempt) {
+        if (context.interrupted()) {
+            set_error(error, "inventory cleanup interrupted");
+            return abandon(context, error);
+        }
+        if (!remaining_after_clear.has_value()) {
+            if (const auto failed = refresh_overload_state(false); failed.has_value()) {
+                return *failed;
+            }
+        }
+        if (remaining_after_clear.has_value()) {
+            if (*remaining_after_clear <= 0) {
+                return finish(context, true, error);
+            }
+            attempts_limit = std::max(attempts_limit, attempt + *remaining_after_clear);
+        }
+        if (attempt >= attempts_limit) {
+            break;
         }
 
         InventoryCell cell;
@@ -690,6 +811,7 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
                 if (!survey(context, *policy, error)) {
                     return abandon(context, error);
                 }
+                update_attempts_limit(attempt);
                 continue;
             }
 
@@ -711,6 +833,7 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
                 if (!survey(context, *policy, error)) {
                     return abandon(context, error);
                 }
+                update_attempts_limit(attempt);
                 continue;
             }
 
@@ -745,6 +868,7 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
                 if (!rewind_to_left(context, error) || !survey(context, *policy, error)) {
                     return abandon(context, error);
                 }
+                update_attempts_limit(attempt);
                 continue;
             }
             else if (walk.status == WalkToStatus::TargetUnavailable) {
@@ -796,14 +920,17 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
 
         if (fallback_target) {
             context.wait(SettleDelay);
-            if (remaining_after_clear.has_value()) {
-                --*remaining_after_clear;
-                LogInfo << std::format(
-                    "BlackFlow inventory | event=extra_discard_completed | remaining={}",
-                    *remaining_after_clear);
+            if (const auto done = consume_extra_quota_after_discard(); done.has_value()) {
+                return *done;
             }
-            if (remaining_after_clear.has_value() && *remaining_after_clear <= 0) {
-                continue;
+            if (!remaining_after_clear.has_value() && policy->extra_discards_after_clear <= 0) {
+                // 早期状态未决时先走回左重扫等待界面稳定，避免在确认前过早放弃。
+                if (const auto failed = refresh_overload_state(true); failed.has_value()) {
+                    return *failed;
+                }
+                if (remaining_after_clear.has_value() && *remaining_after_clear <= 0) {
+                    return finish(context, true, error);
+                }
             }
             if (!rewind_to_left(context, error)) {
                 return abandon(context, error);
@@ -814,6 +941,7 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
             if (!survey(context, *policy, error)) {
                 return abandon(context, error);
             }
+            update_attempts_limit(attempt);
             continue;
         }
 
@@ -835,11 +963,8 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
         m_model.collapse(slot);
         context.wait(SettleDelay);
 
-        if (remaining_after_clear.has_value()) {
-            --*remaining_after_clear;
-            LogInfo << std::format(
-                "BlackFlow inventory | event=extra_discard_completed | remaining={}",
-                *remaining_after_clear);
+        if (const auto done = consume_extra_quota_after_discard(); done.has_value()) {
+            return *done;
         }
         LogInfo << std::format("BlackFlow inventory | event=model_size | cells={}", m_model.size());
     }
