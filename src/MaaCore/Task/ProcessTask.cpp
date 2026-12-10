@@ -222,7 +222,46 @@ bool ProcessTask::run()
             return true;
         }
 
-        if (!sleep(m_task_delay)) { // Interrupted
+        // Restrict the faster inter-step delay to the BlackFlow fast-opening overlay.
+        // Retry limits and retry delays are deliberately left unchanged.
+        int transition_delay = m_task_delay;
+        if (status == NodeStatus::Success && next_task_ptr != nullptr && m_task_delay > 100) {
+            const std::string_view name = next_task_ptr->name;
+            const bool event_step = name == "BlackFlow@Roguelike@StageEncounterJudgeClick" ||
+                                    name == "BlackFlow@Roguelike@StageEncounterJudgeClick2" ||
+                                    name == "BlackFlow@Roguelike@StageEncounterJudgeOption" ||
+                                    name == "BlackFlow@Roguelike@StageEncounterResult" ||
+                                    name == "BlackFlow@Roguelike@CloseEventAfterEncounter" ||
+                                    (name == "BlackFlow@Roguelike@NodeDispatchAction" && to_be_recognized.size() == 1 &&
+                                     to_be_recognized.front() == "BlackFlow@Roguelike@StageEncounterJudgeClick2");
+            const std::string_view previous =
+                cur_task_ptr == nullptr ? std::string_view {} : std::string_view(cur_task_ptr->name);
+            // These synchronous tasks have already registered their result;
+            // sleeping between pure bookkeeping steps provides no stability.
+            const bool result_bookkeeping =
+                name == "BlackFlow@Roguelike@CultivationResult" ||
+                name == "BlackFlow@Roguelike@CultivateHarvestReady" ||
+                name == "BlackFlow@Roguelike@CultivateHarvestCompleted" ||
+                name == "BlackFlow@Roguelike@LocalFastCultivateFinishAction" ||
+                name == "BlackFlow@Roguelike@LocalFastCultivateExitReady" ||
+                name == "BlackFlow@Roguelike@Event-BabyCultivationCompleted" ||
+                (name == "BlackFlow@Roguelike@NodeCompletionAction" &&
+                 previous == "BlackFlow@Roguelike@LocalFastCultivateExitReady") ||
+                (name == "BlackFlow@Roguelike@NodeResultDispatch" &&
+                 previous == "BlackFlow@Roguelike@Event-BabyCultivationCompleted") ||
+                (name == "BlackFlow@Roguelike@NodeResultAction" && to_be_recognized.size() == 1 &&
+                 to_be_recognized.front() == "BlackFlow@Roguelike@StrategyTerminated") ||
+                name == "BlackFlow@Roguelike@StrategyTerminated";
+            const bool result_ui = name == "BlackFlow@Roguelike@CultivateHarvestConfirm" ||
+                                   name == "BlackFlow@Roguelike@StrategyTerminalAction";
+            if (event_step || result_bookkeeping || result_ui) {
+                const auto fast_marker = Task.get("BlackFlow@Roguelike@StageEncounterJudgeClick2");
+                if (fast_marker != nullptr && fast_marker->pre_delay == 0) {
+                    transition_delay = result_bookkeeping ? 0 : 100;
+                }
+            }
+        }
+        if (!sleep(transition_delay)) { // Interrupted
             return true;
         }
 

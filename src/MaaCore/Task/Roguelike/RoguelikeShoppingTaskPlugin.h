@@ -2,6 +2,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <utility>
 
 #include "AbstractRoguelikeTaskPlugin.h"
@@ -46,6 +47,7 @@ private:
 
     std::shared_ptr<blackflow::BlackFlowSession> m_blackflow_session;
     std::optional<std::string> m_pending_purchase;
+    std::unordered_set<std::string> m_seedmax_refreshed_nodes;
     mutable PendingWork m_pending = PendingWork::None;
 };
 }

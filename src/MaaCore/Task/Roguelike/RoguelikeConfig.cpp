@@ -59,6 +59,37 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
         }
 
         m_blackflow_start_utopia = params.get("blackflow_start_utopia", false);
+        if (params.contains("blackflow_start_alternatives")) {
+            const auto alternatives = params.find<json::array>("blackflow_start_alternatives");
+            if (!alternatives || alternatives->size() > 7 ||
+                (!alternatives->empty() && (animals->empty() || m_blackflow_start_utopia))) {
+                Log.error("Invalid BlackFlow alternative schemes");
+                return false;
+            }
+            for (const auto& scheme : *alternatives) {
+                const auto group = scheme.find<json::array>("animals");
+                const auto reward_mask = scheme.find<int>("rewards");
+                if (!group || group->size() > 2 || !reward_mask || *reward_mask < 0 || *reward_mask > 4095 ||
+                    (group->empty() && (!params.get("blackflow_start_optional_animals", false) || *reward_mask == 0 ||
+                                        (*reward_mask & ~0x3F) != 0))) {
+                    return false;
+                }
+                int serpent_count = 0;
+                for (const auto& animal : *group) {
+                    if (!animal.is_string() || std::ranges::find(allowed, animal.as_string()) == allowed.end()) {
+                        return false;
+                    }
+                    serpent_count += animal.as_string() == "swaddled_feathered_serpent";
+                }
+                if (serpent_count > 1 || (serpent_count == 0 && (*reward_mask & ~0x3F) != 0)) {
+                    return false;
+                }
+                if ((*reward_mask & ~0x3F) != 0 &&
+                    Task.get<OcrTaskInfo>("BlackFlow@Roguelike@StartRunSerpentRewardNames") == nullptr) {
+                    return false;
+                }
+            }
+        }
         if (m_blackflow_start_utopia) {
             // 下标与 blackflow_start_rewards 的位一致。顺序和开局动物无关：准备局没要求羽蛇也可能带上，
             // 目标局照样会出蓝色奖励
@@ -188,6 +219,54 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
 
     if (m_mode == RoguelikeMode::BlackFlowStartRun) {
         m_run_for_collectible = true;
+        if (params.contains("blackflow_resume_target")) {
+            const auto checkpoint = params.find<json::object>("blackflow_resume_target");
+            if (!checkpoint || m_blackflow_start_utopia) {
+                return false;
+            }
+            const auto phase = checkpoint->find<std::string>("phase");
+            const auto animals = checkpoint->find<json::array>("animals");
+            if (!phase || (*phase != "target_pending" && *phase != "target_run") || !animals ||
+                (animals->empty() && !params.get("blackflow_start_optional_animals", false))) {
+                return false;
+            }
+            std::vector<std::string> actual;
+            for (const auto& animal : *animals) {
+                if (!animal.is_string()) {
+                    return false;
+                }
+                const auto name = animal.as_string();
+                if (name != "swaddled_cat" && name != "swaddled_dog" && name != "swaddled_cerberus" &&
+                    name != "swaddled_feathered_serpent") {
+                    return false;
+                }
+                actual.emplace_back(name);
+            }
+            const auto matches = [&](const std::vector<std::string>& group) {
+                return (!group.empty() || params.get("blackflow_start_optional_animals", false)) &&
+                       std::ranges::all_of(group, [&](const std::string& animal) {
+                           return std::ranges::count(actual, animal) >= std::ranges::count(group, animal);
+                       });
+            };
+            bool matched = matches(m_blackflow_start_animals);
+            if (const auto schemes = params.find<json::array>("blackflow_start_alternatives")) {
+                for (const auto& scheme : *schemes) {
+                    const auto group = scheme.find<json::array>("animals");
+                    if (!group) {
+                        return false;
+                    }
+                    std::vector<std::string> parsed;
+                    for (const auto& animal : *group) {
+                        parsed.emplace_back(animal.as_string());
+                    }
+                    matched |= matches(parsed);
+                }
+            }
+            if (!matched) {
+                return false;
+            }
+            m_run_for_collectible = false;
+        }
     }
     if (m_mode == RoguelikeMode::Collectible && !m_only_start_with_elite_two) {
         m_run_for_collectible = true; // 烧开水模式下，如果不是只凹直升，第一轮游戏先烧水

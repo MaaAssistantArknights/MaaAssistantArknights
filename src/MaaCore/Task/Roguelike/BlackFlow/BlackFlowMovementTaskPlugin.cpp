@@ -96,6 +96,26 @@ bool BlackFlowMovementTaskPlugin::_run()
 
     Task.set_task_base(std::string(SelectionAction), "BlackFlow@Roguelike@RecoveryFailed");
 
+    if (m_session != nullptr && m_session->exploration_probe().has_value()) {
+        const MovementKind probe = *m_session->exploration_probe();
+        m_session->clear_exploration_probe();
+        std::string probe_error;
+        const auto outcome = select_movement(probe, &probe_error);
+        if (outcome == SelectionOutcome::Failed) {
+            m_session->fail("movement_probe_failed", probe_error, FailureDisposition::RestartRun);
+        }
+        else {
+            // Loading alone consumes no movement charge or action point. Refresh
+            // the map and recompute all candidates from the observed state.
+            Task.set_task_base(std::string(SelectionAction), "BlackFlow@Roguelike@MapPrepare");
+            Log.info(
+                "BlackFlow fast exploration equip probe finished",
+                static_cast<int>(probe),
+                static_cast<int>(outcome));
+        }
+        report_outputs();
+        return true;
+    }
     if (m_session == nullptr || !m_session->pending_candidate().has_value()) {
         Log.error("BlackFlow movement selection has no pending route candidate");
         return true;
@@ -270,9 +290,18 @@ BlackFlowMovementTaskPlugin::SelectionOutcome
     }
 
     PanelFrame frame;
-    if (!rewind_panel(frame, error)) {
+    // If the requested item is already visible, skip the compulsory rewind.
+    // A full scan from the top is only needed for an unseen item.
+    bool visible = false;
+    if (m_session->fast_preparation() && scan_current_frame(frame, error)) {
+        visible = std::ranges::any_of(frame.items, [target](const PanelItem& item) { return item.movement == target; });
+    }
+    if (!visible && !rewind_panel(frame, error)) {
         close_panel(nullptr);
         return SelectionOutcome::Failed;
+    }
+    if (visible) {
+        Log.info("BlackFlow movement target visible without rewind");
     }
 
     for (int swipe_count = 0; swipe_count <= MaxForwardSwipes; ++swipe_count) {

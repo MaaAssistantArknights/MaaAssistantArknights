@@ -473,6 +473,11 @@ enum class DecisionReasonCategory
 
 struct PolicyDecision
 {
+    std::int64_t light_reveal_count = 0;
+    std::int64_t route_reveal_count = 0;
+    std::int64_t route_useful_reveal_count = 0;
+    std::int64_t route_mobility_cost = 0;
+    std::int64_t route_reveal_utility = 0;
     std::optional<MoveCandidate> selected;
     std::vector<NodeId> planned_route;
     std::vector<PlannedRouteStep> planned_route_steps;

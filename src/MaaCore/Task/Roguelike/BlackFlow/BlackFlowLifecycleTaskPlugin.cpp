@@ -18,6 +18,39 @@ namespace asst::blackflow
 {
 namespace
 {
+// Android Back is KEYCODE_BACK (4), not KEYCODE_ESCAPE (111).
+// Maatouch supports native Android key injection; unknown controllers use the old UI path.
+static bool local_blackflow_back(asst::Controller* controller)
+{
+    using asst::ControllerType;
+    using asst::InputEvent;
+    if (controller == nullptr) {
+        return false;
+    }
+    const auto type = controller->get_controller_type();
+    if (type != ControllerType::Maatouch && type != ControllerType::MaaFwAdb && type != ControllerType::ModAvd) {
+        return false;
+    }
+    InputEvent down;
+    down.type = InputEvent::Type::KEY_DOWN;
+    down.keycode = 4;
+    InputEvent wait;
+    wait.type = InputEvent::Type::WAIT_MS;
+    wait.milisec = 50;
+    InputEvent up;
+    up.type = InputEvent::Type::KEY_UP;
+    up.keycode = 4;
+    InputEvent commit;
+    commit.type = InputEvent::Type::COMMIT;
+    if (!controller->inject_input_event(down)) {
+        return false;
+    }
+    const bool held = controller->inject_input_event(wait);
+    const bool released = controller->inject_input_event(up);
+    const bool committed = controller->inject_input_event(commit);
+    return held && released && committed;
+}
+
 // NextLevel 的 text 前 FloorCount 项按楼层顺序排列
 constexpr int FloorCount = 6;
 
@@ -44,6 +77,7 @@ bool BlackFlowLifecycleTaskPlugin::load_params(const json::value& params)
     m_start_run =
         m_config->get_theme() == RoguelikeTheme::BlackFlow && m_config->get_mode() == RoguelikeMode::BlackFlowStartRun;
     m_prepared_run_finished = false;
+    m_resume_target_phase.clear();
     if (!BlackFlowTaskPluginBase::load_params(params)) {
         return false;
     }
@@ -53,6 +87,88 @@ bool BlackFlowLifecycleTaskPlugin::load_params(const json::value& params)
             targets.emplace_back(parse_cultivated_animal_type(target).value());
         }
     }
+    m_start_schemes.clear();
+    m_matched_rewards = 0;
+    m_matched_unrestricted = m_matched_serpent = m_matched_scheme = false;
+    std::vector<std::vector<CultivatedAnimalType>> alternatives;
+    if (m_start_run) {
+        if (const auto schemes = params.find<json::array>("blackflow_start_alternatives");
+            schemes && !schemes->empty()) {
+            if (schemes->size() > 7 || targets.empty() || m_config->get_blackflow_start_utopia()) {
+                Log.error("BlackFlow alternative schemes require a primary animal goal and no utopia mode");
+                return false;
+            }
+            m_start_schemes.push_back(
+                { m_config->get_blackflow_start_animals(), m_config->get_blackflow_start_rewards() });
+            for (const auto& scheme : *schemes) {
+                const auto animals = scheme.find<json::array>("animals");
+                const auto rewards = scheme.find<int>("rewards");
+                if (!animals || animals->size() > 2 || !rewards || *rewards < 0 || *rewards > 4095 ||
+                    (animals->empty() && (!params.get("blackflow_start_optional_animals", false) || *rewards == 0 ||
+                                          (*rewards & ~0x3F) != 0))) {
+                    Log.error("Invalid BlackFlow alternative scheme");
+                    return false;
+                }
+                StartScheme parsed;
+                parsed.rewards = *rewards;
+                std::vector<CultivatedAnimalType> group;
+                for (const auto& animal : *animals) {
+                    if (!animal.is_string()) {
+                        return false;
+                    }
+                    const auto type = parse_cultivated_animal_type(animal.as_string());
+                    if (!type.has_value()) {
+                        return false;
+                    }
+                    parsed.animals.emplace_back(animal.as_string());
+                    group.emplace_back(*type);
+                }
+                const auto serpents = std::ranges::count(parsed.animals, "swaddled_feathered_serpent");
+                if (serpents > 1 || (serpents == 0 && (*rewards & ~0x3F) != 0)) {
+                    return false;
+                }
+                if (!group.empty()) {
+                    alternatives.emplace_back(std::move(group));
+                }
+                m_start_schemes.emplace_back(std::move(parsed));
+            }
+        }
+    }
+    if (m_start_run) {
+        if (const auto checkpoint = params.find<json::object>("blackflow_resume_target")) {
+            const auto phase = checkpoint->find<std::string>("phase");
+            const auto animals = checkpoint->find<json::array>("animals");
+            if (!phase || (*phase != "target_pending" && *phase != "target_run") || !animals ||
+                (animals->empty() && !params.get("blackflow_start_optional_animals", false)) ||
+                m_config->get_blackflow_start_utopia()) {
+                return false;
+            }
+            std::vector<std::string> actual;
+            for (const auto& animal : *animals) {
+                if (!animal.is_string() || !parse_cultivated_animal_type(animal.as_string())) {
+                    return false;
+                }
+                actual.emplace_back(animal.as_string());
+            }
+            if (m_start_schemes.empty()) {
+                m_start_schemes.push_back(
+                    { m_config->get_blackflow_start_animals(), m_config->get_blackflow_start_rewards() });
+            }
+            if (!match_start_schemes(actual)) {
+                return false;
+            }
+            m_resume_target_phase = *phase;
+            m_config->set_run_for_collectible(false);
+            Log.info(
+                "BlackFlow restored target checkpoint",
+                m_resume_target_phase,
+                "unrestricted",
+                m_matched_unrestricted,
+                "mask",
+                m_matched_rewards);
+        }
+    }
+    m_session->set_cultivation_alternatives(std::move(alternatives));
     m_session->set_cultivation_targets(std::move(targets));
     std::string profile = params.get("blackflow_strategy", std::string {});
     if (m_start_run) {
@@ -154,12 +270,14 @@ bool BlackFlowLifecycleTaskPlugin::verify(AsstMsg msg, const json::value& detail
     }
     if (m_start_run && msg == AsstMsg::SubTaskStart) {
         if (task == "BlackFlow@Roguelike@StartExplore") {
-            m_pending = PendingWork::StartRunStarted;
+            m_pending = m_resume_target_phase == "target_run" ? PendingWork::StartRunRewardPageMissing
+                                                              : PendingWork::StartRunStarted;
             return true;
         }
         if (!m_config->get_run_for_collectible() && !m_target_rewards_picked &&
             (task == "BlackFlow@Roguelike@RolesDefault" || task == "BlackFlow@Roguelike@RecruitMain" ||
-             task == "BlackFlow@Roguelike@MapPrepare")) {
+             task == "BlackFlow@Roguelike@MapPrepare" || task == "BlackFlow@Roguelike@MapPrepare-FloorEnterZoom" ||
+             task == "BlackFlow@Roguelike@Routing")) {
             m_pending = PendingWork::StartRunRewardPageMissing;
             return true;
         }
@@ -199,6 +317,10 @@ void BlackFlowLifecycleTaskPlugin::reset_in_run_variables()
     Task.set_task_base("BlackFlow@Roguelike@StrategyTerminalAction", "BlackFlow@Roguelike@ExitThenAbandon-Enter");
     if (m_start_run) {
         m_prepared_run_finished = false;
+        if (m_config->get_run_for_collectible()) {
+            m_matched_rewards = 0;
+            m_matched_unrestricted = m_matched_serpent = m_matched_scheme = false;
+        }
         m_target_rewards_picked = false;
         m_target_rewards_seen.clear();
         apply_start_loadout();
@@ -223,6 +345,7 @@ bool BlackFlowLifecycleTaskPlugin::_run()
     m_terminal_pre_task.clear();
 
     if (work == PendingWork::StartRunStarted) {
+        m_resume_target_phase.clear();
         report_start_run(m_config->get_run_for_collectible() ? "preparing" : "target_run");
         return true;
     }
@@ -236,8 +359,8 @@ bool BlackFlowLifecycleTaskPlugin::_run()
         return check_start_run_reward();
     }
     if (work == PendingWork::StartRunRewardPageMissing) {
-        stop_start_run("reward_page_missing");
-        return false;
+        stop_start_run(m_resume_target_phase.empty() ? "reward_page_missing" : "resume_target_uncertain");
+        return true;
     }
     if (work == PendingWork::RecordCurrentFloor) {
         if (m_session == nullptr) {
@@ -301,7 +424,12 @@ bool BlackFlowLifecycleTaskPlugin::_run()
             // 放弃确认后才切换阶段。StartExplore 的重试仍属于同一阶段。
             m_config->set_run_for_collectible(!m_prepared_run_finished);
         }
+        const bool target_pending = m_start_run && m_prepared_run_finished;
         reset_in_run_variables();
+        m_resume_target_phase.clear();
+        if (target_pending) {
+            report_start_run("target_pending");
+        }
         Log.info("BlackFlow run state reset after abandonment");
         if (stop_after_abandon && m_task_ptr != nullptr) {
             m_task_ptr->set_enable(false);
@@ -349,6 +477,16 @@ bool BlackFlowLifecycleTaskPlugin::_run()
     if (m_start_run && next_action == "restart_current_run") {
         m_prepared_run_finished = m_session->result().has_value() && m_session->result()->succeeded &&
                                   m_session->result()->outcome == "start_run_prepared";
+        if (m_prepared_run_finished && !m_start_schemes.empty()) {
+            match_start_schemes(m_session->result()->cultivated_animal_types);
+            Log.info(
+                "BlackFlow start scheme matched",
+                m_matched_scheme,
+                "unrestricted",
+                m_matched_unrestricted,
+                "reward mask",
+                m_matched_rewards);
+        }
     }
     const std::string task = "BlackFlow@Roguelike@ExitThenAbandon-Enter";
     Task.set_task_base("BlackFlow@Roguelike@StrategyTerminalAction", task);
@@ -363,7 +501,47 @@ bool BlackFlowLifecycleTaskPlugin::_run()
         next_action,
         task);
     report_outputs();
+    // Result and target-pending state are already committed. Only attempt Back
+    // from a recognized exit-capable page, and leave the native abandonment
+    // confirmation callback responsible for resetting run state.
+    if (m_start_run && next_action == "restart_current_run" && m_session != nullptr && m_session->fast_preparation() &&
+        !need_exit()) {
+        const auto frame = ctrler()->get_image();
+        if (!frame.empty()) {
+            Matcher exit(frame);
+            exit.set_task_info("BlackFlow@Roguelike@ExitThenAbandon");
+            Matcher abandon(frame);
+            abandon.set_task_info("BlackFlow@Roguelike@Abandon");
+            Matcher confirm(frame);
+            confirm.set_task_info("BlackFlow@Roguelike@AbandonConfirm");
+            Matcher inventory(frame);
+            inventory.set_task_info("BlackFlow@Roguelike@MovementInventoryClose");
+            if (!abandon.analyze() && !confirm.analyze() && (exit.analyze() || inventory.analyze()) && !need_exit() &&
+                local_blackflow_back(ctrler().get())) {
+                Log.info("BlackFlow terminal Android Back sent; wait for native abandon recognition");
+                sleep(350);
+            }
+        }
+    }
     return true;
+}
+
+bool BlackFlowLifecycleTaskPlugin::match_start_schemes(const std::vector<std::string>& actual)
+{
+    m_matched_rewards = 0;
+    m_matched_unrestricted = m_matched_scheme = false;
+    m_matched_serpent = std::ranges::find(actual, "swaddled_feathered_serpent") != actual.end();
+    for (const auto& scheme : m_start_schemes) {
+        if (!std::ranges::all_of(scheme.animals, [&](const std::string& animal) {
+                return std::ranges::count(actual, animal) >= std::ranges::count(scheme.animals, animal);
+            })) {
+            continue;
+        }
+        m_matched_scheme = true;
+        m_matched_unrestricted |= scheme.rewards == 0;
+        m_matched_rewards |= scheme.rewards;
+    }
+    return m_matched_scheme;
 }
 
 void BlackFlowLifecycleTaskPlugin::apply_start_loadout()
@@ -415,9 +593,15 @@ bool BlackFlowLifecycleTaskPlugin::check_start_run_reward()
         return true;
     }
 
-    const int wanted = m_config->get_blackflow_start_rewards();
+    if (!m_start_schemes.empty() && !m_matched_scheme) {
+        // A restarted process cannot assume which harvest was carried.
+        stop_start_run("scheme_state_unrecognized");
+        return false;
+    }
+    m_resume_target_phase.clear();
+    const int wanted = m_start_schemes.empty() ? m_config->get_blackflow_start_rewards() : m_matched_rewards;
     const bool utopia = m_config->get_blackflow_start_utopia();
-    if (wanted == 0 && !utopia) {
+    if (wanted == 0 && !utopia && m_start_schemes.empty()) {
         complete_start_run();
         return true;
     }
@@ -438,10 +622,12 @@ bool BlackFlowLifecycleTaskPlugin::check_start_run_reward()
         serpent_seen = serpent_seen || card.index >= static_cast<int>(LastRewardTasks.size());
     }
     const auto& animals = m_config->get_blackflow_start_animals();
-    const bool serpent_carried = std::ranges::find(animals, "swaddled_feathered_serpent") != animals.end();
+    const bool serpent_carried = m_start_schemes.empty()
+                                     ? std::ranges::find(animals, "swaddled_feathered_serpent") != animals.end()
+                                     : m_matched_serpent;
     const bool serpent_wanted = serpent_carried && (wanted >> LastRewardTasks.size()) != 0;
 
-    if (hit && !utopia) {
+    if ((hit || m_matched_unrestricted) && !utopia) {
         complete_start_run(seen);
         return true;
     }
@@ -449,7 +635,7 @@ bool BlackFlowLifecycleTaskPlugin::check_start_run_reward()
         LogError << __FUNCTION__ << "support rewards not recognized, stay on the page";
         save_img(utils::path("debug") / utils::path("roguelike"));
         stop_start_run("reward_unrecognized", seen);
-        return false;
+        return true;
     }
 
     if (utopia && (hit || wanted == 0)) {
@@ -491,7 +677,8 @@ std::vector<BlackFlowLifecycleTaskPlugin::StartRunCard>
 
     // 凹第一层实托邦要按优先级选卡，没要求羽蛇也可能带上，蓝色奖励照样要读
     const auto& animals = m_config->get_blackflow_start_animals();
-    if (std::ranges::find(animals, "swaddled_feathered_serpent") == animals.end() &&
+    if ((m_start_schemes.empty() ? std::ranges::find(animals, "swaddled_feathered_serpent") == animals.end()
+                                 : !m_matched_serpent) &&
         !m_config->get_blackflow_start_utopia()) {
         return cards;
     }

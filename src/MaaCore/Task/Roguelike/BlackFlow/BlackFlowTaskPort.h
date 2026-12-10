@@ -181,6 +181,8 @@ public:
     virtual MoveConfirmationStatus
         confirm(const MoveTransaction& transaction, EnteredPageObservation& entered_page, std::string* error) = 0;
 
+    virtual void set_fast_preparation(bool) {}
+
     virtual void reset_run() {}
 
     virtual void configure_diagnostics(const DiagnosticSettings&) {}
@@ -209,6 +211,8 @@ public:
     MoveConfirmationStatus
         confirm(const MoveTransaction& transaction, EnteredPageObservation& entered_page, std::string* error) override;
 
+    void set_fast_preparation(bool enabled) override { m_fast_preparation = enabled; }
+
     void configure_diagnostics(const DiagnosticSettings& settings) override;
     bool persist_diagnostics(const DiagnosticArtifactRequest& request, std::string* error) override;
 
@@ -219,6 +223,7 @@ private:
     [[nodiscard]] std::optional<int> recognize_ingots(const cv::Mat& image) const;
     bool classify_entered_page(const cv::Mat& image, EnteredPageObservation& observation, std::string* error) const;
 
+    bool m_fast_preparation = false;
     std::unique_ptr<ProcessTaskContext> m_task_context;
     std::unique_ptr<BlackFlowInventoryCleanup> m_inventory_cleanup;
     std::shared_ptr<IBlackFlowMapObservationSource> m_map_source;
