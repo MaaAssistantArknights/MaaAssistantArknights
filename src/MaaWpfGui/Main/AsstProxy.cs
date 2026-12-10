@@ -1005,6 +1005,15 @@ public class AsstProxy
     /// </summary>
     private bool _mumuExtrasInputDeferred;
 
+    private NotificationSource? GetActiveNotificationSource() =>
+        !_runningState.GetIdle() && !_runningState.GetStopping()
+            ? _runningState.Owner switch {
+                RunOwner.TaskQueue => NotificationSource.TaskQueue,
+                RunOwner.Copilot => NotificationSource.Copilot,
+                _ => null,
+            }
+            : null;
+
     private void ProcConnectInfo(JObject details)
     {
         var what = details["what"]?.ToString() ?? string.Empty;
@@ -1088,12 +1097,24 @@ public class AsstProxy
                 if (!_mumuExtrasInputAvailable && !_mumuExtrasInputDeferred
                     && EmulatorHelper.CheckMuMuKeepAlive())
                 {
-                    Instances.TaskQueueViewModel.AddLog(
-                        LocalizationHelper.GetString("Asst.Connection.MuMu.KeepAliveOn"),
-                        UiLogColor.Error);
-                    Instances.CopilotViewModel.AddLog(
-                        LocalizationHelper.GetString("Asst.Connection.MuMu.KeepAliveOn"),
-                        UiLogColor.Error, showTime: false);
+                    var keepAliveMsg = LocalizationHelper.GetString("Asst.Connection.MuMu.KeepAliveOn");
+                    if (GetActiveNotificationSource() is { } keepAliveSource)
+                    {
+                        Instances.NotificationService.Notify(
+                            keepAliveSource,
+                            new(NotificationKind.TaskError, keepAliveMsg, keepAliveMsg),
+                            UiLogColor.Error,
+                            display: () => {
+                                Instances.TaskQueueViewModel.DisplayLog(keepAliveMsg, UiLogColor.Error);
+                                Instances.CopilotViewModel.DisplayLog(keepAliveMsg, UiLogColor.Error, showTime: false);
+                            });
+                    }
+                    else
+                    {
+                        Instances.TaskQueueViewModel.AddLog(keepAliveMsg, UiLogColor.Error);
+                        Instances.CopilotViewModel.AddLog(keepAliveMsg, UiLogColor.Error, showTime: false);
+                    }
+
                     Execute.OnUIThreadAsync(async () => {
                         Connected = false;
                         await Instances.TaskQueueViewModel.Stop();
@@ -1119,7 +1140,20 @@ public class AsstProxy
 
             case "Disconnect":
                 Connected = false;
-                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Connection.ReconnectFailed"), UiLogColor.Error);
+                var disconnectMsg = LocalizationHelper.GetString("Asst.Connection.ReconnectFailed");
+                if (GetActiveNotificationSource() is { } disconnectSource)
+                {
+                    Instances.NotificationService.Notify(
+                        disconnectSource,
+                        new(NotificationKind.TaskError, disconnectMsg, disconnectMsg),
+                        UiLogColor.Error,
+                        display: () => Instances.TaskQueueViewModel.DisplayLog(disconnectMsg, UiLogColor.Error));
+                }
+                else
+                {
+                    Instances.TaskQueueViewModel.AddLog(disconnectMsg, UiLogColor.Error);
+                }
+
                 if (_runningState.GetIdle())
                 {
                     break;
