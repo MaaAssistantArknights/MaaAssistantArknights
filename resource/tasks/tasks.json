@@ -4129,6 +4129,182 @@
         "maxTimes": 20,
         "doc": "检测到说明在训练选人界面"
     },
+    "InfrastTrainingWaitMasteryPage": {
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": ["InfrastTrainingMasteryPageLoadingWait", "InfrastTrainingMasteryPagePreSettle"],
+        "doc": "等待进入或回到专精页：先等神经网络加载遮罩消退，首次识别 ｢协助者｣ 后留出稳定窗口二次确认"
+    },
+    "InfrastTrainingMasteryPageLoadingWait": {
+        "baseTask": "LoadingText",
+        "postDelay": 500,
+        "maxTimes": 20,
+        "next": ["InfrastTrainingMasteryPageLoadingWait", "InfrastTrainingMasteryPagePreSettle"],
+        "exceededNext": ["InfrastTrainingMasteryPageWaitFailed"],
+        "doc": "等待神经连接提交遮罩消退后再判定专精页就绪"
+    },
+    "InfrastTrainingMasteryPagePreSettle": {
+        "baseTask": "InfrastTrainingMasteryPage",
+        "action": "DoNothing",
+        "postDelay": 500,
+        "next": ["InfrastTrainingMasteryPagePostWait", "InfrastTrainingMasteryPage"],
+        "onErrorNext": ["InfrastTrainingMasteryPageRetry"],
+        "doc": "首次识别 ｢协助者｣ 后等待 500ms，再复核无提交遮罩且仍停留在专精页"
+    },
+    "InfrastTrainingMasteryPagePostWait": {
+        "baseTask": "LoadingText",
+        "postDelay": 500,
+        "maxTimes": 20,
+        "next": ["InfrastTrainingMasteryPagePostWait", "InfrastTrainingMasteryPage"],
+        "onErrorNext": ["InfrastTrainingMasteryPageRetry"],
+        "exceededNext": ["InfrastTrainingMasteryPageWaitFailed"],
+        "doc": "二次确认期间等待延迟弹出的神经连接提交遮罩消退"
+    },
+    "InfrastTrainingMasteryPageRetry": {
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "maxTimes": 3,
+        "next": ["InfrastTrainingMasteryPageLoadingWait", "InfrastTrainingMasteryPagePreSettle"],
+        "exceededNext": ["InfrastTrainingMasteryPageWaitFailed"],
+        "doc": "二次确认遇到瞬态未命中时回到专精页等待链重试"
+    },
+    "InfrastTrainingMasteryPageWaitFailed": {
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "doc": "专精页等待超时终态节点（非 InfrastTrainingMasteryPage，调用方据此判定失败）"
+    },
+    "InfrastTrainingOpenAssistant": {
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": [
+            "InfrastTrainingOpenAssistantPreWait",
+            "InfrastTrainingAssistantPanelFilterSelected",
+            "InfrastTrainingAssistantPanelFilter",
+            "InfrastTrainingAssistantPanelSkillTab",
+            "InfrastTrainingAssistantPanelWorkTab",
+            "InfrastTrainingAssistantPanelClearBtn",
+            "InfrastTrainingMasterySelectAssistant"
+        ],
+        "doc": "打开训练室协助者选择面板：先等残留提交加载消退并确认面板状态，仍停留在专精页时同帧识页并点击协助者槽位"
+    },
+    "InfrastTrainingOpenAssistantPreWait": {
+        "baseTask": "LoadingText",
+        "postDelay": 500,
+        "maxTimes": 20,
+        "next": [
+            "InfrastTrainingOpenAssistantPreWait",
+            "InfrastTrainingAssistantPanelFilterSelected",
+            "InfrastTrainingAssistantPanelFilter",
+            "InfrastTrainingAssistantPanelSkillTab",
+            "InfrastTrainingAssistantPanelWorkTab",
+            "InfrastTrainingAssistantPanelClearBtn",
+            "InfrastTrainingMasterySelectAssistant"
+        ],
+        "exceededNext": ["InfrastTrainingOpenAssistantPostTimeout"],
+        "doc": "点击协助者槽位前等待残留提交加载遮罩消退"
+    },
+    "InfrastTrainingMasterySelectAssistant": {
+        "baseTask": "InfrastTrainingMasteryPage",
+        "action": "ClickRect",
+        "specificRect": [169, 473, 88, 104],
+        "postDelay": 1000,
+        "maxTimes": 3,
+        "next": [
+            "InfrastTrainingOpenAssistantWait",
+            "InfrastTrainingAssistantPanelFilterSelected",
+            "InfrastTrainingAssistantPanelFilter",
+            "InfrastTrainingAssistantPanelSkillTab",
+            "InfrastTrainingAssistantPanelWorkTab",
+            "InfrastTrainingAssistantPanelClearBtn"
+        ],
+        "onErrorNext": ["InfrastTrainingOpenAssistantRetryGuard"],
+        "exceededNext": ["InfrastTrainingOpenAssistantPostTimeout"],
+        "doc": "同帧识别 ｢协助者｣ 确认处于专精页后直接点击协助者槽位，消除识页与点击间的延时窗口；失败后经 onErrorNext 重判补点"
+    },
+    "InfrastTrainingOpenAssistantWait": {
+        "baseTask": "LoadingText",
+        "postDelay": 500,
+        "maxTimes": 20,
+        "next": [
+            "InfrastTrainingOpenAssistantWait",
+            "InfrastTrainingAssistantPanelFilterSelected",
+            "InfrastTrainingAssistantPanelFilter",
+            "InfrastTrainingAssistantPanelSkillTab",
+            "InfrastTrainingAssistantPanelWorkTab",
+            "InfrastTrainingAssistantPanelClearBtn"
+        ],
+        "onErrorNext": ["InfrastTrainingOpenAssistantRetryGuard"],
+        "exceededNext": ["InfrastTrainingOpenAssistantPostTimeout"],
+        "doc": "点击协助者槽位后等待神经网络加载遮罩消退，再确认协助者选择面板是否打开"
+    },
+    "InfrastTrainingOpenAssistantRetryGuard": {
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": [
+            "InfrastTrainingOpenAssistantWait",
+            "InfrastTrainingAssistantPanelFilterSelected",
+            "InfrastTrainingAssistantPanelFilter",
+            "InfrastTrainingAssistantPanelSkillTab",
+            "InfrastTrainingAssistantPanelWorkTab",
+            "InfrastTrainingAssistantPanelClearBtn",
+            "InfrastTrainingMasterySelectAssistant"
+        ],
+        "doc": "补点前统一复核加载提示、面板已开态与专精页状态，无 onErrorNext 防止失控连环重试"
+    },
+    "InfrastTrainingOpenAssistantPostTimeout": {
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": [
+            "InfrastTrainingOpenAssistantLoadingStillActive",
+            "InfrastTrainingAssistantPanelFilterSelected",
+            "InfrastTrainingAssistantPanelFilter",
+            "InfrastTrainingAssistantPanelSkillTab",
+            "InfrastTrainingAssistantPanelWorkTab",
+            "InfrastTrainingAssistantPanelClearBtn"
+        ],
+        "doc": "重试或加载等待耗尽后的终态面板复核：若神经连接遮罩仍在则先被加载守卫拦截，绝不在遮罩下放行选人点击"
+    },
+    "InfrastTrainingOpenAssistantLoadingStillActive": {
+        "baseTask": "LoadingText",
+        "action": "DoNothing",
+        "next": [],
+        "doc": "加载等待超时后的遮罩守卫（命中即说明遮罩未消退，调用方据此判打开失败）"
+    },
+    "InfrastTrainingAssistantPanelFilterSelected": {
+        "baseTask": "InfrastFilterMenuNotStationedSelected",
+        "template": "InfrastFilterMenu3.png",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "next": []
+    },
+    "InfrastTrainingAssistantPanelFilter": {
+        "baseTask": "InfrastFilterMenuNotStationed",
+        "template": ["InfrastFilterMenu.png", "InfrastFilterMenu2.png"],
+        "action": "DoNothing",
+        "postDelay": 0,
+        "next": []
+    },
+    "InfrastTrainingAssistantPanelSkillTab": {
+        "baseTask": "InfrastOperListTabSkillUnClicked",
+        "template": "InfrastOperListTabSkillUnClicked.png",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "next": []
+    },
+    "InfrastTrainingAssistantPanelWorkTab": {
+        "baseTask": "InfrastOperListTabWorkStatusUnClicked",
+        "template": "InfrastOperListTabWorkStatusUnClicked.png",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "next": []
+    },
+    "InfrastTrainingAssistantPanelClearBtn": {
+        "baseTask": "InfrastClearButton",
+        "template": "InfrastClearButton.png",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "next": []
+    },
     "InfrastTrainingMasterybusy": {
         "algorithm": "OcrDetect",
         "text": ["训练中"],
