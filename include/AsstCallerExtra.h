@@ -43,6 +43,7 @@ extern "C"
     // 停止 MacSCK 屏幕捕捉流以释放资源，与 PlayTools 的连接保持不变。
     //
     // 在任务运行中调用是安全的，下次截图时会自动重建捕捉流。
+    // 不可与 AsstConnect / AsstAsyncConnect 并发调用。
     // MacSCK 不可用时返回 AsstFalse。
     AsstBool ASSTAPI AsstReleaseScreencap(AsstHandle handle);
 

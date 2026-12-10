@@ -36,6 +36,12 @@ static bool isFrameStatusUnavailable(SCFrameStatus status)
     }
 }
 
+typedef NS_ENUM(NSInteger, MacSCKStreamState) {
+    MacSCKStreamStateStarting,
+    MacSCKStreamStateRunning,
+    MacSCKStreamStateStopped,
+};
+
 @interface MacSCKOutput : NSObject <SCStreamDelegate, SCStreamOutput>
 
 @property (nonatomic, readonly) CVImageBufferRef buffer;
@@ -44,7 +50,7 @@ static bool isFrameStatusUnavailable(SCFrameStatus status)
 
 @property (nonatomic, readonly) SCFrameStatus frameStatus;
 
-@property (atomic, assign) BOOL running;
+@property (nonatomic, assign) MacSCKStreamState state;
 
 - (instancetype)initWithQueue:(dispatch_queue_t)queue;
 
@@ -99,7 +105,7 @@ static bool isFrameStatusUnavailable(SCFrameStatus status)
         return;
     }
     const bool frameReady = _buffer && _frameTime >= _waitAfter;
-    if (frameReady || !self.running || isFrameStatusUnavailable(_frameStatus)) {
+    if (frameReady || _state != MacSCKStreamStateRunning || isFrameStatusUnavailable(_frameStatus)) {
         dispatch_semaphore_signal(_waiter);
         dispatch_release(_waiter);
         _waiter = nil;
@@ -113,8 +119,8 @@ static bool isFrameStatusUnavailable(SCFrameStatus status)
     } else {
         LogTrace << __FUNCTION__ << "Stream stopped without error";
     }
-    self.running = NO;
     dispatch_async(_queue, ^{
+        _state = MacSCKStreamStateStopped;
         [self notifyWaiterIfNeeded];
     });
 }
@@ -215,6 +221,8 @@ struct asst::MacSCKHelper::Impl {
 
     dispatch_queue_t m_queue = nil;
 
+    uint64_t m_generation = 0;
+
     bool init(std::string_view bundle_id, std::string_view port, std::pair<int, int> size, std::array<int16_t, 8> rect);
     void reset();
 
@@ -246,9 +254,10 @@ void asst::MacSCKHelper::Impl::reset()
         output = m_output;
         m_stream = nil;
         m_output = nil;
+        ++m_generation;
         if (output) {
-            was_running = output.running;
-            output.running = NO;
+            was_running = output.state == MacSCKStreamStateRunning;
+            output.state = MacSCKStreamStateStopped;
             [output notifyWaiterIfNeeded];
         }
     });
@@ -275,7 +284,7 @@ bool asst::MacSCKHelper::Impl::running() const
     dispatch_assert_queue_not(m_queue);
     __block bool result = false;
     dispatch_sync(m_queue, ^{
-        result = m_output.running;
+        result = m_output.state == MacSCKStreamStateRunning;
     });
     return result;
 }
@@ -283,6 +292,11 @@ bool asst::MacSCKHelper::Impl::running() const
 bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view port, std::pair<int, int> size, std::array<int16_t, 8> rect)
 {
     reset();
+
+    __block uint64_t generation = 0;
+    dispatch_sync(m_queue, ^{
+        generation = m_generation;
+    });
 
     constexpr int64_t kInitTimeout = 10ll * NSEC_PER_SEC;
 
@@ -303,7 +317,8 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
 
     const auto finish = ^(bool ok) {
         dispatch_async(queue, ^{
-            if (ok && state == InitState::Pending) {
+            if (ok && state == InitState::Pending && output.state == MacSCKStreamStateStarting) {
+                output.state = MacSCKStreamStateRunning;
                 state = InitState::Succeeded;
                 dispatch_semaphore_signal(sem);
                 return;
@@ -312,7 +327,7 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
             const auto o = output;
             stream = nil;
             output = nil;
-            if (s && ok) {
+            if (s && ok && o.state != MacSCKStreamStateStopped) {
                 [s stopCaptureWithCompletionHandler:^(NSError* _Nullable) {
                     [s release];
                     [o release];
@@ -401,7 +416,6 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
             }
 
             LogTrace << "Started capture for window:" << targetWindow.title.UTF8String;
-            output.running = YES;
             finish(true);
         }];
     };
@@ -417,7 +431,19 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
 
     __block bool result = false;
     dispatch_sync(queue, ^{
-        if (state != InitState::Succeeded) {
+        if (state == InitState::Succeeded && generation != m_generation) {
+            LogWarn << "Stream was already released during initialization, stopping it";
+            const auto s = stream;
+            const auto o = output;
+            stream = nil;
+            output = nil;
+            o.state = MacSCKStreamStateStopped;
+            [s stopCaptureWithCompletionHandler:^(NSError* _Nullable) {
+                [s release];
+                [o release];
+            }];
+        }
+        if (state != InitState::Succeeded || !stream) {
             state = InitState::Abandoned;
         }
         result = state == InitState::Succeeded;
@@ -436,7 +462,7 @@ bool asst::MacSCKHelper::Impl::wait_for_frame(uint64_t after_ns, uint64_t timeou
 
     const auto sem = dispatch_semaphore_create(0);
     const auto isReady = ^{
-        return m_output.running && m_output.buffer && m_output.frameTime >= after_ns;
+        return m_output.state == MacSCKStreamStateRunning && m_output.buffer && m_output.frameTime >= after_ns;
     };
 
     __block bool ready = false;
@@ -506,7 +532,7 @@ bool asst::MacSCKHelper::Impl::capture(std::vector<uint8_t>& bgrData) const
 
     __block CVImageBufferRef buffer = nullptr;
     dispatch_sync(m_queue, ^{
-        if (!m_output.running) {
+        if (m_output.state != MacSCKStreamStateRunning) {
             LogError << "Stream is not running";
             return;
         }
