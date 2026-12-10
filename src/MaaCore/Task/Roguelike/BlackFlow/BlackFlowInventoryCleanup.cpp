@@ -66,18 +66,16 @@ std::optional<bool> BlackFlowInventoryCleanup::probe_full_flag(BlackFlowInventor
     if (full_task == nullptr || close_task == nullptr || image.empty()) {
         return std::nullopt;
     }
-    Matcher full_matcher(image);
-    full_matcher.set_task_info(full_task);
-    if (full_matcher.analyze().has_value()) {
-        return true;
-    }
-    // 截图失败时底层可能返回非空占位图，或正处于界面过渡帧；须同帧还能识别到收起按钮才视为有效未超载帧。
+    // 截图失败时底层可能返回非空占位图，或正处于界面过渡帧；无论判定超载还是已解除，
+    // 均须同帧识别到收起按钮以确认当前确实处于零件箱界面。
     Matcher close_matcher(image);
     close_matcher.set_task_info(close_task);
     if (!close_matcher.analyze().has_value()) {
         return std::nullopt;
     }
-    return false;
+    Matcher full_matcher(image);
+    full_matcher.set_task_info(full_task);
+    return full_matcher.analyze().has_value();
 }
 
 std::optional<bool> BlackFlowInventoryCleanup::check_overload_state(BlackFlowInventoryContext& context) const
@@ -690,7 +688,7 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
     };
     // 超载解除后按策略再多丢若干件留出富余；解除前不赋值。
     std::optional<int> remaining_after_clear;
-    const auto refresh_overload_state = [&](bool allow_inconclusive) -> std::optional<bool> {
+    const auto refresh_overload_state = [&](int current_attempt, bool allow_inconclusive) -> std::optional<bool> {
         if (remaining_after_clear.has_value()) {
             return std::nullopt;
         }
@@ -709,6 +707,15 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
         }
         if (!*overloaded) {
             remaining_after_clear = policy->extra_discards_after_clear;
+            if (*remaining_after_clear > 0) {
+                // 超载确认解除后，一次性为额外丢弃阶段预留有界重试余量，避免偶发失败立即中止，
+                // 同时保证持续失败仍受总上限约束而不会无限延展。
+                const int extra_retry_budget = std::max(
+                    std::min(policy->max_attempts_per_rank, MaxFallbackAttempts),
+                    static_cast<int>(m_model.size()));
+                attempts_limit =
+                    std::max(attempts_limit, current_attempt + *remaining_after_clear + extra_retry_budget);
+            }
             LogInfo << std::format(
                 "BlackFlow inventory | event=overload_cleared | discarded={} | extra_remaining={}",
                 m_discarded,
@@ -740,15 +747,12 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
             return abandon(context, error);
         }
         if (!remaining_after_clear.has_value()) {
-            if (const auto failed = refresh_overload_state(false); failed.has_value()) {
+            if (const auto failed = refresh_overload_state(attempt, false); failed.has_value()) {
                 return *failed;
             }
         }
-        if (remaining_after_clear.has_value()) {
-            if (*remaining_after_clear <= 0) {
-                return finish(context, true, error);
-            }
-            attempts_limit = std::max(attempts_limit, attempt + *remaining_after_clear);
+        if (remaining_after_clear.has_value() && *remaining_after_clear <= 0) {
+            return finish(context, true, error);
         }
         if (attempt >= attempts_limit) {
             break;
@@ -925,7 +929,7 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
             }
             if (!remaining_after_clear.has_value() && policy->extra_discards_after_clear <= 0) {
                 // 早期状态未决时先走回左重扫等待界面稳定，避免在确认前过早放弃。
-                if (const auto failed = refresh_overload_state(true); failed.has_value()) {
+                if (const auto failed = refresh_overload_state(attempt, true); failed.has_value()) {
                     return *failed;
                 }
                 if (remaining_after_clear.has_value() && *remaining_after_clear <= 0) {
@@ -969,7 +973,10 @@ bool BlackFlowInventoryCleanup::run(BlackFlowInventoryContext& context, std::str
         LogInfo << std::format("BlackFlow inventory | event=model_size | cells={}", m_model.size());
     }
 
-    set_error(error, "inventory is still overloaded after discarding every candidate");
+    set_error(
+        error,
+        remaining_after_clear.has_value() ? "inventory cleanup exhausted attempts during extra discards"
+                                          : "inventory is still overloaded after discarding every candidate");
     return abandon(context, error);
 }
 }
