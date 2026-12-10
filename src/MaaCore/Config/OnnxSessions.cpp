@@ -383,11 +383,14 @@ bool asst::OnnxSessions::initialize_gpu_options()
 
 asst::OnnxSessions::~OnnxSessions()
 {
-    // FIXME: intentionally leak ort objects to avoid crash (double free?)
-    // https://github.com/microsoft/onnxruntime/issues/15174
+    // FIXME: intentionally leak ort objects to avoid static-destruction crashes
+    // (e.g. double free or mutex lock failed when ORT global state tears down)
     auto leak_sessions = new decltype(m_sessions);
     *leak_sessions = std::move(m_sessions);
 
     auto leak_options = new Ort::SessionOptions(nullptr);
     *leak_options = std::move(m_options);
+
+    auto leak_env = new Ort::Env(nullptr);
+    *leak_env = std::move(m_env);
 }
