@@ -106,6 +106,10 @@ public static class Instances
 
     public static IMaaApiService MaaApiService { get; private set; }
 
+    public static OriginitePrtsService OriginitePrtsService { get; private set; }
+
+    public static OriginiteHunterService OriginiteHunterService { get; private set; }
+
     public static void Instantiate(IContainer container)
     {
         WindowManager = container.Get<WindowManager>();
@@ -120,6 +124,8 @@ public static class Instances
 
         // 这些实例化时存在依赖顺序
         StageManager = container.Get<StageManager>();
+        OriginitePrtsService = container.Get<OriginitePrtsService>();
+        OriginiteHunterService = container.Get<OriginiteHunterService>();
         NotificationService = container.Get<NotificationService>();
         TaskQueueViewModel = container.Get<TaskQueueViewModel>();
         ToolboxViewModel = container.Get<ToolboxViewModel>();
