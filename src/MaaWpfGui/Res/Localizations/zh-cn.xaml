@@ -1186,11 +1186,17 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="ExternalNotification.Discord.BotToken">机器人 Token</system:String>
     <system:String x:Key="ExternalNotification.Discord.UserId">用户 ID</system:String>
     <system:String x:Key="ExternalNotification.Discord.WebhookUrl">Webhook URL</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipNotification">通知</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipStalled">任务停滞</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskComplete">任务完成</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskError">任务出错</system:String>
+    <system:String x:Key="ExternalNotification.Email.ExternalNotification">外部通知</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineOne">您会收到此邮件，是因为您在 MAA 中设置了 SMTP 服务器并开启了邮件通知服务。</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineTwo">此邮件为系统自动发送，请勿回复。</system:String>
     <system:String x:Key="ExternalNotification.Email.Hello">博士，有新的通知哦！</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkCopilotSite">作业站</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkOfficialSite">官网</system:String>
+    <system:String x:Key="ExternalNotification.Email.PageTitle">MAA 通知</system:String>
     <system:String x:Key="ExternalNotification.Enable">启用外部通知</system:String>
     <system:String x:Key="ExternalNotification.EncryptionError">加解密失败，请重新配置相关设置，否则加密内容将以明文形式存储在配置文件中。</system:String>
     <system:String x:Key="ExternalNotification.FilterPreviousLogs">过滤附带日志内容</system:String>

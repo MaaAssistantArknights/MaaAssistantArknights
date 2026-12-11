@@ -1692,7 +1692,7 @@ public class AsstProxy
                         ? allTaskCompleteContent
                         : allTaskCompleteContent + Environment.NewLine + sanityReport;
                     AddTaskCompletionLog(allTaskCompleteLog, hasTaskErrors,
-                        new(NotificationKind.TaskComplete, allTaskCompleteTitle, notificationContent));
+                        new(hasTaskErrors ? NotificationKind.TaskCompleteWithErrors : NotificationKind.TaskComplete, allTaskCompleteTitle, notificationContent));
 
                     if (DateTime.UtcNow.ToYjDate().IsAprilFoolsDay())
                     {
