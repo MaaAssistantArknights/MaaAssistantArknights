@@ -26,51 +26,62 @@ json::value read_json(const std::filesystem::path& path)
     return std::move(*parsed);
 }
 
+template <typename T>
+T json_value_or(const json::value& obj, const std::string& key, T default_value)
+{
+    const auto* val = obj.as_object().find_value(key);
+    return val ? val->as<T>() : std::move(default_value);
+}
+
 NodeDetectorConfig parse_node_config(const json::value& json)
 {
     NodeDetectorConfig config;
     const auto& roi = json.at("map_roi").as_array();
     config.map_roi =
         cv::Rect(roi.at(0).as_integer(), roi.at(1).as_integer(), roi.at(2).as_integer(), roi.at(3).as_integer());
-    config.grid.spacing_min = json.get("spacing_min", config.grid.spacing_min);
-    config.grid.spacing_max = json.get("spacing_max", config.grid.spacing_max);
-    config.grid.spacing_step = json.get("spacing_step", config.grid.spacing_step);
-    config.grid.spacing_hint = json.get("spacing_hint", config.grid.spacing_hint);
-    config.seed_empty_threshold = json.get("seed_empty_threshold", config.seed_empty_threshold);
-    config.cell_empty_threshold = json.get("cell_empty_threshold", config.cell_empty_threshold);
-    config.large_type_threshold = json.get("large_type_threshold", config.large_type_threshold);
-    config.large_center_tolerance = json.get("large_center_tolerance", config.large_center_tolerance);
-    config.cell_roi_size = json.get("cell_roi_size", config.cell_roi_size);
-    config.large_roi_offset_x = json.get("large_roi_offset_x", config.large_roi_offset_x);
-    config.large_roi_offset_y = json.get("large_roi_offset_y", config.large_roi_offset_y);
-    config.large_roi_width = json.get("large_roi_width", config.large_roi_width);
-    config.large_roi_height = json.get("large_roi_height", config.large_roi_height);
-    config.bright_delta_threshold = json.get("bright_delta_threshold", config.bright_delta_threshold);
-    config.current_marker_threshold = json.get("current_marker_threshold", config.current_marker_threshold);
+    config.grid.spacing_min = json_value_or(json, "spacing_min", config.grid.spacing_min);
+    config.grid.spacing_max = json_value_or(json, "spacing_max", config.grid.spacing_max);
+    config.grid.spacing_step = json_value_or(json, "spacing_step", config.grid.spacing_step);
+    config.grid.spacing_hint = json_value_or(json, "spacing_hint", config.grid.spacing_hint);
+    config.seed_empty_threshold = json_value_or(json, "seed_empty_threshold", config.seed_empty_threshold);
+    config.cell_empty_threshold = json_value_or(json, "cell_empty_threshold", config.cell_empty_threshold);
+    config.large_type_threshold = json_value_or(json, "large_type_threshold", config.large_type_threshold);
+    config.large_center_tolerance = json_value_or(json, "large_center_tolerance", config.large_center_tolerance);
+    config.cell_roi_size = json_value_or(json, "cell_roi_size", config.cell_roi_size);
+    config.large_roi_offset_x = json_value_or(json, "large_roi_offset_x", config.large_roi_offset_x);
+    config.large_roi_offset_y = json_value_or(json, "large_roi_offset_y", config.large_roi_offset_y);
+    config.large_roi_width = json_value_or(json, "large_roi_width", config.large_roi_width);
+    config.large_roi_height = json_value_or(json, "large_roi_height", config.large_roi_height);
+    config.bright_delta_threshold = json_value_or(json, "bright_delta_threshold", config.bright_delta_threshold);
+    config.current_marker_threshold = json_value_or(json, "current_marker_threshold", config.current_marker_threshold);
     config.current_marker_grid_tolerance =
-        json.get("current_marker_grid_tolerance", config.current_marker_grid_tolerance);
-    config.marker_grid_tolerance = json.get("marker_grid_tolerance", config.marker_grid_tolerance);
+        json_value_or(json, "current_marker_grid_tolerance", config.current_marker_grid_tolerance);
+    config.marker_grid_tolerance = json_value_or(json, "marker_grid_tolerance", config.marker_grid_tolerance);
     config.refinement_mode = GridRefinementMode::FixedGrid;
-    config.guard_ring_shift_radius = json.get("guard_ring_shift_radius", config.guard_ring_shift_radius);
-    config.guard_ring_outside_weight = json.get("guard_ring_outside_weight", config.guard_ring_outside_weight);
-    config.guard_ring_min_score_gain = json.get("guard_ring_min_score_gain", config.guard_ring_min_score_gain);
+    config.guard_ring_shift_radius = json_value_or(json, "guard_ring_shift_radius", config.guard_ring_shift_radius);
+    config.guard_ring_outside_weight =
+        json_value_or(json, "guard_ring_outside_weight", config.guard_ring_outside_weight);
+    config.guard_ring_min_score_gain =
+        json_value_or(json, "guard_ring_min_score_gain", config.guard_ring_min_score_gain);
     config.guard_ring_minimum_anchor_count =
-        json.get("guard_ring_minimum_anchor_count", config.guard_ring_minimum_anchor_count);
-    config.fixed_grid_translation_limit = json.get("fixed_grid_translation_limit", config.fixed_grid_translation_limit);
+        json_value_or(json, "guard_ring_minimum_anchor_count", config.guard_ring_minimum_anchor_count);
+    config.fixed_grid_translation_limit =
+        json_value_or(json, "fixed_grid_translation_limit", config.fixed_grid_translation_limit);
     config.empty_multi_suppression_radius =
-        json.get("empty_multi_suppression_radius", config.empty_multi_suppression_radius);
-    config.fixed_grid_hit_tolerance = json.get("fixed_grid_hit_tolerance", config.fixed_grid_hit_tolerance);
-    config.ocr_column_width = json.get("ocr_column_width", config.ocr_column_width);
-    config.ocr_row_center_offset_y = json.get("ocr_row_center_offset_y", config.ocr_row_center_offset_y);
-    config.ocr_row_height = json.get("ocr_row_height", config.ocr_row_height);
-    config.ocr_grid_tolerance = json.get("ocr_grid_tolerance", config.ocr_grid_tolerance);
-    config.ocr_merge_max_gap = json.get("ocr_merge_max_gap", config.ocr_merge_max_gap);
+        json_value_or(json, "empty_multi_suppression_radius", config.empty_multi_suppression_radius);
+    config.fixed_grid_hit_tolerance = json_value_or(json, "fixed_grid_hit_tolerance", config.fixed_grid_hit_tolerance);
+    config.ocr_column_width = json_value_or(json, "ocr_column_width", config.ocr_column_width);
+    config.ocr_row_center_offset_y = json_value_or(json, "ocr_row_center_offset_y", config.ocr_row_center_offset_y);
+    config.ocr_row_height = json_value_or(json, "ocr_row_height", config.ocr_row_height);
+    config.ocr_grid_tolerance = json_value_or(json, "ocr_grid_tolerance", config.ocr_grid_tolerance);
+    config.ocr_merge_max_gap = json_value_or(json, "ocr_merge_max_gap", config.ocr_merge_max_gap);
     config.ocr_merge_min_vertical_overlap =
-        json.get("ocr_merge_min_vertical_overlap", config.ocr_merge_min_vertical_overlap);
-    config.ocr_merge_max_center_y_delta = json.get("ocr_merge_max_center_y_delta", config.ocr_merge_max_center_y_delta);
-    config.ocr_similarity_threshold = json.get("ocr_similarity_threshold", config.ocr_similarity_threshold);
-    config.ocr_similarity_margin = json.get("ocr_similarity_margin", config.ocr_similarity_margin);
-    config.ocr_short_exact_length = json.get("ocr_short_exact_length", config.ocr_short_exact_length);
+        json_value_or(json, "ocr_merge_min_vertical_overlap", config.ocr_merge_min_vertical_overlap);
+    config.ocr_merge_max_center_y_delta =
+        json_value_or(json, "ocr_merge_max_center_y_delta", config.ocr_merge_max_center_y_delta);
+    config.ocr_similarity_threshold = json_value_or(json, "ocr_similarity_threshold", config.ocr_similarity_threshold);
+    config.ocr_similarity_margin = json_value_or(json, "ocr_similarity_margin", config.ocr_similarity_margin);
+    config.ocr_short_exact_length = json_value_or(json, "ocr_short_exact_length", config.ocr_short_exact_length);
     return config;
 }
 

@@ -179,13 +179,20 @@ bool has_special_template_prefix(std::string_view name, const std::vector<std::s
     return std::ranges::any_of(prefixes, [&](const std::string& prefix) { return name.starts_with(prefix); });
 }
 
+template <typename T>
+T json_value_or(const json::value& obj, const std::string& key, T default_value)
+{
+    const auto* val = obj.as_object().find_value(key);
+    return val ? val->as<T>() : std::move(default_value);
+}
+
 TemplateRole parse_role(
     const json::value& entry,
     const std::string& node_type,
     std::string_view name,
     const std::vector<std::string>& special_prefixes)
 {
-    const std::string role = entry.get("role", std::string());
+    const std::string role = json_value_or(entry, "role", std::string());
     if (role == "node_marker") {
         return TemplateRole::NodeMarker;
     }
@@ -218,7 +225,7 @@ bool RecognitionBridge::load(const std::filesystem::path& manifest_path, std::st
             return false;
         }
         const auto& manifest = *manifest_opt;
-        const int schema_version = manifest.get("schema_version", 0);
+        const int schema_version = json_value_or(manifest, "schema_version", 0);
         const auto* templates_val = manifest.find_value("templates");
         if ((schema_version != 1 && schema_version != 2) || !templates_val || !templates_val->is_array()) {
             error = "Unsupported template manifest schema: " + manifest_utf8;
@@ -276,19 +283,19 @@ bool RecognitionBridge::load(const std::filesystem::path& manifest_path, std::st
             const std::string relative_file = entry.at("file").as_string();
             TemplateSpec spec;
             spec.name = utils::path_to_utf8_string(utils::path(relative_file).filename());
-            spec.node_type = entry.get("node_type", std::string());
-            spec.marker_type = entry.get("marker_type", std::string());
+            spec.node_type = json_value_or(entry, "node_type", std::string());
+            spec.marker_type = json_value_or(entry, "marker_type", std::string());
             spec.resource_name = template_resource_root + "/" + relative_file;
             std::replace(spec.resource_name.begin(), spec.resource_name.end(), '\\', '/');
-            spec.threshold = entry.get("threshold", 0.8);
-            spec.seed_anchor = entry.get("seed_anchor", false);
-            spec.display_name = entry.get("display_name", std::string());
+            spec.threshold = json_value_or(entry, "threshold", 0.8);
+            spec.seed_anchor = json_value_or(entry, "seed_anchor", false);
+            spec.display_name = json_value_or(entry, "display_name", std::string());
             if (has_special_template_prefix(spec.name, m_special_template_prefixes)) {
                 spec.node_type = "battle_boss";
                 spec.display_name = "险路恶敌";
             }
             spec.role = parse_role(entry, spec.node_type, spec.name, m_special_template_prefixes);
-            spec.visual_size = cv::Size(entry.get("width", 0), entry.get("height", 0));
+            spec.visual_size = cv::Size(json_value_or(entry, "width", 0), json_value_or(entry, "height", 0));
             if (spec.role == TemplateRole::Empty) {
                 m_empty_template = spec;
             }
@@ -318,7 +325,7 @@ bool RecognitionBridge::load(const std::filesystem::path& manifest_path, std::st
             }
             for (const auto& entry : ocr_labels_val->as_array()) {
                 const std::string text = entry.at("text").as_string();
-                add_ocr_label(text, entry.get("display_name", text), entry.at("node_type").as_string());
+                add_ocr_label(text, json_value_or(entry, "display_name", text), entry.at("node_type").as_string());
             }
         }
 
