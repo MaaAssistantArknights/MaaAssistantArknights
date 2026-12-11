@@ -20,6 +20,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -80,8 +81,14 @@ public class AsstProxy
     private static readonly ILogger _logger = Log.ForContext<AsstProxy>();
     private readonly Dictionary<AsstTaskId, long> _taskChainStartTimes = [];
 
-    // adb server 启动时逐个探测模拟器端口才能发现设备，未监听的端口要等连接超时才跳过，可能需要数秒
-    private static readonly TimeSpan AdbDeviceDiscoveryTimeout = TimeSpan.FromSeconds(10);
+    // adb server 启动时逐个探测模拟器端口才能发现设备，未监听的端口要等连接超时才跳过，端口越靠后耗时越长
+    private static readonly TimeSpan MinAdbDeviceDiscoveryTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan MaxAdbDeviceDiscoveryTimeout = TimeSpan.FromSeconds(35);
+    private static readonly TimeSpan AdbCommandTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan MinPollCommandTimeout = TimeSpan.FromSeconds(2);
+
+    private const int AdbDevicePollIntervalMs = 500;
+    private const int StopCheckIntervalMs = 100;
 
     // 最近一次 EnterFacility 开出的设施卡片标识（facility#序号），供保持原样等
     // 设施行 + 原因行提示判断是否复用该卡片；core 侧不感知 UI 卡片状态。
@@ -3299,46 +3306,159 @@ public class AsstProxy
         }
     }
 
+    private static bool TryParseEmulatorConsolePort(string address, out int consolePort)
+    {
+        consolePort = 0;
+        const string Prefix = "emulator-";
+        if (!address.StartsWith(Prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return int.TryParse(address.AsSpan(Prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out consolePort) &&
+               consolePort is > 0 and < 65535;
+    }
+
+    private static TimeSpan GetAdbDeviceDiscoveryTimeout(int consolePort)
+    {
+        // adb server 默认从 5555 起以步长 2 逐个探测模拟器端口，关闭端口在部分 Windows 环境每次超时约 2 秒
+        if (consolePort is >= 5554 and <= 5682 && consolePort % 2 == 0)
+        {
+            var precedingPorts = (consolePort - 5554) / 2;
+            var estimated = TimeSpan.FromSeconds((precedingPorts * 2.5) + 5);
+            if (estimated > MaxAdbDeviceDiscoveryTimeout)
+            {
+                return MaxAdbDeviceDiscoveryTimeout;
+            }
+
+            if (estimated > MinAdbDeviceDiscoveryTimeout)
+            {
+                return estimated;
+            }
+        }
+
+        return MinAdbDeviceDiscoveryTimeout;
+    }
+
+    private static bool SleepWithStopCheck(int totalMilliseconds)
+    {
+        var startTimestamp = Stopwatch.GetTimestamp();
+        while (true)
+        {
+            if (RunningState.Instance.GetStopping())
+            {
+                return false;
+            }
+
+            var remainingMs = totalMilliseconds - (int)Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
+            if (remainingMs <= 0)
+            {
+                return true;
+            }
+
+            System.Threading.Thread.Sleep(Math.Min(StopCheckIntervalMs, remainingMs));
+        }
+    }
+
     /// <summary>
-    /// 等待 adb server 发现序列号形式的地址对应的设备。
+    /// 等待 adb server 发现 emulator 序列号对应的设备。
     /// 此类地址无法通过 adb connect 建立连接，只能由 adb server 在启动时逐个探测模拟器端口来发现；
     /// 探测期间 adb devices 的列表里还没有该设备，此时调用 Core 会因设备不存在而连接失败。
-    /// 仅在 adb server 由本次调用启动时等待。
     /// </summary>
     /// <param name="adbPath">adb path</param>
     /// <param name="address">连接地址</param>
-    private static void WaitForAdbDevice(string adbPath, string address)
+    /// <returns>是否应继续连接；<see langword="false"/> 表示等待期间收到停止请求。</returns>
+    private static bool WaitForAdbDevice(string adbPath, string address)
     {
-        // host:port 形式的地址由 Core 执行 adb connect，无需等待
-        if (string.IsNullOrEmpty(address) || address.Contains(':'))
+        if (RunningState.Instance.GetStopping())
         {
-            return;
+            return false;
         }
 
-        // adb server 已在运行时不会重新发现设备，等待没有意义
-        if (!WinAdapter.StartAdbServer(adbPath))
+        // 仅 emulator-<port> 形式的模拟器序列号依赖 adb server 端口扫描发现；
+        // host:port 由 Core 执行 adb connect，实体机序列号与无效地址不走端口扫描
+        if (string.IsNullOrEmpty(adbPath) || string.IsNullOrEmpty(address) || !TryParseEmulatorConsolePort(address, out var consolePort))
         {
-            return;
+            return true;
+        }
+
+        // 先查一次 adb devices：若 server 未启动会顺带拉起，若设备已发现则直接返回且不探测模拟器端口
+        var (completed, addresses) = WinAdapter.QueryAdbDevices(
+            adbPath,
+            AdbCommandTimeout,
+            RunningState.Instance.GetStopping,
+            logOutput: false);
+        if (RunningState.Instance.GetStopping())
+        {
+            return false;
+        }
+
+        if (!completed || addresses.Contains(address))
+        {
+            return true;
         }
 
         // 模拟器端口未监听时 adb server 探测不到设备，无需等待
-        if (address.StartsWith("emulator", StringComparison.Ordinal) && !CheckConnection(adbPath, address))
+        if (!CheckConnection(adbPath, address))
         {
-            return;
+            return !RunningState.Instance.GetStopping();
         }
 
-        _logger.Information("Waiting for adb server to discover {Address}", address);
-        var deadline = DateTime.UtcNow.Add(AdbDeviceDiscoveryTimeout);
+        var discoveryTimeout = GetAdbDeviceDiscoveryTimeout(consolePort);
+        _logger.Information(
+            "Waiting up to {TimeoutSeconds:F1}s for adb server to discover {Address}",
+            discoveryTimeout.TotalSeconds,
+            address);
 
-        while (DateTime.UtcNow < deadline && !RunningState.Instance.GetStopping())
+        var startTimestamp = Stopwatch.GetTimestamp();
+        while (!RunningState.Instance.GetStopping())
         {
-            if (WinAdapter.GetAdbAddresses(adbPath).Contains(address))
+            var remaining = discoveryTimeout - Stopwatch.GetElapsedTime(startTimestamp);
+            if (remaining <= TimeSpan.Zero)
             {
-                return;
+                _logger.Warning("Timed out waiting for adb server to discover {Address}", address);
+                return true;
             }
 
-            System.Threading.Thread.Sleep(500);
+            var sleepMs = (int)Math.Min(AdbDevicePollIntervalMs, Math.Ceiling(remaining.TotalMilliseconds));
+            if (!SleepWithStopCheck(sleepMs))
+            {
+                return false;
+            }
+
+            var commandTimeout = discoveryTimeout - Stopwatch.GetElapsedTime(startTimestamp);
+            if (commandTimeout < MinPollCommandTimeout)
+            {
+                commandTimeout = MinPollCommandTimeout;
+            }
+            else if (commandTimeout > AdbCommandTimeout)
+            {
+                commandTimeout = AdbCommandTimeout;
+            }
+
+            var (pollCompleted, pollAddresses) = WinAdapter.QueryAdbDevices(
+                adbPath,
+                commandTimeout,
+                RunningState.Instance.GetStopping,
+                logOutput: false);
+            if (RunningState.Instance.GetStopping())
+            {
+                return false;
+            }
+
+            if (!pollCompleted)
+            {
+                return true;
+            }
+
+            if (pollAddresses.Contains(address))
+            {
+                _logger.Information("ADB server discovered {Address}", address);
+                return true;
+            }
         }
+
+        return false;
     }
 
     /// <summary>
@@ -3650,8 +3770,12 @@ public class AsstProxy
             }
         }
 
-        if (Connected && _connectedAdb == SettingsViewModel.ConnectSettings.AdbPath &&
-            _connectedAddress == SettingsViewModel.ConnectSettings.ConnectAddress)
+        var adbPath = SettingsViewModel.ConnectSettings.AdbPath;
+        var connectAddress = SettingsViewModel.ConnectSettings.ConnectAddress;
+        var connectConfig = SettingsViewModel.ConnectSettings.ConnectConfig.ToString();
+
+        if (Connected && _connectedAdb == adbPath &&
+            _connectedAddress == connectAddress)
         {
             var actualConnectionStatus = CheckConnection(_connectedAdb, _connectedAddress);
             if (!actualConnectionStatus)
@@ -3681,34 +3805,48 @@ public class AsstProxy
             }
         }
 
-        // adb server 由本次连接启动时，先等它发现设备，再交给 Core 连接
-        WaitForAdbDevice(SettingsViewModel.ConnectSettings.AdbPath, SettingsViewModel.ConnectSettings.ConnectAddress);
+        // 等待 adb server 发现 emulator 序列号对应的设备后再交给 Core 连接
+        if (!WaitForAdbDevice(adbPath, connectAddress) || _runningState.GetStopping())
+        {
+            return false;
+        }
 
-        bool ret = AsstConnect(GetHandle(), SettingsViewModel.ConnectSettings.AdbPath, SettingsViewModel.ConnectSettings.ConnectAddress, SettingsViewModel.ConnectSettings.ConnectConfig.ToString());
+        var handle = GetHandle();
+        if (handle == AsstHandle.Zero)
+        {
+            return false;
+        }
+
+        bool ret = AsstConnect(handle, adbPath, connectAddress, connectConfig);
 
         // 如果连接失败，等待回调完成以获取详细错误信息
-        if (!ret)
+        if (!ret && !SleepWithStopCheck(1000))
         {
-            System.Threading.Thread.Sleep(1000);
+            return false;
         }
 
         // 尝试默认的备选端口
-        if (!ret && SettingsViewModel.ConnectSettings.AutoDetectConnection)
+        if (!ret && !_runningState.GetStopping() && SettingsViewModel.ConnectSettings.AutoDetectConnection)
         {
-            if (SettingsViewModel.ConnectSettings.DefaultAddress.TryGetValue(SettingsViewModel.ConnectSettings.ConnectConfig.ToString(), out var value))
+            if (SettingsViewModel.ConnectSettings.DefaultAddress.TryGetValue(connectConfig, out var value))
             {
                 foreach (var address in value
-                             .TakeWhile(_ => !_runningState.GetIdle()))
+                             .TakeWhile(_ => !_runningState.GetIdle() && !_runningState.GetStopping()))
                 {
+                    if (!WaitForAdbDevice(adbPath, address) || _runningState.GetStopping())
+                    {
+                        return false;
+                    }
+
                     // 每轮现取句柄：循环跨越秒级等待，期间退出销毁会使快照句柄悬垂；
                     // 得 Zero 即实例已销毁（进程退出中），放弃重试
-                    var handle = GetHandle();
+                    handle = GetHandle();
                     if (handle == AsstHandle.Zero)
                     {
                         return false;
                     }
 
-                    ret = AsstConnect(handle, SettingsViewModel.ConnectSettings.AdbPath, address, SettingsViewModel.ConnectSettings.ConnectConfig.ToString());
+                    ret = AsstConnect(handle, adbPath, address, connectConfig);
                     if (!ret)
                     {
                         continue;
@@ -3730,7 +3868,11 @@ public class AsstProxy
         if (!ret)
         {
             // 等待回调完成以获取详细错误信息
-            System.Threading.Thread.Sleep(1000);
+            if (_runningState.GetStopping() || !SleepWithStopCheck(1000))
+            {
+                return false;
+            }
+
             if (!string.IsNullOrEmpty(_lastConnectionError))
             {
                 error = _lastConnectionError;
