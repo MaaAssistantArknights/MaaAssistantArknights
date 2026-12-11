@@ -3303,6 +3303,7 @@ public class AsstProxy
     /// 等待 adb server 发现序列号形式的地址对应的设备。
     /// 此类地址无法通过 adb connect 建立连接，只能由 adb server 在启动时逐个探测模拟器端口来发现；
     /// 探测期间 adb devices 的列表里还没有该设备，此时调用 Core 会因设备不存在而连接失败。
+    /// 仅在 adb server 由本次调用启动时等待。
     /// </summary>
     /// <param name="adbPath">adb path</param>
     /// <param name="address">连接地址</param>
@@ -3316,6 +3317,12 @@ public class AsstProxy
 
         // adb server 已在运行时不会重新发现设备，等待没有意义
         if (!WinAdapter.StartAdbServer(adbPath))
+        {
+            return;
+        }
+
+        // 模拟器端口未监听时 adb server 探测不到设备，无需等待
+        if (address.StartsWith("emulator", StringComparison.Ordinal) && !CheckConnection(adbPath, address))
         {
             return;
         }
