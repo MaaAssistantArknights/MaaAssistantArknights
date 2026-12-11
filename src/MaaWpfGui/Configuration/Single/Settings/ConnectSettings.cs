@@ -35,6 +35,7 @@ public partial class ConnectSettings : NotifyPropertyChangedWithValue, IJsonOnDe
         Extras.LDPlayer.PropertyChanged += Handler.OnPropertyChangedFactory(_bindingPrefix + nameof(ConnectSettings) + "." + nameof(ExtraConfigs) + "." + nameof(Extras.LDPlayer) + ".");
         Extras.Win32Extra.PropertyChanged += Handler.OnPropertyChangedFactory(_bindingPrefix + nameof(ConnectSettings) + "." + nameof(ExtraConfigs) + "." + nameof(Extras.Win32Extra) + ".");
         Extras.ModAvd.PropertyChanged += Handler.OnPropertyChangedFactory(_bindingPrefix + nameof(ConnectSettings) + "." + nameof(ExtraConfigs) + "." + nameof(Extras.ModAvd) + ".");
+        Extras.Arps.PropertyChanged += Handler.OnPropertyChangedFactory(_bindingPrefix + nameof(ConnectSettings) + "." + nameof(ExtraConfigs) + "." + nameof(Extras.Arps) + ".");
     }
 
     public void OnDeserialized()
@@ -43,6 +44,12 @@ public partial class ConnectSettings : NotifyPropertyChangedWithValue, IJsonOnDe
         if (!Extras.Mumu12.IsEnabled && TouchMode == TouchMode.MumuExtras)
         {
             TouchMode = TouchMode.MiniTouch;
+        }
+
+        // ARPS 仅在 AdbController 实现，与 MaaFwAdb 控制器不兼容，残留配置回退到 MaaTouch
+        if (Config == ConnectConfig.ARPS && TouchMode == TouchMode.MaaFwAdb)
+        {
+            TouchMode = TouchMode.MaaTouch;
         }
     }
 
@@ -83,6 +90,8 @@ public partial class ConnectSettings : NotifyPropertyChangedWithValue, IJsonOnDe
 
         [JsonPropertyName("ModAVD")]
         public ModAvdExtra ModAvd { get; set; } = new();
+
+        public ArpsExtra Arps { get; set; } = new();
 
         public Bluestacks BluestacksExtra { get; set; } = new();
 

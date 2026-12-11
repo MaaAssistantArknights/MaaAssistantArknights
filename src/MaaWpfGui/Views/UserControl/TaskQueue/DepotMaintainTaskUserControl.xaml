@@ -449,6 +449,23 @@
                 </CheckBox>
                 <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.DepotMaintain.UseExpiringMedicine.Tip}" />
             </StackPanel>
+            <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
+                <CheckBox MaxWidth="200" IsChecked="{Binding UseExpireMedicineForActivity}">
+                    <TextBlock Text="{DynamicResource TaskQueue.Fight.UseExpireMedicineForActivity}" TextWrapping="Wrap" />
+                </CheckBox>
+                <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.DepotMaintain.UseExpireMedicineForActivity.Tip}" />
+            </StackPanel>
+            <StackPanel
+                Margin="0,2,0,0"
+                Opacity="{c:Binding 'ActivityExpireIn2Days ? 1 : 0.5',
+                                    Source={x:Static ui_vms:TaskQueueViewModel.FightTask}}"
+                Orientation="Horizontal">
+                <controls:TextBlock Margin="4,0,8,0" Text="└" />
+                <controls:TextBlock
+                    MaxWidth="190"
+                    Text="{Binding ActivityInfo, Source={x:Static ui_vms:TaskQueueViewModel.FightTask}}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
         </StackPanel>
     </Grid>
 </UserControl>

@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/ci.yml"
       - "3rdparty/include/**"
+      - "3rdparty/lz4/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "CMakePresets.json"
@@ -24,6 +25,7 @@ on:
     paths:
       - ".github/workflows/ci.yml"
       - "3rdparty/include/**"
+      - "3rdparty/lz4/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "CMakePresets.json"
@@ -858,7 +860,7 @@ jobs:
           find . -type f | while read f; do mv -fvt . $f; done
 
       - name: Publish release to GitHub
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.0.5
         with:
           body_path: CHANGELOG.md
           files: |

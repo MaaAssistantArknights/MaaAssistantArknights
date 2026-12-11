@@ -760,6 +760,16 @@ MAA を新しい独立したフォルダーに解凍するか、MAA に属さな
     <system:String x:Key="Common.Tip">ヒント</system:String>
     <system:String x:Key="Common.Warning">警告</system:String>
     <system:String x:Key="Common.Yes">はい</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode">切断後の画面状態</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.KeepOn">点灯したまま</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">接続前の状態に戻す</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">消灯</system:String>
+    <system:String x:Key="Connection.ARPS.KeepScreenOn">画面を常に点灯</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS スクリーンショットバックエンドが有効になっていません。Android 12 以降の実機であること、タッチモードに MaaFwAdb が選択されていないこと、および USB デバッグ接続を確認してください</system:String>
+    <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">画面消灯時に点灯</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">Android 12 以降の実機向けです。
+USB デバッグでの接続を推奨します。
+MaaFwAdb タッチモードとは併用できません。</system:String>
     <system:String x:Key="Connection.AccountSwitch">アカウントの切り替え</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">今すぐ切り替える</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">切り替える必要があるアカウントを入力し、空白のままにしてアカウントの切り替えを停止します。
@@ -831,6 +841,7 @@ MAA を新しい独立したフォルダーに解凍するか、MAA に属さな
 検出時には、接続する必要があるエミュレータのみを起動してください。複数のエミュレータを同時に起動すると、誤ったターゲットに接続する可能性があります。</system:String>
     <system:String x:Key="Connection.CheckSettings">｢接続設定を確認｣ → ｢エミュレーターとADBを再起動してみる｣ → ｢コンピュータを再起動｣ してください</system:String>
     <system:String x:Key="Connection.Config">接続構成</system:String>
+    <system:String x:Key="Connection.Config.ARPS">ARPS (実験的)</system:String>
     <system:String x:Key="Connection.Config.AVD">Android Virtual Device (AVD)</system:String>
     <system:String x:Key="Connection.Config.Androws">Androws</system:String>
     <system:String x:Key="Connection.Config.BlueStacks">BlueStacks</system:String>
@@ -2077,6 +2088,7 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.DepotMaintain.CountDualChipAsChipPack.Tip" xml:space="preserve">チップセットの在庫を数える際、対応職業のデュアルチップを合成レシピの比率で換算して計上します(1 個につきチップセット 2 個分)。&#10;プラン概要は実数 (+換算分) の形式で表示され、達成判定と不足数の計算には換算後の数値が使われます。&#10;集計方法のみ変更し、自動的に合成は行いません。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseMedicine">｢{key=TaskQueue.Fight.UseSanityPotion}｣ チェックボックスを有効化</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseStone">｢{key=TaskQueue.Fight.UseOriginitePrime}｣ チェックボックスを有効化</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition">予算未設定のステージが理性不足でスキップされるのは、このキューの実行中に期限間近の理性剤を使い切っても目標在庫に届かずに終了した戦闘タスクがあり、かつこのステージで使える期限間近の理性剤がすべてそのタスクでも使えるものだった場合のみです。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupSanityRecovery">理性回復</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupStageAndBattle">ステージと戦闘</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupTaskBehavior">タスク動作</system:String>
@@ -2115,8 +2127,9 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.DepotMaintain.UpdateBeforeStart.Tip" xml:space="preserve">タスク開始時、当時キャッシュされていた在庫データで各プランの不足を判定する処理を事前チェックと呼びます。事前チェックで既に充足しているプランは今回の周回リストに追加されず、その後も再判定されません。&#10;各プランは開始時に最新キャッシュで再判定され、前のステージのドロップはリアルタイムでキャッシュに加算されます。&#10;チェック時、プランの実行前に倉庫認識を 1 回実行し、キャッシュを実際の在庫に修正します。&#10;認識後にスキップされたプランの実際の在庫が不足していたことが判明した場合、事前チェックでスキップされたプランは実行中に追加できないため、ログに記録されるだけで、タスクを再実行すると周回されます。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries">AUTO 連戦回数</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries.Tip" xml:space="preserve">未チェック時は 1 倍で代理；チェック後は現在の理性で可能な最大倍率で代理し、1回の周回で目標在庫上限を超える場合があります。</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpireMedicineForActivity.Tip" xml:space="preserve">理性剤予算未設定のステージを含む全ステージに適用されます。&#10;現在のイベントの残り時間が 48 時間未満になると、今週中に期限切れとなる理性剤を使用します。&#10;｢{key=TaskQueue.DepotMaintain.UseExpiringMedicine}｣ と同時に有効な場合は、どちらかの対象となる理性剤をすべて使用します。&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine">48 時間以内に期限切れの理性剤を使用</system:String>
-    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">理性剤予算未設定のステージを含む全ステージに適用されます。&#10;有効にすると、予算未設定のステージも 48 時間以内に期限切れとなる理性剤の使用を試みます。&#10;予算未設定のステージが理性不足でスキップされるのは、このキューの実行中に既に理性不足で終了した戦闘タスクがあり、かつその期限間近の理性剤のウィンドウがこの設定以上である（＝このウィンドウ内の期限間近の理性剤を使い切った）場合のみです。</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">理性剤予算未設定のステージを含む全ステージに適用されます。&#10;有効にすると、予算未設定のステージも 48 時間以内に期限切れとなる理性剤の使用を試みます。&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.Farming">スタート</system:String>
     <system:String x:Key="TaskQueue.Fight.AddCandidateStage">追加</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave">源石の数を割る保存状態を許可</system:String>
@@ -2163,7 +2176,7 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Fight.StageSelect">ステージ</system:String>
     <system:String x:Key="TaskQueue.Fight.TargetInventory">目標在庫</system:String>
     <system:String x:Key="TaskQueue.Fight.UseAlternateStage">代替ステージを選択可能にする</system:String>
-    <system:String x:Key="TaskQueue.Fight.UseExpireMedicineForActivity">今週中に期限切れとなる正気回復ポーションは、アクティビティ終了の48時間以内に使用してください。</system:String>
+    <system:String x:Key="TaskQueue.Fight.UseExpireMedicineForActivity">イベント終了 48 時間前から今週期限切れの理性剤を使用</system:String>
     <system:String x:Key="TaskQueue.Fight.UseOriginitePrime">割る源石の数</system:String>
     <system:String x:Key="TaskQueue.Fight.UseSanityPotion">理性剤使用数</system:String>
     <system:String x:Key="TaskQueue.FightTimesMayNotExhausted">戦闘回数 ({0}) は {key=TaskQueue.Fight.Series} ({1}) で割り切れないため、使い切られない可能性があります。</system:String>

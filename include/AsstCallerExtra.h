@@ -40,6 +40,13 @@ extern "C"
     // 调用方如果需要在多次调用间保留内容，应自行复制。
     const char* ASSTAPI AsstGetItemName(const char* id);
 
+    // 停止 MacSCK 屏幕捕捉流以释放资源，与 PlayTools 的连接保持不变。
+    //
+    // 在任务运行中调用是安全的，下次截图时会自动重建捕捉流。
+    // 不可与 AsstConnect / AsstAsyncConnect 并发调用。
+    // MacSCK 不可用时返回 AsstFalse。
+    AsstBool ASSTAPI AsstReleaseScreencap(AsstHandle handle);
+
 #ifdef __cplusplus
 }
 #endif
