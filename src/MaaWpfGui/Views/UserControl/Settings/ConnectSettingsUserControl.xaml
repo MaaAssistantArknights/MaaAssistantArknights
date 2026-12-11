@@ -335,6 +335,20 @@
                                     <hc:ComboBox
                                         Width="300"
                                         Height="30"
+                                        hc:TitleElement.Title="{DynamicResource Connection.AttachWindow.WindowSize}"
+                                        hc:TitleElement.TitlePlacement="Left"
+                                        DisplayMemberPath="Display"
+                                        ItemsSource="{Binding WindowSizeList}"
+                                        SelectedValue="{Binding WindowSize}"
+                                        SelectedValuePath="Value" />
+                                </StackPanel>
+                                <StackPanel
+                                    Margin="5"
+                                    HorizontalAlignment="Center"
+                                    Orientation="Horizontal">
+                                    <hc:ComboBox
+                                        Width="300"
+                                        Height="30"
                                         hc:TitleElement.Title="{DynamicResource Connection.AttachWindow.ScreencapMethod}"
                                         hc:TitleElement.TitlePlacement="Left"
                                         DisplayMemberPath="Display"

@@ -362,6 +362,9 @@
     <system:String x:Key="Asst.Connection.AttachWindow.Found">Found window "{0}"</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.MultipleFound">Found {0} "{1}" windows, using the first one</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.NotFound">Window "{0}" not found, please ensure the game is running</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeAdjustFailed">Failed to adjust the game window size automatically</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeRatioUnsupported">The game window is not 16:9 ({0}x{1}), so its size cannot be adjusted automatically</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeResized">Game window resized from {0}x{1} to {2}x{3}</system:String>
     <system:String x:Key="Asst.Connection.CurrentResolution">Current resolution: {0}x{1}</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.ErrorTip">Emulator refresh rate is set too low ({0} FPS), which may cause tasks to malfunction. Please turn off background frame rate reduction and set the frame rate to 60 FPS</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.HighTip">Emulator refresh rate is set to {0} FPS, above the game's native frame rate cap (60 FPS). This may be the emulator's frame interpolation feature, which can cause visual artifacts or unstable recognition. It is recommended to disable frame interpolation and set the frame rate to 60 FPS</system:String>
@@ -833,6 +836,11 @@ If you do need to use it, please ensure:
 5. Lower the mouse pointer scale in Arknights settings to reduce obstruction of recognition areas
 6. Game resolution must be 16:9; recommended settings: 1280x720 or 1920x1080</system:String>
     <system:String x:Key="Connection.AttachWindow.WarningRecommendation" xml:space="preserve">7. We recommend using PostMsg-WindowPos as the mouse input method; it can greatly reduce recognition errors and freezing issues on the PC client</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize">Auto Resize</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.None">Do not adjust</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Size1280x720">1280x720</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Size1920x1080">1920x1080</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Tip" xml:space="preserve">The game window is resized to the selected size before connecting if it is 16:9 but not already that size.&#10;The original window size and position are restored automatically after the tasks end.</system:String>
     <system:String x:Key="Connection.AutoDetectConnection">Auto detect connection</system:String>
     <system:String x:Key="Connection.AutoDetectConnection.NotSupported">Automatic connection detection is not supported for this configuration, please try manually entering the port number</system:String>
     <system:String x:Key="Connection.AutoDetectConnection.Tip" xml:space="preserve">This checkbox will be automatically unchecked after each detection is completed, and can be checked again if you need to re-detect.
