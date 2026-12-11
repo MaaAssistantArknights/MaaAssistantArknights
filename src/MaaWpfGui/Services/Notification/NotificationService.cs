@@ -127,7 +127,7 @@ public sealed class NotificationService
         // Publication owns UI dispatch; a display callback never republishes the event.
         _history.Add(notification);
         if (SettingsViewModel.NotificationSettings.UseNotify
-            && notification.Message?.Kind is NotificationKind.TaskError or NotificationKind.TaskComplete or NotificationKind.Stalled)
+            && notification.Message?.Kind is NotificationKind.TaskError or NotificationKind.TaskComplete or NotificationKind.TaskCompleteWithErrors or NotificationKind.Stalled)
         {
             using var toast = new ToastNotification(notification.Message?.Title ?? notification.Content);
             if (notification.Message is { } message && message.Content != message.Title)
@@ -143,14 +143,15 @@ public sealed class NotificationService
         {
             SendExternal(
                 notification.Message?.Title ?? notification.Content,
-                _history.Bundle(notification, externalPolicy));
+                _history.Bundle(notification, externalPolicy),
+                kind: notification.Message?.Kind);
         }
     }
 
-    private void SendExternal(string title, string content, bool isTest = false)
+    private void SendExternal(string title, string content, bool isTest = false, NotificationKind? kind = null)
     {
         _externalTrigger.Reset();
-        ExternalNotificationService.Send(title, content, isTest);
+        ExternalNotificationService.Send(title, content, isTest, kind);
     }
 
     public void Clear(NotificationSource source) => Execute.OnUIThread(() => _history.Clear(source));

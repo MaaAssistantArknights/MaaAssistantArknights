@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="{lang}" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light only" />
+<meta name="supported-color-schemes" content="light" />
+<title>{pageTitle}</title>
+<style>
+  /* 与上面的 light only 声明配套：Gmail 读 meta 后保持浅色原设计、不再强制反色；
+     这行 :root 重置让 Apple Mail 等客户端仍按双方案处理，下面的深色规则照常生效 */
+  :root { color-scheme: light dark; }
+  /* 渐进增强：支持的客户端（Apple Mail、部分 Gmail）启用深色模式；其余客户端只读内联样式 */
+  @media (prefers-color-scheme: dark) {
+    .card { background-color: #17191c !important; border-color: #2c2f34 !important; }
+    .title { color: #f2f3f5 !important; }
+    .body-text { color: #c9ccd1 !important; }
+    .panel { background-color: #101215 !important; }
+    .panel-text { color: #d7dade !important; }
+    .micro { color: #7d838d !important; }
+    .footer-text { color: #7d838d !important; }
+  }
+  /* 窄屏适配：卡片本身已是流式宽度（100% + max-width），这里再收边距、叠行、缩字距。
+     不支持媒体查询的客户端靠流式宽度兜底，不会被整体缩放 */
+  @media only screen and (max-width: 480px) {
+    .outer-pad { padding: 0 0 16px !important; }
+    .cellpad { padding-left: 20px !important; padding-right: 20px !important; }
+    .h-sub { letter-spacing: 0.14em !important; }
+    .chip-cell, .time-cell { display: block !important; }
+    .time-cell { padding-left: 0 !important; padding-top: 8px !important; }
+    .title { font-size: 19px !important; line-height: 26px !important; }
+    .panel-text { font-size: 11.5px !important; line-height: 21px !important; padding: 16px !important; }
+  }
+</style>
+</head>
+<body style="margin:0; padding:0; background-color:#e9ebee;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#e9ebee;">
+  <tr>
+    <td align="center" class="outer-pad" style="padding:32px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="width:100%; max-width:560px; background-color:#ffffff; border:1px solid #d8dbdf;">
+
+        <!-- 页眉：黑底品牌带 + 流体背景。MAA 字标 + 英文微标注，是罗德岛式的技术感排版 -->
+        <tr>
+          <td class="cellpad" bgcolor="#111214" background="https://cdn.jsdelivr.net/gh/MaaAssistantArknights/MaaAssistantArknights@dev-v2/docs/.vuepress/public/images/maa-email-header.gif" style="background-color:#111214; background-image:url('https://cdn.jsdelivr.net/gh/MaaAssistantArknights/MaaAssistantArknights@dev-v2/docs/.vuepress/public/images/maa-email-header.gif'); background-size:cover; background-position:center; padding:24px 32px 20px;">
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="vertical-align:middle;">
+                  <img src="https://cdn.jsdelivr.net/gh/MaaAssistantArknights/MaaAssistantArknights@dev-v2/docs/.vuepress/public/images/maa-logo_512x512.png" width="46" height="46" alt="MAA" style="display:block; border:0;" />
+                </td>
+                <td style="vertical-align:middle; padding-left:14px;">
+                  <div style="color:#ffffff; font-family:'Segoe UI', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size:19px; font-weight:700; letter-spacing:0.14em;">MAA</div>
+                  <div class="h-sub" style="color:#9aa1a9; font-family:'Segoe UI', Arial, sans-serif; font-size:10px; letter-spacing:0.32em; padding-top:3px;">ASSISTANT&nbsp;ARKNIGHTS</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <!-- 青黑分段条：品牌 accent，兼作进度/警戒线的视觉暗示 -->
+        <tr>
+          <td style="font-size:0; line-height:0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td width="72%" height="4" style="background-color:#00a6b6; font-size:0;">&nbsp;</td>
+                <td width="28%" height="4" style="background-color:#111214; font-size:0;">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 状态行：语义色 chip + 时间（窄屏上下叠行） -->
+        <tr>
+          <td class="cellpad" style="padding:22px 32px 0;">
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td class="chip-cell" style="background-color:{chipColor}; color:#ffffff; font-family:'PingFang SC', 'Microsoft YaHei', sans-serif; font-size:12px; font-weight:600; padding:6px 11px;">
+                  ●&nbsp; {chipText}
+                </td>
+                <td class="micro time-cell" style="color:#8a919c; font-family:Consolas, 'Courier New', monospace; font-size:11px; padding-left:12px;">{time}</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 正文：问候 + 标题 -->
+        <tr>
+          <td class="cellpad" style="padding:26px 32px 0;">
+            <div class="body-text" style="color:#3c4149; font-family:'PingFang SC', 'Microsoft YaHei', sans-serif; font-size:14px; line-height:25px;">{greeting}</div>
+            <div class="title" style="color:#111214; font-family:'PingFang SC', 'Microsoft YaHei', sans-serif; font-size:22px; font-weight:700; line-height:30px; padding-top:10px;">{title}</div>
+          </td>
+        </tr>
+
+        <!-- 内容面板：等宽字体的日志读数面板，对应 MAA 的彩色日志输出 -->
+        <tr>
+          <td class="cellpad" style="padding:20px 32px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background-color:#f2f4f6;">
+              <tr>
+                <td class="panel-text" style="padding:20px 22px; color:#26292f; font-family:Consolas, 'Courier New', monospace; font-size:12.5px; line-height:24px;">
+                  {content}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 页脚 -->
+        <tr>
+          <td class="cellpad" style="padding:28px 32px 30px;">
+            <div style="border-top:1px solid #e3e6ea; font-size:0;">&nbsp;</div>
+            <div class="footer-text" style="color:#8a919c; font-family:'PingFang SC', 'Microsoft YaHei', sans-serif; font-size:12px; line-height:19px; padding-top:14px;">
+              {footerLineOne}<br />
+              {footerLineTwo}
+            </div>
+            <div style="font-family:'Segoe UI', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size:12px; padding-top:10px;">
+              <a href="https://github.com/MaaAssistantArknights" style="color:#0b7285; text-decoration:none;">GitHub</a>
+              <span style="color:#c3c8ce;">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
+              <a href="https://space.bilibili.com/3493274731940507" style="color:#0b7285; text-decoration:none;">Bilibili</a>
+              <span style="color:#c3c8ce;">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
+              <a href="https://maa.plus" style="color:#0b7285; text-decoration:none;">{officialSite}</a>
+              <span style="color:#c3c8ce;">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
+              <a href="https://prts.plus" style="color:#0b7285; text-decoration:none;">{copilotSite}</a>
+            </div>
+          </td>
+        </tr>
+
+      </table>
+      <div style="color:#9aa1a9; font-family:Consolas, 'Courier New', monospace; font-size:10px; letter-spacing:0.2em; padding-top:14px;">{externalNotification}</div>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

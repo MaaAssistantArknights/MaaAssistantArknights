@@ -12,6 +12,9 @@
 // </copyright>
 
 using System;
+using System.Globalization;
+using System.IO;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -20,7 +23,7 @@ using System.Windows.Media;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Models.ExternalNotification;
-using MaaWpfGui.ViewModels.UI;
+using MaaWpfGui.Services.Notification;
 using MailKit.Net.Smtp;
 using MimeKit;
 using Serilog;
@@ -30,57 +33,77 @@ namespace MaaWpfGui.Services.ExternalNotification;
 /// <inheritdoc />
 public partial class SmtpNotificationProvider(SmtpConfig smtp) : IExternalNotificationProvider
 {
-    private readonly ILogger _logger = Log.ForContext<SmtpNotificationProvider>();
+    private const string FallbackEmailTemplate = "<!DOCTYPE html><html lang=\"{lang}\"><body><h1>{title}</h1><p>{content}</p></body></html>";
+
+    private static readonly ILogger _logger = Log.ForContext<SmtpNotificationProvider>();
+    private static readonly string _emailTemplate = LoadEmailTemplate();
 
     [GeneratedRegex(@"\[(.*?)\]\[(.*?)\]([\s\S]*?)(?=\n\[|$)")]
     private static partial Regex ContentRegex();
+
+    [GeneratedRegex(@"\{([a-zA-Z]+)\}")]
+    private static partial Regex TemplateTokenRegex();
 
     private static string ProcessContent(string content)
     {
         var matches = ContentRegex().Matches(content);
         if (matches.Count == 0)
         {
-            return content;
+            return WebUtility.HtmlEncode(content);
         }
-
-        var resultContent = new StringBuilder(content);
 
         string timeRgbColor = GetRgbColor(UiLogColor.Trace);
-        if (timeRgbColor == null)
+        if (timeRgbColor is null)
         {
-            return content;
+            return WebUtility.HtmlEncode(content);
         }
+
+        var resultContent = new StringBuilder(content.Length);
+        int lastIndex = 0;
 
         foreach (Match match in matches)
         {
+            if (match.Index > lastIndex)
+            {
+                resultContent.Append(WebUtility.HtmlEncode(content[lastIndex..match.Index]));
+            }
+
             string time = match.Groups[1].Value;
             string colorCode = match.Groups[2].Value;
             string contentText = match.Groups[3].Value;
 
             string rgbColor = GetRgbColor(colorCode);
-            if (rgbColor == null)
+            if (rgbColor is null)
             {
-                continue;
+                resultContent.Append(WebUtility.HtmlEncode(match.Value));
+            }
+            else
+            {
+                resultContent.Append($"<span style='color: {timeRgbColor};'>{WebUtility.HtmlEncode(time)}  </span><span style='color: {rgbColor};'>{WebUtility.HtmlEncode(contentText)}</span>");
             }
 
-            string replacement = $"<span style='color: {timeRgbColor};'>{time}  </span><span style='color: {rgbColor};'>{contentText}</span>";
-            resultContent.Replace(match.Value, replacement);
+            lastIndex = match.Index + match.Length;
+        }
+
+        if (lastIndex < content.Length)
+        {
+            resultContent.Append(WebUtility.HtmlEncode(content[lastIndex..]));
         }
 
         return resultContent.ToString();
 
         static string GetRgbColor(string resourceKey)
         {
-            return Application.Current.Resources[resourceKey] is SolidColorBrush brush
+            return Application.Current?.Resources[resourceKey] is SolidColorBrush brush
                 ? $"rgb({brush.Color.R}, {brush.Color.G}, {brush.Color.B})"
                 : null;
         }
     }
 
-    public async Task<bool> SendAsync(string title, string content)
-    {
-        content = ProcessContent(content);
+    public Task<bool> SendAsync(string title, string content) => SendAsync(title, content, null);
 
+    public async Task<bool> SendAsync(string title, string content, NotificationKind? kind)
+    {
         var smtpServer = smtp.Server;
         var smtpPortValid = int.TryParse(smtp.Port, out var smtpPort);
         var smtpUser = smtp.Username;
@@ -109,9 +132,9 @@ public partial class SmtpNotificationProvider(SmtpConfig smtp) : IExternalNotifi
             return false;
         }
 
-        title = title.Replace("\r", string.Empty).Replace("\n", string.Empty);
-        content = content.Replace("\r", string.Empty).Replace("\n", "<br/>");
-        string body = BuildEmailBody(title, content);
+        title = (title ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
+        content = ProcessContent((content ?? string.Empty).Replace("\r", string.Empty)).Replace("\n", "<br/>");
+        string body = BuildEmailBody(title, content, kind);
 
         try
         {
@@ -142,81 +165,58 @@ public partial class SmtpNotificationProvider(SmtpConfig smtp) : IExternalNotifi
         return false;
     }
 
-    private static string BuildEmailBody(string title, string content) =>
-        _emailTemplate
-            .Replace("{greeting}", LocalizationHelper.GetString("ExternalNotification.Email.Hello"))
-            .Replace("{title}", title)
-            .Replace("{content}", content)
-            .Replace("{footerLineOne}", LocalizationHelper.GetString("ExternalNotification.Email.FooterLineOne"))
-            .Replace("{footerLineTwo}", LocalizationHelper.GetString("ExternalNotification.Email.FooterLineTwo"))
-            .Replace("{officialSite}", LocalizationHelper.GetString("ExternalNotification.Email.LinkOfficialSite"))
-            .Replace("{copilotSite}", LocalizationHelper.GetString("ExternalNotification.Email.LinkCopilotSite"));
+    private static string BuildEmailBody(string title, string content, NotificationKind? kind)
+    {
+        var (chipColor, chipText) = kind switch
+        {
+            NotificationKind.TaskComplete => ("#1f883d", LocalizationHelper.GetString("ExternalNotification.Email.ChipTaskComplete")),
+            NotificationKind.TaskError or NotificationKind.TaskCompleteWithErrors => ("#d1242f", LocalizationHelper.GetString("ExternalNotification.Email.ChipTaskError")),
+            NotificationKind.Stalled => ("#9a6700", LocalizationHelper.GetString("ExternalNotification.Email.ChipStalled")),
+            _ => ("#111214", LocalizationHelper.GetString("ExternalNotification.Email.ChipNotification")),
+        };
 
-    private static readonly string _emailTemplate =
-    $$"""
-    <html lang="zh">
-    <style>
-        .title {
-        font-size: xx-large;
-        font-weight: bold;
-        color: black;
-        text-align: center;
+        var lang = WebUtility.HtmlEncode(LocalizationHelper.CurrentCulture ?? "en-us");
+        var pageTitle = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.PageTitle"));
+        var encodedChipText = WebUtility.HtmlEncode(chipText);
+        var time = WebUtility.HtmlEncode(DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+        var greeting = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.Hello"));
+        var encodedTitle = WebUtility.HtmlEncode(title);
+        var footerLineOne = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.FooterLineOne"));
+        var footerLineTwo = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.FooterLineTwo"));
+        var officialSite = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.LinkOfficialSite"));
+        var copilotSite = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.LinkCopilotSite"));
+        var externalNotification = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.ExternalNotification"));
+
+        return TemplateTokenRegex().Replace(_emailTemplate, match => match.Groups[1].Value switch
+        {
+            "lang" => lang,
+            "pageTitle" => pageTitle,
+            "chipColor" => chipColor,
+            "chipText" => encodedChipText,
+            "time" => time,
+            "greeting" => greeting,
+            "title" => encodedTitle,
+            "content" => content,
+            "footerLineOne" => footerLineOne,
+            "footerLineTwo" => footerLineTwo,
+            "officialSite" => officialSite,
+            "copilotSite" => copilotSite,
+            "externalNotification" => externalNotification,
+            _ => match.Value,
+        });
+    }
+
+    private static string LoadEmailTemplate()
+    {
+        var assembly = typeof(SmtpNotificationProvider).Assembly;
+        using var stream = assembly.GetManifestResourceStream(typeof(SmtpNotificationProvider), "SmtpEmailTemplate.html");
+        if (stream is null)
+        {
+            _logger.Error("Failed to load embedded SMTP email template resource");
+            return FallbackEmailTemplate;
         }
-      
-        .heading {
-        font-size: large;
-        }
-      
-        .notification h1 {
-        font-size: large;
-        font-weight: bold;
-        }
-      
-        .notification p {
-        font-size: medium;
-        }
-      
-        .footer {
-        font-size: small;
-        }
-      
-        .space {
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
-        }
-    </style>
-      
-    <h1 class="title">Maa Assistant Arknights</h1>
-      
-    <div class="heading">
-        <p>{greeting}</p>
-    </div>
-      
-    <hr />
-      
-    <div class="notification">
-        <h1>{title}</h1>
-        <p>{content}</p>
-    </div>
-      
-    <hr />
-      
-    <div class="footer">
-        <p>
-        {footerLineOne}
-        </p>
-        <p>{footerLineTwo}</p>
-        <p>
-        <a class="space" href="https://github.com/MaaAssistantArknights">
-            GitHub
-        </a>
-        <a class="space" href="https://space.bilibili.com/3493274731940507">
-            Bilibili
-        </a>
-        <a class="space" href="https://maa.plus">{officialSite}</a>
-        <a class="space" href="https://prts.plus">{copilotSite}</a>
-        </p>
-    </div>
-    </html>
-    """;
+
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
 }
