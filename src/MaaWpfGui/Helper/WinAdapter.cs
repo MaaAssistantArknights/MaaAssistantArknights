@@ -19,6 +19,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Management;
+using System.Threading.Tasks;
 using MaaWpfGui.Constants.Enums;
 using Microsoft.Win32;
 using Serilog;
@@ -265,6 +266,43 @@ public class WinAdapter
                            !string.IsNullOrWhiteSpace(line) &&
                            line.Contains("device"))
             .Select(line => line.Split('\t')[0])];
+    }
+
+    /// <summary>
+    /// Starts the ADB server if it is not running.
+    /// </summary>
+    /// <param name="adbPath">adb path</param>
+    /// <returns>Whether this call launched the ADB server.</returns>
+    public static bool StartAdbServer(string adbPath)
+    {
+        try
+        {
+            var process = new Process
+            {
+                StartInfo = new()
+                {
+                    FileName = adbPath,
+                    Arguments = "start-server",
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                },
+            };
+
+            process.Start();
+            Task<string> errorOutput = process.StandardError.ReadToEndAsync();
+            string output = process.StandardOutput.ReadToEnd() + errorOutput.Result;
+            process.WaitForExit();
+
+            // adb 仅在本次调用启动 server 时输出该提示
+            return output.Contains("daemon started successfully", StringComparison.Ordinal);
+        }
+        catch (Exception e)
+        {
+            _logger.Error(e.Message);
+            return false;
+        }
     }
 
     /// <summary>

@@ -80,6 +80,9 @@ public class AsstProxy
     private static readonly ILogger _logger = Log.ForContext<AsstProxy>();
     private readonly Dictionary<AsstTaskId, long> _taskChainStartTimes = [];
 
+    // adb server 启动时逐个探测模拟器端口才能发现设备，未监听的端口要等连接超时才跳过，可能需要数秒
+    private static readonly TimeSpan AdbDeviceDiscoveryTimeout = TimeSpan.FromSeconds(10);
+
     // 最近一次 EnterFacility 开出的设施卡片标识（facility#序号），供保持原样等
     // 设施行 + 原因行提示判断是否复用该卡片；core 侧不感知 UI 卡片状态。
     // 回调处理为静态方法，AsstProxy 单例语义下静态字段与实例字段等价
@@ -3297,6 +3300,41 @@ public class AsstProxy
     }
 
     /// <summary>
+    /// 等待 adb server 发现序列号形式的地址对应的设备。
+    /// 此类地址无法通过 adb connect 建立连接，只能由 adb server 在启动时逐个探测模拟器端口来发现；
+    /// 探测期间 adb devices 的列表里还没有该设备，此时调用 Core 会因设备不存在而连接失败。
+    /// </summary>
+    /// <param name="adbPath">adb path</param>
+    /// <param name="address">连接地址</param>
+    private static void WaitForAdbDevice(string adbPath, string address)
+    {
+        // host:port 形式的地址由 Core 执行 adb connect，无需等待
+        if (string.IsNullOrEmpty(address) || address.Contains(':'))
+        {
+            return;
+        }
+
+        // adb server 已在运行时不会重新发现设备，等待没有意义
+        if (!WinAdapter.StartAdbServer(adbPath))
+        {
+            return;
+        }
+
+        _logger.Information("Waiting for adb server to discover {Address}", address);
+        var deadline = DateTime.UtcNow.Add(AdbDeviceDiscoveryTimeout);
+
+        while (DateTime.UtcNow < deadline && !RunningState.Instance.GetStopping())
+        {
+            if (WinAdapter.GetAdbAddresses(adbPath).Contains(address))
+            {
+                return;
+            }
+
+            System.Threading.Thread.Sleep(500);
+        }
+    }
+
+    /// <summary>
     /// 连接模拟器。
     /// </summary>
     /// <param name="error">具体的连接错误。</param>
@@ -3635,6 +3673,9 @@ public class AsstProxy
                 return true;
             }
         }
+
+        // adb server 由本次连接启动时，先等它发现设备，再交给 Core 连接
+        WaitForAdbDevice(SettingsViewModel.ConnectSettings.AdbPath, SettingsViewModel.ConnectSettings.ConnectAddress);
 
         bool ret = AsstConnect(GetHandle(), SettingsViewModel.ConnectSettings.AdbPath, SettingsViewModel.ConnectSettings.ConnectAddress, SettingsViewModel.ConnectSettings.ConnectConfig.ToString());
 
