@@ -49,8 +49,9 @@ OcrPack::OcrPack() :
 OcrPack::~OcrPack()
 {
     LogTraceFunction;
-    if (m_gpu_active) {
-        // FIXME: leak fastdeploy objects to avoid crash (double free?)
+    if (m_impl) {
+        // FIXME: intentionally leak fastdeploy objects at process exit to avoid
+        // static-destruction crashes (e.g. double free or ORT mutex lock failed)
         (void)m_impl->det.release();
         (void)m_impl->rec.release();
         (void)m_impl->ocr.release();
