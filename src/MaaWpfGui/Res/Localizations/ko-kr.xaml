@@ -1187,11 +1187,17 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="ExternalNotification.Discord.BotToken">봇 토큰</system:String>
     <system:String x:Key="ExternalNotification.Discord.UserId">사용자 ID</system:String>
     <system:String x:Key="ExternalNotification.Discord.WebhookUrl">웹후크 URL</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipNotification">알림</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipStalled">작업 정체</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskComplete">작업 완료</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskError">작업 오류</system:String>
+    <system:String x:Key="ExternalNotification.Email.ExternalNotification">외부 알림</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineOne">MAA에서 SMTP 서버를 설정하고 메일 알림 서비스가 켜져 있기 때문에 이 메시지가 표시됩니다.</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineTwo">이 이메일은 자동으로 전송되므로 회신하지 마세요.</system:String>
     <system:String x:Key="ExternalNotification.Email.Hello">박사님, 새로운 발표가 있습니다!</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkCopilotSite">Copilot 홈페이지</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkOfficialSite">공식 홈페이지</system:String>
+    <system:String x:Key="ExternalNotification.Email.PageTitle">MAA 알림</system:String>
     <system:String x:Key="ExternalNotification.Enable">외부 알림 활성화</system:String>
     <system:String x:Key="ExternalNotification.EncryptionError">암호화 또는 복호화에 실패했습니다. 관련 설정을 다시 구성해 주세요. 그렇지 않으면 암호화된 내용이 설정 파일에 그대로 저장됩니다.</system:String>
     <system:String x:Key="ExternalNotification.FilterPreviousLogs">첨부 로그 내용 필터링</system:String>

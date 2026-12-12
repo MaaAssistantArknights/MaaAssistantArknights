@@ -1186,11 +1186,17 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="ExternalNotification.Discord.BotToken">Bot Token</system:String>
     <system:String x:Key="ExternalNotification.Discord.UserId">User ID</system:String>
     <system:String x:Key="ExternalNotification.Discord.WebhookUrl">Webhook URL</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipNotification">NOTIFICATION</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipStalled">STALLED</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskComplete">COMPLETED</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskError">ERROR</system:String>
+    <system:String x:Key="ExternalNotification.Email.ExternalNotification">EXTERNAL NOTIFICATION</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineOne">You receive this message because you have set up an SMTP server in MAA and have the email notification service turned on.</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineTwo">This email is sent automatically, please do not reply.</system:String>
     <system:String x:Key="ExternalNotification.Email.Hello">Doctor, there's a new notification!</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkCopilotSite">MAA Copilot (Chinese)</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkOfficialSite">Official website</system:String>
+    <system:String x:Key="ExternalNotification.Email.PageTitle">MAA Notification</system:String>
     <system:String x:Key="ExternalNotification.Enable">Enable External Notifications</system:String>
     <system:String x:Key="ExternalNotification.EncryptionError">Encryption and decryption failed, please reconfigure the relevant settings, otherwise the encrypted content will be stored in plain text in the configuration file.</system:String>
     <system:String x:Key="ExternalNotification.FilterPreviousLogs">Filter attached log content</system:String>
