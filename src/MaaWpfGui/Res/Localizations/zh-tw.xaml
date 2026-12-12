@@ -760,6 +760,15 @@
     <system:String x:Key="Common.Tip">提示</system:String>
     <system:String x:Key="Common.Warning">警告</system:String>
     <system:String x:Key="Common.Yes">是</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode">斷開後的螢幕狀態</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.KeepOn">保持亮屏</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">恢復連線前狀態</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">熄屏</system:String>
+    <system:String x:Key="Connection.ARPS.KeepScreenOn">保持螢幕常亮</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截圖後端未生效，請確認裝置為 Android 12 及以上的實體機、未使用 MaaFwAdb 觸控模式，並檢查 USB 偵錯連線</system:String>
+    <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">熄屏時點亮螢幕</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">適用於 Android 12 及以上的實體機，建議使用 USB 偵錯連線。
+不支援 MaaFwAdb 觸控模式。</system:String>
     <system:String x:Key="Connection.AccountSwitch">帳號切換</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">立即切換</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">需要切換到的帳號，留空以停用。
@@ -830,6 +839,7 @@
 偵測時請確保只開啟需要連線的模擬器，同時開啟多個模擬器可能會導致連線到錯誤的目標。</system:String>
     <system:String x:Key="Connection.CheckSettings">請 ｢檢查連線設定｣ → ｢嘗試重開模擬器與 ADB｣ → ｢重開電腦｣</system:String>
     <system:String x:Key="Connection.Config">連線類型</system:String>
+    <system:String x:Key="Connection.Config.ARPS">ARPS（實驗性）</system:String>
     <system:String x:Key="Connection.Config.AVD">Android 虛擬裝置（AVD）</system:String>
     <system:String x:Key="Connection.Config.Androws">應用寶模擬器</system:String>
     <system:String x:Key="Connection.Config.BlueStacks">藍疊模擬器</system:String>
@@ -1589,7 +1599,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
 若希望啟用此機制，請確保選擇的難度為 N3 及以上（不包括 ｢{key=TaskQueue.NotSwitch} (-1)｣）。</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.AutoIterate">月度小隊自動切換</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.CheckComms">月度小隊通訊</system:String>
-    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">勾選後，MAA會檢查是否已解鎖目前小隊的全部通訊，全部解鎖後才會切換至下一個月度小隊&#10;若只需取得獎勵，可取消勾選以減少重複探索&#10;獎勵已取得但通訊未全部解鎖時，MAA不會依小隊任務提前結束探索</system:String>
+    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">勾選後，MAA會檢查是否已解鎖目前小隊的全部通訊，全部解鎖後才會切換至下一個月度小隊&#10;若只需取得獎勵，可取消勾選以減少重複探索&#10;MAA會繼續探索到通訊全部解鎖：抵達第三層的小隊任務不會在第三層結束，其他小隊任務在獎勵取得後不再提前結束探索</system:String>
     <system:String x:Key="Roguelike.OnlyStartWithEliteTwo">只凹 ｢{key=Roguelike.StartingCoreChar}｣ 直升精二，不進行作戰</system:String>
     <system:String x:Key="Roguelike.Playtime.Ling">令 - 擲地有聲</system:String>
     <system:String x:Key="Roguelike.Playtime.Nian">年 - 三缺一</system:String>
@@ -2076,6 +2086,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.DepotMaintain.CountDualChipAsChipPack.Tip" xml:space="preserve">統計晶片組庫存時，對應職業的雙晶片按合成配方折算計入，每個雙晶片折算為 2 個晶片組。&#10;計劃摘要以 原始 (+折算) 形式顯示，達標判定與缺口計算使用折算後數量。&#10;僅改變計數口徑，不會自動合成。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseMedicine">啟用 ｢{key=TaskQueue.Fight.UseSanityPotion}｣ 勾選框</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseStone">啟用 ｢{key=TaskQueue.Fight.UseOriginitePrime}｣ 勾選框</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition">只有當本輪任務佇列中已有戰鬥任務吃完臨期藥後仍未達到目標庫存而結束，且本關卡能吃的臨期藥都在該任務能吃的範圍內時，未設預算的關卡才會被理智不足跳過。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupSanityRecovery">理智恢復</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupStageAndBattle">關卡與戰鬥</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupTaskBehavior">任務行為</system:String>
@@ -2114,8 +2125,9 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.DepotMaintain.UpdateBeforeStart.Tip" xml:space="preserve">任務開始時會先用當時快取的庫存數據逐條計劃判定缺口，這一步稱為預檢。預檢中已充足的計劃不會加入本輪刷取列表，之後也不再複查。&#10;每條計劃開始時都會用最新快取重新判定缺口，前序關卡的掉落會即時計入快取。&#10;勾選後，計劃執行前會先跑一次倉庫辨識，把快取糾正為實際庫存。&#10;辨識後若發現已跳過的計劃實際庫存不足，因預檢跳過的計劃無法在執行中加入，僅記錄提示，重新執行任務即可刷取。</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries">AUTO 代理倍率</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries.Tip" xml:space="preserve">未勾選時按單倍代理；勾選後按目前理智可刷的最大倍率代理，單次刷取可能超過目標庫存上限。</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpireMedicineForActivity.Tip" xml:space="preserve">對全部關卡生效，包括未設藥劑預算的關卡。&#10;目前活動剩餘不足 48 小時時，會吃本週內過期的理智藥；與 ｢{key=TaskQueue.DepotMaintain.UseExpiringMedicine}｣ 同時開啟時，兩者範圍內的理智藥都會吃。&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine">使用 48 小時內過期的理智藥</system:String>
-    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">對全部關卡生效，包括未設藥劑預算的關卡。&#10;開啟後，未設預算的關卡也會嘗試使用 48 小時內過期的理智藥。&#10;未設預算的關卡被理智不足跳過的前提：本輪任務佇列中已有戰鬥任務因理智不足結束，且其臨期藥時限不小於本設定（本時限內的臨期藥已用完）。</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">對全部關卡生效，包括未設藥劑預算的關卡。&#10;開啟後，未設預算的關卡也會嘗試使用 48 小時內過期的理智藥。&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.Farming">一鍵長草</system:String>
     <system:String x:Key="TaskQueue.Fight.AddCandidateStage">新增備選</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave">允許吃源石儲存狀態</system:String>

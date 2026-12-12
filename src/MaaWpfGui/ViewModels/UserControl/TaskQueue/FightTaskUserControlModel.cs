@@ -144,10 +144,8 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
                 !string.IsNullOrEmpty(completedFight.DropId) &&
                 (completedFight.EnableTimesLimit == false || completedFight.TimesLimit == int.MaxValue))
             {
-                UpdateProvenExhaustedMedicineDays(
-                    completedFight.UseExpiringMedicine ? completedFight.MedicineExpireDays : 0,
-                    completedFight.DropId,
-                    completedFight.DropCount);
+                // 运行中修改的设置会同步给 core，按结束时的配置计算即 core 最后使用的临期药天数
+                UpdateProvenExhaustedMedicineDays(GetMedicineExpireDays(completedFight), completedFight.DropId, completedFight.DropCount);
             }
 
             return;
@@ -1207,9 +1205,9 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     }
 
     /// <summary>
-    /// 战斗任务正常结束但未达库存目标时，记录其临期药窗口为已耗尽。
-    /// 无次数上限的任务未达标即结束只可能是理智不足，且结束前已尝试用尽窗口内的临期药；
-    /// 运行内药剂库存只减不增，故窗口取历史最大值，供后续任务判定是否可跳过。
+    /// 战斗任务正常结束但未达库存目标时，记录其临期药天数内的理智药已吃完。
+    /// 无次数上限的任务未达标即结束只可能是理智不足，且结束前已尝试吃完该天数内过期的理智药；
+    /// 运行内药剂库存只减不增，故取历史最大值，供后续任务判定是否可跳过。
     /// </summary>
     /// <param name="expireDays">该任务的临期药天数（未启用传 0，无证明力）。</param>
     /// <param name="dropId">指定掉落材料 ID。</param>
@@ -1239,7 +1237,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     /// <summary>
     /// 任务开始时用最新库存重算指定掉落材料的缺口：达标则 times=0 跳过整个任务（核心侧不进终端不导航）；
-    /// 否则更新 drops，并在理智不足且无药剂/源石预算、临期药窗口已证明耗尽（或未启用）时同样 times=0 跳过。
+    /// 否则更新 drops，并在理智不足且无药剂/源石预算、本任务可吃的临期药已被证明吃完（或未启用）时同样 times=0 跳过。
     /// 库存数据为空（从未成功识别过库存）时同样 times=0 跳过并记录警告，按 0 计缺口会把目标量全额下发。
     /// 供理智作战和库存保持任务统一调用。
     /// </summary>
@@ -1293,7 +1291,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             _logger.Information("FightTask {taskId} ({label}) re-calculated: {dropName} need {need} (current {current} / target {target})",
                 taskId, logLabel, dropName, need, currentCount, dropCount);
 
-            // 理智不足且无药剂/源石预算、临期药窗口已证明耗尽（或未启用）时，跳过整个任务，不再导航进图查看
+            // 理智不足且无药剂/源石预算、本任务可吃的临期药已被证明吃完（或未启用）时，跳过整个任务，不再导航进图查看
             if (task.Medicine <= 0 && task.Stone <= 0 &&
                 (task.MedicineExpireDays <= 0 || task.MedicineExpireDays <= ProvenExhaustedMedicineDays) &&
                 SanityReport is { } sanity)
@@ -1328,7 +1326,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     /// <summary>
     /// 按理智作战配置构建核心 Fight 任务参数，append 序列化与任务开始时的重算共用，保证两处参数一致。
-    /// 含活动临期药窗口扩展（把窗口拉长到本周结束）与剿灭自定义关卡替换；次数上限由调用方决定，掉落目标由调用方追加。
+    /// 含活动临期药天数扩展（延长到本周结束）与剿灭自定义关卡替换；次数上限由调用方决定，掉落目标由调用方追加。
     /// </summary>
     /// <param name="fight">理智作战任务配置。</param>
     /// <param name="stage">已解析的关卡。</param>
@@ -1336,28 +1334,13 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     /// <returns>核心 Fight 任务参数。</returns>
     private static AsstFightTask BuildAsstFightTask(FightTask fight, string stage, int maxTimes)
     {
-        var time = DateTimeOffset.Now;
-        var activityExpireIn2Days = false;
-        var activityList = Instances.StageManager.ActivityList
-            .Where(ss => ss.Value.Info.StartTimeUtc <= time && time <= ss.Value.Info.ExpireTimeUtc);
-        if (activityList.Any())
-        {
-            var activity = activityList.First();
-            activityExpireIn2Days = (activity.Value.Info.ExpireTimeUtc - time).Days < 2;
-        }
-
-        var expireDays = fight.UseExpiringMedicine ? fight.MedicineExpireDays : 0;
-        var yjTime = DateTimeOffset.Now.ToYjDateTime().ToLocalTime();
-        var daysUntilEndOfWeek = ((7 - (int)yjTime.DayOfWeek + 7) % 7) + 1; // 距离本周结束的天数, 用鹰历计算
-        var activityExpireDays = activityExpireIn2Days && fight.UseExpireMedicineForActivity ? daysUntilEndOfWeek : 0;
-
         var task = new AsstFightTask() {
             Stage = stage,
             Medicine = fight.UseMedicine != false ? fight.MedicineCount : 0,
             Stone = fight.UseStone != false ? fight.StoneCount : 0,
             Series = fight.Series,
             MaxTimes = maxTimes,
-            MedicineExpireDays = Math.Max(expireDays, activityExpireDays),
+            MedicineExpireDays = GetMedicineExpireDays(fight),
             IsDrGrandet = fight.IsDrGrandet,
             ReportToPenguin = SettingsViewModel.ThirdPartyServiceSettings.EnablePenguin,
             ReportToYituliu = SettingsViewModel.ThirdPartyServiceSettings.EnableYituliu,
@@ -1372,6 +1355,36 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
 
         return task;
+    }
+
+    /// <summary>
+    /// 计算理智作战下发的临期药天数，取 ｢无限吃 N 天内过期的理智药｣ 与活动临期药天数的较大值。
+    /// </summary>
+    /// <param name="fight">理智作战任务配置。</param>
+    /// <returns>临期药天数，均未启用时为 0。</returns>
+    public static int GetMedicineExpireDays(FightTask fight)
+    {
+        return Math.Max(
+            fight.UseExpiringMedicine ? fight.MedicineExpireDays : 0,
+            fight.UseExpireMedicineForActivity ? GetActivityExpireMedicineDays() : 0);
+    }
+
+    /// <summary>
+    /// 计算 ｢活动结束前 48H 吃当周过期理智药｣ 的临期药天数。当前活动剩余不足 2 天时为距本周结束的天数（鹰历），否则为 0。
+    /// </summary>
+    /// <returns>临期药天数。</returns>
+    public static int GetActivityExpireMedicineDays()
+    {
+        var time = DateTimeOffset.Now;
+        var activityList = Instances.StageManager.ActivityList
+            .Where(ss => ss.Value.Info.StartTimeUtc <= time && time <= ss.Value.Info.ExpireTimeUtc);
+        if (!activityList.Any() || (activityList.First().Value.Info.ExpireTimeUtc - time).Days >= 2)
+        {
+            return 0;
+        }
+
+        var yjTime = time.ToYjDateTime().ToLocalTime();
+        return ((7 - (int)yjTime.DayOfWeek + 7) % 7) + 1; // 距离本周结束的天数, 用鹰历计算
     }
 
     /// <summary>
