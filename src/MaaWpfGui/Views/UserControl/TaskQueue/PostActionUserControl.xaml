@@ -56,7 +56,7 @@
                 Margin="0,8"
                 IsChecked="{Binding ExitEmulator}"
                 MouseRightButtonUp="{s:Action PostActionsAndOnce}"
-                Visibility="{c:Binding !IsPCConnectConfig}">
+                Visibility="{c:Binding IsAdbConnectConfig}">
                 <controls:TextBlock Text="{DynamicResource TaskQueue.PostAction.ExitEmulator}" TextWrapping="Wrap" />
             </CheckBox>
             <CheckBox

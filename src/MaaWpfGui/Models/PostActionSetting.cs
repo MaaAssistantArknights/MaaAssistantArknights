@@ -115,7 +115,7 @@ public class PostActionSetting : PropertyChangedBase
     private bool _exitArknights;
 
     /// <summary>
-    /// Gets or sets a value indicating whether 完成后退出明日方舟。仅模拟器下生效，PC 端由 ｢退出 PC 客户端｣ 代替，勾选予以保留。
+    /// Gets or sets a value indicating whether 完成后退出明日方舟。窗口绑定时由 ｢退出 PC 客户端｣ 代替。
     /// </summary>
     public bool ExitArknights
     {
@@ -138,13 +138,13 @@ public class PostActionSetting : PropertyChangedBase
     private bool _backToAndroidHome;
 
     /// <summary>
-    /// Gets a value indicating whether AttachWindow 模式支持 Android 侧后处理动作。
+    /// Gets a value indicating whether Android 侧后处理动作可用。
     /// </summary>
-    public bool AndroidControlPostActionsEnabled => !_exitEmulator && !ConnectSettingsUserControlModel.Instance.IsPCConnectConfig;
+    public bool AndroidControlPostActionsEnabled => !_exitEmulator && IsAdbConnectConfig;
 
     public bool BackToAndroidHome
     {
-        get => _backToAndroidHome;
+        get => _backToAndroidHome && IsAdbConnectConfig;
         set {
             if (!SetAndNotify(ref _backToAndroidHome, value))
             {
@@ -165,6 +165,8 @@ public class PostActionSetting : PropertyChangedBase
     /// </summary>
     public bool IsPCConnectConfig => ConnectSettingsUserControlModel.Instance.IsPCConnectConfig;
 
+    public bool IsAdbConnectConfig => ConnectSettingsUserControlModel.Instance.IsAdbConnectConfig;
+
     private bool _exitEmulator;
 
     /// <summary>
@@ -172,7 +174,7 @@ public class PostActionSetting : PropertyChangedBase
     /// </summary>
     public bool ExitEmulator
     {
-        get => _exitEmulator && !IsPCConnectConfig;
+        get => _exitEmulator && IsAdbConnectConfig;
         set {
             if (!SetAndNotify(ref _exitEmulator, value))
             {
@@ -584,6 +586,8 @@ public class PostActionSetting : PropertyChangedBase
             {
                 NotifyOfPropertyChange(nameof(AndroidControlPostActionsEnabled));
                 NotifyOfPropertyChange(nameof(IsPCConnectConfig));
+                NotifyOfPropertyChange(nameof(IsAdbConnectConfig));
+                NotifyOfPropertyChange(nameof(BackToAndroidHome));
                 NotifyOfPropertyChange(nameof(ExitArknights));
                 NotifyOfPropertyChange(nameof(ExitEmulator));
                 NotifyOfPropertyChange(nameof(ExitPCClient));

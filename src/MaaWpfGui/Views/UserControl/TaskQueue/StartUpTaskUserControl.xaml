@@ -68,7 +68,7 @@
             d:Visibility="Visible"
             Content="{DynamicResource Connection.LaunchClient}"
             IsChecked="{Binding StartGame, Source={x:Static settings_vms:GameSettingsUserControlModel.Instance}}"
-            Visibility="{c:Binding 'ConnectConfig != enums:ConnectConfig.PC',
+            Visibility="{c:Binding IsAdbConnectConfig,
                                    Source={x:Static settings_vms:ConnectSettingsUserControlModel.Instance}}" />
         <hc:ComboBox
             Margin="0,5"
@@ -81,7 +81,7 @@
                                    Source={x:Static helper:Instances.SettingsViewModel}}" />
 
         <StackPanel s:View.ActionTarget="{Binding DataContext, RelativeSource={RelativeSource Self}}" DataContext="{Binding Source={x:Static settings_vms:ConnectSettingsUserControlModel.Instance}}">
-            <StackPanel d:Visibility="Visible" Visibility="{c:Binding 'ConnectConfig != enums:ConnectConfig.PC'}">
+            <StackPanel d:Visibility="Visible" Visibility="{c:Binding IsAdbConnectConfig}">
                 <StackPanel Margin="0,5" Orientation="Horizontal">
                     <CheckBox Content="{DynamicResource Connection.AutoDetectConnection}" IsChecked="{Binding AutoDetectConnection}" />
                     <controls:TooltipBlock TooltipText="{DynamicResource Connection.AutoDetectConnection.Tip}" />
@@ -107,7 +107,7 @@
                 SelectedValue="{Binding ConnectConfig}"
                 SelectedValuePath="Value" />
 
-            <StackPanel d:Visibility="Visible" Visibility="{c:Binding 'ConnectConfig == enums:ConnectConfig.PC'}">
+            <StackPanel d:Visibility="Visible" Visibility="{c:Binding IsPCConnectConfig}">
                 <TextBlock
                     Margin="5,0"
                     HorizontalAlignment="Left"
@@ -123,8 +123,19 @@
                     TextWrapping="Wrap" />
             </StackPanel>
 
+            <StackPanel Margin="0,5" Visibility="{c:Binding IsPlayToolsConnectConfig}">
+                <StackPanel
+                    Margin="8,0,0,5"
+                    HorizontalAlignment="Left"
+                    Orientation="Horizontal">
+                    <controls:TextBlock Text="{DynamicResource Connection.Address}" />
+                    <controls:TooltipBlock TooltipText="{DynamicResource Connection.PlayTools.Address.Tip}" />
+                </StackPanel>
+                <hc:TextBox Text="{Binding ConnectAddress, UpdateSourceTrigger=LostFocus}" />
+            </StackPanel>
+
             <!--  ADB 连接配置区域  -->
-            <StackPanel d:Visibility="Visible" Visibility="{c:Binding 'ConnectConfig != enums:ConnectConfig.PC'}">
+            <StackPanel d:Visibility="Visible" Visibility="{c:Binding IsAdbConnectConfig}">
                 <Grid Margin="0,5" Visibility="{c:Binding !AutoDetectConnection}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition />

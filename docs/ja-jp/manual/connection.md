@@ -302,6 +302,18 @@ Android 12 以降の実機向けです。MAA は [ARPS](https://github.com/VisoT
 
 ARPS は通常の ADB コントローラーでのみ実装されており、`MaaFwAdb` タッチモードとは併用できません（`MaaTouch` など他のタッチモードを使用してください）。ARPS が有効にならない場合、MAA はタスクを停止して通知します。Android のバージョンと ADB 接続を確認するか、`一般モード` に戻してください。
 
+### Windows で PlayTools を使って接続する
+
+Windows デスクトップ版 MAA（WPF）では、ADB やエミュレーターを使わずに、PlayTools プロトコルに対応したクライアントに直接接続できます。
+
+1. クライアントを起動し、PlayTools が有効になっていることを確認します。
+
+2. `設定` - `接続設定` で `接続構成` を `PlayTools` に設定します。再起動を求められた場合は、MAA を再起動してから接続してください。
+
+3. `接続先アドレス` に、クライアントに表示されたアドレスを `host:port` 形式で入力します。既定値は `127.0.0.1:1717` です。
+
+4. `スクリーンショットテスト` をクリックし、プレビューにクライアントの画面が表示されることを確認します。
+
 ## タッチモード
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch)：Android タッチイベントを操作するための C 言語で書かれたツールで、`evdev` デバイスを操作し、外部プログラムがタッチイベントとジェスチャーをトリガーできる Socket インターフェースを提供します。Android 10 以降、SELinux が `Enforcing` モードの場合、Minitouch は使用できなくなりました。<sup>[出典](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup>(標準)

@@ -502,11 +502,32 @@ public class AsstProxy
         AsstSetUserDir(PathsHelper.BaseDir);
     }
 
+    private readonly System.Threading.Lock _resourceLoadLock = new();
+    private volatile string? _loadedPlatformDiff;
+    private bool _platformLoadFailed;
+
+    // Core 对任务字段做增量合并，重读基础资源无法撤销 iOS 覆盖项。
+    // 仅加载过基础资源时可直接切换；加载过 PC 差异后也不能再叠加 iOS 差异。
+    public bool RequiresPlatformRestart => NeedsPlatformRestart(_loadedPlatformDiff, SettingsViewModel.ConnectSettings.PlatformDiff);
+
+    private static bool NeedsPlatformRestart(string? loaded, string? requested) =>
+        loaded != null && (loaded == "iOS") != (requested == "iOS");
+
     /// <summary>
     /// 加载全局资源。新版 core 全惰性加载资源，所以可以无脑调用
     /// </summary>
     /// <returns>是否成功。</returns>
     public bool LoadResource()
+    {
+        lock (_resourceLoadLock)
+        {
+            // 暂不重启时，资源更新也继续使用当前进程已加载的平台。
+            var platform = SettingsViewModel.ConnectSettings.PlatformDiff;
+            return LoadResourceCore(NeedsPlatformRestart(_loadedPlatformDiff, platform) ? _loadedPlatformDiff : platform);
+        }
+    }
+
+    private bool LoadResourceCore(string? platformDiff)
     {
         using var log = new LogScope(_logger);
 
@@ -542,11 +563,12 @@ public class AsstProxy
             loaded &= LoadResIfExists(globalRes) && LoadResIfExists(globalCacheRes);
         }
 
-        // 使用窗口绑定模式时，额外加载 PC 平台差异资源
-        if (SettingsViewModel.ConnectSettings.IsPCConnectConfig)
+        if (loaded && platformDiff != null)
         {
-            string pcPlatformRes = Path.Combine(mainRes, "platform_diff", "PC", "resource");
-            loaded &= LoadResIfExists(pcPlatformRes);
+            // 失败时也可能已有部分字段被合并，只能重试同平台。
+            _loadedPlatformDiff = platformDiff;
+            loaded = LoadResIfExists(Path.Combine(mainRes, "platform_diff", platformDiff, "resource"));
+            _platformLoadFailed = !loaded;
         }
 
         return loaded;
@@ -745,9 +767,9 @@ public class AsstProxy
             ShowResourceBrokenPrompt();
         }
 
-        AsstSetInstanceOption(InstanceOptionKey.TouchMode, SettingsViewModel.ConnectSettings.TouchMode.ToCustomString());
+        AsstSetInstanceOption(InstanceOptionKey.TouchMode, SettingsViewModel.ConnectSettings.EffectiveTouchMode.ToCustomString());
         AsstSetInstanceOption(InstanceOptionKey.DeploymentWithPause, SettingsViewModel.GameSettings.DeploymentWithPause ? "1" : "0");
-        AsstSetInstanceOption(InstanceOptionKey.AdbLiteEnabled, SettingsViewModel.ConnectSettings.AdbLiteEnabled ? "1" : "0");
+        AsstSetInstanceOption(InstanceOptionKey.AdbLiteEnabled, SettingsViewModel.ConnectSettings.IsAdbConnectConfig && SettingsViewModel.ConnectSettings.AdbLiteEnabled ? "1" : "0");
         _runningState.SetInit(true);
 
         // Core 资源损坏待修复：修复完成重启前任务不可启动，也不进入启动自动运行
@@ -779,7 +801,7 @@ public class AsstProxy
                 bool isPcConnection = SettingsViewModel.ConnectSettings.IsPCConnectConfig;
                 bool openConnectionTarget = isPcConnection
                     ? SettingsViewModel.StartSettings.OpenPcClientAfterLaunch
-                    : SettingsViewModel.StartSettings.OpenEmulatorAfterLaunch;
+                    : SettingsViewModel.ConnectSettings.IsAdbConnectConfig && SettingsViewModel.StartSettings.OpenEmulatorAfterLaunch;
 
                 // 更新重启链写入的 --skip-startup-auto-run：跳过启动后自动开任务/连接目标
                 if (Bootstrapper.ShouldSkipStartupAutoRun)
@@ -815,7 +837,10 @@ public class AsstProxy
                     _runningState.BeginRun(RunOwner.TaskQueue);
                 }
 
-                await Task.Run(() => SettingsViewModel.StartSettings.TryToStartConnectionTarget(true));
+                if (openConnectionTarget)
+                {
+                    await Task.Run(() => SettingsViewModel.StartSettings.TryToStartConnectionTarget(true));
+                }
 
                 // 一般是点了“停止”按钮了
                 if (_runningState.GetStopping())
@@ -1373,7 +1398,7 @@ public class AsstProxy
             return;
         }
 
-        if (!HasPrintedScreencapWarning && !SettingsViewModel.ConnectSettings.IsPCConnectConfig)
+        if (!HasPrintedScreencapWarning && SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
         {
             static void AddLog(string message, string color)
             {
@@ -3315,11 +3340,44 @@ public class AsstProxy
     public bool AsstConnect(ref string error, out bool windowNotFound)
     {
         windowNotFound = false;
+        var settings = SettingsViewModel.ConnectSettings;
+
+        lock (_resourceLoadLock)
+        {
+            var platform = settings.PlatformDiff;
+            if (NeedsPlatformRestart(_loadedPlatformDiff, platform))
+            {
+                error = LocalizationHelper.GetString("Connection.PlatformChangeRestart");
+                return false;
+            }
+
+            // 在首次连接前按基础资源、区服、平台的顺序补载差异资源。
+            if (platform != null && (_loadedPlatformDiff != platform || _platformLoadFailed) && !LoadResourceCore(platform))
+            {
+                error = LocalizationHelper.GetString("TaskQueue.LoadResourceFailed");
+                return false;
+            }
+        }
 
         // 如果启用了 AttachWindow 模式，则使用窗口绑定而非 ADB 连接
-        if (SettingsViewModel.ConnectSettings.IsPCConnectConfig)
+        if (settings.IsPCConnectConfig)
         {
             return AsstAttachWindowConnect(ref error, out windowNotFound);
+        }
+
+        if (settings.IsPlayToolsConnectConfig)
+        {
+            // PlayTools 没有 ADB 的 Connected 回调。每次连接直接握手，不额外探测端口。
+            _lastConnectionError = string.Empty;
+            AsstSetInstanceOption(InstanceOptionKey.ClientType, string.Empty);
+            Connected = AsstSetInstanceOption(InstanceOptionKey.TouchMode, settings.EffectiveTouchMode.ToCustomString())
+                && AsstConnect(GetHandle(), string.Empty, settings.ConnectAddress, nameof(ConnectConfig.General));
+            if (!Connected)
+            {
+                error = LocalizationHelper.GetString("Connection.ConnectFailed") + "\n" + LocalizationHelper.GetString("Connection.PlayTools.CheckSettings");
+            }
+
+            return Connected;
         }
 
         return AsstAdbConnect(ref error);

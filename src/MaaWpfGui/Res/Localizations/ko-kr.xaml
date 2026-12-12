@@ -853,11 +853,13 @@ MaaFwAdb 터치 모드와는 호환되지 않습니다.</system:String>
     <system:String x:Key="Connection.Config.MuMuArm">MuMu 에뮬레이터 (Windows ARM)</system:String>
     <system:String x:Key="Connection.Config.Nox">Nox</system:String>
     <system:String x:Key="Connection.Config.PC">명일방주 PC 클라이언트 (커뮤니티 유지보수)</system:String>
+    <system:String x:Key="Connection.Config.PlayTools">PlayTools</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">분할 화면</system:String>
     <system:String x:Key="Connection.Config.WSA">WSA 레거시 버전</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">연결 실패</system:String>
-    <system:String x:Key="Connection.Connecting">에뮬레이터에 연결 중……</system:String>
+    <system:String x:Key="Connection.ConnectSuccess">연결 성공</system:String>
+    <system:String x:Key="Connection.Connecting">연결 중……</system:String>
     <system:String x:Key="Connection.EmulatorException">에뮬레이터를 검색하는 중에 오류가 발생했습니다.\n관리자 권한으로 실행하거나\n수동으로 연결을 설정해 주세요.</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">에뮬레이터를 찾을 수 없습니다.\n에뮬레이터가 실행 중인지 확인해 주세요\n에뮬레이터가 관리자 권한으로 실행된 경우, 본 소프트웨어도 관리자 권한으로 실행해야 합니다\n그래도 감지되지 않으면 수동으로 연결을 설정해 주세요.</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">에뮬레이터 선택이 취소되었습니다</system:String>
@@ -934,6 +936,9 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Connection.MultipleEmulatorsDetected">여러 에뮬레이터 설치 경로가 감지되었습니다. 사용할 경로를 선택하세요:</system:String>
     <system:String x:Key="Connection.MultipleEmulatorsDetectedForConnection">여러 에뮬레이터가 감지되었습니다. 연결할 에뮬레이터를 선택하세요:</system:String>
     <system:String x:Key="Connection.MuteGameWhileRunning">작업 실행 중 게임 음소거</system:String>
+    <system:String x:Key="Connection.PlatformChangeRestart">새 연결 프리셋을 적용하려면 MAA를 재시작하세요.</system:String>
+    <system:String x:Key="Connection.PlayTools.Address.Tip" xml:space="preserve">먼저 PlayTools를 지원하는 클라이언트를 실행하세요.&#10;ADB나 에뮬레이터는 필요하지 않습니다.&#10;클라이언트 주소를 host:port 형식으로 입력하세요(기본값: 127.0.0.1:1717).</system:String>
+    <system:String x:Key="Connection.PlayTools.CheckSettings">PlayTools를 지원하는 클라이언트가 실행 중인지, 연결 주소가 올바른지 확인하세요.</system:String>
     <system:String x:Key="Connection.PleaseSelectItem">항목을 선택하세요</system:String>
     <system:String x:Key="Connection.RestartAdb">ADB 서버 재시작을 시도 중입니다</system:String>
     <system:String x:Key="Connection.RetryOnDisconnected">연결 실패 시 에뮬레이터 재시작</system:String>

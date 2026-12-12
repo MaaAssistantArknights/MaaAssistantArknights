@@ -854,11 +854,13 @@ MaaFwAdb タッチモードとは併用できません。</system:String>
     <system:String x:Key="Connection.Config.MuMuArm">MuMu エミュレータ（Windows ARM）</system:String>
     <system:String x:Key="Connection.Config.Nox">NoxPlayer</system:String>
     <system:String x:Key="Connection.Config.PC">アークナイツ PC クライアント（コミュニティ保守）</system:String>
+    <system:String x:Key="Connection.Config.PlayTools">PlayTools</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">2番目の決議</system:String>
     <system:String x:Key="Connection.Config.WSA">古いバージョンのWSA</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">接続失敗</system:String>
-    <system:String x:Key="Connection.Connecting">エミュレータ接続中……</system:String>
+    <system:String x:Key="Connection.ConnectSuccess">接続成功</system:String>
+    <system:String x:Key="Connection.Connecting">接続中……</system:String>
     <system:String x:Key="Connection.EmulatorException">エミュレータのエラー検出\n管理者権限でこのアプリを開くか\n手動で接続設定を行ってください</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">エミュレータが検出されません\nエミュレータが起動していることを確認してください\nエミュレータが管理者権限で起動されている場合、本ソフトも管理者権限で起動してください\nそれでも検出できない場合は、手動で接続設定を行ってください</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">エミュレータの選択がキャンセルされました</system:String>
@@ -936,6 +938,9 @@ C:\Program Files\Netease\MuMuPlayer を入力してください。
     <system:String x:Key="Connection.MultipleEmulatorsDetected">複数のエミュレータのインストールパスが検出されました。使用するパスを選択してください：</system:String>
     <system:String x:Key="Connection.MultipleEmulatorsDetectedForConnection">複数のエミュレータが検出されました。接続するエミュレータを選択してください：</system:String>
     <system:String x:Key="Connection.MuteGameWhileRunning">タスク実行中はゲームをミュートする</system:String>
+    <system:String x:Key="Connection.PlatformChangeRestart">新しい接続構成を適用するには、MAA を再起動してください。</system:String>
+    <system:String x:Key="Connection.PlayTools.Address.Tip" xml:space="preserve">先に PlayTools 対応クライアントを起動してください。&#10;ADB やエミュレーターは不要です。&#10;クライアントのアドレスを host:port 形式で入力してください（既定値：127.0.0.1:1717）。</system:String>
+    <system:String x:Key="Connection.PlayTools.CheckSettings">PlayTools 対応クライアントが起動していることと、接続先アドレスが正しいことを確認してください。</system:String>
     <system:String x:Key="Connection.PleaseSelectItem">項目を選択してください</system:String>
     <system:String x:Key="Connection.RestartAdb">ADBサーバーの再起動を試みています</system:String>
     <system:String x:Key="Connection.RetryOnDisconnected">ADB接続が失敗した場合、エミュレータの起動を試みる</system:String>

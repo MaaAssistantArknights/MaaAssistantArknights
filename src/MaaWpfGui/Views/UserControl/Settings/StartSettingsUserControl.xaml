@@ -53,7 +53,7 @@
             <StackPanel
                 Margin="10"
                 Orientation="Horizontal"
-                Visibility="{c:Binding '!IsPCConnectConfig',
+                Visibility="{c:Binding IsAdbConnectConfig,
                                        Source={x:Static settings_vms:ConnectSettingsUserControlModel.Instance}}">
                 <CheckBox
                     HorizontalAlignment="Left"
@@ -83,7 +83,7 @@
             <StackPanel
                 Margin="10"
                 Orientation="Horizontal"
-                Visibility="{c:Binding '!IsPCConnectConfig',
+                Visibility="{c:Binding IsAdbConnectConfig,
                                        Source={x:Static settings_vms:ConnectSettingsUserControlModel.Instance}}">
                 <CheckBox MaxWidth="210" IsChecked="{Binding RetryOnDisconnected, Source={x:Static ui_vms:SettingsViewModel.ConnectSettings}}">
                     <controls:TextBlock Text="{DynamicResource Connection.RetryOnDisconnected}" TextWrapping="Wrap" />
@@ -105,7 +105,7 @@
         <StackPanel
             Grid.Column="1"
             VerticalAlignment="Center"
-            Visibility="{c:Binding '!IsPCConnectConfig',
+            Visibility="{c:Binding IsAdbConnectConfig,
                                    Source={x:Static settings_vms:ConnectSettingsUserControlModel.Instance}}">
             <StackPanel Margin="10">
                 <StackPanel

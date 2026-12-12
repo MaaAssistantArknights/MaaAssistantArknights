@@ -2347,8 +2347,8 @@ public class TaskQueueViewModel : Screen
             connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         }
 
-        // Window attachment does not use ADB recovery.
-        if (!connected && SettingsViewModel.ConnectSettings.IsPCConnectConfig)
+        // 窗口绑定和 PlayTools 连接失败时均不尝试启动模拟器或重启 ADB。
+        if (!connected && (!SettingsViewModel.ConnectSettings.IsAdbConnectConfig || Instances.AsstProxy.RequiresPlatformRestart))
         {
             AddLog(errMsg, UiLogColor.Error);
             SetStopped();

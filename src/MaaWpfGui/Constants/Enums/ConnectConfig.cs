@@ -34,4 +34,5 @@ public enum ConnectConfig
     MuMuArm,
     ModAVD,
     ARPS,
+    PlayTools,
 }
