@@ -290,6 +290,8 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `why` (string, required): 固定为 `TooManyBattlesAhead`。
 - `node_cost` (number, required): 规划得到的下一节点代价。
 
+基建任务（`Infrast`）会在设施子任务重试耗尽后继续处理其余设施。若有此类失败，任务链结束前会发送一次 `what = InfrastPartialFailure`，随后返回 `TaskChainError`。`details.failed_facilities` 是按首次失败顺序去重的设施名称数组（如 `["Office", "Reception", "Training"]`）。重试成功、手动停止和仅用于探测的步骤不计入汇总。
+
 ### SubTask 相关消息
 
 :::: field-group  
