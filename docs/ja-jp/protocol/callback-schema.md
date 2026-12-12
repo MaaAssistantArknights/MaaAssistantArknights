@@ -233,6 +233,8 @@ Todo
 - `why` (string, required): `TooManyBattlesAhead` に固定。
 - `node_cost` (number, required): 計画された次ノードのコスト。
 
+基地タスク（`Infrast`）は、施設のサブタスクが再試行の上限に達しても、残りの施設の処理を続けます。このような失敗がある場合、タスクチェーンの終了前に `what = InfrastPartialFailure` を一度送信し、続いて `TaskChainError` を返します。`details.failed_facilities` は、最初に失敗した順に施設名を重複なく並べた配列です（例：`["Office", "Reception", "Training"]`）。再試行で成功した処理、手動停止、情報収集のみの処理は集計対象外です。
+
 ### SubTask 関連情報
 
 ```json

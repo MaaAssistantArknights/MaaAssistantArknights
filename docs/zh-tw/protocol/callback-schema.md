@@ -290,6 +290,8 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `why` (string, required): 固定為 `TooManyBattlesAhead`。
 - `node_cost` (number, required): 規劃得到的下一節點代價。
 
+基建任務（`Infrast`）會在設施子任務重試耗盡後繼續處理其餘設施。若有此類失敗，任務鏈結束前會傳送一次 `what = InfrastPartialFailure`，隨後回傳 `TaskChainError`。`details.failed_facilities` 是依首次失敗順序去重的設施名稱陣列（如 `["Office", "Reception", "Training"]`）。重試成功、手動停止和僅用於偵測的步驟不計入彙總。
+
 ### SubTask 相關消息
 
 :::: field-group  

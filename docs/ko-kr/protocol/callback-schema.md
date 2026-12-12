@@ -285,6 +285,8 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `why` (string, required): `TooManyBattlesAhead`로 고정.
 - `node_cost` (number, required): 계획된 다음 노드의 비용.
 
+기반시설 작업(`Infrast`)은 시설 하위 작업의 재시도 횟수를 소진해도 나머지 시설을 계속 처리합니다. 이런 실패가 있으면 작업 체인이 끝나기 전에 `what = InfrastPartialFailure` 메시지를 한 번 보낸 뒤 `TaskChainError`를 반환합니다. `details.failed_facilities` 배열에는 처음 실패한 순서대로 시설 이름이 한 번씩 들어갑니다(예: `["Office", "Reception", "Training"]`). 재시도 성공, 수동 중지, 정보 확인 전용 단계는 집계에서 제외합니다.
+
 ### SubTask 관련 메시지
 
 :::: field-group  

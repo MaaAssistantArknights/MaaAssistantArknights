@@ -1,5 +1,7 @@
 #include "InfrastTask.h"
 
+#include <algorithm>
+
 #include "Utils/Logger.hpp"
 
 #include "Status.h"
@@ -73,11 +75,52 @@ asst::InfrastTask::InfrastTask(const AsstCallback& callback, Assistant* inst) :
 
 bool asst::InfrastTask::run()
 {
+    m_failed_facilities.clear();
     // 编组可用集存于跨任务持久的 Status，跨轮基建会继承上一轮的消耗与陈旧心情快照，
     // 上一轮已进驻的编组本轮将永远匹配不到；写入空集让首个编组房间重新收集。
     // 默认模式（无编组）不读该键，无条件清空无影响
     status()->set_str(Status::InfrastAvailableOpersForGroup, json::array().dumps());
-    return InterfaceTask::run();
+    const auto emit_failure_summary = [this] {
+        if (need_exit() || m_failed_facilities.empty()) {
+            return false;
+        }
+
+        auto info = basic_info_with_what("InfrastPartialFailure");
+        info["details"]["failed_facilities"] = json::array(m_failed_facilities);
+        callback(AsstMsg::TaskChainExtraInfo, info);
+        return true;
+    };
+
+    bool completed = false;
+    try {
+        completed = InterfaceTask::run();
+    }
+    catch (...) {
+        try {
+            emit_failure_summary();
+        }
+        catch (...) {
+            // Preserve the original task error if reporting also fails.
+        }
+        throw;
+    }
+
+    return !emit_failure_summary() && completed;
+}
+
+void asst::InfrastTask::on_ignored_subtask_error(const AbstractTask& task)
+{
+    // 布局探测和只读制造站巡检不代表用户安排的设施换班。
+    const auto* facility = dynamic_cast<const InfrastAbstractTask*>(&task);
+    if (!facility || facility == m_info_task_ptr.get() || facility == m_mfg_info_task_ptr.get()) {
+        return;
+    }
+
+    // 副手轮换借用控制中枢入口，汇总时使用排班参数中的独立名称。
+    const auto name = facility == m_assistant_change_task_ptr.get() ? "AssistantChange" : facility->facility_name();
+    if (std::ranges::find(m_failed_facilities, name) == m_failed_facilities.end()) {
+        m_failed_facilities.emplace_back(name);
+    }
 }
 
 bool asst::InfrastTask::set_params(const json::value& params)
