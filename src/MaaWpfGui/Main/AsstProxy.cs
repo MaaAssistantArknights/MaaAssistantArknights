@@ -901,6 +901,18 @@ public class AsstProxy
 
         // Console.WriteLine(json_str);
         var json = (JObject?)JsonConvert.DeserializeObject(jsonStr ?? string.Empty);
+        if (json is not null)
+        {
+            try
+            {
+                RawCallbackReceived?.Invoke((AsstMsg)msg, json);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Failed to invoke RawCallbackReceived");
+            }
+        }
+
         MaaService.ProcCallbackMsg dlg = ProcMsg;
         Execute.OnUIThread(
             () => {
@@ -926,6 +938,16 @@ public class AsstProxy
     public delegate void AsstSubTaskMsgDelegate(AsstMsg type, AsstSubTaskMsg? msg);
 
     public event AsstSubTaskMsgDelegate? AsstSubTaskMsgEvent;
+
+    private volatile bool _suppressTaskChainLifecycle;
+
+    internal event Action<AsstMsg, JObject>? RawCallbackReceived;
+
+    internal bool SuppressTaskChainLifecycle
+    {
+        get => _suppressTaskChainLifecycle;
+        set => _suppressTaskChainLifecycle = value;
+    }
 
     private void ProcMsg(AsstMsg msg, JObject details)
     {
@@ -953,7 +975,11 @@ public class AsstProxy
             case AsstMsg.TaskChainError:
             case AsstMsg.TaskChainCompleted:
             case AsstMsg.TaskChainStopped:
-                Instances.TaskQueueViewModel.Running = false;
+                if (!SuppressTaskChainLifecycle)
+                {
+                    Instances.TaskQueueViewModel.Running = false;
+                }
+
                 goto case AsstMsg.TaskChainExtraInfo; // fallthrough
             case AsstMsg.TaskChainExtraInfo:
                 ProcTaskChainMsg(msg, details);
@@ -1460,6 +1486,27 @@ public class AsstProxy
         }
 
         bool isCopilotTaskChain = taskChain is "Copilot" or "SSSCopilot";
+
+        if (SuppressTaskChainLifecycle)
+        {
+            if (msg == AsstMsg.TaskChainError && details["details"]?["error"]?.ToString() == "GpuDeviceRemoved")
+            {
+                Bootstrapper.MarkRequiresRestart();
+            }
+
+            if (msg is AsstMsg.AllTasksCompleted or AsstMsg.TaskChainStopped)
+            {
+                _tasksStatus.Clear();
+                _taskChainStartTimes.Clear();
+            }
+            else if (msg is AsstMsg.TaskChainCompleted or AsstMsg.TaskChainError)
+            {
+                _taskChainStartTimes.Remove(taskId);
+                _tasksStatus.Remove(taskId);
+            }
+
+            return;
+        }
 
         switch (msg)
         {
@@ -3944,6 +3991,12 @@ public class AsstProxy
     public bool AsstBackToHome()
     {
         return MaaService.AsstBackToHome(GetHandle());
+    }
+
+    public bool AsstClick(int x, int y, bool block = true)
+    {
+        var handle = GetHandle();
+        return handle != AsstHandle.Zero && MaaService.AsstAsyncClick(handle, x, y, block) != 0;
     }
 
     /// <summary>

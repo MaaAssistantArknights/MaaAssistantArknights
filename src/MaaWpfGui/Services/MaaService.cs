@@ -79,6 +79,9 @@ internal static partial class MaaService
     internal static partial bool AsstStop(AsstHandle handle);
 
     [LibraryImport("MaaCore.dll")]
+    internal static partial Int32 AsstAsyncClick(AsstHandle handle, Int32 x, Int32 y, [MarshalAs(UnmanagedType.Bool)] bool block);
+
+    [LibraryImport("MaaCore.dll")]
     internal static unsafe partial Int32 AsstAsyncScreencap(AsstHandle handle, [MarshalAs(UnmanagedType.Bool)] bool block);
 
     [LibraryImport("MaaCore.dll")]
