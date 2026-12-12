@@ -25,8 +25,9 @@ bool asst::MinitouchController::call_and_hup_minitouch()
 {
     LogTraceFunction;
     release_minitouch(true);
+    m_touch_backend_report.clear();
 
-    std::string cmd = m_use_maa_touch ? m_adb.call_maatouch : m_adb.call_minitouch;
+    std::string cmd = m_use_maa_touch ? with_touch_backend_args(m_adb.call_maatouch) : m_adb.call_minitouch;
     Log.info(cmd);
 
     std::string pipe_str;
@@ -65,6 +66,8 @@ bool asst::MinitouchController::call_and_hup_minitouch()
     Log.info("pipe str", Logger::separator::newline, pipe_str);
 
     convert_lf(pipe_str);
+    // 记录启动回显：WsaController 靠它确认 MaaTouch 是否真的接受了 displayId
+    m_touch_backend_report = pipe_str;
     size_t s_pos = pipe_str.find('^');
     size_t e_pos = pipe_str.find('\n', s_pos);
     if (s_pos == std::string::npos || e_pos == std::string::npos) {
@@ -87,14 +90,52 @@ bool asst::MinitouchController::call_and_hup_minitouch()
     m_minitouch_props.max_x = std::max(size_1, size_2);
     m_minitouch_props.max_y = std::min(size_1, size_2);
 
-    m_minitouch_props.x_scaling = static_cast<double>(m_minitouch_props.max_x) / m_width;
-    m_minitouch_props.y_scaling = static_cast<double>(m_minitouch_props.max_y) / m_height;
+    if (m_use_raw_touch_coordinates) {
+        // 坐标已由子类换算成设备/Display 绝对像素（WSA freeform Task bounds），
+        // 这里必须保持 1:1，否则会被「截图宽度 -> 触控上限」再乘一次缩放系数。
+        m_minitouch_props.x_scaling = 1.0;
+        m_minitouch_props.y_scaling = 1.0;
+    }
+    else {
+        m_minitouch_props.x_scaling = static_cast<double>(m_minitouch_props.max_x) / m_width;
+        m_minitouch_props.y_scaling = static_cast<double>(m_minitouch_props.max_y) / m_height;
+    }
 
     m_minitoucher = std::make_unique<Minitoucher>(
         std::bind(&MinitouchController::input_to_minitouch, this, std::placeholders::_1),
         m_minitouch_props);
 
     return true;
+}
+
+std::string asst::MinitouchController::with_touch_backend_args(std::string cmd) const
+{
+    // 追加参数必须落在最外层 shell 引号之内，否则会变成 sh -c 的 $0/$1 而不是程序的参数：
+    //   [Adb] ... shell "export CLASSPATH=...; app_process /data/local/tmp com.shxyke.MaaTouch.App"
+    // 追加后：                                ... MaaTouch.App 2"
+    const std::string args = touch_backend_args();
+    if (args.empty() || cmd.empty()) {
+        return cmd;
+    }
+    const auto quote_pos = cmd.rfind('"');
+    if (quote_pos == std::string::npos) {
+        return cmd + " " + args;
+    }
+    return cmd.substr(0, quote_pos) + " " + args + cmd.substr(quote_pos);
+}
+
+bool asst::MinitouchController::restart_touch_backend()
+{
+    LogTraceFunction;
+
+    release_minitouch(true);
+    const bool ok = call_and_hup_minitouch();
+    if (!ok) {
+        m_use_maa_touch = false;
+    }
+    // 注意：不动 m_minitouch_available。它表示「这台设备上有可用的流式触控程序」，
+    // 由 probe 决定；某一次重启失败不应该把 WSA 的兜底顺序打乱（否则会退到 Win32 消息注入）。
+    return ok;
 }
 
 std::optional<std::string>
@@ -140,7 +181,8 @@ bool asst::MinitouchController::click(const Point& p)
         }
     }
 
-    if (p.x < 0 || p.x >= m_width || p.y < 0 || p.y >= m_height) {
+    const auto [space_w, space_h] = touch_space_size();
+    if (p.x < 0 || p.x >= space_w || p.y < 0 || p.y >= space_h) {
         Log.error("click point out of range");
     }
 
@@ -171,11 +213,14 @@ bool asst::MinitouchController::swipe(
     int x1 = p1.x, y1 = p1.y;
     int x2 = p2.x, y2 = p2.y;
 
+    // 触控坐标空间（WSA 副屏 2560x1600 与主屏 2560x1440 不同，必须按后端所在的 Display 校验）
+    const auto [space_w, space_h] = touch_space_size();
+
     // 起点不能在屏幕外，但是终点可以
-    if (x1 < 0 || x1 >= m_width || y1 < 0 || y1 >= m_height) {
+    if (x1 < 0 || x1 >= space_w || y1 < 0 || y1 >= space_h) {
         Log.warn("swipe point1 is out of range", x1, y1);
-        x1 = std::clamp(x1, 0, m_width - 1);
-        y1 = std::clamp(y1, 0, m_height - 1);
+        x1 = std::clamp(x1, 0, space_w - 1);
+        y1 = std::clamp(y1, 0, space_h - 1);
     }
 
     Log.trace(m_use_maa_touch ? "maatouch" : "minitouch", "swipe", p1, p2, duration, extra_swipe, slope_in, slope_out);
@@ -187,9 +232,9 @@ bool asst::MinitouchController::swipe(
     const auto& opt = Config.get_options();
     std::future<void> pause_future;
 
-    // 输入坐标是屏幕坐标，与设备触控上限（max_x/max_y）分属两个坐标系，按屏幕尺寸校验
-    auto bounds_check = [this](int x, int y) {
-        return x >= 0 && x < m_width && y >= 0 && y < m_height;
+    // 输入坐标是触控坐标空间（默认即设备分辨率）的像素，按后端所在 Display 的尺寸校验
+    auto bounds_check = [space_w, space_h](int x, int y) {
+        return x >= 0 && x < space_w && y >= 0 && y < space_h;
     };
 
     auto move_func = [this](int x, int y) {
@@ -319,6 +364,7 @@ void asst::MinitouchController::clear_info() noexcept
 {
     AdbController::clear_info();
     m_minitouch_available = false;
+    m_minitouch_installed = false;
     m_minitouch_props = decltype(m_minitouch_props)();
 }
 
@@ -344,53 +390,78 @@ void asst::MinitouchController::read_orientation()
     }
 }
 
-bool asst::MinitouchController::probe_minitouch()
+bool asst::MinitouchController::install_touch_backend()
 {
     LogTraceFunction;
 
     const auto& adb_cfg = m_conn_ctx.adb_cfg;
 
-    std::string_view touch_program;
-    if (m_use_maa_touch) {
-        touch_program = "maatouch";
-        m_minitouch_props.orientation = 0;
-    }
-    else {
-        std::string abilist = call_command(m_conn_ctx.replace_cmd(adb_cfg.abilist)).value_or(std::string());
-        for (const auto& abi : Config.get_options().minitouch_programs_order) {
-            if (abilist.find(abi) != std::string::npos) {
-                touch_program = abi;
-                break;
-            }
+    std::string abilist = call_command(m_conn_ctx.replace_cmd(adb_cfg.abilist)).value_or(std::string());
+    std::string_view abi;
+    for (const auto& candidate : Config.get_options().minitouch_programs_order) {
+        if (abilist.find(candidate) != std::string::npos) {
+            abi = candidate;
+            break;
         }
-        read_orientation();
     }
-    Log.info("touch_program", touch_program, "orientation", m_minitouch_props.orientation);
-
-    if (touch_program.empty()) {
+    if (abi.empty()) {
+        Log.error("no minitouch abi matched", abilist);
+        m_minitouch_installed = false;
         return false;
     }
 
-    auto minitouch_cmd_rep = [&](const std::string& cfg_cmd) -> std::string {
+    auto rep = [&](const std::string& cfg_cmd, std::string_view program, const std::string& working_file)
+        -> std::string {
         using namespace asst::utils::path_literals;
         return utils::string_replace_all(
             m_conn_ctx.replace_cmd(cfg_cmd),
             {
                 { "[minitouchLocalPath]",
-                  utils::path_to_utf8_string(ResDir.get() / "minitouch"_p / touch_program / "minitouch"_p) },
-                { "[minitouchWorkingFile]", m_uuid },
+                  utils::path_to_utf8_string(ResDir.get() / "minitouch"_p / program / "minitouch"_p) },
+                { "[minitouchWorkingFile]", working_file },
             });
     };
 
-    if (!call_command(minitouch_cmd_rep(adb_cfg.push_minitouch))) {
-        return false;
-    }
-    if (!call_command(minitouch_cmd_rep(adb_cfg.chmod_minitouch))) {
+    // minitouch（Display #0）与 maatouch（Display #N）必须用两个不同的落地文件名：
+    // 共用一个 uuid 会让后 push 的把前一个覆盖掉，之后无论启动哪个拿到的都是错程序。
+    const std::string minitouch_file = m_uuid + "-mt";
+    const std::string maatouch_file = m_uuid + "-ma";
+
+    bool ok = call_command(rep(adb_cfg.push_minitouch, abi, minitouch_file)).has_value();
+    ok = call_command(rep(adb_cfg.chmod_minitouch, abi, minitouch_file)).has_value() && ok;
+    ok = call_command(rep(adb_cfg.push_minitouch, "maatouch", maatouch_file)).has_value() && ok;
+    ok = call_command(rep(adb_cfg.chmod_minitouch, "maatouch", maatouch_file)).has_value() && ok;
+
+    if (!ok) {
+        Log.error("install touch backend failed", m_uuid, abi);
+        m_minitouch_installed = false;
         return false;
     }
 
-    m_adb.call_minitouch = minitouch_cmd_rep(adb_cfg.call_minitouch);
-    m_adb.call_maatouch = minitouch_cmd_rep(adb_cfg.call_maatouch);
+    // 保留原始模板：displayId / injectMode 等参数在每次启动时由 with_touch_backend_args() 现算，
+    // 这样 Task 换 Display（或重连）后重启后端不会把参数叠加两次。
+    m_adb.call_minitouch = rep(adb_cfg.call_minitouch, abi, minitouch_file);
+    m_adb.call_maatouch = rep(adb_cfg.call_maatouch, "maatouch", maatouch_file);
+    m_minitouch_installed = true;
+    Log.info("touch backend installed", abi, minitouch_file, maatouch_file);
+    return true;
+}
+
+bool asst::MinitouchController::probe_minitouch()
+{
+    LogTraceFunction;
+
+    if (!m_minitouch_installed && !install_touch_backend()) {
+        return false;
+    }
+
+    if (m_use_maa_touch) {
+        m_minitouch_props.orientation = 0;
+    }
+    else {
+        read_orientation();
+    }
+    Log.info("touch backend", m_use_maa_touch ? "maatouch" : "minitouch", "orientation", m_minitouch_props.orientation);
 
     if (!call_and_hup_minitouch()) {
         return false;

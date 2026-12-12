@@ -106,6 +106,20 @@ public class WinAdapter
                 continue;
             }
 
+            if (WsaConnection.IsWsaProcessName(process.ProcessName))
+            {
+                var wsaAddress = WsaConnection.GetListeningAdbAddress(process.Id);
+
+                // WSA 本身不附带 adb，必须外部解析；否则 DetectAdbConfig 会因 AdbPath 为空直接失败
+                var wsaAdbPath = WsaConnection.FindAdbExecutable();
+                if (detectedEmulators.Add($"{ConnectConfig.WSA}\n{wsaAdbPath}\n{wsaAddress}"))
+                {
+                    emulators.Add(new DetectedEmulatorInfo(ConnectConfig.WSA, wsaAdbPath, wsaAddress));
+                }
+
+                continue;
+            }
+
             if (!_emulatorIdDict.TryGetValue(process.ProcessName, out var emulatorId))
             {
                 continue;
