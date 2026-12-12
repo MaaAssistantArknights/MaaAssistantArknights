@@ -1238,7 +1238,7 @@
         "exceededNext": ["BlackFlow@Roguelike@RecoveryFailed"]
     },
     "BlackFlow@Roguelike@MovementInventoryOpenWait": {
-        "Doc": "点开面板后第一帧没认出收起图标时多等一会再认，避免面板还在展开时又点一次把它收回去",
+        "Doc": "零件箱刚点开时在淡入，收起图标匹配分数偏低，第一帧没认出时先等淡入结束再认，不急着再点",
         "algorithm": "JustReturn",
         "postDelay": 1000,
         "next": ["BlackFlow@Roguelike@MovementInventoryOpened", "BlackFlow@Roguelike@MovementInventoryOpen"]
