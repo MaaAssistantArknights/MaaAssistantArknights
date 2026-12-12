@@ -1593,6 +1593,21 @@ public class AsstProxy
 
                     switch (what)
                     {
+                        case "InfrastPartialFailure":
+                            if (details["details"]?["failed_facilities"] is JArray facilities)
+                            {
+                                var failedFacilities = facilities.Values<string>()
+                                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                                    .Select(name => LocalizationHelper.GetString(FacilityLocalizationKey(name!)))
+                                    .ToArray();
+                                if (failedFacilities.Length > 0)
+                                {
+                                    var failed = LocalizationHelper.GetString("Asst.TaskQueue.TaskError");
+                                    Instances.TaskQueueViewModel.AddLog(failed + string.Join(", ", failedFacilities), UiLogColor.Error);
+                                }
+                            }
+
+                            break;
                         case "RoutingRestart":
                             string msgText = string.Empty;
                             switch (why)

@@ -80,15 +80,32 @@ bool asst::InfrastTask::run()
     // 上一轮已进驻的编组本轮将永远匹配不到；写入空集让首个编组房间重新收集。
     // 默认模式（无编组）不读该键，无条件清空无影响
     status()->set_str(Status::InfrastAvailableOpersForGroup, json::array().dumps());
-    const bool completed = InterfaceTask::run();
-    if (need_exit() || m_failed_facilities.empty()) {
-        return completed;
+    const auto emit_failure_summary = [this] {
+        if (need_exit() || m_failed_facilities.empty()) {
+            return false;
+        }
+
+        auto info = basic_info_with_what("InfrastPartialFailure");
+        info["details"]["failed_facilities"] = json::array(m_failed_facilities);
+        callback(AsstMsg::TaskChainExtraInfo, info);
+        return true;
+    };
+
+    bool completed = false;
+    try {
+        completed = InterfaceTask::run();
+    }
+    catch (...) {
+        try {
+            emit_failure_summary();
+        }
+        catch (...) {
+            // Preserve the original task error if reporting also fails.
+        }
+        throw;
     }
 
-    auto info = basic_info_with_what("InfrastPartialFailure");
-    info["details"]["failed_facilities"] = json::array(m_failed_facilities);
-    callback(AsstMsg::TaskChainExtraInfo, info);
-    return false;
+    return !emit_failure_summary() && completed;
 }
 
 void asst::InfrastTask::on_ignored_subtask_error(const AbstractTask& task)
