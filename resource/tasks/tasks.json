@@ -2288,6 +2288,7 @@
         "colorScales": [[253, 255]],
         "pureColor": true,
         "roi": [952, 105, 267, 601],
+        "rectMove": [11, 16, 38, 15],
         "templThreshold": 0.8,
         "next": ["VisitNext", "VisitNext@LoadingText", "VisitNextBlack", "VisitNextOcr"],
         "postDelay": 2000
