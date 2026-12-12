@@ -190,6 +190,34 @@
         "baseTask": "RoguelikeRecruitOperListSlowlySwipeToTheLeft",
         "specialParams": [150, 0, 0, 0]
     },
+    "RoguelikeRecruitRoleFilterOpen": {
+        "doc": "点击招募界面右上角的职业筛选按钮（关闭态显示当前筛选职业，如「辅助 v」），展开筛选抽屉",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1238, 39, 1, 1],
+        "postDelay": 800
+    },
+    "RoguelikeRecruitRoleFilterPick": {
+        "doc": "在抽屉里点一个非 ALL 的职业图标：切换筛选会让候选列表重置回最开头，比估算滑动距离可靠",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1238, 267, 1, 1],
+        "postDelay": 800
+    },
+    "RoguelikeRecruitRoleFilterAll": {
+        "doc": "再切回 ALL，保证筛选不限制职业（否则只会显示刚才选的那个职业）",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1239, 83, 1, 1],
+        "postDelay": 800
+    },
+    "RoguelikeRecruitRoleFilterClose": {
+        "doc": "收起筛选抽屉",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1239, 30, 1, 1],
+        "postDelay": 400
+    },
     "RoguelikeRecruitSupportElite": {
         "Doc": "base_task",
         "template": "empty.png",
