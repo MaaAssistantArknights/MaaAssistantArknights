@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "Config/GeneralConfig.h"
+#include "Task/Interface/UiConfigGuardTask.h"
 #include "Task/Miscellaneous/AccountSwitchTask.h"
 #include "Task/Miscellaneous/StartGameTaskPlugin.h"
 #include "Task/ProcessTask.h"
@@ -36,6 +37,23 @@ bool asst::StartUpTask::run()
         return true;
     }
 
+    if (!run_start_up()) {
+        return false;
+    }
+
+    if (m_ui_config_guard && !need_exit()) {
+        // 此时刚到主界面、还没有任何任务切过日间主题，正是记录原界面配置的时机；失败不影响开始唤醒的结果
+        UiConfigGuardTask guard(m_callback, m_inst);
+        guard.set_task_id(m_task_id);
+        if (guard.set_params(m_ui_config_guard_params)) {
+            guard.run();
+        }
+    }
+    return !need_exit();
+}
+
+bool asst::StartUpTask::run_start_up()
+{
     if (!m_start_game_task_ptr->run()) {
         return false;
     }
@@ -96,5 +114,14 @@ bool asst::StartUpTask::set_params(const json::value& params)
     m_account_switch_task_ptr->set_enable(!account_name.empty());
     m_account_switch_task_ptr->set_account(std::move(account_name));
     m_account_switch_task_ptr->set_client_type(std::move(client_type));
+
+    m_ui_config_guard = params.get("ui_config_guard", false);
+    m_ui_config_guard_params = json::object { { "mode", "save" } };
+    if (auto theme = params.get("ui_config_guard_theme", std::string()); !theme.empty()) {
+        m_ui_config_guard_params["theme"] = theme;
+    }
+    if (params.contains("ui_config_guard_random")) {
+        m_ui_config_guard_params["random"] = params.get("ui_config_guard_random", false);
+    }
     return true;
 }

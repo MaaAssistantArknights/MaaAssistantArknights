@@ -83,6 +83,22 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
 <br>
 번체 중국어 서버: 계정은 Email 형식이며(예: `ab****01@gmail.com`), 별표가 없는 평문 부분(예: `01@gmail`) 입력을 권장합니다  
 :::  
+::: field ui_config_guard  
+@type boolean  
+@default false  
+@optional  
+메인 화면에 도착한 후 현재 UI 설정의 테마와 ｢무작위 순환｣ 스위치 상태를 기록하고 무작위 순환을 끕니다. 복원하려면 작업 대기열 마지막에 `UiConfigGuard`(`mode`는 `restore`)를 추가하세요. 중국 서버의 새 꾸미기 패널만 지원합니다.  
+:::  
+::: field ui_config_guard_theme  
+@type string  
+@optional  
+이전 실행에서 기록되었지만 아직 복원되지 않은 테마 이름입니다. 지정하면 다시 인식하지 않으므로, 이미 바뀐 테마를 원래 테마로 기록하는 일을 막습니다.  
+:::  
+::: field ui_config_guard_random  
+@type boolean  
+@optional  
+이전 실행에서 기록되었지만 아직 복원되지 않은 무작위 순환 상태입니다. 용도는 위와 같습니다.  
+:::  
 ::::
 
 <details>
@@ -807,6 +823,45 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 {
    "enable": true,
    "themes": ["夜间", "银凇"]
+}
+```
+
+</details>
+
+- `UiConfigGuard`  
+  UI 설정 보호: `StartUp`의 `ui_config_guard`가 기록한 테마와 무작위 순환을 복원합니다
+
+:::: field-group  
+::: field enable  
+@type boolean  
+@default true  
+@optional  
+이 작업의 활성화 여부입니다.  
+:::  
+::: field mode  
+@type string  
+@optional  
+@default save  
+`save`: 현재 테마와 무작위 순환 상태를 기록하고 무작위 순환을 끕니다(`StartUp`에서 `ui_config_guard`를 켜면 자동으로 실행됩니다). `restore`: 기록한 테마로 되돌리고, 원래 켜져 있었다면 무작위 순환을 다시 켭니다.  
+:::  
+::: field theme  
+@type string  
+@optional  
+예비 테마 이름입니다. 이 인스턴스에 기록이 없을 때 사용하며, 보통 호출 측이 이전 실행에서 복원하지 못한 값을 저장해 두었다가 전달합니다.  
+:::  
+::: field random  
+@type boolean  
+@optional  
+예비 무작위 순환 상태입니다. 용도는 위와 같습니다.  
+:::  
+::::
+
+<details>
+<summary>Example</summary>
+
+```json
+{
+   "mode": "restore"
 }
 ```
 

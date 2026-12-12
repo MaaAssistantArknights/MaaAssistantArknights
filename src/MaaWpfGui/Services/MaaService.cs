@@ -197,4 +197,9 @@ public enum AsstTaskType : byte
     /// 干员培养
     /// </summary>
     OperProgress,
+
+    /// <summary>
+    /// 界面配置保护（保存 / 恢复）
+    /// </summary>
+    UiConfigGuard,
 }

@@ -2688,6 +2688,12 @@ public class TaskQueueViewModel : Screen
             }
         }
 
+        if (!serializeFailed && coreTaskIds.Count > 0)
+        {
+            // 开始唤醒启用了界面配置保护时，在全部任务之后恢复原界面配置；不计入进度分母
+            coreTaskIds.AddRange(StartUpTaskUserControlModel.AppendUiConfigGuardRestore(tasks.Where(IsTaskEnable)));
+        }
+
         if (serializeFailed)
         {
             // 有任务序列化失败则整轮不启动（失败任务已各自记录错误并标记条目），与 AsstStart 失败的 ｢出现未知错误｣ 区分开

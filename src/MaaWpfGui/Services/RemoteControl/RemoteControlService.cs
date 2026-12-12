@@ -585,6 +585,7 @@ public class RemoteControlService
             }
 
             bool taskRet = true;
+            bool wakeUpAppended = false;
 
             // 直接遍历TaskItemViewModels里面的内容，是排序后的
             // 20260112 status102: 先做兼容处理
@@ -612,7 +613,9 @@ public class RemoteControlService
                             var tasks = ConfigFactory.CurrentConfig.TaskQueue.OfType<StartUpTask>().ToList();
                             if (tasks.Count == 1)
                             {
-                                taskRet &= StartUpTaskUserControlModel.Instance.SerializeTask(tasks[0]).IsSuccess ?? false;
+                                var wakeUpRet = StartUpTaskUserControlModel.Instance.SerializeTask(tasks[0]).IsSuccess ?? false;
+                                wakeUpAppended |= wakeUpRet;
+                                taskRet &= wakeUpRet;
                                 break;
                             }
 
@@ -711,6 +714,12 @@ public class RemoteControlService
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UnselectedTask"));
                 Instances.TaskQueueViewModel.SetStopped();
                 return;
+            }
+
+            if (wakeUpAppended)
+            {
+                // 与 LinkStartWithTasks 一致：开始唤醒启用了界面配置保护时，在全部任务之后恢复原界面配置
+                StartUpTaskUserControlModel.AppendUiConfigGuardRestore(ConfigFactory.CurrentConfig.TaskQueue.OfType<StartUpTask>());
             }
 
             taskRet &= Instances.AsstProxy.AsstStart();

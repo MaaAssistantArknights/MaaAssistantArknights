@@ -1,0 +1,86 @@
+{
+    "UiConfigGuardBegin": {
+        "Doc": "从任意界面回到主界面并展开装扮侧边栏（左侧出现 ｢场景｣/｢主题｣，顶部出现界面配置横幅）",
+        "algorithm": "JustReturn",
+        "next": ["UiConfigGuardSidePanel", "UiConfigGuardOpenSidePanel", "UiConfigGuardBeginReturn"]
+    },
+    "UiConfigGuardSidePanel": {
+        "Doc": "侧边栏已展开：识别左侧 ｢主题｣ 文字",
+        "algorithm": "OcrDetect",
+        "action": "DoNothing",
+        "text": ["主题"],
+        "roi": [0, 500, 100, 90],
+        "next": ["Stop"]
+    },
+    "UiConfigGuardOpenSidePanel": {
+        "Doc": "主界面点击装扮切换按钮展开侧边栏；旧版面板没有侧边栏，点几次仍未出现则交给 C++ 判定为不支持",
+        "action": "ClickSelf",
+        "template": ["SwitchTheme@ToggleSettingsMenu.png", "SwitchTheme@ToggleSettingsMenu-v2.png"],
+        "roi": [227, 327, 159, 152],
+        "postDelay": 1000,
+        "maxTimes": 3,
+        "exceededNext": ["Stop"],
+        "next": ["UiConfigGuardSidePanel", "UiConfigGuardOpenSidePanel"]
+    },
+    "UiConfigGuardBeginReturn": {
+        "Doc": "不在主界面时点返回；去掉原 ReturnButton 切日间主题的兜底，避免在保存前就把主题改掉",
+        "template": ["Return.png", "Return-White.png"],
+        "templThreshold": [0.7, 0.7],
+        "action": "ClickSelf",
+        "roi": [0, 0, 180, 80],
+        "postDelay": 1000,
+        "next": ["UiConfigGuardBegin"],
+        "onErrorNext": []
+    },
+    "UiConfigGuardThemeName": {
+        "Doc": "侧边栏 ｢主题｣ 缩略图右下角的当前主题名。面板缩放会随界面设置变化，故 roi 取得较大，由 C++ 过滤后取最靠右的中文结果",
+        "algorithm": "OcrDetect",
+        "action": "DoNothing",
+        "text": [],
+        "roi": [100, 505, 230, 75]
+    },
+    "UiConfigGuardOpenConfigPage": {
+        "Doc": "点击顶部界面配置横幅（名称可被玩家改，故按位置点击）进入 ｢界面配置｣ 页",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [560, 32, 180, 34],
+        "postDelay": 1500,
+        "next": ["UiConfigGuardConfigPage"]
+    },
+    "UiConfigGuardConfigPage": {
+        "Doc": "｢界面配置｣ 页：右上角 ｢随机轮换｣ 文字",
+        "algorithm": "OcrDetect",
+        "action": "DoNothing",
+        "text": ["随机轮换"],
+        "roi": [1060, 10, 130, 40],
+        "next": ["Stop"]
+    },
+    "UiConfigGuardRandomSwitch": {
+        "Doc": "｢随机轮换｣ 开关：roi 供 C++ 统计亮蓝色像素判断开/关，specificRect 为点击区域",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "roi": [1185, 12, 75, 32],
+        "specificRect": [1195, 16, 55, 24],
+        "postDelay": 1000,
+        "next": ["Stop"]
+    },
+    "UiConfigGuardReturnHome": {
+        "algorithm": "JustReturn",
+        "next": ["UiConfigGuardAtHome", "UiConfigGuardReturnButton"]
+    },
+    "UiConfigGuardAtHome": {
+        "action": "DoNothing",
+        "template": ["SwitchTheme@ToggleSettingsMenu.png", "SwitchTheme@ToggleSettingsMenu-v2.png"],
+        "roi": [227, 327, 159, 152],
+        "next": ["Stop"]
+    },
+    "UiConfigGuardReturnButton": {
+        "template": ["Return.png", "Return-White.png"],
+        "templThreshold": [0.7, 0.7],
+        "action": "ClickSelf",
+        "roi": [0, 0, 180, 80],
+        "postDelay": 1000,
+        "next": ["UiConfigGuardReturnHome"],
+        "onErrorNext": []
+    }
+}
