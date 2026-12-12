@@ -20,7 +20,29 @@ OCRer::ResultsVecOpt OCRer::analyze(RawCache* frame_cache) const
     if (m_roi.empty()) {
         return std::nullopt;
     }
-    return analyze_roi(make_roi(m_image, m_roi), frame_cache);
+    const auto image_roi = make_roi(m_image, m_roi);
+    if (!m_params.color_filter) {
+        return analyze_roi(image_roi, frame_cache);
+    }
+    const cv::Mat mask = make_color_mask(image_roi, *m_params.color_filter);
+    if (mask.empty() || cv::countNonZero(mask) == 0) {
+        return std::nullopt;
+    }
+    if (m_params.use_raw) {
+        return analyze_masked(mask, m_roi);
+    }
+    return analyze_binary_roi(mask);
+}
+
+OCRer::ResultsVecOpt OCRer::analyze_binary_roi(const cv::Mat& binary_roi) const
+{
+    if (binary_roi.empty() || binary_roi.type() != CV_8UC1 || binary_roi.cols != m_roi.width ||
+        binary_roi.rows != m_roi.height || cv::countNonZero(binary_roi) == 0) {
+        return std::nullopt;
+    }
+    cv::Mat input;
+    cv::cvtColor(binary_roi, input, cv::COLOR_GRAY2BGR);
+    return analyze_roi(input, nullptr);
 }
 
 OCRer::ResultsVecOpt OCRer::analyze_masked(const cv::Mat& mask, const Rect& mask_roi) const
