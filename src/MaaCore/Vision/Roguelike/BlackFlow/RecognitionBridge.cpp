@@ -1,14 +1,14 @@
 #include "Vision/Roguelike/BlackFlow/RecognitionBridge.h"
 
 #include <algorithm>
-#include <fstream>
 #include <limits>
 #include <stdexcept>
 #include <utility>
 
-#include <nlohmann/json.hpp>
+#include <meojson/json.hpp>
 
 #include "Config/TemplResource.h"
+#include "Utils/Platform.hpp"
 #include "Vision/Matcher.h"
 #include "Vision/OCRer.h"
 
@@ -179,13 +179,20 @@ bool has_special_template_prefix(std::string_view name, const std::vector<std::s
     return std::ranges::any_of(prefixes, [&](const std::string& prefix) { return name.starts_with(prefix); });
 }
 
+template <typename T>
+T json_value_or(const json::value& obj, const std::string& key, T default_value)
+{
+    const auto* val = obj.as_object().find_value(key);
+    return val ? val->as<T>() : std::move(default_value);
+}
+
 TemplateRole parse_role(
-    const nlohmann::json& entry,
+    const json::value& entry,
     const std::string& node_type,
     std::string_view name,
     const std::vector<std::string>& special_prefixes)
 {
-    const std::string role = entry.value("role", std::string());
+    const std::string role = json_value_or(entry, "role", std::string());
     if (role == "node_marker") {
         return TemplateRole::NodeMarker;
     }
@@ -207,21 +214,21 @@ TemplateRole parse_role(
 bool RecognitionBridge::load(const std::filesystem::path& manifest_path, std::string& error)
 {
     try {
+        const std::string manifest_utf8 = utils::path_to_utf8_string(manifest_path);
         if (!std::filesystem::is_regular_file(manifest_path)) {
-            error = "Template manifest is missing: " + manifest_path.string();
+            error = "Template manifest is missing: " + manifest_utf8;
             return false;
         }
-        std::ifstream input(manifest_path, std::ios::binary);
-        if (!input) {
-            error = "Template manifest cannot be opened: " + manifest_path.string();
+        const auto manifest_opt = json::open(manifest_path, true);
+        if (!manifest_opt || !manifest_opt->is_object()) {
+            error = "Template manifest cannot be opened or parsed: " + manifest_utf8;
             return false;
         }
-        nlohmann::json manifest;
-        input >> manifest;
-        const int schema_version = manifest.value("schema_version", 0);
-        if ((schema_version != 1 && schema_version != 2) || !manifest.contains("templates") ||
-            !manifest["templates"].is_array()) {
-            error = "Unsupported template manifest schema: " + manifest_path.string();
+        const auto& manifest = *manifest_opt;
+        const int schema_version = json_value_or(manifest, "schema_version", 0);
+        const auto* templates_val = manifest.find_value("templates");
+        if ((schema_version != 1 && schema_version != 2) || !templates_val || !templates_val->is_array()) {
+            error = "Unsupported template manifest schema: " + manifest_utf8;
             return false;
         }
 
@@ -234,7 +241,7 @@ bool RecognitionBridge::load(const std::filesystem::path& manifest_path, std::st
         m_ocr_labels.clear();
         m_special_template_prefixes.clear();
 
-        std::string template_resource_root = manifest.at("template_root").get<std::string>();
+        std::string template_resource_root = manifest.at("template_root").as_string();
         std::replace(template_resource_root.begin(), template_resource_root.end(), '\\', '/');
         while (template_resource_root.ends_with('/')) {
             template_resource_root.pop_back();
@@ -243,13 +250,13 @@ bool RecognitionBridge::load(const std::filesystem::path& manifest_path, std::st
             error = "Template manifest template_root must not be empty";
             return false;
         }
-        if (manifest.contains("special_template_prefixes")) {
-            if (!manifest["special_template_prefixes"].is_array()) {
+        if (const auto* prefixes_val = manifest.find_value("special_template_prefixes")) {
+            if (!prefixes_val->is_array()) {
                 error = "Template manifest special_template_prefixes must be an array";
                 return false;
             }
-            for (const auto& prefix : manifest["special_template_prefixes"]) {
-                m_special_template_prefixes.push_back(prefix.get<std::string>());
+            for (const auto& prefix : prefixes_val->as_array()) {
+                m_special_template_prefixes.push_back(prefix.as_string());
             }
         }
 
@@ -272,23 +279,23 @@ bool RecognitionBridge::load(const std::filesystem::path& manifest_path, std::st
             }
         };
 
-        for (const auto& entry : manifest["templates"]) {
-            const std::string relative_file = entry.at("file").get<std::string>();
+        for (const auto& entry : templates_val->as_array()) {
+            const std::string relative_file = entry.at("file").as_string();
             TemplateSpec spec;
-            spec.name = std::filesystem::path(relative_file).filename().string();
-            spec.node_type = entry.value("node_type", std::string());
-            spec.marker_type = entry.value("marker_type", std::string());
+            spec.name = utils::path_to_utf8_string(utils::path(relative_file).filename());
+            spec.node_type = json_value_or(entry, "node_type", std::string());
+            spec.marker_type = json_value_or(entry, "marker_type", std::string());
             spec.resource_name = template_resource_root + "/" + relative_file;
             std::replace(spec.resource_name.begin(), spec.resource_name.end(), '\\', '/');
-            spec.threshold = entry.value("threshold", 0.8);
-            spec.seed_anchor = entry.value("seed_anchor", false);
-            spec.display_name = entry.value("display_name", std::string());
+            spec.threshold = json_value_or(entry, "threshold", 0.8);
+            spec.seed_anchor = json_value_or(entry, "seed_anchor", false);
+            spec.display_name = json_value_or(entry, "display_name", std::string());
             if (has_special_template_prefix(spec.name, m_special_template_prefixes)) {
                 spec.node_type = "battle_boss";
                 spec.display_name = "险路恶敌";
             }
             spec.role = parse_role(entry, spec.node_type, spec.name, m_special_template_prefixes);
-            spec.visual_size = cv::Size(entry.value("width", 0), entry.value("height", 0));
+            spec.visual_size = cv::Size(json_value_or(entry, "width", 0), json_value_or(entry, "height", 0));
             if (spec.role == TemplateRole::Empty) {
                 m_empty_template = spec;
             }
@@ -311,14 +318,14 @@ bool RecognitionBridge::load(const std::filesystem::path& manifest_path, std::st
             }
         }
 
-        if (manifest.contains("ocr_labels")) {
-            if (!manifest["ocr_labels"].is_array()) {
+        if (const auto* ocr_labels_val = manifest.find_value("ocr_labels")) {
+            if (!ocr_labels_val->is_array()) {
                 error = "Template manifest ocr_labels must be an array";
                 return false;
             }
-            for (const auto& entry : manifest["ocr_labels"]) {
-                const std::string text = entry.at("text").get<std::string>();
-                add_ocr_label(text, entry.value("display_name", text), entry.at("node_type").get<std::string>());
+            for (const auto& entry : ocr_labels_val->as_array()) {
+                const std::string text = entry.at("text").as_string();
+                add_ocr_label(text, json_value_or(entry, "display_name", text), entry.at("node_type").as_string());
             }
         }
 
