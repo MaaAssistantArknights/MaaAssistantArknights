@@ -2,9 +2,11 @@
 
 #ifdef _WIN32
 
+#include <atomic>
 #include <deque>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "MaaUtils/SafeWindows.hpp"
 
@@ -36,6 +38,7 @@ public:
         Win32InputMethod keyboard_method);
 
     void restore_window_position();
+    void disconnect_on_screencap_failure();
 
 public: // ControllerAPI 接口
     virtual bool connect(const std::string& adb_path, const std::string& address, const std::string& config) override;
@@ -74,6 +77,9 @@ public: // ControllerAPI 接口
 
 private:
     bool screencap_impl(cv::Mat& image_payload, bool move_cursor);
+    bool check_client_size();
+    void invalidate_resolution(int width, int height);
+    void invalidate_connection(std::string_view what, std::string_view why, const json::object& details);
     void callback(AsstMsg msg, const json::value& details);
     // 记录窗口当前位置，任务结束时恢复
     void save_window_position();
@@ -98,9 +104,10 @@ private:
     void* m_unit_handle = nullptr;
     void* m_hwnd = nullptr;
 
-    bool m_inited = false;
+    std::atomic_bool m_inited = false;
     std::string m_uuid;
     std::pair<int, int> m_screen_size = { 0, 0 };
+    std::pair<int, int> m_client_size = { 0, 0 };
 
     Win32ScreencapMethod m_screencap_method = Win32Screencap::None;
     Win32InputMethod m_mouse_method = Win32Input::None;
