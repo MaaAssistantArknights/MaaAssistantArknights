@@ -6561,7 +6561,11 @@
     "OperProgress@ReturnToMasteryPage": {
         "baseTask": "Return",
         "template": "Return.png",
-        "next": ["OperProgress@MasteryPage", "OperProgress@ReturnToMasteryPage"]
+        "next": [
+            "OperProgress@MasteryPage",
+            "OperProgress@MasteryMaterialMissing",
+            "OperProgress@ReturnToMasteryPage"
+        ]
     },
     "OperProgress@ReturnToOperFilesPage": {
         "baseTask": "Return",
@@ -6903,17 +6907,20 @@
     "OperProgress@MasterySelectSkill1": {
         "baseTask": "InfrastTrainingContinue1",
         "template": "InfrastTrainingContinue.png",
-        "next": ["OperProgress@MasteryPage"]
+        "postDelay": 500,
+        "next": ["OperProgress@MasteryPage", "OperProgress@MasteryMaterialMissing"]
     },
     "OperProgress@MasterySelectSkill2": {
         "baseTask": "InfrastTrainingContinue2",
         "template": "InfrastTrainingContinue.png",
-        "next": ["OperProgress@MasteryPage"]
+        "postDelay": 500,
+        "next": ["OperProgress@MasteryPage", "OperProgress@MasteryMaterialMissing"]
     },
     "OperProgress@MasterySelectSkill3": {
         "baseTask": "InfrastTrainingContinue3",
         "template": "InfrastTrainingContinue.png",
-        "next": ["OperProgress@MasteryPage"]
+        "postDelay": 500,
+        "next": ["OperProgress@MasteryPage", "OperProgress@MasteryMaterialMissing"]
     },
     "OperProgress@MasterySelectSkillMaxAlready1": {
         "baseTask": "InfrastTrainingContinue1",
