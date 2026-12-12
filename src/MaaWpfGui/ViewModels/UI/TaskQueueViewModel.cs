@@ -2329,6 +2329,12 @@ public class TaskQueueViewModel : Screen
         bool windowNotFound = false;
         bool connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg, out windowNotFound));
 
+        if (!connected && _runningState.GetStopping())
+        {
+            SetStopped();
+            return false;
+        }
+
         if (!connected
             && SettingsViewModel.ConnectSettings.IsPCConnectConfig
             && windowNotFound
@@ -2345,6 +2351,12 @@ public class TaskQueueViewModel : Screen
             }
 
             connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+        }
+
+        if (!connected && _runningState.GetStopping())
+        {
+            SetStopped();
+            return false;
         }
 
         // Window attachment does not use ADB recovery.
@@ -2371,6 +2383,12 @@ public class TaskQueueViewModel : Screen
             connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         }
 
+        if (!connected && _runningState.GetStopping())
+        {
+            SetStopped();
+            return false;
+        }
+
         // 尝试断开连接, 然后重新连接
         if (!connected)
         {
@@ -2387,6 +2405,12 @@ public class TaskQueueViewModel : Screen
             connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         }
 
+        if (!connected && _runningState.GetStopping())
+        {
+            SetStopped();
+            return false;
+        }
+
         // 尝试重启 ADB
         if (!connected && SettingsViewModel.ConnectSettings.AllowAdbRestart)
         {
@@ -2401,6 +2425,12 @@ public class TaskQueueViewModel : Screen
             }
 
             connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+        }
+
+        if (!connected && _runningState.GetStopping())
+        {
+            SetStopped();
+            return false;
         }
 
         // 尝试杀掉 ADB 进程
@@ -2422,6 +2452,12 @@ public class TaskQueueViewModel : Screen
         if (connected)
         {
             return true;
+        }
+
+        if (_runningState.GetStopping())
+        {
+            SetStopped();
+            return false;
         }
 
         AddLog(errMsg, UiLogColor.Error);
