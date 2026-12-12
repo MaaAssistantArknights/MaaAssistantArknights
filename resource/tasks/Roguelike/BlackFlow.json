@@ -1234,7 +1234,8 @@
         "specificRect": [617, 653, 49, 57],
         "postDelay": 500,
         "next": ["BlackFlow@Roguelike@MovementInventoryOpened", "#self"],
-        "maxTimes": 3
+        "maxTimes": 3,
+        "exceededNext": ["BlackFlow@Roguelike@RecoveryFailed"]
     },
     "BlackFlow@Roguelike@MovementInventoryOpened": {
         "template": "BlackFlow@Roguelike@MovementInventoryCollapse.png",
