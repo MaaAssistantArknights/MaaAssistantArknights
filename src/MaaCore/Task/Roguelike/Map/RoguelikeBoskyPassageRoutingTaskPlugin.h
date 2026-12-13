@@ -64,6 +64,12 @@ private:
     // 如果最后选中的就是它，不用再点一次（重复点同一节点会取消选中，反而没得进）
     std::optional<size_t> m_last_probed_playtime;
 
+    // 投币重铸期间已经认准的常乐节点（格子 + 代理人）。
+    // 投币是「回地图 → 再进同一个常乐节点」的循环，位置不会变，
+    // 记下来后每轮直接复用它，省掉整图扫描（全量 8 个模板 7 秒）和逐个点开看详情的确认。
+    // 点击落空（点完还在图上）时清掉，下一次退回完整扫描。
+    std::optional<size_t> m_reuse_playtime_index;
+
     // 界园树洞地图使用单例模式，通过 RoguelikeBoskyPassageMap::get_instance() 访问
 };
 }

@@ -216,6 +216,14 @@ void RoguelikeBoskyPassageMap::clear_seen_flags()
     }
 }
 
+void RoguelikeBoskyPassageMap::set_seen(size_t index)
+{
+    if (index >= m_nodes.size() || !m_nodes[index].exists) {
+        return;
+    }
+    m_nodes[index].seen = true;
+}
+
 std::pair<int, int>
     RoguelikeBoskyPassageMap::get_node_click_point(size_t index, const BoskyPassageMapConfig& config) const
 {

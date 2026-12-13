@@ -75,6 +75,10 @@ public:
     // 每次重新识别地图前清空「本次是否识别到」标记
     void clear_seen_flags();
 
+    // 直接标记为「本次识别到」：投币循环里上一轮已经认准的常乐节点，
+    // 位置和格子都没变，不必每轮再整图扫一遍（全量 8 个模板要 7 秒）。
+    void set_seen(size_t index);
+
     // 按 (x,y) 访问节点
     [[nodiscard]] std::optional<size_t> coord_to_index(int x, int y) const;
 

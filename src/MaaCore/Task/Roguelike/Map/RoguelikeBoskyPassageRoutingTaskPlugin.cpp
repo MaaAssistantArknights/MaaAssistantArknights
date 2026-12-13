@@ -110,6 +110,7 @@ void asst::RoguelikeBoskyPassageRoutingTaskPlugin::reset_in_run_variables()
     m_last_clicked.reset();
     m_click_fail_count.clear();
     m_last_probed_playtime.reset();
+    m_reuse_playtime_index.reset();
 }
 
 bool asst::RoguelikeBoskyPassageRoutingTaskPlugin::verify(const AsstMsg msg, const json::value& details) const
@@ -188,6 +189,7 @@ void asst::RoguelikeBoskyPassageRoutingTaskPlugin::bosky_update_map()
         m_click_fail_count.clear();
         m_last_clicked.reset();
         m_playtime_seen_last_scan = false;
+        m_reuse_playtime_index.reset();
         m_map_initialized = true;
         m_reset_map_pending = false;
         Log.info(__FUNCTION__, "| fresh bosky map, node state cleared");
@@ -234,42 +236,70 @@ void asst::RoguelikeBoskyPassageRoutingTaskPlugin::bosky_update_map()
     // 上一轮扫到过常乐，就先用「只认常乐」的单模板扫一遍（约 0.6 秒），
     // 扫不到（布局变了 / 已经不在这个界面）再退回全量，兜底逻辑不变。
     MultiMatcher::ResultsVec match_results;
-    bool light_scan = m_playtime_seen_last_scan &&
-                      m_bosky_routing_strategy == RoutingStrategy::FindPlaytime_JieGarden;
-    if (light_scan) {
-        const auto started = std::chrono::steady_clock::now();
-        match_results = scan(CoppersRecastNodeScanTask);
-        Log.info(
-            __FUNCTION__,
-            "| playtime-only scan:",
-            match_results.size(),
-            "nodes in",
-            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started)
-                .count(),
-            "ms");
-        if (match_results.empty()) {
-            Log.info(__FUNCTION__, "| no playtime in this scan, fall back to the full map scan");
-            light_scan = false;
+
+    // 投币重铸是「回地图 → 再进同一个常乐节点」的循环，节点位置不会变。
+    // 上一轮已经认准了格子（连代理人都确认过），这里直接把它标成「本次可见」，
+    // 跳过整图扫描（全量 8 个模板要 7 秒）和逐个点开看详情的确认过程。
+    // 点空了的兜底在下面 previous_click 那段：地图很快又出现就会撤销 visited，
+    // 这里也顺手把缓存清掉，下一轮退回完整扫描。
+    bool reused_playtime = false;
+    if (m_bosky_routing_strategy == RoutingStrategy::FindPlaytime_JieGarden && m_reuse_playtime_index.has_value()) {
+        const size_t reuse = m_reuse_playtime_index.value();
+        auto& map = RoguelikeBoskyPassageMap::get_instance();
+        if (map.get_node_exists(reuse) && map.get_node_type(reuse) == RoguelikeNodeType::Playtime &&
+            map.get_node_open(reuse) && map.get_node_subtype(reuse) != RoguelikeBoskySubNodeType::Unknown) {
+            map.set_seen(reuse);
+            reused_playtime = true;
+            Log.info(__FUNCTION__, "| reuse confirmed playtime node", reuse, ", skip the map scan");
+        }
+        else {
+            Log.info(__FUNCTION__, "| cached playtime node is no longer usable, rescan the map");
+            m_reuse_playtime_index.reset();
         }
     }
-    if (!light_scan) {
-        match_results = scan("JieGarden@RoguelikeRoutingNodeAnalyze_BoskyPassage");
+
+    if (!reused_playtime) {
+        // 全量扫一次地图要跑 12 个节点模板，1280x575 的 roi 下实测 7 秒；
+        // 而投币循环里每次回地图要找的只有常乐节点。
+        // 上一轮扫到过常乐，就先用「只认常乐」的单模板扫一遍（约 0.6 秒），
+        // 扫不到（布局变了 / 已经不在这个界面）再退回全量，兜底逻辑不变。
+        bool light_scan = m_playtime_seen_last_scan &&
+                          m_bosky_routing_strategy == RoutingStrategy::FindPlaytime_JieGarden;
+        if (light_scan) {
+            const auto started = std::chrono::steady_clock::now();
+            match_results = scan(CoppersRecastNodeScanTask);
+            Log.info(
+                __FUNCTION__,
+                "| playtime-only scan:",
+                match_results.size(),
+                "nodes in",
+                std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started)
+                    .count(),
+                "ms");
+            if (match_results.empty()) {
+                Log.info(__FUNCTION__, "| no playtime in this scan, fall back to the full map scan");
+                light_scan = false;
+            }
+        }
+        if (!light_scan) {
+            match_results = scan("JieGarden@RoguelikeRoutingNodeAnalyze_BoskyPassage");
+        }
+
+        if (match_results.empty()) {
+            Log.error(__FUNCTION__, "| no nodes are recognised");
+            return;
+        }
+
+        // 下一轮要不要用单模板扫，取决于这一轮有没有真扫到常乐
+        m_playtime_seen_last_scan =
+            std::any_of(match_results.cbegin(), match_results.cend(), [](const MultiMatcher::Result& result) {
+                return result.templ_name.find("Playtime") != std::string::npos;
+            });
+        Log.info(__FUNCTION__, "| found", match_results.size(), "nodes", light_scan ? "(playtime-only)" : "(full)");
+
+        // 排序 靠左上优先
+        sort_by_vertical_(match_results);
     }
-
-    if (match_results.empty()) {
-        Log.error(__FUNCTION__, "| no nodes are recognised");
-        return;
-    }
-
-    // 下一轮要不要用单模板扫，取决于这一轮有没有真扫到常乐
-    m_playtime_seen_last_scan =
-        std::any_of(match_results.cbegin(), match_results.cend(), [](const MultiMatcher::Result& result) {
-            return result.templ_name.find("Playtime") != std::string::npos;
-        });
-    Log.info(__FUNCTION__, "| found", match_results.size(), "nodes", light_scan ? "(playtime-only)" : "(full)");
-
-    // 排序 靠左上优先
-    sort_by_vertical_(match_results);
 
     const std::string& theme = m_config->get_theme();
 
@@ -337,6 +367,8 @@ void asst::RoguelikeBoskyPassageRoutingTaskPlugin::bosky_update_map()
             // 否则它会当成已完成，退而求其次去点优先级更低、还压在它上面一格的节点。
             ++fails;
             RoguelikeBoskyPassageMap::get_instance().set_unvisited(idx);
+            // 复用的缓存不可靠了：下一轮退回完整扫描，别再照着旧格子点
+            m_reuse_playtime_index.reset();
             Log.warn(
                 __FUNCTION__,
                 "| click on node",
@@ -425,6 +457,12 @@ void asst::RoguelikeBoskyPassageRoutingTaskPlugin::bosky_decide_and_click(
 
         chosen = nodes_of_type.front();
         found = true;
+        // 记住这个常乐节点：投币循环下一轮回到地图时直接复用它，不再整图重扫。
+        // 只对投币重铸生效（它才是「回地图 → 再进同一个常乐」的循环），
+        // 普通「找常乐」模式仍然每轮完整扫图，行为不变。
+        if (node_type == RoguelikeNodeType::Playtime && m_config->get_mode() == RoguelikeMode::CoppersRecast) {
+            m_reuse_playtime_index = chosen;
+        }
         Log.debug(__FUNCTION__, "| found node of type (", type2name(node_type), ") with index (", chosen, ")");
         break;
     }
