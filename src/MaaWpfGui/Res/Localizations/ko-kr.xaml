@@ -859,7 +859,7 @@ MaaFwAdb 터치 모드와는 호환되지 않습니다.</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">연결 실패</system:String>
     <system:String x:Key="Connection.ConnectSuccess">연결 성공</system:String>
-    <system:String x:Key="Connection.Connecting">연결 중……</system:String>
+    <system:String x:Key="Connection.Connecting">에뮬레이터에 연결 중……</system:String>
     <system:String x:Key="Connection.EmulatorException">에뮬레이터를 검색하는 중에 오류가 발생했습니다.\n관리자 권한으로 실행하거나\n수동으로 연결을 설정해 주세요.</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">에뮬레이터를 찾을 수 없습니다.\n에뮬레이터가 실행 중인지 확인해 주세요\n에뮬레이터가 관리자 권한으로 실행된 경우, 본 소프트웨어도 관리자 권한으로 실행해야 합니다\n그래도 감지되지 않으면 수동으로 연결을 설정해 주세요.</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">에뮬레이터 선택이 취소되었습니다</system:String>

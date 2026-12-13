@@ -47,9 +47,9 @@
             <CheckBox
                 Margin="0,8"
                 IsChecked="{Binding ExitArknights}"
-                IsEnabled="{c:Binding !ExitEmulator}"
+                IsEnabled="{c:Binding AndroidControlPostActionsEnabled}"
                 MouseRightButtonUp="{s:Action PostActionsAndOnce}"
-                Visibility="{c:Binding !IsPCConnectConfig}">
+                Visibility="{c:Binding IsAdbConnectConfig}">
                 <controls:TextBlock Text="{DynamicResource TaskQueue.PostAction.ExitArknights}" TextWrapping="Wrap" />
             </CheckBox>
             <CheckBox

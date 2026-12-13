@@ -19,6 +19,7 @@ using System.Windows.Input;
 using JetBrains.Annotations;
 using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Helper;
+using MaaWpfGui.Utilities;
 using MaaWpfGui.ViewModels.UserControl.Settings;
 using Stylet;
 
@@ -115,11 +116,12 @@ public class PostActionSetting : PropertyChangedBase
     private bool _exitArknights;
 
     /// <summary>
-    /// Gets or sets a value indicating whether 完成后退出明日方舟。窗口绑定时由 ｢退出 PC 客户端｣ 代替。
+    /// Gets or sets a value indicating whether 完成后退出明日方舟。仅 ADB 连接时生效，切换连接方式时保留勾选。
     /// </summary>
+    [PropertyDependsOn(nameof(IsAdbConnectConfig))]
     public bool ExitArknights
     {
-        get => _exitArknights && !IsPCConnectConfig;
+        get => _exitArknights && IsAdbConnectConfig;
         set {
             if (!SetAndNotify(ref _exitArknights, value))
             {
@@ -140,8 +142,10 @@ public class PostActionSetting : PropertyChangedBase
     /// <summary>
     /// Gets a value indicating whether Android 侧后处理动作可用。
     /// </summary>
+    [PropertyDependsOn(nameof(IsAdbConnectConfig), nameof(ExitEmulator))]
     public bool AndroidControlPostActionsEnabled => !_exitEmulator && IsAdbConnectConfig;
 
+    [PropertyDependsOn(nameof(IsAdbConnectConfig))]
     public bool BackToAndroidHome
     {
         get => _backToAndroidHome && IsAdbConnectConfig;
@@ -165,6 +169,7 @@ public class PostActionSetting : PropertyChangedBase
     /// </summary>
     public bool IsPCConnectConfig => ConnectSettingsUserControlModel.Instance.IsPCConnectConfig;
 
+    [PropertyDependsOn(typeof(ConnectSettingsUserControlModel), nameof(ConnectSettingsUserControlModel.IsAdbConnectConfig))]
     public bool IsAdbConnectConfig => ConnectSettingsUserControlModel.Instance.IsAdbConnectConfig;
 
     private bool _exitEmulator;
@@ -172,6 +177,7 @@ public class PostActionSetting : PropertyChangedBase
     /// <summary>
     /// Gets or sets a value indicating whether 完成后退出模拟器。仅模拟器下生效，PC 端下勾选予以保留，切回模拟器后恢复。
     /// </summary>
+    [PropertyDependsOn(nameof(IsAdbConnectConfig))]
     public bool ExitEmulator
     {
         get => _exitEmulator && IsAdbConnectConfig;
@@ -180,8 +186,6 @@ public class PostActionSetting : PropertyChangedBase
             {
                 return;
             }
-
-            NotifyOfPropertyChange(nameof(AndroidControlPostActionsEnabled));
 
             if (value)
             {
@@ -581,15 +585,11 @@ public class PostActionSetting : PropertyChangedBase
 
     private PostActionSetting()
     {
+        PropertyDependsOnUtility.InitializePropertyDependencies(this);
         ConnectSettingsUserControlModel.Instance.PropertyChanged += (_, e) => {
             if (e.PropertyName is nameof(ConnectSettingsUserControlModel.ConnectConfig) or nameof(ConnectSettingsUserControlModel.IsPCConnectConfig))
             {
-                NotifyOfPropertyChange(nameof(AndroidControlPostActionsEnabled));
                 NotifyOfPropertyChange(nameof(IsPCConnectConfig));
-                NotifyOfPropertyChange(nameof(IsAdbConnectConfig));
-                NotifyOfPropertyChange(nameof(BackToAndroidHome));
-                NotifyOfPropertyChange(nameof(ExitArknights));
-                NotifyOfPropertyChange(nameof(ExitEmulator));
                 NotifyOfPropertyChange(nameof(ExitPCClient));
                 RefreshDescription();
                 ClearUnsupportedPostActionsForAttachWindow();

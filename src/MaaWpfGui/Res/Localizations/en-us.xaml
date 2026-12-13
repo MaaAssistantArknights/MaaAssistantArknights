@@ -859,7 +859,7 @@ Please ensure only the target emulator is running during detection. Running mult
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">Connection Failed</system:String>
     <system:String x:Key="Connection.ConnectSuccess">Connected</system:String>
-    <system:String x:Key="Connection.Connecting">Connecting…</system:String>
+    <system:String x:Key="Connection.Connecting">Connecting to emulator……</system:String>
     <system:String x:Key="Connection.EmulatorException">Error in emulator detection\nPlease use administrator privileges to open this software\nor set connection manually</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">No emulator detected\nPlease make sure the emulator is running\nIf the emulator is started with administrator privileges, please run this software as administrator\nIf still not detected, please set the connection manually</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">Emulator selection cancelled</system:String>

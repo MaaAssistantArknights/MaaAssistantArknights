@@ -858,7 +858,7 @@
     <system:String x:Key="Connection.Config.XYAZ">逍遙模擬器</system:String>
     <system:String x:Key="Connection.ConnectFailed">連線失敗</system:String>
     <system:String x:Key="Connection.ConnectSuccess">連線成功</system:String>
-    <system:String x:Key="Connection.Connecting">正在連線……</system:String>
+    <system:String x:Key="Connection.Connecting">正在連線模擬器……</system:String>
     <system:String x:Key="Connection.EmulatorException">偵測模擬器出錯\n請使用系統管理員身分執行本軟體\n或手動設定連線</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">未偵測到任何模擬器\n請確認已啟動模擬器\n若模擬器以系統管理員身分執行，則本軟體也需以系統管理員身分執行\n如仍無法偵測，請手動設定連線</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">已取消選擇模擬器</system:String>

@@ -2360,31 +2360,51 @@ public class TaskQueueViewModel : Screen
         {
             AddLog(LocalizationHelper.GetString("Connection.ConnectFailed") + "\n" + LocalizationHelper.GetString("Connection.TryToStartEmulator"));
 
-            await Task.Run(() => SettingsViewModel.StartSettings.TryToStartEmulator());
+            await Task.Run(() => {
+                if (SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
+                {
+                    SettingsViewModel.StartSettings.TryToStartEmulator();
+                }
+            });
 
-            if (_runningState.GetStopping())
+            if (_runningState.GetStopping() || !SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
             {
                 SetStopped();
                 return false;
             }
 
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(() => SettingsViewModel.ConnectSettings.IsAdbConnectConfig && Instances.AsstProxy.AsstConnect(ref errMsg));
+            if (!SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
+            {
+                SetStopped();
+                return false;
+            }
         }
 
         // 尝试断开连接, 然后重新连接
         if (!connected)
         {
             AddLog(LocalizationHelper.GetString("Connection.ConnectFailed") + "\n" + LocalizationHelper.GetString("Connection.TryToReconnectByAdb"));
-            await Task.Run(() => SettingsViewModel.StartSettings.ReconnectByAdb());
+            await Task.Run(() => {
+                if (SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
+                {
+                    SettingsViewModel.StartSettings.ReconnectByAdb();
+                }
+            });
 
-            if (_runningState.GetStopping())
+            if (_runningState.GetStopping() || !SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
             {
                 SetStopped();
                 return false;
             }
 
             Instances.AsstProxy.Connected = false;
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(() => SettingsViewModel.ConnectSettings.IsAdbConnectConfig && Instances.AsstProxy.AsstConnect(ref errMsg));
+            if (!SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
+            {
+                SetStopped();
+                return false;
+            }
         }
 
         // 尝试重启 ADB
@@ -2392,15 +2412,25 @@ public class TaskQueueViewModel : Screen
         {
             AddLog(LocalizationHelper.GetString("Connection.ConnectFailed") + "\n" + LocalizationHelper.GetString("Connection.RestartAdb"));
 
-            await Task.Run(() => SettingsViewModel.StartSettings.RestartAdb());
+            await Task.Run(() => {
+                if (SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
+                {
+                    SettingsViewModel.StartSettings.RestartAdb();
+                }
+            });
 
-            if (_runningState.GetStopping())
+            if (_runningState.GetStopping() || !SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
             {
                 SetStopped();
                 return false;
             }
 
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(() => SettingsViewModel.ConnectSettings.IsAdbConnectConfig && Instances.AsstProxy.AsstConnect(ref errMsg));
+            if (!SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
+            {
+                SetStopped();
+                return false;
+            }
         }
 
         // 尝试杀掉 ADB 进程
@@ -2408,15 +2438,25 @@ public class TaskQueueViewModel : Screen
         {
             AddLog(LocalizationHelper.GetString("Connection.ConnectFailed") + "\n" + LocalizationHelper.GetString("Connection.HardRestartAdb"));
 
-            await Task.Run(() => SettingsViewModel.StartSettings.HardRestartAdb());
+            await Task.Run(() => {
+                if (SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
+                {
+                    SettingsViewModel.StartSettings.HardRestartAdb();
+                }
+            });
 
-            if (_runningState.GetStopping())
+            if (_runningState.GetStopping() || !SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
             {
                 SetStopped();
                 return false;
             }
 
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(() => SettingsViewModel.ConnectSettings.IsAdbConnectConfig && Instances.AsstProxy.AsstConnect(ref errMsg));
+            if (!SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
+            {
+                SetStopped();
+                return false;
+            }
         }
 
         if (connected)

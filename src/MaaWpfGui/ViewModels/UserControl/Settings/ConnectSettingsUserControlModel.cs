@@ -163,7 +163,10 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
     public ObservableCollection<string> ConnectAddressHistory { get; set => SetAndNotify(ref field, value); } = [];
 
+    private string _adbAddress = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address;
     private string _playToolsAddress = ConfigFactory.CurrentConfig.Gui.ConnectSettings.PlayToolsAddress;
+
+    internal string GetConnectAddress(ConnectConfig mode) => mode == ConnectConfig.PlayTools ? _playToolsAddress : _adbAddress;
 
     /// <summary>
     /// Gets or sets the connection address.
@@ -171,7 +174,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     [PropertyDependsOn(nameof(ConnectConfig))]
     public string ConnectAddress
     {
-        get => IsPlayToolsConnectConfig ? _playToolsAddress : field;
+        get => GetConnectAddress(ConnectConfig);
         set {
             value = value
                 .Replace(" ", string.Empty)
@@ -191,17 +194,24 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             {
                 SetAndNotify(ref _playToolsAddress, value);
                 ConfigFactory.CurrentConfig.Gui.ConnectSettings.PlayToolsAddress = value;
+                Instances.SettingsViewModel.UpdateWindowTitle();
             }
             else
             {
-                UpdateConnectionHistory(value);
-                SetAndNotify(ref field, value);
-                ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address = value;
+                SetAdbAddress(value);
             }
-
-            Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
         }
-    } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address;
+    }
+
+    internal void SetAdbAddress(string address)
+    {
+        if (SetAndNotify(ref _adbAddress, address, nameof(ConnectAddress)))
+        {
+            UpdateConnectionHistory(address);
+            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address = address;
+            Instances.SettingsViewModel.UpdateWindowTitle();
+        }
+    }
 
     private void UpdateConnectionHistory(string address)
     {
@@ -311,7 +321,9 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     public TouchMode EffectiveTouchMode => IsPlayToolsConnectConfig ? TouchMode.MacPlayTools : TouchMode;
 
     [PropertyDependsOn(nameof(ConnectConfig))]
-    public string? PlatformDiff => ConnectConfig switch {
+    public string? PlatformDiff => GetPlatformDiff(ConnectConfig);
+
+    internal static string? GetPlatformDiff(ConnectConfig mode) => mode switch {
         ConnectConfig.PC => "PC",
         ConnectConfig.PlayTools => "iOS",
         _ => null,
@@ -867,7 +879,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         set => SetAndNotify(ref _testLinkInfo, value);
     }
 
-    private readonly Lazy<string?> _bluestacksConfig = new(GetBluestacksConfig);
+    private readonly string? _bluestacksConfig = GetBluestacksConfig();
     private string _bluestacksKeyWord = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.BluestacksExtra.ConfigKeyword;
 
     /// <summary>
@@ -876,18 +888,18 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     /// <returns>success</returns>
     public string? TryToSetBlueStacksHyperVAddress()
     {
-        if (!IsAdbConnectConfig || string.IsNullOrEmpty(_bluestacksConfig.Value))
+        if (!IsAdbConnectConfig || string.IsNullOrEmpty(_bluestacksConfig))
         {
             return string.Empty;
         }
 
-        if (!File.Exists(_bluestacksConfig.Value))
+        if (!File.Exists(_bluestacksConfig))
         {
             _logger.Error("File not exists");
             return string.Empty;
         }
 
-        var allLines = File.ReadAllLines(_bluestacksConfig.Value);
+        var allLines = File.ReadAllLines(_bluestacksConfig);
 
         if (string.IsNullOrEmpty(_bluestacksKeyWord))
         {

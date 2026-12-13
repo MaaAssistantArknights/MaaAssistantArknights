@@ -858,7 +858,7 @@
     <system:String x:Key="Connection.Config.XYAZ">逍遥模拟器</system:String>
     <system:String x:Key="Connection.ConnectFailed">连接失败</system:String>
     <system:String x:Key="Connection.ConnectSuccess">连接成功</system:String>
-    <system:String x:Key="Connection.Connecting">正在连接……</system:String>
+    <system:String x:Key="Connection.Connecting">正在连接模拟器……</system:String>
     <system:String x:Key="Connection.EmulatorException">检测模拟器出错\n请使用管理员权限打开本软件\n或手动设置连接</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">未检测到任何模拟器\n请确认已启动模拟器\n如模拟器是以管理员权限启动，需以管理员权限启动本软件\n如仍无法检测，请手动设置连接</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">已取消选择模拟器</system:String>
