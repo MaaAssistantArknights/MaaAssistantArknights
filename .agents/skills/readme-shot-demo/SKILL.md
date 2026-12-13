@@ -25,15 +25,11 @@ MAA GUI 内置演示模式：加载 `tools/ReadmeShotDemo/readme-demo-data.json`
 3. **截图**：
 
    ```bash
-   ./build/bin/Debug/MAA.exe --demo tools/ReadmeShotDemo/readme-demo-data.json --shots "Z:\\maa\\test\\readmeshot"
+   ./build/bin/Debug/MAA.exe --demo tools/ReadmeShotDemo/readme-demo-data.json --shots "<输出目录>"
    ```
 
    只更新部分页面时输出到临时目录，核对内容后仅拷贝目标页到 `docs/.vuepress/public/images/<lang>/readme/`；全部重截可让 `--shots` 直接指向 `docs/.vuepress/public/images`。
-4. **压缩**：`pre-commit run oxipng --files <图片路径>`（参数 `-q -o 2 -s --ng`）。钩子从源码编译 oxipng，本机可能因缺 dlltool 编译失败；此时用 pre-commit 缓存里的同版本产物手动等价跑：
-
-   ```bash
-   C:/Users/uyee/.cache/pre-commit/repovrlh11g5/target/release/oxipng.exe -q -o 2 -s --ng <图片...>
-   ```
+4. **压缩**：用 `pre-commit run oxipng --files <图片路径>`（参数 `-q -o 2 -s --ng`）。若本机钩子构建失败，可用本机可用的同版本 oxipng 按相同参数运行，参照[工具说明](../../../tools/ReadmeShotDemo/README.md)；不要引用他人的缓存路径。
 
 5. **核对**：用读图确认新截图内容符合预期（新功能入镜、无占位名、明暗主题正确）后再覆盖；覆盖后 `git status` 确认只有目标页变更。
 
