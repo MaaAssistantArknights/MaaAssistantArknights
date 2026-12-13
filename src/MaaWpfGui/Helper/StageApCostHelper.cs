@@ -36,6 +36,11 @@ public static class StageApCostHelper
     /// </summary>
     private static readonly Lock _lock = new();
 
+    /// <summary>
+    /// 关卡名末尾可携带的难度后缀，匹配时忽略大小写；资源数据侧没有这些后缀，说明见 <see cref="GetApCost"/>。
+    /// </summary>
+    private static readonly string[] _difficultySuffixes = ["-Hard", "-Normal"];
+
     private static Dictionary<string, int>? _apCosts;
 
     /// <summary>
@@ -62,6 +67,14 @@ public static class StageApCostHelper
             {
                 _version = version;
                 _apCosts = Load(Path.Combine(PathsHelper.ResourceDir, "stages.json"));
+            }
+            
+            foreach (var suffix in _difficultySuffixes)
+            {
+                if (stage.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    stage = stage[..^suffix.Length];
+                }
             }
 
             return _apCosts.TryGetValue(stage, out var cost) ? cost : null;
