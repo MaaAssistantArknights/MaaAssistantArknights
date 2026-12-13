@@ -54,9 +54,11 @@ public:
     void set_object_of_interest(ObjectOfInterest obj);
     void set_total_kills_prompt(int prompt);
     void set_image_prev(const cv::Mat& image);
+    void set_compact_layout(bool compact);
     ResultOpt analyze() const;
 
 protected:
+    std::string layout_task(const std::string& name) const;
     bool hp_flag_analyze() const;
     bool kills_flag_analyze() const;
     bool pause_button_analyze() const;
@@ -80,5 +82,6 @@ protected:
     ObjectOfInterest m_object_of_interest; // 待识别的目标
     int m_total_kills_prompt = 0;          // 之前的击杀总数，因为击杀数经常识别不准所以依赖外部传入作为参考
     cv::Mat m_image_prev;                  // 缓存图像, 用于判断费用, 击杀数是否变化. 无变化则不重新识别
+    bool m_compact_layout = false;
 };
 } // namespace asst

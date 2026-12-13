@@ -18,6 +18,9 @@
     "BattleStartPre@BattleQuickFormation": {
         "template": ["BattleQuickFormation.png", "BattleQuickFormationPC90.png"]
     },
+    "Formation-EnterQuickFormation": {
+        "template": ["BattleQuickFormation.png", "BattleQuickFormationPC90.png"]
+    },
     "BattleQuickFormationClear": {
         "template": ["BattleQuickFormationClear.png", "BattleQuickFormationClear-PC90.png"]
     },
@@ -84,5 +87,98 @@
     "PC90@BattleQuickFormationSkillLevel-OCR": {
         "baseTask": "BattleQuickFormationSkillLevel-OCR",
         "roi": [-46, -59, 20, 20]
+    },
+    "BattleOfficiallyBegin": {
+        "template": ["BattleOfficiallyBegin.png", "BattleOfficiallyBegin-PC90.png"],
+        "templThreshold": [0.7, 0.82]
+    },
+    "BattlePauseCancelCheck": {
+        "template": ["BattleOfficiallyBegin.png", "BattleOfficiallyBegin-PC90.png"]
+    },
+    "BattleSpeedUpCheck": {
+        "template": ["BattleSpeedUpCheck.png", "BattleSpeedUpCheck-PC90.png"]
+    },
+    "BattleHpFlag": {
+        "template": ["BattleHpFlag.png", "BattleHpFlag-PC90.png"]
+    },
+    "BattleHpFlag2": {
+        "template": ["BattleHpFlag2.png", "BattleHpFlag2-PC90.png"]
+    },
+    "BattleKillsFlag": {
+        "template": ["BattleKillsFlag.png", "BattleKillsFlag-PC90.png"]
+    },
+    "BattleCostFlag": {
+        "roi": [1160, 495, 53, 63]
+    },
+    "PC90@BattleOpersFlag": {
+        "baseTask": "BattleOpersFlag",
+        "roi": [35, 588, 1245, 32],
+        "template": ["BattleOpersFlag-PC90.png"]
+    },
+    "PC90@BattleOperRole": {
+        "baseTask": "BattleOperRole",
+        "template": "empty.png",
+        "templThreshold": 0.62
+    },
+    "PC90@BattleOperRoleRange": {
+        "baseTask": "BattleOperRoleRange",
+        "template": "empty.png",
+        "rectMove": [-40, 3, 34, 29]
+    },
+    "PC90@BattleOperClickRange": {
+        "baseTask": "BattleOperClickRange",
+        "template": "empty.png",
+        "rectMove": [-40, 6, 73, 109]
+    },
+    "PC90@BattleOperCooling": {
+        "baseTask": "BattleOperCooling",
+        "template": "empty.png",
+        "rectMove": [-61, 112, 102, 4]
+    },
+    "PC90@BattleOperCost": {
+        "baseTask": "BattleOperCost",
+        "template": "empty.png",
+        "rectMove": [-10, 11, 30, 17]
+    },
+    "PC90@BattleOperName": {
+        "baseTask": "BattleOperName",
+        "roi": [5, 196, 170, 32]
+    },
+    "PC90@BattleCostData": {
+        "baseTask": "BattleCostData",
+        "roi": [1203, 512, 76, 52]
+    },
+    "PC90@BattleKillsFlag": {
+        "baseTask": "BattleKillsFlag",
+        "template": ["BattleKillsFlag-PC90.png"],
+        "templThreshold": [0.6]
+    },
+    "EndOfAction": {
+        "roi": [0, 285, 75, 70],
+        "template": ["EndOfAction.png", "EndOfAction-PC90.png"]
+    },
+    "EndOfActionThenStop": {
+        "template": ["EndOfAction.png", "EndOfAction-PC90.png"]
+    },
+    "Copilot@EndOfAction": {
+        "template": ["EndOfAction.png", "EndOfAction-PC90.png"]
+    },
+    "Copilot@EndOfAction-Bypass": {
+        "template": ["EndOfAction.png", "EndOfAction-PC90.png"]
+    },
+    "StageDrops-Stars-3": {
+        "template": ["StageDrops-Stars-3.png", "StageDrops-Stars-3-PC90.png"]
+    },
+    "Copilot@StageDrops-Stars-3": {
+        "template": ["StageDrops-Stars-3.png", "StageDrops-Stars-3-PC90.png"]
+    },
+    "StageDrops-Stars-2": {
+        "template": ["StageDrops-Stars-2.png", "StageDrops-Stars-2-PC90.png"]
+    },
+    "StageDrops-Stars-Adverse": {
+        "template": ["StageDrops-Stars-Adverse.png", "StageDrops-Stars-Adverse-PC90.png"]
+    },
+    "Copilot@StageDrops-Stars-Adverse": {
+        "template": ["StageDrops-Stars-Adverse.png", "StageDrops-Stars-Adverse-PC90.png"]
     }
 }

@@ -52,6 +52,8 @@ void asst::BattleHelper::clear()
     m_camera_shift = { 0., 0. };
 
     m_in_battle = false;
+    m_compact_layout = false;
+    m_layout_detected = false;
     m_kills = 0;
     m_total_kills = 0;
     m_stopwatch_enabled = false;
@@ -274,6 +276,7 @@ bool asst::BattleHelper::update_deployment(bool init, const cv::Mat& reusable, b
     }
 
     BattlefieldMatcher oper_analyzer(image);
+    oper_analyzer.set_compact_layout(m_compact_layout);
 
     // 保全要识别开局费用，先用init判断了，之后别的地方要用的话再做cache
     if (init || need_oper_cost) {
@@ -311,6 +314,7 @@ bool asst::BattleHelper::update_deployment(bool init, const cv::Mat& reusable, b
 
         // 重新识别
         BattlefieldMatcher oper_analyzer2(image);
+        oper_analyzer2.set_compact_layout(m_compact_layout);
         if (init || need_oper_cost) {
             oper_analyzer2.set_object_of_interest({ .deployment = true, .oper_cost = true });
         }
@@ -371,6 +375,7 @@ cv::Mat asst::BattleHelper::get_top_view(const cv::Mat& cam_img, bool side, bool
 bool asst::BattleHelper::update_kills(const cv::Mat& image, const cv::Mat& image_prev)
 {
     BattlefieldMatcher analyzer(image);
+    analyzer.set_compact_layout(m_compact_layout);
     analyzer.set_object_of_interest({ .kills = true });
     analyzer.set_image_prev(image_prev);
     if (m_total_kills) {
@@ -389,6 +394,7 @@ bool asst::BattleHelper::update_kills(const cv::Mat& image, const cv::Mat& image
 bool asst::BattleHelper::update_cost(const cv::Mat& image, const cv::Mat& image_prev)
 {
     BattlefieldMatcher analyzer(image);
+    analyzer.set_compact_layout(m_compact_layout);
     analyzer.set_object_of_interest({ .costs = true });
     analyzer.set_image_prev(image_prev);
     auto result_opt = analyzer.analyze();
@@ -672,9 +678,15 @@ bool asst::BattleHelper::check_pause_button(const cv::Mat& reusable)
     cv::Mat image = reusable.empty() ? m_inst_helper.ctrler()->get_image() : reusable;
     Matcher battle_flag_analyzer(image);
     battle_flag_analyzer.set_task_info("BattleOfficiallyBegin");
-    bool ret = battle_flag_analyzer.analyze().has_value();
+    auto begin_opt = battle_flag_analyzer.analyze();
+    bool ret = begin_opt.has_value();
+    if (begin_opt) {
+        m_compact_layout = (begin_opt->templ_name == "BattleOfficiallyBegin-PC90.png");
+        m_layout_detected = true;
+    }
 
     BattlefieldMatcher battle_flag_analyzer_2(image);
+    battle_flag_analyzer_2.set_compact_layout(m_compact_layout);
     auto battle_result_opt = battle_flag_analyzer_2.analyze();
     ret &= battle_result_opt && battle_result_opt->pause_button;
     return ret;
@@ -719,8 +731,17 @@ bool asst::BattleHelper::check_in_battle(const cv::Mat& reusable, bool weak)
     cv::Mat image = reusable.empty() ? m_inst_helper.ctrler()->get_image() : reusable;
     if (weak) {
         BattlefieldMatcher analyzer(image);
+        analyzer.set_compact_layout(m_compact_layout);
         auto result = analyzer.analyze();
         m_in_battle = result.has_value();
+        if (m_in_battle && result->pause_button && !m_layout_detected) {
+            Matcher begin_analyzer(image);
+            begin_analyzer.set_task_info("BattleOfficiallyBegin");
+            if (auto begin_opt = begin_analyzer.analyze()) {
+                m_compact_layout = (begin_opt->templ_name == "BattleOfficiallyBegin-PC90.png");
+                m_layout_detected = true;
+            }
+        }
         if (m_in_battle && !result->pause_button) {
             if (check_skip_plot_button(image)) {
                 if (m_in_speedup && !check_in_speedup()) {
@@ -1151,7 +1172,10 @@ bool asst::BattleHelper::move_camera(const std::pair<double, double>& delta, boo
 std::string asst::BattleHelper::analyze_detail_page_oper_name(const cv::Mat& image, battle::Role role)
 {
     const auto& replace_task = Task.get<OcrTaskInfo>("CharsNameOcrReplace");
-    const auto& task = Task.get<OcrTaskInfo>(oper_name_ocr_task_name());
+    const auto base_task_name = oper_name_ocr_task_name();
+    const std::string task_name =
+        (m_compact_layout && base_task_name == "BattleOperName") ? std::string("PC90@BattleOperName") : base_task_name;
+    const auto& task = Task.get<OcrTaskInfo>(task_name);
 
     // 使用 OperNameAnalyzer 处理左对齐文本
     OperNameAnalyzer preproc_analyzer(image);

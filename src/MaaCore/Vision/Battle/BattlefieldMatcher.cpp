@@ -31,6 +31,16 @@ void asst::BattlefieldMatcher::set_image_prev(const cv::Mat& image)
     m_image_prev = image;
 }
 
+void asst::BattlefieldMatcher::set_compact_layout(bool compact)
+{
+    m_compact_layout = compact;
+}
+
+std::string asst::BattlefieldMatcher::layout_task(const std::string& name) const
+{
+    return m_compact_layout ? "PC90@" + name : name;
+}
+
 BattlefieldMatcher::ResultOpt BattlefieldMatcher::analyze() const
 {
     Result result;
@@ -75,7 +85,7 @@ BattlefieldMatcher::ResultOpt BattlefieldMatcher::analyze() const
 
 std::vector<battle::DeploymentOper> BattlefieldMatcher::deployment_analyze() const
 {
-    const auto& flag_task_ptr = Task.get("BattleOpersFlag");
+    const auto& flag_task_ptr = Task.get(layout_task("BattleOpersFlag"));
     MultiMatcher flags_analyzer(m_image);
     flags_analyzer.set_task_info(flag_task_ptr);
 
@@ -90,12 +100,12 @@ std::vector<battle::DeploymentOper> BattlefieldMatcher::deployment_analyze() con
     auto& flags = flag_opt.value();
     sort_by_horizontal_(flags);
 
-    const Rect& click_move = Task.get("BattleOperClickRange")->rect_move;
-    const Rect& role_move = Task.get("BattleOperRoleRange")->rect_move;
+    const Rect& click_move = Task.get(layout_task("BattleOperClickRange"))->rect_move;
+    const Rect& role_move = Task.get(layout_task("BattleOperRoleRange"))->rect_move;
     const Rect& avlb_move = Task.get("BattleOperAvailable")->rect_move;
-    const Rect& cooling_move = Task.get("BattleOperCooling")->rect_move;
+    const Rect& cooling_move = Task.get(layout_task("BattleOperCooling"))->rect_move;
     const Rect& avatar_move = Task.get("BattleOperAvatar")->rect_move;
-    const Rect& cost_move = Task.get("BattleOperCost")->rect_move;
+    const Rect& cost_move = Task.get(layout_task("BattleOperCost"))->rect_move;
 
     std::vector<battle::DeploymentOper> oper_result;
     size_t index = 0;
@@ -168,16 +178,16 @@ battle::Role BattlefieldMatcher::oper_role_analyze(const Rect& roi) const
     };
 
     static const std::string TaskName = "BattleOperRole";
-    static const std::string Ext = ".png";
+    const std::string suffix = m_compact_layout ? "-PC90.png" : ".png";
     BestMatcher role_analyzer(m_image);
 #ifndef ASST_DEBUG
     role_analyzer.set_log_tracing(false);
 #endif // !ASST_DEBUG
-    role_analyzer.set_task_info(TaskName);
+    role_analyzer.set_task_info(layout_task(TaskName));
     role_analyzer.set_roi(roi);
 
     for (const auto& role_name : RoleMap | std::views::keys) {
-        role_analyzer.append_templ(TaskName + role_name + Ext);
+        role_analyzer.append_templ(TaskName + role_name + suffix);
     }
     auto role_opt = role_analyzer.analyze();
     if (!role_opt) {
@@ -187,7 +197,7 @@ battle::Role BattlefieldMatcher::oper_role_analyze(const Rect& roi) const
 
     const auto& templ_name = role_opt->templ_info.name;
 
-    std::string role_name = templ_name.substr(TaskName.size(), templ_name.size() - TaskName.size() - Ext.size());
+    std::string role_name = templ_name.substr(TaskName.size(), templ_name.size() - TaskName.size() - suffix.size());
 
 #ifdef ASST_DEBUG
     cv::putText(m_image_draw, role_name, cv::Point(roi.x, roi.y - 5), 1, 1, cv::Scalar(0, 255, 255));
@@ -198,7 +208,7 @@ battle::Role BattlefieldMatcher::oper_role_analyze(const Rect& roi) const
 
 bool BattlefieldMatcher::oper_cooling_analyze(const Rect& roi) const
 {
-    const auto cooling_task_ptr = Task.get<MatchTaskInfo>("BattleOperCooling");
+    const auto cooling_task_ptr = Task.get<MatchTaskInfo>(layout_task("BattleOperCooling"));
 
     if (cooling_task_ptr->color_scales.size() != 1 ||
         !std::holds_alternative<MatchTaskInfo::ColorRange>(cooling_task_ptr->color_scales.front())) {
@@ -273,8 +283,9 @@ bool BattlefieldMatcher::kills_flag_analyze() const
 
 BattlefieldMatcher::MatchResult<std::pair<int, int>> BattlefieldMatcher::kills_analyze() const
 {
-    const auto& flag_task = Task.get<MatchTaskInfo>("BattleKillsFlag");
-    cv::Mat template_image = TemplResource::get_instance().get_templ("BattleKillsFlag.png");
+    const auto& flag_task = Task.get<MatchTaskInfo>(layout_task("BattleKillsFlag"));
+    cv::Mat template_image =
+        TemplResource::get_instance().get_templ(m_compact_layout ? "BattleKillsFlag-PC90.png" : "BattleKillsFlag.png");
     cv::Mat match_image = make_roi(m_image, flag_task->roi);
 
     // 对模板图和截图都进行一次模糊，减少yj缩放对文字及细节的影响，提升命中率
@@ -405,7 +416,7 @@ BattlefieldMatcher::MatchResult<int> BattlefieldMatcher::costs_analyze() const
         return { .status = MatchStatus::HitCache };
     }
     RegionOCRer cost_analyzer(m_image);
-    cost_analyzer.set_task_info("BattleCostData");
+    cost_analyzer.set_task_info(layout_task("BattleCostData"));
     auto cost_opt = cost_analyzer.analyze();
     if (!cost_opt) {
         return {};
@@ -423,7 +434,7 @@ bool asst::BattlefieldMatcher::hit_costs_cache() const
     if (m_image_prev.empty() || m_image.size != m_image_prev.size) {
         return false;
     }
-    const auto& task = Task.get("BattleCostData");
+    const auto& task = Task.get(layout_task("BattleCostData"));
     cv::Mat cost_image_cache = make_roi(m_image_prev, task->roi);
     cv::Mat cost_image = make_roi(m_image, task->roi);
     cv::cvtColor(cost_image_cache, cost_image_cache, cv::COLOR_BGR2GRAY);
