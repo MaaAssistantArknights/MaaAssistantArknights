@@ -1,6 +1,10 @@
-## v6.23.3
+## v6.23.4
 
 ### Highlights
+
+#### macOS 27.3 用户请切换至 ｢系统屏幕捕捉｣
+
+由于 macOS 27.3 的系统权限变更，PlayTools 的 ｢默认兼容模式｣ 和 ｢优化加速模式｣ 截图可能失效。Mac 版现已将 ｢系统屏幕捕捉｣ 设为 PlayTools 的默认截图方式，并提升了其稳定性。建议 macOS 27.3 用户在 ｢设置｣ > ｢连接设置｣ > ｢截图模式｣ 中改用 ｢系统屏幕捕捉｣。首次使用需在 ｢系统设置｣ > ｢隐私与安全性｣ > ｢录屏与系统录音｣ 中允许 MAA 访问。运行期间请勿将游戏设为全屏、最小化或移动到其他显示器。
 
 #### 卫戍协议极速模拟支持刷角标
 
@@ -12,6 +16,10 @@ MAA 现支持在国服卫戍协议第 3 期 ｢规程｣ 中自动刷取金色�
 
 <details>
 <summary><b>English</b></summary>
+
+#### macOS 27.3 users: switch to System Screen Capture
+
+Due to system permission changes in macOS 27.3, the PlayTools screenshot modes "Default Compatible" and "Optimized Acceleration" may stop working. The Mac app now uses "System Screen Capture" as the default PlayTools screenshot mode and makes it more reliable. macOS 27.3 users are advised to switch to "System Screen Capture" in Settings > Connection Settings > Screenshot Mode. On first use, allow MAA in System Settings > Privacy & Security > Screen & System Audio Recording. While running, do not put the game in full screen, minimize it, or move it to another display.
 
 #### Farm strategy badges in Stronghold Protocol
 
@@ -28,6 +36,49 @@ Adapted to the redesigned in-game outfit panel so switching themes by name and a
 以下是详细内容：
 
 <details open>
+<summary><b>v6.23.4 (2026-12-13)</b></summary>
+
+### 新增 | New
+
+* 库存保持新增 ｢活动结束前 48H 吃当周过期理智药｣，当前活动剩余不足 48 小时时会使用本周内过期的理智药，对未设药剂预算的关卡同样生效 @ABA2396
+* 新增面向实体机的 ARPS 截图后端（实验性），在连接设置中选择 ｢ARPS（实验性）｣ 使用；选择后会自动隐藏并回退不兼容的 MaaFwAdb 触控。测试功能，可能存在未发现的问题，遇到问题请通过 ｢设置 - 问题反馈｣ 反馈 ([#17138](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/17138)) @VisoTC @Aliothmoon
+* Linux 支持 WebGPU（Vulkan 后端）推理 ([#19223](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19223)) @dragove
+* 新增 DS 活动关卡导航 ([#19492](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19492)) @jinghero
+
+### 改进 | Improved
+
+* macOS 版完善 ｢系统屏幕捕捉｣（MacSCK）截图并设为 PlayTools 默认截图方式：按 60 FPS 判定缓存帧是否有效，必要时等待新帧；初始化与等待加入超时，失败时正确清理；捕捉流失效时自动重建并校验截图尺寸；新增 `AsstReleaseScreencap` 接口，任务结束后释放捕捉流 ([#19574](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19574)) @hguandl
+* 更新各肉鸽主题中莫菲丝的招募逻辑 @Saratoga-Official
+* 关卡导航 OCR 改为只保留字母、数字和连字符，并放宽 OPERATION 标签匹配 @ABA2396
+
+### 修复 | Fix
+
+* 修复库存保持在带难度后缀的关卡（如 `10-6-Hard`、`12-17-HARD`）上查不到理智消耗，导致理智不足时仍进入关卡的问题 ([#19600](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19600)) @xiaohuang114 @status102
+* 修复肉鸽 ｢月度小队｣ 的第三层退出流程：水月退出时不再卡在追忆弹窗，傀影第三层退出前先处理通讯，通讯未全部解锁时抵达第三层的任务继续探索 ([#19507](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19507)) @ZiyinLin @moranfanhua
+* 调整界园 ｢月度小队｣ 切换的点击范围，避免误点进干员详情 ([#19567](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19567)) @ZiyinLin
+* 修复公开招募无法识别 999+ 招聘许可数量的问题 @ABA2396
+* 修正 ｢作战日报｣ 的关卡代号识别，外服剿灭关卡名含空格时不再误读连字符 @ABA2396
+* 缩小访问好友的点击范围 ([#19573](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19573)) @noirz607
+* 将 BlackFlow 地图感知的 Json 解析统一迁移至 meojson，可选字段存在时恢复严格类型校验 ([#19592](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19592)) @Aliothmoon
+* yj 怎么喜欢在莫名其妙的地方加个点（关卡名 OCR 忽略多余的引号） @ABA2396
+* YostarJP relax the OCR replacement rule for Ch'en the Dawnstreak (赤刃明霄チェン) ([#19554](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19554)) @an4misery
+
+### 其他 | Other
+
+* 自动关闭未使用模板的 issue，并移除 blank issue 入口 ([#19438](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19438)) @Saratoga-Official
+* 精简 AGENTS.md 的格式化说明，收窄技能触发条件与排查流程 ([#19605](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19605)) ([#19606](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19606)) @MistEO
+* 升级 CI 依赖 softprops/action-gh-release 至 3.0.5 ([#19538](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19538)) @dependabot
+
+### MaaMacGui
+
+#### 新增 | New
+
+* PlayTools 截图模式默认改为 ｢系统屏幕捕捉｣；macOS 27.3 及以上仍使用 ｢默认兼容模式｣ 或 ｢优化加速模式｣ 时，启动时弹出兼容性提示，可直接前往设置或选择不再提示；任务结束后释放屏幕捕捉流，连接期间跳过释放 @hguandl
+* 基建换班添加回收站和副手换人选项 ([#185](https://github.com/MaaAssistantArknights/MaaMacGui/pull/185)) @HosamaJJF @hguandl
+
+</details>
+
+<details>
 <summary><b>v6.23.3 (2026-12-02)</b></summary>
 
 ### 新增 | New
