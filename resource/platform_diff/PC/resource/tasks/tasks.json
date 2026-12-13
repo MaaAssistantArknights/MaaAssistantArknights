@@ -8,5 +8,81 @@
     },
     "BlackFlow@Roguelike@SeedPriority@Roguelike@StageTraderInvestSystem": {
         "template": ["Roguelike@StageTraderInvestSystem.png", "Roguelike@StageTraderInvestSystemPC.png"]
+    },
+    "BattleQuickFormationCheck": {
+        "template": ["BattleQuickFormation.png", "BattleQuickFormationPC90.png"]
+    },
+    "BattleQuickFormation": {
+        "template": ["BattleQuickFormation.png", "BattleQuickFormationPC90.png"]
+    },
+    "BattleStartPre@BattleQuickFormation": {
+        "template": ["BattleQuickFormation.png", "BattleQuickFormationPC90.png"]
+    },
+    "BattleQuickFormationClear": {
+        "template": ["BattleQuickFormationClear.png", "BattleQuickFormationClear-PC90.png"]
+    },
+    "BattleQuickFormationConfirm": {
+        "template": ["BattleQuickFormationConfirm.png", "BattleQuickFormationConfirm-PC90.png"]
+    },
+    "BattleQuickFormationCollapseRole": {
+        "template": ["BattleQuickFormationCollapseRole.png", "BattleQuickFormationCollapseRole-PC90.png"]
+    },
+    "BattleQuickFormationRoleExpanded": {
+        "template": ["BattleQuickFormationCollapseRole.png", "BattleQuickFormationCollapseRole-PC90.png"]
+    },
+    "PC90@BattleQuickFormationSkillPage": {
+        "baseTask": "BattleQuickFormationSkillPage",
+        "roi": [0, 282, 162, 78]
+    },
+    "PC90@BattleQuickFormationModulePage": {
+        "baseTask": "BattleQuickFormationModulePage",
+        "roi": [165, 282, 167, 78]
+    },
+    "BattleQuickFormationRole-Pioneer": {
+        "template": ["BattleQuickFormationRole-Pioneer.png", "BattleQuickFormationRole-Pioneer-PC90.png"]
+    },
+    "BattleQuickFormationRole-Warrior": {
+        "template": ["BattleQuickFormationRole-Warrior.png", "BattleQuickFormationRole-Warrior-PC90.png"]
+    },
+    "BattleQuickFormationRole-Tank": {
+        "template": ["BattleQuickFormationRole-Tank.png", "BattleQuickFormationRole-Tank-PC90.png"]
+    },
+    "BattleQuickFormationRole-Sniper": {
+        "template": ["BattleQuickFormationRole-Sniper.png", "BattleQuickFormationRole-Sniper-PC90.png"]
+    },
+    "BattleQuickFormationRole-Caster": {
+        "template": ["BattleQuickFormationRole-Caster.png", "BattleQuickFormationRole-Caster-PC90.png"]
+    },
+    "BattleQuickFormationRole-Medic": {
+        "template": ["BattleQuickFormationRole-Medic.png", "BattleQuickFormationRole-Medic-PC90.png"]
+    },
+    "BattleQuickFormationRole-Support": {
+        "template": ["BattleQuickFormationRole-Support.png", "BattleQuickFormationRole-Support-PC90.png"]
+    },
+    "BattleQuickFormationRole-Special": {
+        "template": ["BattleQuickFormationRole-Special.png", "BattleQuickFormationRole-Special-PC90.png"]
+    },
+    "PC90@BattleQuickFormationOCR": {
+        "baseTask": "BattleQuickFormationOCR",
+        "rectMove": [-2, 209, 107, 22]
+    },
+    "PC90@BattleQuickFormation-Level": {
+        "baseTask": "BattleQuickFormation-Level",
+        "rectMove": [-1, 180, 36, 23]
+    },
+    "PC90@BattleQuickFormation-Elite": {
+        "baseTask": "BattleQuickFormation-Elite",
+        "rectMove": [4, 132, 28, 42],
+        "template": ["BattleQuickFormation-Elite2.png", "BattleQuickFormation-Elite1.png"]
+    },
+    "PC90@BattleQuickFormationSkillLevel-Base": {
+        "baseTask": "BattleQuickFormationSkillLevel-Base",
+        "roi": [0, 328, 328, 392],
+        "rectMove": [-50, -62, 25, 25],
+        "template": ["BattleQuickFormationSkillLevel-Base.png"]
+    },
+    "PC90@BattleQuickFormationSkillLevel-OCR": {
+        "baseTask": "BattleQuickFormationSkillLevel-OCR",
+        "roi": [-46, -59, 20, 20]
     }
 }

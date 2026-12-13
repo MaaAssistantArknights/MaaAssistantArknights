@@ -22,8 +22,8 @@ asst::BattleQuickFormation::BattleQuickFormation(
 
 std::pair<int, int> asst::BattleQuickFormation::analyze_oper_level(const cv::Mat& image, asst::Rect flag)
 {
-    const auto& level_task = Task.get<OcrTaskInfo>("BattleQuickFormation-Level");
-    const auto& elite_task = Task.get<MatchTaskInfo>("BattleQuickFormation-Elite");
+    const auto& level_task = Task.get<OcrTaskInfo>(layout_task("BattleQuickFormation-Level"));
+    const auto& elite_task = Task.get<MatchTaskInfo>(layout_task("BattleQuickFormation-Elite"));
 
     int _elite = -1;
     int _level = -1;
@@ -62,7 +62,7 @@ std::pair<int, int> asst::BattleQuickFormation::analyze_oper_level(const cv::Mat
 std::optional<asst::BattleQuickFormation::SkillResult>
     asst::BattleQuickFormation::find_oper_skill(int skill, bool skip_level)
 {
-    const auto& base_task = Task.get("BattleQuickFormationSkillLevel-Base");
+    const auto& base_task = Task.get(layout_task("BattleQuickFormationSkillLevel-Base"));
     const auto& check_task = Task.get("BattleQuickFormationSkillLevel-Check");
     const auto& swipe_task = Task.get("BattleQuickFormationSkillLevel-Swipe");
 
@@ -186,9 +186,9 @@ std::optional<asst::BattleQuickFormation::SkillResult>
 std::optional<std::pair<asst::Rect, int>>
     asst::BattleQuickFormation::find_skill(const cv::Mat& image, int skill, bool reverse, bool skip_level)
 {
-    const auto& base_task = Task.get("BattleQuickFormationSkillLevel-Base");
+    const auto& base_task = Task.get(layout_task("BattleQuickFormationSkillLevel-Base"));
     const auto& check_task = Task.get("BattleQuickFormationSkillLevel-Check");
-    const auto& ocr_task = Task.get("BattleQuickFormationSkillLevel-OCR");
+    const auto& ocr_task = Task.get(layout_task("BattleQuickFormationSkillLevel-OCR"));
 
     // 匹配并识别技能等级, 输入技能闪电icon的rect
     const auto analyze_level = [&](asst::Rect rect) -> std::optional<std::pair<asst::Rect, int>> {

@@ -24,8 +24,13 @@ private:
     // 用于创建 ProcessTask
     AsstCallback m_callback = nullptr;
     std::string_view m_task_chain;
+    bool m_compact_layout = false;
 
 public:
+    void set_compact_layout(bool compact) { m_compact_layout = compact; }
+
+    std::string layout_task(const std::string& name) const { return m_compact_layout ? "PC90@" + name : name; }
+
     // 检查干员等级, 返回 <elite, level>, elite未匹配返回 <0, level>, 其余未识别到时返回 <-1, -1>
     std::pair<int, int> analyze_oper_level(const cv::Mat& image, asst::Rect flag);
     // 查找并选择指定技能

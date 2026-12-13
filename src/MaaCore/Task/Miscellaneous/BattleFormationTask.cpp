@@ -495,11 +495,11 @@ std::vector<asst::BattleFormationTask::QuickFormationOper>
     asst::BattleFormationTask::analyzer_opers(const cv::Mat& image)
 {
     const auto& ocr_replace = Task.get<OcrTaskInfo>("CharsNameOcrReplace");
+    const auto& ocr_task = Task.get(m_quick_formation_ui.layout_task("BattleQuickFormationOCR"));
     std::vector<asst::BattleFormationTask::QuickFormationOper> opers_result;
     for (int i = 0; i < 8; ++i) {
         std::string task_name = "BattleQuickFormation-OperNameFlag" + std::to_string(i);
 
-        const auto& ocr_task = Task.get("BattleQuickFormationOCR");
         MultiMatcher multi(image);
         multi.set_task_info(task_name);
         if (!multi.analyze()) [[unlikely]] {
@@ -653,9 +653,10 @@ bool asst::BattleFormationTask::select_opers_in_cur_page(const std::vector<OperG
         }
         ctrler()->click(res.flag_rect);
         sleep(delay);
-        ret = ProcessTask(*this, { "BattleQuickFormationSkillPage" }).run(); // 矢量突破S2不会自动重置回技能页
+        // 矢量突破 S2 不会自动重置回技能页
+        ret = ProcessTask(*this, { m_quick_formation_ui.layout_task("BattleQuickFormationSkillPage") }).run();
         if (!check_and_select_skill(oper_cache_it->second, *oper, m_ignore_requirements, delay)) {
-            ctrler()->click(res.flag_rect);                                  // 选择技能失败时反选干员
+            ctrler()->click(res.flag_rect); // 选择技能失败时反选干员
             sleep(delay);
             // 继续检查同组其他干员
             oper->status = battle::OperStatus::Unavailable;
@@ -663,7 +664,7 @@ bool asst::BattleFormationTask::select_opers_in_cur_page(const std::vector<OperG
         }
 
         if (oper->requirements.module >= 0 && oper->requirements.module <= 5) {
-            ret = ProcessTask(*this, { "BattleQuickFormationModulePage" }).run();
+            ret = ProcessTask(*this, { m_quick_formation_ui.layout_task("BattleQuickFormationModulePage") }).run();
             ret =
                 ret &&
                 ProcessTask(*this, { "BattleQuickFormationModule-" + std::to_string(oper->requirements.module) }).run();
@@ -948,7 +949,7 @@ bool asst::BattleFormationTask::select_formation(int select_index, const cv::Mat
     return ProcessTask { *this, { select_formation_task[select_index - 1] } }.set_reusable_image(img).run();
 }
 
-bool asst::BattleFormationTask::is_formation_valid(cv::Mat& img) const
+bool asst::BattleFormationTask::is_formation_valid(cv::Mat& img)
 {
     const static auto start_task = Task.get("BattleStartAll");
     static const std::string valid_task = "BattleStartPre@BattleQuickFormation";
@@ -964,7 +965,12 @@ bool asst::BattleFormationTask::is_formation_valid(cv::Mat& img) const
     int retry = 20;
     while (retry >= 0 && !need_exit()) {
         if (result) {
-            return result->task_ptr->name == valid_task;
+            if (result->task_ptr->name != valid_task) {
+                return false;
+            }
+            const auto* match = std::get_if<Matcher::Result>(&result->result);
+            m_quick_formation_ui.set_compact_layout(match && match->templ_name == "BattleQuickFormationPC90.png");
+            return true;
         }
         --retry;
         sleep(500);
