@@ -1651,8 +1651,358 @@
         "algorithm": "JustReturn",
         "action": "ClickRect",
         "specificRect": [640, 360, 1, 1],
-        "postDelay": 1200,
+        "postDelay": 900,
         "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroFirst": {
+        "Doc": "宏链入口（刚进节点）。整轮只有中间一次 OCR 判成败，其余全是坐标连点：点屏幕中心 →「欣然应允/来就来」→「确定这么做」→ 钱卡（衡如常/厉如锋）→「确定这么做」→ 结果页对勾 →［此处判成败］→ 奖励项（收下/要兵器一对/要酒一壶）→「确定这么做」→ 收藏品弹窗连点 → 点屏幕中心回地图。坐标全部来自真机录屏标定（1280x576 整屏，16:9 预览占 x 128..1152），换算 x_maa = 1.25*(x_video-128)、y_maa = 1.25*y_video。三种列表（选项/钱卡/奖励）共用同一批行位置：第一行 y=136、第二行 y=309、第三行 y=481；只有两项的选项列表居中，落 y=223/396。行 x 跨度换算后约 855..1290，取 1078 稳落在条内且避开右侧确认圆钮。",
+        "algorithm": "JustReturn",
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroEnter"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroEnter": {
+        "Doc": "点屏幕中心第一下：进节点后要先按一下，选项卡才会弹出来。用户实测**每个场景都要点两下**中心（进节点、钱卡、奖励各两下），只点一下选项不浮出，所以这里和 -MacroEnter2 成对。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "postDelay": 300,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroEnter2"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroEnter2": {
+        "Doc": "点屏幕中心第二下：选项条这时才真正浮出来。录屏实测从这一下到能点选项条约 0.9~1.0 秒。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "postDelay": 450,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroAccept"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroAccept": {
+        "Doc": "点第一行「欣然应允／来就来」。该条标题条实测 video y 159..198（中心 178.5）、x 834..1150，换算到 1280x720 是 y 199..248（中心 223）、x 882..1277，取 (1078,223) 落在条内且远离右侧确认圆钮。点完约 0.65~0.8 秒确认圆钮浮现，取 850ms。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1078, 223, 1, 1],
+        "postDelay": 425,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroConfirmAccept", "JieGarden@Roguelike@CoppersRecast-MacroPreMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroConfirmAccept": {
+        "Doc": "「确定这么做」①。点完选项后卡片右侧会浮出一个暗红圆盘，盘底是白底红勾的圆钮（模板 DialogConfirmRed.png）。它的纵向位置永远等于被选中行 +81px，实测：选「欣然应允」(行 223) → 圆钮 302；选「衡如常」(行 136) → 216；选「厉如锋」(行 309) → 389；选「要酒一壶」(行 481) → 562；选「收下」(行 309) → 390。x 恒为 1220，所以 roi 只要罩住右侧竖条即可。阈值 0.62：未选中时该列最高只有 0.50，选中后 0.71~0.85，0.72 会把 0.71 那种半透明底的情况判丢。原先这里用 OCR 认「确定这样做」——真机文案其实是「确定这么做」，永远认不到，宏链每次都在这里空转 12 秒再退回慢链，这就是「宏不对」的主因。点完这个圆盘到钱卡列表滑入完成实测 1.4 秒，取 1500ms。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@DialogConfirmRed.png",
+        "roi": [1140, 180, 140, 540],
+        "templThreshold": 0.62,
+        "action": "ClickSelf",
+        "postDelay": 500,
+        "maxTimes": 4,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroCardEnter"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroPreMiss"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroPreMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroCardEnter": {
+        "Doc": "钱卡场景第一下点中心。与 -MacroCardEnter2 构成**快速双击**：间隔 110ms，接近人类双击节奏（原为 300ms，读起来是两次独立点击，太慢）。用户要求「快速双击屏幕中心后立刻点击对应选项」。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "postDelay": 110,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroCardEnter2"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroCardEnter2": {
+        "Doc": "双击第二下，之后立刻点钱卡行。200ms 的依据是逐帧量出来的：钱卡三行是**原地淡入**（位置从第一帧就是最终位置，只是透明度 0→1，约 330ms 完成），所以坐标点击从出现那一帧起就落点正确，不需要等滑入；200ms 已进入淡入中段，留足把「点中心把面板推出」这一下被吞掉时的余量（最坏情况行在第二下之后才出现，仍有 200ms 可见）。若这一下仍被吃掉，-MacroConfirmPick 连试 4 次都认不到圆钮，会走 -MacroPreMiss 哨兵回退慢链，不会错点。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "postDelay": 200,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroPick"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroPick": {
+        "Doc": "钱卡分发节点。**必须是纯 JustReturn**：插件重设基准任务的对象已经换成 -MacroPickRow，不能是本节点。曾经把本节点的 baseTask 改成 -MacroPickHeng，它就从那里继承了 ClickRect 和 specificRect，于是「本节点点一下、-MacroPickHeng 又点一下」同一张卡；第二下会把卡片取消选中，右侧「确定这么做」圆钮随之消失，下一步 MatchTemplate 必然失败，客户端就弹成就「喜报」。",
+        "algorithm": "JustReturn",
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroPickRow"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroPickRow": {
+        "Doc": "真正点钱卡的那一步，插件按本轮投衡还是投厉把 baseTask 换成 -MacroPickHeng / -MacroPickLi。本节点自己不声明任何字段，动作和 specificRect 全从基准任务继承，所以只会点一次。",
+        "baseTask": "JieGarden@Roguelike@CoppersRecast-MacroPickHeng"
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroPickHeng": {
+        "Doc": "「衡如常」：钱卡第一行标题条实测 video y 89..129（中心 109）、x 812..1147，换算后 y 111..161（中心 136）、x 855..1274，取 (1078,136)。点中后圆钮在 (1220,216)。postDelay 只有 240ms：逐帧量过，点行与圆钮**同一帧**就出现（<33ms），原来 850ms（减半后 425ms）全是照着人手动作为节奏留的空等；留 240ms 是给 ConfirmPick 的模板识别一个稳定画面，认不到它自己还有 4 次重试。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1078, 136, 1, 1],
+        "postDelay": 240,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroConfirmPick", "JieGarden@Roguelike@CoppersRecast-MacroPreMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroPickLi": {
+        "Doc": "「厉如锋」：钱卡第二行标题条实测中心 video y 247.5 → 换算 y 309，x 848..1121，取 (1078,309)。这一行和奖励列表的「要书一卷」、「收下」（单条时居中）是同一个位置。点中后圆钮在 (1220,390)，同样 <33ms 出现，故 postDelay 240ms 而非 425ms。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1078, 309, 1, 1],
+        "postDelay": 240,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroConfirmPick", "JieGarden@Roguelike@CoppersRecast-MacroPreMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroConfirmPick": {
+        "Doc": "「确定这么做」②（选完钱卡）。同一个模板，圆钮在 (1220,216) 或 (1220,390)。点完接 -MacroTickWait，由它盯到结果页对勾真的出现。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@DialogConfirmRed.png",
+        "roi": [1140, 180, 140, 540],
+        "templThreshold": 0.62,
+        "action": "ClickSelf",
+        "postDelay": 0,
+        "maxTimes": 4,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroTickWait"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroPreMiss"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroPreMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroTickWait": {
+        "Doc": "等结果页对勾。**这是本轮最关键的一处修正**：以前是「preDelay 750/1100/1450 + 盲点三下」，而骰子动画是游戏硬时间（1.2~2.1 秒不等），三下全落在动画里，一下也没点中——真机日志 11:48:02/03 连点三次 (639,646)，结果 11:48:09 慢链还得再点一次，每轮都白点三下。现在改成「盯着模板 StageEncounterDrawCopperResult.png，出现才点」：本节点是恒命中的 JustReturn 占位，和 -MacroTick 组成 [Tick, TickWait] 轮询对，每圈约 250ms+识别，对勾一露头就点，绝不在动画里空点。",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "postDelay": 250,
+        "maxTimes": 40,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroTick", "JieGarden@Roguelike@CoppersRecast-MacroTickWait"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroPreMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroTick": {
+        "Doc": "结果页对勾（识别版）。用慢链同一个模板 JieGarden@Roguelike@StageEncounterDrawCopperResult.png、同一个 roi [562,568,154,152]、同样的阈值 0.8，命中后 ClickSelf 点它——落点就是模板命中矩形的中心，真机日志实测 [612,618,54,56] → (639,646)，与原来写死的坐标一致。点完先回到 [本节点, -MacroRewardEnter]：对勾若还在就再点一下（maxTimes 3 兜住），不在了直接往奖励场景走。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@StageEncounterDrawCopperResult.png",
+        "roi": [562, 568, 154, 152],
+        "templThreshold": 0.8,
+        "action": "ClickSelf",
+        "postDelay": 300,
+        "maxTimes": 3,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroTick", "JieGarden@Roguelike@CoppersRecast-MacroTickDone"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroTickDone"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroTickDone"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroTickDone": {
+        "Doc": "宏链上半段的收尾占位。到这里对勾已经点掉、奖励场景的两下中心也点完了，交给插件的 -MacroProbeReward 判成败，再起下半段。",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroRewardScene": {
+        "Doc": "宏链下半段入口（插件用 -MacroProbeReward/-MacroProbeWait 确认奖励项真的出现了才起这条链）。和进节点、钱卡一样，先点两下中心，再点奖励行。放在探针之后是有意的：炸火那条路探到的是「离开」，直接走慢链，一下中心都不盲点（用户要求）。",
+        "algorithm": "JustReturn",
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroRewardEnter"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroRewardEnter": {
+        "Doc": "奖励场景点中心第一下。间隔 110ms，与钱卡场景的双击一致（原来 600，减半后 300，仍然太慢）。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "postDelay": 110,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroRewardEnter2"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroRewardEnter2": {
+        "Doc": "奖励场景点中心第二下，之后才去点奖励行。间隔 200ms，与钱卡场景一致（原来 700，减半后 350）。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "postDelay": 200,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroReward"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroReward": {
+        "Doc": "点奖励项。收下 / 要兵器一对 / 要酒一壶 由插件按本轮投的是衡还是厉重设基准任务（-MacroRewardCoin / -MacroRewardRelic / -MacroRewardCandle）。等奖励项成形不再靠固定延时，交给插件前面的 -MacroProbeWait 轮询认到才走到这里。",
+        "baseTask": "JieGarden@Roguelike@CoppersRecast-MacroRewardCoin"
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroRewardCoin": {
+        "Doc": "「收下」（源石锭）。单条奖励居中，实测 video y 247（= 第二行位置），x 832..1127，换算 (1078,309)。preDelay 120 给 -MacroProbeWait 刚认到的那一帧文字一点落定时间；postDelay 240 同钱卡行（点中到圆钮出现实测 <33ms，原 850/425 是照人手动作为节奏的空等）。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1078, 309, 1, 1],
+        "preDelay": 120,
+        "postDelay": 240,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroConfirmReward", "JieGarden@Roguelike@CoppersRecast-MacroPostMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroRewardRelic": {
+        "Doc": "「要兵器一对」（藏品）。三条奖励列表的第一行，实测 video y 108、x 826..1141，换算 (1078,136)。列表三行依次是 要兵器一对 / 要书一卷 / 要酒一壶，行心 video 108 / 247 / 385，与钱卡列表完全同高。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1078, 136, 1, 1],
+        "preDelay": 120,
+        "postDelay": 240,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroConfirmReward", "JieGarden@Roguelike@CoppersRecast-MacroPostMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroRewardCandle": {
+        "Doc": "「要酒一壶」（烛火）。三条奖励列表的第三行，实测 video y 385、x 856..1140，换算 (1078,481)。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1078, 481, 1, 1],
+        "preDelay": 120,
+        "postDelay": 240,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroConfirmReward", "JieGarden@Roguelike@CoppersRecast-MacroPostMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroConfirmReward": {
+        "Doc": "「确定这么做」③（选完奖励项）。圆钮位置随选中的行变：要兵器一对 → 216，收下 → 390，要酒一壶 → 562，roi 全部罩得住。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@DialogConfirmRed.png",
+        "roi": [1140, 180, 140, 540],
+        "templThreshold": 0.62,
+        "action": "ClickSelf",
+        "postDelay": 300,
+        "maxTimes": 4,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroAfterReward"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroPostMiss"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroPostMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroAfterReward": {
+        "Doc": "奖励点完之后的收尾。拿藏品要关收藏品弹窗（-MacroAfterRewardPopup），收源石锭和烛火没有弹窗，直接点中心回地图（-MacroAfterRewardPlain）。由插件按奖励类型重设基准任务。",
+        "baseTask": "JieGarden@Roguelike@CoppersRecast-MacroAfterRewardPlain"
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroAfterRewardPlain": {
+        "Doc": "没有弹窗的情况（收下源石锭 / 要酒一壶烛火）：先点一下屏幕中心回地图（前摇 600ms 是照旧实测的过场时间），再交给剧情段验一下是不是真到图上了。认到地图就一下都不补点。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "preDelay": 600,
+        "postDelay": 400,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryDone"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroAfterRewardPopup": {
+        "Doc": "「要兵器一对」拿完藏品之后的收尾段入口。**这一段一次盲点都没有**。20261212 两轮事故的教训：(1) 以前拿 (652,549) 当藏品详情页的 NEXT 盲点两下、再用 OCR 认 NEXT 续点，可那块 roi 里根本没有 NEXT 按钮——日志里的「NEXT」是 OCR 把正文「但她留给你的事物仍真切存在着」读错来的（同一帧换 roi 就读对了）。OCR 必然落空，宏在奖励段必崩，抛 SubTaskError（客户端弹成就「喜报」）。(2) 崩了以后退回慢链，慢链没有一条认得这些页，于是 -DialogueSkip 盲点 8 次屏幕中心共 46 秒——这就是「回节点地图后还在不停点中心」。现在改成官方两张模板的轮询：认到「继续」点继续、认到末页灰 ✕ 点关闭，都认不到就直接转剧情推进。",
+        "algorithm": "JustReturn",
+        "preDelay": 250,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroPopScan"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroPopScan": {
+        "Doc": "收藏品页的轮询扫描器：先认「继续」，再认末页的灰 ✕，都认不到就睡 150ms 再看一圈（最多 12 圈，正常 4~6 页的节奏远用不到 12 圈），超时就认定这一段结束、转剧情推进。识别列表的最后一个候选永远是自己，所以这条链不可能 RetryFailed。ProcessTask 认空时用的是「上一个匹配成功的节点」的 onErrorNext（ProcessTask.cpp:188-194），一旦某个列表整轮认空、而它的上游又指回同一个列表，就会原地打转到 SubTaskError——客户端弹成就「喜报」，20261212 事故就是这么来的。",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "postDelay": 150,
+        "maxTimes": 12,
+        "next": [
+            "JieGarden@Roguelike@CoppersRecast-MacroPopContinue",
+            "JieGarden@Roguelike@CoppersRecast-MacroPopClose",
+            "JieGarden@Roguelike@CoppersRecast-MacroPopScan"
+        ],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"]
+    },
+
+    "JieGarden@Roguelike@CoppersRecast-MacroPopContinue": {
+        "Doc": "收藏品页的「继续 / ▶NEXT」。件数不固定（藏品效果会「立刻再获得三件」），只能认到就点、点到它消失为止。模板与 roi 用官方 CloseCollectionContinue.png：20261212 真机日志实测 score 0.994345 rect [617,541,66,14]，稳定命中。点完立刻回扫描器重认，**不在这里自己续点**——续点得在 next 里放 #self，而 #self 认空后兜底若再指回本任务就是死循环。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@CloseCollectionContinue.png",
+        "roi": [563, 486, 174, 125],
+        "templThreshold": 0.95,
+        "action": "ClickSelf",
+        "postDelay": 650,
+        "maxTimes": 12,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroPopScan"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroPopScan"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroPopScan"]
+    },
+
+    "JieGarden@Roguelike@CoppersRecast-MacroPopClose": {
+        "Doc": "收藏品页的最后一件：同一槽位由 ▶NEXT 换成灰色 ✕，沿用官方 CloseCollectionClose 的 RGBCount 灰阶判定（20261212 实测 score 0.968616 rect [636,533,32,33]）。点完回扫描器重认，弹窗真没了就由扫描器转剧情推进。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@CloseCollectionClose.png",
+        "method": "RGBCount",
+        "colorScales": [[[150, 150, 150], [170, 170, 170]]],
+        "roi": [586, 483, 132, 133],
+        "action": "ClickSelf",
+        "postDelay": 800,
+        "maxTimes": 6,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroPopScan"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroPopScan"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroPopScan"]
+    },
+
+    "JieGarden@Roguelike@CoppersRecast-MacroStoryEnter": {
+        "Doc": "藏品页关完之后是一串纯剧情页（20261212 22:11:25 那屏「所有的朦胧随着令的离开而消失，但她留给你的事物仍真切存在着。或许下一秒，」），这类页没有按钮，只能点屏幕中心推进。进来先认一次地图上的常乐节点：已经回到图上就一下都不点。",
+        "algorithm": "JustReturn",
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroOnMapCheck"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryTap"]
+    },
+
+    "JieGarden@Roguelike@CoppersRecast-MacroStoryTap": {
+        "Doc": "推进一页剧情：点屏幕中心一下，然后交给 -MacroOnMapCheck 判「是不是已经回到节点地图」。最多 12 下（一轮剧情页够用），到上限或认到地图立刻收链——绝不在节点地图上继续点，那就是用户报的「回到节点地图后还在不停点中心」。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "preDelay": 150,
+        "postDelay": 450,
+        "maxTimes": 12,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroOnMapHop"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryDone"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryDone"]
+    },
+
+    "JieGarden@Roguelike@CoppersRecast-MacroOnMapHop": {
+        "Doc": "中转一跳，作用是换掉 onErrorNext 的持有者：ProcessTask 认空时取的是「上一个匹配成功的节点」的 onErrorNext，让这一跳持有「还没回图就继续点」，-MacroOnMapCheck 认空时才会正确回到 -MacroStoryTap，而不是抛 SubTaskError。",
+        "algorithm": "JustReturn",
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroOnMapCheck"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryTap"]
+    },
+
+    "JieGarden@Roguelike@CoppersRecast-MacroOnMapCheck": {
+        "Doc": "「人已经回到节点地图」的判定：认地图上的常乐节点图标。用模板不用 OCR——剧情页、插画页上根本不会有这颗节点，认到就是真回到了图上；而 OCR 认「掷地有声」横幅在过渡帧上会漏认。模板与 roi 和 -MacroNodeTap 完全一致（全屏地图区），单模板扫描约 0.6 秒。",
+        "algorithm": "MatchTemplate",
+        "template": ["JieGarden@RoguelikeMapNode-Playtime.png"],
+        "roi": [0, 60, 1280, 575],
+        "templThreshold": 0.8,
+        "action": "DoNothing",
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroStoryDone"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryTap"]
+    },
+
+    "JieGarden@Roguelike@CoppersRecast-MacroStoryDone": {
+        "Doc": "宏链终点（JustReturn 恒命中、什么都不点）。弹窗段和剧情段都走完就收在这里：界面已经在节点地图上，插件随后直接 reopen_node 重进常乐节点，一个多余的屏幕中心点击都不发。",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroCleanupDone": {
+        "Doc": "收工清理的终点：恒命中的空动作。插件收尾时跑 { -MacroRelicNext, -MacroPopupCheck, 这里 }，两个清理任务都认不到就直接落这里——一下都不点，绝不在节点地图上盲点。",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroResume": {
+        "Doc": "宏链入口（面板还在、直接可选卡）：跳过点中心和「欣然应允」，从钱卡开始。",
+        "algorithm": "JustReturn",
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroPick"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroPreMiss": {
+        "Doc": "宏链上半段（点中心→选项→确定→钱卡→确定）里某个确认圆钮没匹配上时的落点。**不能直接让流程 RetryFailed**：那会往客户端抛 SubTaskError，攒几次就弹成就「喜报」。也不能用 -ProbeFallback 之类的通用占位，否则插件分不清「宏走完了」和「宏崩了」——这个哨兵任务名就是插件判断依据，命中即回退慢链。",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroPostMiss": {
+        "Doc": "宏链下半段（奖励→确定→弹窗→回地图）崩了时的落点，作用同 -MacroPreMiss，插件命中即改走慢链收尾。",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroProbeReward": {
+        "Doc": "宏链成败探针（成功）：结果页点完对勾后出现的是奖励项。只认不点。",
+        "algorithm": "OcrDetect",
+        "text": ["收下", "要兵器一对", "要酒一壶", "兵器一对", "酒一壶"],
+        "ocrReplace": [["[\\s\\u3000]+", ""]],
+        "roi": [730, 110, 470, 520],
+        "action": "DoNothing",
+        "next": [],
+        "onErrorNext": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroProbeLeave": {
+        "Doc": "宏链成败探针（炸火）：炸火后结果页只剩绿条「离开……」。只认不点。",
+        "algorithm": "OcrDetect",
+        "text": ["离开"],
+        "ocrReplace": [["[\\s\\u3000]+", ""]],
+        "roi": [730, 140, 470, 320],
+        "action": "DoNothing",
+        "next": [],
+        "onErrorNext": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroProbeWait": {
+        "Doc": "奖励项轮询占位。奖励列表是「滑入」的（录屏 f322 只有对话、f330「收下」已成形，点掉对勾后约 0.5~1.1 秒），单次探测必然探空——真机日志 20261129_144155 里 -MacroProbeReward 每轮都探空（ProbeMiss 共 113 次），下半段宏一次都没跑起来过，每轮都被慢链接管。这里改成有界轮询：每圈先试奖励、再试炸火，都不中就等 250ms 再来，最多 8 圈（约 4~5 秒），超时落回 -CoppersRecast-ProbeMiss 交慢链。",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "postDelay": 250,
+        "maxTimes": 8,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroProbeReward", "JieGarden@Roguelike@CoppersRecast-MacroProbeLeave", "JieGarden@Roguelike@CoppersRecast-MacroProbeWait"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-ProbeMiss"]
     },
     "JieGarden@Roguelike@CoppersRecast-Start": {
         "Doc": "｢投币重铸｣ 触发锚点。RoguelikeStageEncounterTaskPlugin 在树洞常乐节点识别到事件 ｢掷地有声｣ 后运行本任务，RoguelikeCoppersRecastTaskPlugin 在它的 SubTaskStart 上接管，按 5 衡 1 厉的轮次逐轮投币；每一轮由插件单独起一条 -Round 任务链，投完只退出不放弃本局。种因得果 / 三缺一不是投钱事件，不走这里。",
@@ -1695,7 +2045,7 @@
         "ocrReplace": [["[\\s\\u3000]+", ""]],
         "roi": [730, 110, 470, 300],
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 2,
         "next": ["JieGarden@Roguelike@CoppersRecast-AfterPick"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-Step"],
@@ -1708,7 +2058,7 @@
         "ocrReplace": [["[\\s\\u3000]+", ""]],
         "roi": [730, 140, 470, 320],
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 2,
         "next": ["JieGarden@Roguelike@CoppersRecast-AfterPick"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-Step"],
@@ -1721,7 +2071,7 @@
         "roi": [794, 559, 381, 147],
         "templThreshold": 0.8,
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 30,
         "next": ["#self", "JieGarden@Roguelike@CoppersRecast-AfterPick"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-Step"],
@@ -1734,7 +2084,7 @@
         "roi": [620, 520, 660, 200],
         "templThreshold": 0.74,
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 30,
         "next": ["#self", "JieGarden@Roguelike@CoppersRecast-AfterPick"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-Step"],
@@ -1747,7 +2097,7 @@
         "ocrReplace": [["[\\s\\u3000]+", ""]],
         "roi": [580, 140, 700, 580],
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 30,
         "next": ["#self", "JieGarden@Roguelike@CoppersRecast-AfterPick"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-Step"],
@@ -1862,7 +2212,7 @@
         "ocrReplace": [["[\\s\\u3000]+", ""]],
         "roi": [740, 160, 520, 220],
         "action": "ClickSelf",
-        "postDelay": 1800,
+        "postDelay": 1500,
         "next": ["JieGarden@Roguelike@CoppersRecast-AfterReward"]
     },
     "JieGarden@Roguelike@CoppersRecast-RewardCandle": {
@@ -1872,7 +2222,7 @@
         "ocrReplace": [["[\\s\\u3000]+", ""]],
         "roi": [840, 110, 400, 400],
         "action": "ClickSelf",
-        "postDelay": 1800,
+        "postDelay": 1500,
         "next": ["JieGarden@Roguelike@CoppersRecast-AfterReward"]
     },
     "JieGarden@Roguelike@CoppersRecast-RewardRelic": {
@@ -1882,21 +2232,73 @@
         "ocrReplace": [["[\\s\\u3000]+", ""]],
         "roi": [840, 110, 400, 400],
         "action": "ClickSelf",
-        "postDelay": 1800,
+        "postDelay": 1500,
         "next": ["JieGarden@Roguelike@CoppersRecast-AfterReward"]
     },
     "JieGarden@Roguelike@CoppersRecast-AfterReward": {
-        "Doc": "点完奖励后：先处理可能出现的确认弹窗，再处理收藏品逐件弹窗，都处理完就收本轮（RoundEnd）。奖励必须留在本轮里领，否则会漏到下一轮、白白吃掉一次投币次数。",
+        "Doc": "点完奖励后：先处理可能出现的确认弹窗，再处理收藏品页（继续 / 末页灰 ✕ 两张官方模板，见 -PopupContinueReward / -PopupCloseReward），最后把剧情页点过去（-MacroStoryEnter：认到地图上的常乐节点就停手）。奖励必须留在本轮里领，否则会漏到下一轮、白白吃掉一次投币次数。注意这里用 *RewardEnd 那一组：原来复用的是 -Confirm/-ConfirmText，它们 next 指向 -AfterPick（选钱卡用的），领完奖再跳回去会一路空转到 -Step。",
         "algorithm": "JustReturn",
         "next": [
-            "JieGarden@Roguelike@CoppersRecast-Confirm",
-            "JieGarden@Roguelike@CoppersRecast-ConfirmWide",
-            "JieGarden@Roguelike@CoppersRecast-ConfirmText",
-            "JieGarden@Roguelike@CoppersRecast-PopupContinue",
-            "JieGarden@Roguelike@CoppersRecast-PopupClose",
-            "JieGarden@Roguelike@CoppersRecast-RoundEnd"
+            "JieGarden@Roguelike@CoppersRecast-ConfirmRewardEnd",
+            "JieGarden@Roguelike@CoppersRecast-ConfirmRewardEndWide",
+            "JieGarden@Roguelike@CoppersRecast-PopupContinueReward",
+            "JieGarden@Roguelike@CoppersRecast-PopupCloseReward",
+            "JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"
         ],
-        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-PopupClose", "JieGarden@Roguelike@CoppersRecast-RoundEnd"]
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-ConfirmRewardEnd": {
+        "Doc": "领奖之后的「确定这么做」。这一段必须收在 -RoundEnd，**不能**沿用 -ConfirmText 那条链：它的 next 是 -AfterPick，那是给「选钱卡」用的；领完奖再回到 -AfterPick 会一路空转到 -Step，然后 -DialogueSkip 连点 8 次屏幕中心（实测 20:26:23~20:26:50 整整 27 秒白点，而且回到地图后还在点）。",
+        "algorithm": "OcrDetect",
+        "text": ["确定这样做", "确定"],
+        "ocrReplace": [["[\\s\\u3000]+", ""]],
+        "roi": [580, 140, 700, 580],
+        "action": "ClickSelf",
+        "postDelay": 1500,
+        "maxTimes": 30,
+        "next": ["#self", "JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-ConfirmRewardEndWide": {
+        "Doc": "领奖后「确定这么做」的花形图标版兜底（模板与 -ConfirmWide 一致，roi 覆盖 794..1175 与 620..1280 两套），同样收在 -RoundEnd。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@CoppersRecastConfirm-NoRetain.png",
+        "roi": [620, 520, 660, 200],
+        "templThreshold": 0.74,
+        "action": "ClickSelf",
+        "postDelay": 1500,
+        "maxTimes": 30,
+        "next": ["#self", "JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-PopupContinueReward": {
+        "Doc": "领奖后收藏品弹窗的「继续」，与 -PopupContinue 同参数，只是关完弹窗收在 -RoundEnd 而不是回到 -Step。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@CloseCollectionContinue.png",
+        "roi": [563, 486, 174, 125],
+        "templThreshold": 0.95,
+        "action": "ClickSelf",
+        "postDelay": 900,
+        "maxTimes": 20,
+        "next": ["#self", "JieGarden@Roguelike@CoppersRecast-PopupCloseReward"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-PopupCloseReward"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-PopupCloseReward"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-PopupCloseReward": {
+        "Doc": "领奖后收藏品弹窗的关闭钮，与 -PopupClose 同参数，关完收在 -RoundEnd。",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@Roguelike@CloseCollectionClose.png",
+        "method": "RGBCount",
+        "colorScales": [[[150, 150, 150], [170, 170, 170]]],
+        "roi": [586, 483, 132, 133],
+        "action": "ClickSelf",
+        "postDelay": 1200,
+        "maxTimes": 6,
+        "next": ["#self", "JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"],
+        "exceededNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-MacroStoryEnter"]
     },
     "JieGarden@Roguelike@CoppersRecast-PopupContinue": {
         "Doc": "收藏品逐件弹窗（非最后一件）：底部中间 ｢▶ NEXT｣，每件一屏。件数不固定（有的藏品效果是 ｢立刻再获得三件｣），所以不能固定点 N 次，只能 ｢看到 NEXT 就点它｣，点到 NEXT 消失为止。参数与官方 CloseCollectionContinue 一致。",
@@ -1940,7 +2342,7 @@
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-RoundEnd"]
     },
     "JieGarden@Roguelike@CoppersRecast-DialogueLoop": {
-        "Doc": "对话推进专用小路由：只认得可能出现在两句对话之间的界面（奖励 / 炸火横条 / 结果页对勾 / 确认条 / 继续推进），避免每点一下都去跑一遍主路由。真机上主路由一次要 3~9 秒，这里只要 1 秒出头。认不出来就继续推进对话，8 次后照旧收本轮。",
+        "Doc": "对话推进专用小路由：只认得可能出现在两句对话之间的界面（奖励 / 炸火横条 / 结果页对勾 / 确认条 / 藏品详情页 NEXT / 继续推进），避免每点一下都去跑一遍主路由。真机上主路由一次要 3~9 秒，这里只要 1 秒出头。认不出来就继续推进对话，8 次后照旧收本轮。-RelicNext 放最后：它是 OCR，放在前面会让每一句对话都多付一次识别。",
         "algorithm": "JustReturn",
         "next": [
             "JieGarden@Roguelike@CoppersRecast-Reward",
@@ -1962,7 +2364,7 @@
         "ocrReplace": [["[\\s\\u3000]+", ""]],
         "roi": [780, 70, 480, 620],
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 2,
         "next": ["JieGarden@Roguelike@CoppersRecast-AfterPick"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-Step"],
@@ -1975,7 +2377,7 @@
         "ocrReplace": [["[\\s\\u3000]+", ""]],
         "roi": [780, 70, 480, 620],
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 2,
         "next": ["JieGarden@Roguelike@CoppersRecast-AfterPick"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-Step"],
@@ -2013,7 +2415,7 @@
         ],
         "roi": [730, 140, 470, 320],
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 3,
         "next": ["JieGarden@Roguelike@CoppersRecast-ConfirmEnd", "JieGarden@Roguelike@CoppersRecast-LeaveDone"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-LeaveDone"],
@@ -2026,7 +2428,7 @@
         "roi": [794, 559, 381, 147],
         "templThreshold": 0.8,
         "action": "ClickSelf",
-        "postDelay": 2200,
+        "postDelay": 1500,
         "maxTimes": 10,
         "next": ["#self", "JieGarden@Roguelike@CoppersRecast-LeaveDone"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-LeaveDone"],
@@ -2060,10 +2462,53 @@
         "onErrorNext": []
     },
     "JieGarden@Roguelike@CoppersRecast-NodeScan": {
-        "Doc": "只认常乐节点的轻量地图扫描：模板只留常乐，roi 与 JieGarden@RoguelikeRoutingNodeAnalyze_BoskyPassage 一致。投币循环每次回到节点地图都要重新扫一遍，全量 12 个模板实测 7 秒，这里单模板约 0.6 秒；扫不到常乐时由插件退回全量扫描。",
+        "Doc": "回到节点地图后重新点开常乐节点：单模板扫描（只留常乐，roi 与 JieGarden@RoguelikeRoutingNodeAnalyze_BoskyPassage 一致）+ ClickSelf 直接点节点中心，不依赖路由插件。全量 12 个模板实测 7 秒，这里单模板约 0.6 秒。postDelay 500 是等节点被选中后右侧「进入」按钮浮出来。插件 -reopen_node 用它把投币循环自己接下去。",
         "template": ["JieGarden@RoguelikeMapNode-Playtime.png"],
         "roi": [0, 60, 1280, 575],
         "postDelay": 0
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroNodeTap": {
+        "Doc": "回地图后**自己**点开常乐节点（不经过路由插件）。只认常乐的单模板扫描 + ClickSelf 直接点节点中心；roi 与 JieGarden@RoguelikeRoutingNodeAnalyze_BoskyPassage 一致。全量 12 个模板要 7 秒，这里单模板约 0.6 秒。postDelay 500 是等节点被选中后右侧「进入」浮出来。next 显式置空，绝不接上游链条。",
+        "algorithm": "MatchTemplate",
+        "template": ["JieGarden@RoguelikeMapNode-Playtime.png"],
+        "roi": [0, 60, 1280, 575],
+        "action": "ClickSelf",
+        "postDelay": 500,
+        "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroNodeEnter": {
+        "Doc": "点右侧「进入」。参数与 JieGarden@Roguelike@StageEncounterEnter 完全一致（同一张模板图、同一 roi、同样是 ClickSelf），但这里**必须写成独立任务**，不能用 baseTask 派生：TaskData::generate_match_task_info 里只有 Implicit 派生才继承父模板，baseTask 派生又没写 template 时会退化成 <任务名>.png，找不到就 TemplResource 加载失败，客户端直接报「资源加载失败」（2026-12-12 事故）。next 显式置空——上游那条链后面会接到 -StageEncounterJudgeOption，而它的兜底是 ExitThenAbandon，一旦接上，这里一失手就会真的退出并放弃这一局。",
+        "algorithm": "MatchTemplate",
+        "template": ["JieGarden@Roguelike@StageEncounterEnter.png"],
+        "roi": [1046, 458, 220, 203],
+        "action": "ClickSelf",
+        "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroCenterTap": {
+        "Doc": "单次点屏幕中心。只给 -reopen_node 的兜底用：慢链收尾时可能还停在结果插画上，扫不到地图上的常乐节点，就先点一下中心把插画推掉再扫。整轮最多点两次，绝不连点（用户明确不允许多余的中点）。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "postDelay": 350,
+        "next": []
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroNodeTap1": {
+        "Doc": "重进节点后点中心第一下（把「欣然应允／来就来」推出来）。前置 150ms 与上游 -StageEncounterJudgeClick 一致。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "preDelay": 150,
+        "postDelay": 200,
+        "next": ["JieGarden@Roguelike@CoppersRecast-MacroNodeTap2"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-MacroNodeTap2": {
+        "Doc": "重进节点后点中心第二下，之后整条链收在这里，由插件用 -CoppersRecast-Panel 验一下面板真的回来了。next 显式置空。",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [640, 360, 1, 1],
+        "preDelay": 150,
+        "postDelay": 250,
+        "next": []
     },
     "JieGarden@Roguelike@ProbeFallback": {
         "Doc": "占位任务：给「检查类」ProcessTask 当兜底（永远命中、什么都不做）。检查没命中是常态，但 ProcessTask 找不到任何任务时会回调 SubTaskError，客户端每条都会记一次任务失败，攒够几条就弹「任务失败」成就。末尾挂上它，检查落空也走成功分支。",

@@ -21,6 +21,19 @@ constexpr std::string_view TapTask = "JieGarden@Roguelike@CoppersRecast-Tap";
 // 客户端会当成一次任务失败（弹提示、计入「任务失败」成就），一轮探测能刷好几条。
 // 把占位任务排在最后，探针永远「成功」，靠 get_last_task_name() 判断真正命中的是哪一个。
 constexpr std::string_view ProbeMissTask = "JieGarden@Roguelike@CoppersRecast-ProbeMiss";
+// 回地图后自己重进常乐节点用到的四个任务。它们都是「上游任务的截断副本」：
+// 用 baseTask 继承识别参数（模板/roi/算法/点击动作），但 next 显式写成 []，
+// 免得把路由/遭遇插件的后续链条一起拖起来——StageEncounterJudgeOption 的兜底是
+// ExitThenAbandon，一旦接上去就会真的退出并放弃这一局。
+constexpr std::string_view NodeTapTask = "JieGarden@Roguelike@CoppersRecast-MacroNodeTap";
+constexpr std::string_view NodeEnterTask = "JieGarden@Roguelike@CoppersRecast-MacroNodeEnter";
+constexpr std::string_view NodeTap1Task = "JieGarden@Roguelike@CoppersRecast-MacroNodeTap1";
+constexpr std::string_view NodeTap2Task = "JieGarden@Roguelike@CoppersRecast-MacroNodeTap2";
+// 扫不到节点时用来把插画推掉的单次中点（整轮最多两次）
+constexpr std::string_view CenterTapTask = "JieGarden@Roguelike@CoppersRecast-MacroCenterTap";
+// 重进节点的重试次数：界园地图上「点常乐节点 → 进入 → 点两下中心」正常两秒内就该回到面板。
+// 给到 8 次（约 20 秒）足够扛住插画/动画拖慢，再不行就是节点真的不可点了。
+constexpr int ReopenAttempts = 8;
 // 一整轮的投币流程
 constexpr std::string_view RoundTask = "JieGarden@Roguelike@CoppersRecast-Round";
 // 投哪种钱、拿什么奖励，由插件在开跑前重设基准任务
@@ -48,6 +61,60 @@ constexpr std::string_view LeaveEndTask = "JieGarden@Roguelike@CoppersRecast-Lea
 constexpr std::string_view RetryPanelTask = "JieGarden@Roguelike@CoppersRecast-RetryPanel";
 // 连续补烛火最多试几次：一直炸火说明界面不对，别再烧资源
 constexpr int MaxCandleRetries = 3;
+
+// ===== 宏快路径 =====
+// 一整轮的界面顺序完全固定，每个选项位置也固定，所以全程按坐标连点，
+// 只在「骰子落定、结果页出来」那一处识别一次，判断这一投是成还是炸火：
+//   点屏幕中心（不点选项卡不弹）→ 欣然应允/来就来 → 确定这么做
+//   → 钱卡（衡如常/厉如锋）→ 确定这么做 → 结果页对勾
+//   →［判成败］→ 奖励项（收下/要兵器一对/要酒一壶）→ 确定这么做
+//   → 收藏品弹窗连点（仅拿藏品）→ 点屏幕中心回地图
+// 坐标见 JieGarden.json 里 -Macro* 任务的 specificRect（1280x720 基准）。
+// 「确定这么做」是卡片右侧浮出的暗红圆盘底部的白底红勾圆钮，纵向恒等于选中行 +81px，
+// 所以那三步用模板 DialogConfirmRed.png 定位，不硬编码。
+constexpr std::string_view MacroFirstTask = "JieGarden@Roguelike@CoppersRecast-MacroFirst";
+constexpr std::string_view MacroResumeTask = "JieGarden@Roguelike@CoppersRecast-MacroResume";
+// 真正点钱卡的那一步。必须换这个节点的 baseTask，不能换成 -MacroPick 本身：
+// -MacroPick 自己的 next 指向 -MacroPickRow，一旦让它继承 ClickRect，就会先点一下再点一下，
+// 第二下把卡片取消选中，后面的「确定这么做」模板必然匹配失败（客户端弹成就「喜报」）。
+constexpr std::string_view MacroPickRowTask = "JieGarden@Roguelike@CoppersRecast-MacroPickRow";
+constexpr std::string_view MacroPickHengTask = "JieGarden@Roguelike@CoppersRecast-MacroPickHeng";
+constexpr std::string_view MacroPickLiTask = "JieGarden@Roguelike@CoppersRecast-MacroPickLi";
+// 判成败之后的下半段：点两下中心 → 点奖励项 → 确定 → 收尾（弹窗 / 直接回地图）
+constexpr std::string_view MacroRewardSceneTask = "JieGarden@Roguelike@CoppersRecast-MacroRewardScene";
+constexpr std::string_view MacroRewardTask = "JieGarden@Roguelike@CoppersRecast-MacroReward";
+constexpr std::string_view MacroRewardCoinTask = "JieGarden@Roguelike@CoppersRecast-MacroRewardCoin";
+constexpr std::string_view MacroRewardCandleTask = "JieGarden@Roguelike@CoppersRecast-MacroRewardCandle";
+constexpr std::string_view MacroRewardRelicTask = "JieGarden@Roguelike@CoppersRecast-MacroRewardRelic";
+constexpr std::string_view MacroAfterRewardTask = "JieGarden@Roguelike@CoppersRecast-MacroAfterReward";
+constexpr std::string_view MacroAfterRewardPlainTask =
+    "JieGarden@Roguelike@CoppersRecast-MacroAfterRewardPlain";
+constexpr std::string_view MacroAfterRewardPopupTask =
+    "JieGarden@Roguelike@CoppersRecast-MacroAfterRewardPopup";
+// 只认不点的成败探针：投完钱到底是拿到奖励，还是炸火只剩「离开」
+constexpr std::string_view MacroProbeRewardTask = "JieGarden@Roguelike@CoppersRecast-MacroProbeReward";
+constexpr std::string_view MacroProbeLeaveTask = "JieGarden@Roguelike@CoppersRecast-MacroProbeLeave";
+// 奖励列表是滑入的（0.5~1.1 秒），单次探测必然探空；-MacroProbeWait 是恒命中的轮询占位，
+// 每圈重试「奖励 / 炸火」两个探针，超时后它自己走 exceededNext 落到 -CoppersRecast-ProbeMiss。
+constexpr std::string_view MacroProbeWaitTask = "JieGarden@Roguelike@CoppersRecast-MacroProbeWait";
+// 宏链崩了的哨兵落点。命中就说明某步确认圆钮没匹配上，要整段退回慢链。
+// 用独立任务而不是让流程 RetryFailed：后者会往客户端抛 SubTaskError，攒几次弹成就「喜报」。
+constexpr std::string_view MacroPreMissTask = "JieGarden@Roguelike@CoppersRecast-MacroPreMiss";
+constexpr std::string_view MacroPostMissTask = "JieGarden@Roguelike@CoppersRecast-MacroPostMiss";
+// 收工前的一次性清理：跑一遍收藏品页的轮询扫描器（认到「继续」点继续、认到末页灰 ✕ 点关闭），
+// 之后它自己接到剧情段（认到地图上的常乐节点就停手），最后收在 -MacroCleanupDone。
+// 整条链每个识别列表的最后一个候选都是恒命中的 JustReturn，所以不可能 RetryFailed，
+// 也就不会往客户端抛 SubTaskError（那会弹成就「喜报」）；认不到任何界面时一下都不点。
+constexpr std::string_view MacroPopScanTask = "JieGarden@Roguelike@CoppersRecast-MacroPopScan";
+constexpr std::string_view MacroCleanupDoneTask = "JieGarden@Roguelike@CoppersRecast-MacroCleanupDone";
+
+// 宏路径连续认错几次就整局退回慢链：多半是分辨率或 UI 改版让坐标对不上了
+constexpr int MaxMacroFailStreak = 2;
+
+// 等面板时最多点几次屏幕中间推进对话。
+// 用户实测：每个场景要点两下中心选项才浮出，所以 3 次够用；再多就是界面已经不对了，
+// 继续点只会在地图上盲点（就是「回地图后一直点屏幕中间」）。
+constexpr int TapLimit = 3;
 
 // 等面板时最多看多少轮（每轮约 1.2 秒，够一段剧情对话走完）
 constexpr int PanelWaitLoops = 12;
@@ -88,19 +155,48 @@ void asst::RoguelikeCoppersRecastTaskPlugin::reset_in_run_variables()
     m_finished = 0;
     m_need_candle = false;
     m_candle_retries = 0;
+    m_first_at_node = true;
+    m_macro_fail_streak = 0;
+    m_ended_on_map = false;
+}
+
+void asst::RoguelikeCoppersRecastTaskPlugin::finish_keep_run()
+{
+    LogTraceFunction;
+
+    // **绝不能用 m_control_ptr->exit_then_stop()**。
+    // 它跑的是 theme@Roguelike@ExitThenAbandon，而 JieGarden 这条链是
+    //   next: [自己, theme@Roguelike@Abandon]
+    // 左上角那颗 ✕ 在节点地图上永远命中（20261212 日志 score 0.999964），于是它一遍遍点 ✕，
+    // 永远走不到 Abandon；客户端每 0.65 秒吐一条「已放弃本次探索」，实测连刷 18 分钟，
+    // 整个任务卡死在那儿，只能人手动接管。上游那句「先退出再停」在本主题根本不成立。
+
+    // 收工前做一次「认得到才点」的清理，把还挡在地图上的收藏品页、剧情页推掉：
+    // -MacroPopScan 只认官方那两张模板（继续 / 末页灰 ✕），认不到就一路落到 -MacroStoryEnter，
+    // 那里再认一次地图上的常乐节点——真回到地图就一个手指都不再点。
+    // 整条链每个识别列表都以恒命中的 JustReturn 收尾，所以这个 ProcessTask 永远返回 true，
+    // 不会有 SubTaskError 冒到客户端去。
+    ProcessTask cleanup(*this, { std::string(MacroPopScanTask), std::string(MacroCleanupDoneTask) });
+    cleanup.set_retry_times(0);
+    cleanup.run();
+
+    // 禁用主任务：RoguelikeControlTaskPlugin 收尾用的就是这一招（set_enable(false) 即收链）。
+    // 界面原地停在节点地图，本局进度完整保留，下次启动的入口链会接着刷这一局。
+    m_task_ptr->set_enable(false);
 }
 
 bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
 {
     LogTraceFunction;
 
+    // 每次接管都意味着刚点开一个新的常乐节点，第一轮要把「欣然应允／来就来」一起点掉
+    m_first_at_node = true;
+
     const int total = m_recast_count + m_relic_count;
     if (m_finished >= total) {
-        LogInfo << __FUNCTION__ << "| all rounds finished:" << m_finished << "/" << total << "| exit then stop";
-        // 投完只退出、不放弃：这一局的进度要留给下一次继续刷（入口链会接着打这一局）。
-        // exit_then_stop 只跑退出流程，不会停掉调用方的任务链，必须手动禁用主任务
-        m_control_ptr->exit_then_stop(false);
-        m_task_ptr->set_enable(false);
+        LogInfo << __FUNCTION__ << "| all rounds finished:" << m_finished << "/" << total << "| stop and keep the run";
+        // 投完只停任务、不退出也不放弃：这一局的进度要留给下一次继续刷（入口链会接着打这一局）。
+        finish_keep_run();
         return true;
     }
 
@@ -113,7 +209,8 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
         return true;
     }
 
-    // 一个常乐节点里可以连着投很多次，所以在这里循环；面板不再出现就交还给路由插件去找下一个
+    // 一个常乐节点里可以连着投很多次，所以在这里循环；投完一轮由 -reopen_node 自己
+    // 把同一个常乐节点重新点开，绝不把控制权交还给路由插件（那等于让普通肉鸽接管这一局）。
     while (m_finished < total) {
         // 用户在客户端点了停止：立刻收手，别把这一轮的界面留在半路，
         // 也避免停止请求被这一层循环拖住（那会让「结束任务→再启动」卡在停止中）
@@ -122,15 +219,28 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
             return true;
         }
 
-        if (!wait_for_panel()) {
-            // 既看不到钱卡也没有事件横幅：已经离开这个常乐节点（或者这个节点只让投一次）。
-            // 离开前把这个格子重新标成「未访问」——投币是「回地图 → 再点同一个常乐节点进去」的循环，
-            // 而路由插件点完就把格子记成已访问，不放开的话下一轮它会跳过常乐，
-            // 去点优先级更低的邻居节点（就是「投完一次钱就乱点旁边的节点」那个现象）。
+        // 只识别、不点屏幕：后面不管是宏还是慢链，都会自己处理「点两下中心让选项浮出」，
+        // 在这里先点一遍只会多点（用户实测的「一直点屏幕中间」）。
+        if (!wait_for_panel(false)) {
+            // 已经投过至少一次还看不到面板：说明上一轮结束后回到了地图。
+            // 这里必须自己重进节点，不能 return true 交给路由插件（那等于让普通肉鸽接管这一局）。
+            if (m_finished > 0) {
+                if (reopen_node()) {
+                    m_first_at_node = true;
+                    m_ended_on_map = false;
+                    continue;
+                }
+                LogError << __FUNCTION__ << "| cannot reopen the bosky passage node," << m_finished << "/" << total
+                         << "done, stop the recast and KEEP the run (never hand it to normal play)";
+                finish_keep_run();
+                return true;
+            }
+            // 一次都还没投：入口链刚把我们叫起来但面板没认出来，这一局还没动过，
+            // 放开格子交回入口链重试就行，谈不上放弃。
             auto& bosky_map = RoguelikeBoskyPassageMap::get_instance();
             const size_t curr = bosky_map.get_curr_pos();
             bosky_map.set_unvisited(curr);
-            LogInfo << __FUNCTION__ << "| no more casts at this node," << m_finished << "/" << total
+            LogInfo << __FUNCTION__ << "| panel not recognised before the first round," << m_finished << "/" << total
                     << "done, reopen node" << curr << "(" << bosky_map.get_node_x(curr) << ","
                     << bosky_map.get_node_y(curr) << ") for the next entry";
             return true;
@@ -167,7 +277,9 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
                                    : reward == RecastReward::Relic ? "Relic(要兵器一对)"
                                                                    : "Coin(收下源石锭)");
 
-        const RoundOutcome outcome = run_once(type, reward);
+        // 炸火之后的重投一律走 OCR 慢链：那一段界面是「来就来」还是别的状态不确定，
+        // 盲点坐标容易点到「还是算了」上。重投成功后才回到宏。
+        const RoundOutcome outcome = is_retry ? run_step(type, reward) : run_once(type, reward);
         // 停止请求可能正好落在这一轮中间：此时 -Round 会被打断返回「成功」，
         // 不能把它算成投完一次，也别再继续下一轮
         if (need_exit()) {
@@ -179,8 +291,7 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
             // 认不出界面就不再往下走：本模式的每一步都是花真钱换收益，宁可停下任务也不盲点。
             // 不放弃本局——进度留着，玩家自己看一眼再决定怎么处理
             LogWarn << __FUNCTION__ << "| round" << m_finished + 1 << "failed, stop and keep the run";
-            m_control_ptr->exit_then_stop(false);
-            m_task_ptr->set_enable(false);
+            finish_keep_run();
             return true;
         }
 
@@ -190,8 +301,7 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
                 // 不计数，下一轮接着补；连续几次都失败说明界面不对，停下来别再烧资源。
                 if (++m_candle_retries > MaxCandleRetries) {
                     LogWarn << __FUNCTION__ << "| candle retry exceeded" << MaxCandleRetries << ", stop and keep the run";
-                    m_control_ptr->exit_then_stop(false);
-                    m_task_ptr->set_enable(false);
+                    finish_keep_run();
                     return true;
                 }
                 m_need_candle = true;
@@ -204,10 +314,13 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
             }
 
             // 炸火收尾时界面只剩两种：停在「来就来」（游戏给了重投），或者停在「离开」（没给）。
-            // 「来就来」留着不动，下一轮 Step 会点它把这一投重来（用的还是插件设好的卡和奖励）；
-            // 停在「离开」就先点掉出节点，交给路由重新找常乐节点再进来。
-            if (!probe(RetryPanelTask)) {
+            // 这一段界面不确定，全部用 OCR 引导：认得到「来就来」就不动，留着下一轮重投；
+            // 认不到才点一下屏幕中心（选项可能还没浮出），点够 TapLimit 次仍认不到就按「离开」出节点。
+            const bool retry_available = tap_center_until(RetryPanelTask, TapLimit);
+            m_first_at_node = true;
+            if (!retry_available) {
                 LogInfo << __FUNCTION__ << "| no retry chance, leave this node";
+                // -LeaveEnd 本身就是 OCR 认「离开」再点，走它才是「用识别执行」
                 ProcessTask(*this, { std::string(LeaveEndTask) }).set_retry_times(0).run();
             }
             continue;
@@ -217,16 +330,103 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
             m_need_candle = false;
             m_candle_retries = 0;
             LogInfo << __FUNCTION__ << "| candle recovered, back to round" << m_finished + 1;
+            continue;
         }
-        else {
-            ++m_finished;
+
+        ++m_finished;
+        // 走宏成功时 -MacroBack 已经点过屏幕中心、并等了 0.8 秒，人肯定已经回地图了，
+        // 这里一个手指都不用再点：以前每轮都要再过一遍 wait_for_panel，它会连点中心最多 6 下
+        // （每下 postDelay 1.2 秒，合计七八秒），用户看到的就是「回到节点地图后一直点屏幕中间」。
+        // 只有慢链成功那种情况才需要补点：慢链收在 -RoundEnd / -DialogueSkip，可能还停在插画上。
+        if (!m_ended_on_map && probe(InEventTask)) {
+            wait_for_panel(true);
         }
+        // 出节点前把这一格重新标成「未访问」：投币是「回地图 → 再点同一个常乐节点进去」的循环，
+        // 而路由插件点完就把格子记成已访问，不放开的话下一轮它会跳过常乐，
+        // 去点优先级更低的邻居节点（就是「投完一次钱就乱点旁边的节点」那个现象）。
+        {
+            auto& bosky_map = RoguelikeBoskyPassageMap::get_instance();
+            const size_t curr = bosky_map.get_curr_pos();
+            bosky_map.set_unvisited(curr);
+            LogInfo << __FUNCTION__ << "| round" << m_finished << "/" << total << "done, reopen node" << curr
+                    << "(" << bosky_map.get_node_x(curr) << "," << bosky_map.get_node_y(curr) << ")";
+        }
+        if (m_finished >= total) {
+            break;
+        }
+        // 还没投够：**自己**把同一个常乐节点重新点开，绝不再 return true
+        // ——交还给 RoguelikeRoutingTaskPlugin 就是让普通肉鸽接管这一局（打关、招募、
+        // 烧完生命再换新局），投币循环等于被放弃，用户明确不允许。
+        if (reopen_node()) {
+            m_first_at_node = true; // 刚重新进节点，第一轮要连「欣然应允／来就来」一起点
+            m_ended_on_map = false;
+            continue;
+        }
+
+        // 重进不去（地图上没有可点的常乐节点、或者点了没反应）：
+        // 也不交给普通肉鸽。按「投满次数」同一套收尾——只停任务、不退出也不放弃这一局，
+        // 界面停在节点地图上，下次启动还能接着刷。
+        LogError << __FUNCTION__ << "| cannot reopen the bosky passage node," << m_finished << "/" << total
+                 << "done, stop the recast and KEEP the run (never hand it to normal play)";
+        finish_keep_run();
+        return true;
     }
 
-    LogInfo << __FUNCTION__ << "| all rounds finished:" << m_finished << "/" << total << "| exit then stop";
-    m_control_ptr->exit_then_stop(false);
-    m_task_ptr->set_enable(false);
+    LogInfo << __FUNCTION__ << "| all rounds finished:" << m_finished << "/" << total << "| stop and keep the run";
+    finish_keep_run();
     return true;
+}
+
+bool asst::RoguelikeCoppersRecastTaskPlugin::reopen_node()
+{
+    LogTraceFunction;
+
+    // 先把这个格子重新标成「未访问」：路由插件点完就记成已访问，
+    // 不放开的话它会跳过常乐去点优先级更低的邻居节点。
+    auto& bosky_map = RoguelikeBoskyPassageMap::get_instance();
+    bosky_map.set_unvisited(bosky_map.get_curr_pos());
+
+    for (int attempt = 1; attempt <= ReopenAttempts; ++attempt) {
+        if (need_exit()) {
+            return false;
+        }
+
+        // ① 在地图上点常乐节点。单模板扫描 + ClickSelf，全程不经过路由插件。
+        ProcessTask tap(*this, { std::string(NodeTapTask), std::string(ProbeMissTask) });
+        tap.set_retry_times(0);
+        tap.run();
+        if (std::string_view(tap.get_last_task_name()) != NodeTapTask) {
+            LogWarn << __FUNCTION__ << "| attempt" << attempt << "| no playtime node recognised on the map";
+            // 慢链收尾时可能还停在结果插画上，此时地图不可见，扫不到节点。
+            // 点一下中心把插画推掉再扫；整轮最多两次，绝不连点。
+            if (attempt <= 2) {
+                ProcessTask back(*this, { std::string(CenterTapTask) });
+                back.set_retry_times(0);
+                back.run();
+            }
+            else {
+                sleep(500);
+            }
+            continue;
+        }
+
+        // ② 点右侧「进入」，再点两下中心把选项推出来——路由插件当初走通的就是这两步。
+        ProcessTask enter(*this, { std::string(NodeEnterTask), std::string(ProbeMissTask) });
+        enter.set_retry_times(0);
+        enter.run();
+
+        ProcessTask judge_click(*this, { std::string(NodeTap1Task), std::string(NodeTap2Task) });
+        judge_click.set_retry_times(0);
+        judge_click.run();
+
+        // ③ 面板真的回来了才算重进成功
+        if (wait_for_panel(false)) {
+            LogInfo << __FUNCTION__ << "| reopened the playtime node on attempt" << attempt;
+            return true;
+        }
+        LogWarn << __FUNCTION__ << "| attempt" << attempt << "| the panel did not come back";
+    }
+    return false;
 }
 
 bool asst::RoguelikeCoppersRecastTaskPlugin::probe(const std::string_view task)
@@ -241,9 +441,10 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::probe(const std::string_view task)
     return std::string_view(probe_task.get_last_task_name()) == task;
 }
 
-bool asst::RoguelikeCoppersRecastTaskPlugin::wait_for_panel()
+bool asst::RoguelikeCoppersRecastTaskPlugin::wait_for_panel(const bool allow_tap)
 {
     int miss_loops = 0;
+    int taps = 0;
     for (int i = 0; i < PanelWaitLoops; ++i) {
         if (need_exit()) {
             return false;
@@ -260,8 +461,19 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::wait_for_panel()
         if (last == PanelTask) {
             return true;
         }
-        // 还在事件里就点一下推进对话
+        // 还在事件里。宏路径自己会点两下中心把选项点出来，所以 allow_tap=false 时直接放行，
+        // 绝不能在这里先点一遍——那正是「进节点/回地图后点屏幕中间好多次」的来源。
         if (last == InEventTask) {
+            if (!allow_tap) {
+                return true;
+            }
+            // 点够次数了横幅还在：多半是离开节点后残留的插画底色，继续点就会在地图上盲点
+            // （用户看到的「回地图后一直点屏幕中间」）。这时候认输，交还给路由插件。
+            if (taps >= TapLimit) {
+                LogInfo << __FUNCTION__ << "| tapped" << taps << "times but banner persists, treat as left the node";
+                return false;
+            }
+            ++taps;
             miss_loops = 0;
             ProcessTask(*this, { std::string(TapTask) }).set_retry_times(0).run();
             continue;
@@ -280,9 +492,136 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::wait_for_panel()
     return false;
 }
 
+bool asst::RoguelikeCoppersRecastTaskPlugin::tap_center_until(const std::string_view task, const int max_taps)
+{
+    for (int taps = 0; taps <= max_taps; ++taps) {
+        if (need_exit()) {
+            return false;
+        }
+        if (probe(task)) {
+            return true;
+        }
+        if (taps == max_taps) {
+            break;
+        }
+        // 认不到目标才点一下中心，绝不盲点：这个界面可能是「来就来」，也可能只剩「离开」，
+        // 盲点很容易把「还是算了」或别的入口点上。
+        LogInfo << __FUNCTION__ << "| target not found, tap the screen center (" << taps + 1 << "/" << max_taps << ")";
+        ProcessTask(*this, { std::string(TapTask) }).set_retry_times(0).run();
+    }
+    return false;
+}
+
 asst::RoguelikeCoppersRecastTaskPlugin::RoundOutcome
     asst::RoguelikeCoppersRecastTaskPlugin::run_once(const RecastType type, const RecastReward reward)
 {
+    const bool first_entry = m_first_at_node;
+    m_first_at_node = false;
+
+    if (m_macro_fail_streak < MaxMacroFailStreak) {
+        if (const auto result = run_macro(type, reward, first_entry)) {
+            m_macro_fail_streak = 0;
+            return *result;
+        }
+        ++m_macro_fail_streak;
+        LogWarn << __FUNCTION__ << "| macro path failed(" << m_macro_fail_streak << "/" << MaxMacroFailStreak
+                << "), fall back to the step chain";
+    }
+    return run_step(type, reward);
+}
+
+std::optional<asst::RoguelikeCoppersRecastTaskPlugin::RoundOutcome>
+    asst::RoguelikeCoppersRecastTaskPlugin::run_macro(
+        const RecastType type,
+        const RecastReward reward,
+        const bool first_entry)
+{
+    LogTraceFunction;
+
+    Task.set_task_base(
+        std::string(MacroPickRowTask),
+        std::string(type == RecastType::Li ? MacroPickLiTask : MacroPickHengTask));
+
+    // 前半段不识别任何界面：点中心 → 欣然应允/来就来 → 确定 → 钱卡 → 确定 → 对勾，
+    // 全靠坐标和固定延时推进。这一段的界面顺序是死的，加速收益也最大。
+    ProcessTask pre(*this, { std::string(first_entry ? MacroFirstTask : MacroResumeTask) });
+    pre.set_retry_times(0);
+    if (!pre.run()) {
+        LogWarn << __FUNCTION__ << "| macro pre-round did not finish";
+        return std::nullopt;
+    }
+    if (std::string_view(pre.get_last_task_name()) == MacroPreMissTask) {
+        // 某个确认圆钮没认到（选错了行、圆钮还没浮现、UI 改了）。这里不抛错，直接整段退回慢链，
+        // 慢链从当前界面接着认，客户端也不会记一次任务失败（那会攒出成就「喜报」）。
+        LogWarn << __FUNCTION__ << "| macro pre-round missed a confirm button, fall back to the step chain";
+        return std::nullopt;
+    }
+
+    // 整条宏链只在奖励页识别一次：成功会出奖励项（收下/要兵器一对/要酒一壶），炸火只剩绿条「离开」。
+    // 奖励列表是滑入的，所以列表末尾挂 -MacroProbeWait 做有界轮询（而不是只探一枪就判死）：
+    // 20261129 的日志里单探一枪每轮都 ProbeMiss，下半段宏一次都没跑起来过。
+    ProcessTask judge(
+        *this,
+        { std::string(MacroProbeRewardTask), std::string(MacroProbeLeaveTask), std::string(MacroProbeWaitTask),
+          std::string(ProbeMissTask) });
+    judge.set_retry_times(0);
+    if (!judge.run()) {
+        return std::nullopt;
+    }
+    const std::string_view got = judge.get_last_task_name();
+    if (got == MacroProbeLeaveTask) {
+        LogInfo << __FUNCTION__ << "| macro round failed, game left nothing but the leave bar";
+        return RoundOutcome::Failed;
+    }
+    if (got != MacroProbeRewardTask) {
+        LogWarn << __FUNCTION__ << "| result page is neither reward nor leave (" << got
+                << "), hand the rest of this round to the step chain";
+        return run_step(type, reward);
+    }
+
+    // 下半段也走宏：奖励项 → 确定 → 收尾。三种奖励只要位置对了就是同一条流水线，
+    // 差别只在选哪一行、以及拿藏品时要多关一次收藏品弹窗。
+    std::string_view macro_reward_task = MacroRewardCoinTask;
+    switch (reward) {
+    case RecastReward::Coin:
+        macro_reward_task = MacroRewardCoinTask;
+        break;
+    case RecastReward::Candle:
+        macro_reward_task = MacroRewardCandleTask;
+        break;
+    case RecastReward::Relic:
+        macro_reward_task = MacroRewardRelicTask;
+        break;
+    }
+    Task.set_task_base(std::string(MacroRewardTask), std::string(macro_reward_task));
+    Task.set_task_base(
+        std::string(MacroAfterRewardTask),
+        std::string(reward == RecastReward::Relic ? MacroAfterRewardPopupTask : MacroAfterRewardPlainTask));
+
+    ProcessTask post(*this, { std::string(MacroRewardSceneTask) });
+    post.set_retry_times(0);
+    const bool post_ok = post.run();
+    const bool post_missed = std::string_view(post.get_last_task_name()) == MacroPostMissTask;
+    if (!post_ok || post_missed) {
+        // 下半段崩了（多半是奖励列表已经划走、或者弹窗次数比预期多）：
+        // 界面这时停在奖励页，慢链的 -Reward/-AfterReward 认得到，交给它收尾。
+        LogWarn << __FUNCTION__ << "| macro reward step did not finish(" << (post_missed ? "miss" : "error")
+                << "), hand the rest to the step chain";
+        m_ended_on_map = false;
+        return run_step(type, reward);
+    }
+    // -MacroBack 已经点掉屏幕中心回地图了，别再让 wait_for_panel 补点
+    m_ended_on_map = true;
+    return RoundOutcome::Ok;
+}
+
+asst::RoguelikeCoppersRecastTaskPlugin::RoundOutcome
+    asst::RoguelikeCoppersRecastTaskPlugin::run_step(const RecastType type, const RecastReward reward)
+{
+    // 慢链不保证把界面推回节点地图（-RoundEnd 只是 DoNothing），所以这里必须置 false，
+    // 让 _run 成功之后再补点中心确认已经出节点。
+    m_ended_on_map = false;
+
     Task.set_task_base(std::string(PickTask), std::string(type == RecastType::Li ? PickLiTask : PickHengTask));
 
     std::string_view reward_task = RewardCoinTask;
