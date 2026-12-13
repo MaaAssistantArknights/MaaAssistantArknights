@@ -323,6 +323,29 @@
                                 Content="{DynamicResource Common.Select}" />
                         </Grid>
                     </DataTemplate>
+                    <DataTemplate DataType="{x:Type extra:ArpsExtra}">
+                        <StackPanel d:DataContext="{d:DesignInstance {x:Type extra:ArpsExtra}}">
+                            <StackPanel
+                                Margin="0,5"
+                                HorizontalAlignment="Left"
+                                Orientation="Horizontal">
+                                <CheckBox Content="{DynamicResource Connection.ARPS.PowerOnIfScreenOff}" IsChecked="{Binding PowerOnIfScreenOff}" />
+                                <controls:TooltipBlock TooltipText="{DynamicResource Connection.ARPS.Tip}" />
+                            </StackPanel>
+                            <CheckBox
+                                Margin="0,5"
+                                HorizontalAlignment="Left"
+                                Content="{DynamicResource Connection.ARPS.KeepScreenOn}"
+                                IsChecked="{Binding KeepScreenOn}" />
+                            <hc:ComboBox
+                                Margin="0,5"
+                                hc:InfoElement.Title="{DynamicResource Connection.ARPS.ExitPowerMode}"
+                                DisplayMemberPath="Display"
+                                ItemsSource="{Binding ExitPowerModeList}"
+                                SelectedValue="{Binding ExitPowerMode}"
+                                SelectedValuePath="Value" />
+                        </StackPanel>
+                    </DataTemplate>
                     <DataTemplate DataType="{x:Type extra:Win32Extra}">
                         <StackPanel d:DataContext="{d:DesignInstance {x:Type extra:Win32Extra}}">
                             <hc:ComboBox

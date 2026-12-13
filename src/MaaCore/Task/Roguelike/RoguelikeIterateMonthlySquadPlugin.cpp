@@ -68,9 +68,12 @@ bool asst::RoguelikeIterateMonthlySquadPlugin::_run()
             const bool reward_completed = is_monthly_squad_reward_completed();
             ProcessTask(*this, { theme + "@Roguelike@MonthlySquadComms" }).run();
             if (!try_task("@Roguelike@MonthlySquadCommsCompleted")) {
-                // 奖励已完成、通讯未完成：这次探索按原月度逻辑打，不带任务。
-                start_with_monthly_squad_task(
-                    reward_completed ? std::nullopt : RoguelikeMonthlySquad.get_task(theme, index));
+                // 通讯未完成：奖励已领就不带任务；抵达第三层的任务也不带，过了第三层接着打，在同一局解锁后面的通讯
+                auto task = RoguelikeMonthlySquad.get_task(theme, index);
+                if (reward_completed || (task && task->type == MonthlySquadTaskType::ReachThirdFloor)) {
+                    task.reset();
+                }
+                start_with_monthly_squad_task(std::move(task));
                 try_task("@Roguelike@MonthlySquadCommsBackTwice");
                 return true;
             }

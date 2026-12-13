@@ -114,9 +114,16 @@ std::optional<int> asst::RecruitImageAnalyzer::get_recruitment_permit_count() co
             continue;
         }
 
+        auto current_text = std::string_view(result.text).substr(0, separator);
+        // 许可达到 1000 后游戏显示为 999+
+        if (current_text == "999+") {
+            LogInfo << __FUNCTION__ << "Recruitment permit count displayed as 999+, treated as 1000";
+            current_text = "1000";
+        }
+
         int current = 0;
         int cost = 0;
-        if (!utils::chars_to_number<int, true>(std::string_view(result.text).substr(0, separator), current) ||
+        if (!utils::chars_to_number<int, true>(current_text, current) ||
             !utils::chars_to_number<int, true>(std::string_view(result.text).substr(separator + 1), cost) ||
             current < 0 || cost != 1) {
             continue;

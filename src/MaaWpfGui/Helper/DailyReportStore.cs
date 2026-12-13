@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Extensions;
 using MaaWpfGui.Models.DailyReport;
@@ -74,11 +75,10 @@ public static class DailyReportStore
                 return null;
             }
 
-            // 规范化可从 JSON 得到显式 null 的字段，避免消费方解引用崩溃
             foreach (var session in data.Sessions)
             {
                 session.Drops ??= [];
-                session.Stage ??= string.Empty;
+                session.Stage = NormalizeStageCode(session.Stage);
             }
 
             return data;
@@ -90,6 +90,25 @@ public static class DailyReportStore
             writable = BackupCorrupted(filePath, day);
             return null;
         }
+    }
+
+    internal static string NormalizeStageCode(string? stageCode)
+    {
+        stageCode ??= string.Empty;
+        if (!stageCode.Contains(' '))
+        {
+            return stageCode;
+        }
+
+        // 外服剿灭关卡名可能含空格，只有地图表能确认代号时才修正 OCR 误读的连字符。
+        var maps = DataHelper.MapData;
+        if (maps.Exists(map => map.Code == stageCode))
+        {
+            return stageCode;
+        }
+
+        var candidate = Regex.Replace(stageCode, " +", "-");
+        return maps.Exists(map => map.Code == candidate) ? candidate : stageCode;
     }
 
     private static bool BackupCorrupted(string filePath, DateOnly day)

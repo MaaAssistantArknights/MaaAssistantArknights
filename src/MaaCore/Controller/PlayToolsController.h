@@ -62,6 +62,8 @@ public:
 
     virtual void back_to_home() noexcept override;
 
+    bool release_screencap();
+
 protected:
     AsstCallback m_callback;
 
@@ -110,6 +112,7 @@ private:
 
     bool fetch_frame_rect();
     bool fetch_bundle_id();
+    bool init_sck();
 
 #if ASST_WITH_MAC_SCK
     MacSCKHelper m_sck_helper;

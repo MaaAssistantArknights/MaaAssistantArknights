@@ -127,11 +127,8 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
 
         if (status == TaskItemStatus.Completed)
         {
-            // 库存任务无次数上限，未达库存目标即正常结束说明理智打不动了，记录其临期药窗口为已耗尽
-            UpdateProvenExhaustedMedicineDays(
-                task.UseExpiringMedicine ? DepotMaintainTask.ExpiringMedicineDays : 0,
-                plan.DropId,
-                plan.DropCount);
+            // 库存任务无次数上限，未达库存目标即正常结束说明理智打不动了，记录其可吃的临期药已吃完
+            UpdateProvenExhaustedMedicineDays(GetMedicineExpireDays(task), plan.DropId, plan.DropCount);
             return;
         }
 
@@ -148,7 +145,7 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
                 Stage = stage,
                 Medicine = task.UseMedicine && plan.UseMedicine ? plan.MedicineCount : 0,
                 Stone = task.UseStone && plan.UseStone ? plan.StoneCount : 0,
-                MedicineExpireDays = task.UseExpiringMedicine ? DepotMaintainTask.ExpiringMedicineDays : 0,
+                MedicineExpireDays = GetMedicineExpireDays(task),
                 Series = task.UseAutoSeries ? 0 : 1,
                 MaxTimes = int.MaxValue,
                 ReportToPenguin = SettingsViewModel.ThirdPartyServiceSettings.EnablePenguin,
@@ -313,6 +310,28 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
     {
         get => GetTaskConfig<DepotMaintainTask>().UseExpiringMedicine;
         set => SetTaskConfig<DepotMaintainTask>(t => t.UseExpiringMedicine == value, t => t.UseExpiringMedicine = value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 活动结束前 48 小时内使用当周过期的理智药。
+    /// 默认关闭；开启后当前活动剩余不足 2 天时，所有 Plan 的临期药天数延长到本周结束（与 <see cref="UseExpiringMedicine"/> 取较大值）。
+    /// </summary>
+    public bool UseExpireMedicineForActivity
+    {
+        get => GetTaskConfig<DepotMaintainTask>().UseExpireMedicineForActivity;
+        set => SetTaskConfig<DepotMaintainTask>(t => t.UseExpireMedicineForActivity == value, t => t.UseExpireMedicineForActivity = value);
+    }
+
+    /// <summary>
+    /// 计算库存保持各计划下发的临期药天数，取固定 2 天与活动临期药天数的较大值。
+    /// </summary>
+    /// <param name="task">库存保持任务配置。</param>
+    /// <returns>临期药天数，均未启用时为 0。</returns>
+    public static int GetMedicineExpireDays(DepotMaintainTask task)
+    {
+        return Math.Max(
+            task.UseExpiringMedicine ? DepotMaintainTask.ExpiringMedicineDays : 0,
+            task.UseExpireMedicineForActivity ? GetActivityExpireMedicineDays() : 0);
     }
 
     public ObservableCollection<DepotPlanItemViewModel> PlanList { get; private set => SetAndNotify(ref field, value); } = [];
@@ -894,7 +913,7 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
                     MaxTimes = need > 0 ? int.MaxValue : 0,
                     Medicine = depot.UseMedicine && plan.UseMedicine ? plan.MedicineCount : 0,
                     Stone = depot.UseStone && plan.UseStone ? plan.StoneCount : 0,
-                    MedicineExpireDays = depot.UseExpiringMedicine ? DepotMaintainTask.ExpiringMedicineDays : 0,
+                    MedicineExpireDays = GetMedicineExpireDays(depot),
                     Series = depot.UseAutoSeries ? 0 : 1,
                     ReportToPenguin = SettingsViewModel.ThirdPartyServiceSettings.EnablePenguin,
                     ReportToYituliu = SettingsViewModel.ThirdPartyServiceSettings.EnableYituliu,

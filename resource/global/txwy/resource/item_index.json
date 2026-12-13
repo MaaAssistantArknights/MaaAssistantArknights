@@ -2093,6 +2093,14 @@
         "sortId": -10000,
         "usage": "爭鋒頻道禮物中比較昂貴的類型，可在網站內兌換一些實體獎勵，免費送到府。"
     },
+    "act1football_milestone_point": {
+        "classifyType": "NONE",
+        "description": "賽事主辦方為錦標賽參賽者準備的數字積分券，記錄著各位球員的場上表現，據說奪冠者所持的積分券還有特別視覺效果。",
+        "icon": "act1football_milestone_point.png",
+        "name": "錦標積分券",
+        "sortId": -10000,
+        "usage": "用於在陣地足球錦標中兌換各類物資。"
+    },
     "act1lock_point_reward": {
         "classifyType": "NONE",
         "description": "通過擊破假想敵隊伍獲得的賽事積分，將以獎章形式頒發給參賽隊伍。由米諾斯工匠製作的獎牌上，刻有“英雄都是從普通人做起”的諺語。",

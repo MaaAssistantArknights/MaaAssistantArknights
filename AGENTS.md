@@ -1,12 +1,12 @@
 # MAA 开发约定
 
-格式由 `.pre-commit-config.yaml` 钩子机器强制，各钩子按 files / types 限定范围；本地不处理好的话 GitHub CI 会定时代跑并生成额外的机器修复 commit，为避免此副作用，改完文件后须本地跑对应格式化（如 C++ 的 clang-formatter）。
+按 [贡献指南](docs/zh-cn/develop/development.md) 提交改动。提交前按 `.pre-commit-config.yaml` 的 `files` / `types` 运行本次改动命中的格式化钩子，避免扩大 diff 或留下定时 CI 的额外格式修复提交。
 
 界面文案、代码注释、文档正文（含代码块内注释）的角引号统一用半角 ｢｣，禁止全角「」；代码块内字符串值保留游戏原文，名称自带全角引号的（如召唤物「逍遥」）维持全角不动。空格要求约束中文与日文文案（两者原生使用全角引号，空格用于模拟其占位）：与文字相邻时 ｢ 前、｣ 后各加一个空格，相邻角引号短语（｣ ｢）之间加空格，与标点相邻时不加（斜杠除外，其前后是否加空格跟随同场景既有文案），紧贴 Markdown 语法边界（链接方括号、加粗星号）时同样不加；韩文、英文不额外添加角引号空格，韩文与助词直接接续，英文引号旁的空格即其本来的单词间距。
 
 ## C++（MaaCore）
 
-- 格式化用 `python tools/ClangFormatter/clang-formatter.py --input=<改动文件或其所在子目录>`（`--input` 收目录递归或单个文件），只传本次改动的范围，确需全仓库批量时才传 `src/MaaCore`（全量幂等但白扫全仓库）；版本需求：clang-format 23.1.1（对齐 `.pre-commit-config.yaml` 锁定版本）；5 位以上整数字面量加千分位撇（`65'535`，存量尚有漏改，勿照抄）。
+- C++ 格式化用 `python tools/ClangFormatter/clang-formatter.py --input=<改动文件或其所在子目录>`；`--input` 接受单文件或递归目录，clang-format 版本以 `.pre-commit-config.yaml` 为准。5 位以上整数字面量加千分位撇（`65'535`，勿照抄旧写法）。
 - 日志用 `"Utils/Logger.hpp"`，流式写法如 `LogWarn << __FUNCTION__ << "msg" << var`；等级宏为 `LogDebug` / `LogTrace` / `LogInfo` / `LogWarn` / `LogError`（展开为 `Log.info_()` 等流式入口），正文一律英文。旧代码中 `Log.info("x", var)` 变参函数式写法勿照抄。合理使用 `__FUNCTION__`、`LogTraceFunction` 标注当前函数，避免手动在日志中标记。避免匿名命名空间，会导致在日志中输出为 `<anonymous namespace>`，不利于定位。
 - 字符串一律 UTF-8 `std::string`，中文裸写、禁 `u8""` 前缀；文件路径必须经 `asst::utils::path()` 或 `"xxx"_p` 字面量构造，仅 Win32 API 边界转 `to_osstring`。
 - 错误处理返回 `bool` / `std::optional` / 空指针并记日志，常规任务与配置链路不用异常。
@@ -51,7 +51,7 @@
 
 ## 文档维护
 
-- 全仓库 Markdown 由 markdownlint 检查和自动修复，配置位于根目录 `.markdownlint-cli2.yaml`；Prettier 不再处理 Markdown，但根目录 `.prettierrc` 与 `docs/.prettierrc.cjs` 保留相同的 Markdown 显式选项，维护时须同步。可表达的样式对齐 Prettier：ATX 标题、`-` 无序列表、`---` 分隔线、`_强调_`、`**加粗**`、表格两侧竖线。表格仍使用 `MD060: compact` 紧凑样式；CHANGELOG 保持以二级版本标题开头，根目录 CHANGELOG 沿用发布模板的 `*` 列表与 `----` 分隔线。`proseWrap: preserve` 不限制正文行长，不能将 `printWidth: 120` 当作 `MD013` 的硬限制。
+- Markdown 由 markdownlint 检查和自动修复（配置：根目录 `.markdownlint-cli2.yaml`），不用 Prettier；`proseWrap: preserve`，不把 `printWidth: 120` 当作硬行长。修改 Markdown 显式选项时同步根 `.prettierrc` 与 `docs/.prettierrc.cjs`。CHANGELOG 保持以二级版本标题开头，根目录 CHANGELOG 沿用发布模板的 `*` 列表与 `----` 分隔线。
 - 改任一语言后同步其余四语言（zh-cn/zh-tw/en-us/ja-jp/ko-kr）的对应段落（行号未必对应）：语义一致即可，某语言本就缺段落则保持现状但提示。
 - 文档中的 UI 均指 WPF UI，修改时不必处理 Avalonia（MAAUnified）等社区实现的相关描述；明日方舟 PC 端不进文档。
 - 新活动/模式尚无官方译名时以各语言 UI 显示为准（见 `Res/Localizations/*.xaml`），UI 也无译文则写中文并括号加描述，勿自行发明译名。

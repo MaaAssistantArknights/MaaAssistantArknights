@@ -2,8 +2,14 @@
 
 #if ASST_WITH_EXTRA_CALLERS
 
+#include "Assistant.h"
 #include "Config/Miscellaneous/ItemConfig.h"
 #include "Config/Miscellaneous/TilePack.h"
+#include "Controller/Controller.h"
+#include "Controller/PlayToolsController.h"
+
+static constexpr AsstBool AsstTrue = 1;
+static constexpr AsstBool AsstFalse = 0;
 
 extern "C"
 {
@@ -33,6 +39,23 @@ extern "C"
         }
         item_name = asst::ItemData.get_item_name(item_id);
         return item_name.c_str();
+    }
+
+    AsstBool ASSTAPI AsstReleaseScreencap(AsstHandle handle)
+    {
+        auto* assistant = dynamic_cast<asst::Assistant*>(handle);
+        if (!assistant) {
+            return AsstFalse;
+        }
+        const auto ctrler = assistant->ctrler();
+        if (!ctrler) {
+            return AsstFalse;
+        }
+        auto* playtools = dynamic_cast<asst::PlayToolsController*>(ctrler->get_underlying());
+        if (!playtools) {
+            return AsstFalse;
+        }
+        return playtools->release_screencap() ? AsstTrue : AsstFalse;
     }
 }
 

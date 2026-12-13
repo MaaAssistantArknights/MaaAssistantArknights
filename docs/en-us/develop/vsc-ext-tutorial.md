@@ -29,7 +29,7 @@ A dedicated control panel is added to the left, with icon ![MaaSupport ControlPa
 
 The major features of the extension are based on the `interface.json` configuration. Select the activated `interface.json` on the top of the control panel.
 
-The extension has a `Maa` compatiable mode. If `src/MaaCore` folder exists inside the opened workspace, the mode will be enabled automatically.
+The extension has a `Maa` compatible mode. If `src/MaaCore` folder exists inside the opened workspace, the mode will be enabled automatically.
 
 ### Semantic resource analysis
 

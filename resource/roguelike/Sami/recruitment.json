@@ -2346,12 +2346,21 @@
             "name": "术师",
             "opers": [
                 {
+                    "name": "莫菲丝",
+                    "skill": 3,
+                    "alternate_skill": 2,
+                    "is_key": true,
+                    "is_start": true,
+                    "recruit_priority": 990,
+                    "promote_priority": 1001
+                },
+                {
                     "name": "圣聆初雪",
                     "skill": 2,
                     "skill_usage": 0,
                     "is_key": true,
                     "is_start": true,
-                    "recruit_priority": 890,
+                    "recruit_priority": 875,
                     "promote_priority": 940
                 },
                 {
@@ -2360,7 +2369,7 @@
                     "alternate_skill": 2,
                     "is_key": true,
                     "is_start": true,
-                    "recruit_priority": 875,
+                    "recruit_priority": 850,
                     "promote_priority": 960,
                     "recruit_priority_offsets": [
                         {
@@ -2382,7 +2391,7 @@
                     "alternate_skill": 2,
                     "is_key": true,
                     "is_start": true,
-                    "recruit_priority": 850,
+                    "recruit_priority": 825,
                     "promote_priority": 931,
                     "recruit_priority_offsets": [
                         {
@@ -3689,25 +3698,28 @@
                     "name": "维什戴尔"
                 },
                 {
-                    "name": "新约能天使"
+                    "name": "莫菲丝"
                 },
                 {
-                    "name": "圣聆初雪"
+                    "name": "新约能天使"
                 },
                 {
                     "name": "焰影苇草"
                 },
                 {
-                    "name": "荒芜拉普兰德"
+                    "name": "圣聆初雪"
                 },
                 {
-                    "name": "澄闪"
+                    "name": "荒芜拉普兰德"
                 },
                 {
                     "name": "蕾缪安"
                 },
                 {
                     "name": "提丰"
+                },
+                {
+                    "name": "澄闪"
                 },
                 {
                     "name": "假日威龙陈"

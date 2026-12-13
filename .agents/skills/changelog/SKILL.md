@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: 依据 git 提交、diff、现有 CHANGELOG 与 tag，生成符合 MAA 规范、可直接写入 CHANGELOG.md 的最终 Markdown。用户提到发版、整理/生成 changelog、写更新日志、发布正式版或 beta 时均应使用本 skill，即使用户没有明确说出 "changelog" 一词。
+description: 为 MAA 编写或核对 CHANGELOG 和发布说明，依据待发布范围内的提交、diff、现有 CHANGELOG 与 tag。仅询问版本、发版状态或 CI 进度时不使用。
 ---
 
 # MAA Changelog Skill

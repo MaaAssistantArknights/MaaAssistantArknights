@@ -33,4 +33,5 @@ public enum ConnectConfig
     GeneralWithoutScreencapErr,
     MuMuArm,
     ModAVD,
+    ARPS,
 }
