@@ -68,32 +68,16 @@ public static class StageApCostHelper
                 _version = version;
                 _apCosts = Load(Path.Combine(PathsHelper.ResourceDir, "stages.json"));
             }
-
-            if (_apCosts.TryGetValue(stage, out var cost))
-            {
-                return cost;
-            }
-
-            // 任务侧的关卡名会带难度后缀，且大小写不统一：日志里是 10-6-Hard，关卡列表里是 12-17-HARD，
-            // 集成文档的写法是 10-6-NORMAL；核心 StageNavigationTask 正接受 Normal / Hard 两种后缀
-            // （10-14 章选关前切换标准/磨难，15 章及以后选关后切换常规/险地）。
-            // 而 resource/stages.json 里磨难与标准关共用同一个 code（如 main_10-05 与 tough_10-05 的 code 都是 10-6、
-            // apCost 都是 21），只靠 stageId 的 main_ / tough_ 前缀区分，整份数据里没有任何带后缀的 code，直查必然落空；
-            // 落空会让调用方的理智不足检查被短路，理智不够也照样进图并卡在选关。
-            // 故逐个剥掉后缀再查一次；磨难/标准、险地/常规的理智消耗相同，直接复用标准关的值即可。
+            
             foreach (var suffix in _difficultySuffixes)
             {
                 if (stage.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
                 {
-                    var baseStage = stage[..^suffix.Length];
-                    if (_apCosts.TryGetValue(baseStage, out var baseCost))
-                    {
-                        return baseCost;
-                    }
+                    stage = stage[..^suffix.Length];
                 }
             }
-
-            return null;
+            
+            return _apCosts.TryGetValue(stage, out var cost) ? cost : null;
         }
     }
 
