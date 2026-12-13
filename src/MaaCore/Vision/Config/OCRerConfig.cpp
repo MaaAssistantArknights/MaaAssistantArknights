@@ -1,5 +1,8 @@
 #include "OCRerConfig.h"
 
+#include <algorithm>
+#include <optional>
+
 #include "Config/Miscellaneous/OcrConfig.h"
 #include "Config/TaskData.h"
 
@@ -117,7 +120,60 @@ static size_t utf8_char_length(unsigned char first)
     return 1;
 }
 
-static std::string
+// 字符类内的方括号表达式（如 [:alpha:]、[:^alpha:]）以 ":]" 结束，返回值指向 ":]" 之后的位置。
+// 类名是可选的 ^ 加字母，其余形态或表达式不完整时返回 npos。
+static size_t find_bracket_expr_end(std::string_view text, size_t open)
+{
+    const size_t name_begin = open + 2 + (open + 2 < text.size() && text[open + 2] == '^' ? 1 : 0);
+    const size_t end = text.find(":]", name_begin);
+    if (end == std::string_view::npos || end == name_begin) {
+        return std::string_view::npos;
+    }
+    for (size_t i = name_begin; i < end; ++i) {
+        const char ch = text[i];
+        if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'))) {
+            return std::string_view::npos;
+        }
+    }
+    return end + 2;
+}
+
+static bool is_hex_digit(char ch)
+{
+    return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+}
+
+// 返回 text[pos] 的反斜杠起整个转义序列的长度，孤立反斜杠为 1。
+// 多数转义是反斜杠加单个字符；\x 后接十六进制位，\c 后接单个字符，
+// \p 与 \P 可后接单个字母，\x、\p、\P、\N 可后接花括号里的名字。
+static size_t escape_sequence_length(std::string_view text, size_t pos)
+{
+    size_t i = pos + 1;
+    if (i >= text.size()) {
+        return 1;
+    }
+
+    const char kind = text[i++];
+    if (kind == 'x') {
+        const size_t limit = std::min(i + 2, text.size());
+        while (i < limit && is_hex_digit(text[i])) {
+            ++i;
+        }
+    }
+    else if ((kind == 'c' || kind == 'p' || kind == 'P') && i < text.size()) {
+        ++i;
+    }
+    if ((kind == 'x' || kind == 'p' || kind == 'P' || kind == 'N') && i < text.size() && text[i] == '{') {
+        const size_t end = text.find('}', i + 1);
+        if (end != std::string_view::npos) {
+            i = end + 1;
+        }
+    }
+    return i - pos;
+}
+
+// 返回 nullopt 表示类内容里有无法可靠识别结构的写法，调用方应让整个 key 保持原样。
+static std::optional<std::string>
     expand_class_content(std::string_view content, const std::vector<std::vector<std::string>>& eq_classes)
 {
     std::string expanded;
@@ -125,16 +181,39 @@ static std::string
 
     for (size_t i = 0; i < content.size();) {
         if (content[i] == '\\') {
-            expanded += content[i];
-            if (i + 1 < content.size()) {
-                expanded += content[i + 1];
+            const size_t len = escape_sequence_length(content, i);
+            if (i + len + 1 < content.size() && content[i + len] == '-') {
+                // 转义序列作区间起点，如 [\--/]、[\x41-\x5a]，区间端点无法按码位确定
+                return std::nullopt;
             }
-            i += 2;
+            expanded.append(content.substr(i, len));
+            i += len;
             continue;
         }
+        if (content[i] == '[' && i + 1 < content.size()) {
+            const char next = content[i + 1];
+            if (next == '.' || next == '=') {
+                // 排序元素 [.a.] 与等价元素 [=a=] 的名字是整体，展开其中的成员会改变名字本身
+                return std::nullopt;
+            }
+            if (next == ':') {
+                // 方括号表达式里的字母是类名的一部分，不能当作等价类成员展开
+                const size_t end = find_bracket_expr_end(content, i);
+                if (end == std::string_view::npos) {
+                    return std::nullopt;
+                }
+                expanded.append(content.substr(i, end - i));
+                i = end;
+                continue;
+            }
+        }
         if (content[i] == '-') {
-            // 走到这里说明它不是区间操作符（区间在起点已被整体消费）；
-            // 边缘/中部的字面 hyphen 转义后追加等价字符，避免插入变体后形成新区间。
+            // 只有位于类内容首尾的 hyphen 是字面字符；中部未配成区间的 hyphen 紧跟转义序列、
+            // 方括号表达式或另一个区间，是区间操作符（如 [\n-a]），区间端点无法按码位确定
+            if (i != 0 && i + 1 != content.size()) {
+                return std::nullopt;
+            }
+            // 字面 hyphen 转义后追加等价字符，避免插入变体后形成新区间。
             expanded += "\\-";
             append_class_equivalents(expanded, std::string_view("-", 1), eq_classes);
             ++i;
@@ -146,6 +225,10 @@ static std::string
         const size_t start_len = utf8_char_length(static_cast<unsigned char>(content[i]));
         if (i + start_len + 1 < content.size() && content[i + start_len] == '-') {
             const size_t end_start = i + start_len + 1;
+            if (content[end_start] == '\\' || content[end_start] == '[') {
+                // 转义序列、排序元素作区间终点，如 [a-\z]，区间端点无法按码位确定
+                return std::nullopt;
+            }
             const size_t end_len = utf8_char_length(static_cast<unsigned char>(content[end_start]));
             if (end_start + end_len <= content.size() && content[end_start] != '-') {
                 expanded.append(content.substr(i, start_len + 1 + end_len));
@@ -175,10 +258,17 @@ static std::string
 }
 
 // 正则 key 需要语法感知地扩展等价字符：字面量位置生成 (?:a|b) 组，
-// 字符类内追加等价字符；转义、分组前缀/名称、量词、锚点等保持原样。
+// 字符类内追加等价字符；转义、引用段、方括号表达式、分组前缀/名称、量词、锚点等保持原样。
+// 遇到无法可靠识别结构的写法时整个 key 原样返回，这条规则因此没有等价容错，
+// 但不会得到与作者本意不同的正则。
 static std::string
     expand_equivalence_classes_in_regex(std::string_view key, const std::vector<std::vector<std::string>>& eq_classes)
 {
+    // 没有可展开的等价类时不做解析，逐字节返回原 key
+    if (std::ranges::all_of(eq_classes, [](const auto& eq_class) { return eq_class.size() <= 1; })) {
+        return std::string(key);
+    }
+
     std::string result;
     result.reserve(key.size());
 
@@ -186,6 +276,14 @@ static std::string
         const char ch = key[i];
 
         if (ch == '\\') {
+            if (i + 1 < key.size() && key[i + 1] == 'Q') {
+                // 引用段内的文本是字面量，原样保留到 \E 或 key 末尾
+                const size_t end = key.find("\\E", i + 2);
+                const size_t stop = end == std::string_view::npos ? key.size() : end + 2;
+                result.append(key.substr(i, stop - i));
+                i = stop;
+                continue;
+            }
             if (i + 2 < key.size() && (key[i + 1] == 'k' || key[i + 1] == 'g') &&
                 (key[i + 2] == '<' || key[i + 2] == '\'' || key[i + 2] == '{')) {
                 const char open = key[i + 2];
@@ -197,19 +295,34 @@ static std::string
                     continue;
                 }
             }
-            result += ch;
-            if (i + 1 < key.size()) {
-                result += key[i + 1];
-            }
-            i += 2;
+            // 操作数里的字符属于转义序列，不是字面量位置
+            const size_t len = escape_sequence_length(key, i);
+            result.append(key.substr(i, len));
+            i += len;
             continue;
         }
 
         if (ch == '[') {
             size_t close = i + 1;
+            // 紧跟在 [ 或 [^ 后的 ] 是字面字符，不是字符类的结束
+            if (close < key.size() && key[close] == '^') {
+                ++close;
+            }
+            if (close < key.size() && key[close] == ']') {
+                ++close;
+            }
             while (close < key.size()) {
                 if (key[close] == '\\') {
                     close += 2;
+                    continue;
+                }
+                if (key[close] == '[' && close + 1 < key.size() && key[close + 1] == ':') {
+                    // 方括号表达式 [:alpha:] 里的 "]" 不是字符类的结束
+                    const size_t end = find_bracket_expr_end(key, close);
+                    if (end == std::string_view::npos) {
+                        return std::string(key);
+                    }
+                    close = end;
                     continue;
                 }
                 if (key[close] == ']') {
@@ -223,14 +336,19 @@ static std::string
             }
 
             const std::string_view content = key.substr(i + 1, close - i - 1);
+            std::optional<std::string> expanded;
             result += '[';
             if (!content.empty() && content.front() == '^') {
                 result += '^';
-                result.append(expand_class_content(content.substr(1), eq_classes));
+                expanded = expand_class_content(content.substr(1), eq_classes);
             }
             else {
-                result.append(expand_class_content(content, eq_classes));
+                expanded = expand_class_content(content, eq_classes);
             }
+            if (!expanded) {
+                return std::string(key);
+            }
+            result += *expanded;
             result += ']';
             i = close + 1;
             continue;
