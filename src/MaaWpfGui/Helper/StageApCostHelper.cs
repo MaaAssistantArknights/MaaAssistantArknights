@@ -68,7 +68,7 @@ public static class StageApCostHelper
                 _version = version;
                 _apCosts = Load(Path.Combine(PathsHelper.ResourceDir, "stages.json"));
             }
-            
+
             foreach (var suffix in _difficultySuffixes)
             {
                 if (stage.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
