@@ -76,7 +76,7 @@ public static class StageApCostHelper
                     stage = stage[..^suffix.Length];
                 }
             }
-            
+
             return _apCosts.TryGetValue(stage, out var cost) ? cost : null;
         }
     }
