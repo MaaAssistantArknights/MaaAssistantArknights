@@ -6,6 +6,10 @@
 
 由于 macOS 27.3 的系统权限变更，PlayTools 的 ｢默认兼容模式｣ 和 ｢优化加速模式｣ 截图可能失效。Mac 版现已将 ｢系统屏幕捕捉｣ 设为 PlayTools 的默认截图方式，并提升了其稳定性。建议 macOS 27.3 用户在 ｢设置｣ > ｢连接设置｣ > ｢截图模式｣ 中改用 ｢系统屏幕捕捉｣。首次使用需在 ｢系统设置｣ > ｢隐私与安全性｣ > ｢录屏与系统录音｣ 中允许 MAA 访问。运行期间请勿将游戏设为全屏、最小化或移动到其他显示器。
 
+#### Linux / macOS 支持实验性 WebGPU 推理
+
+Linux 版现已支持基于 Vulkan 的 WebGPU 推理，加上此前已支持的 macOS（Metal），Linux 与 macOS 均可使用 GPU 加速识别。macOS 用户可在 ｢设置｣ > ｢系统设置｣ 中开启 ｢使用WebGPU（实验功能）｣，修改后需重启 MAA。WebGPU 仍为测试功能，初始化失败时会自动回退到 CPU 推理，如遇问题请在 GitHub 提交 issue 反馈。
+
 #### 卫戍协议极速模拟支持刷角标
 
 MAA 现支持在国服卫戍协议第 3 期 ｢规程｣ 中自动刷取金色或彩色策略角标。在 ｢小工具｣ 的 ｢牛杂｣ 页签选择 ｢卫戍协议｣，将模式设为 ｢刷角标（完整通关）｣。使用活动默认皮肤，手动放弃已有存档后，从有 ｢极速模拟｣ 入口的活动主界面启动。MAA 会选择尚未达标的策略，购买并部署干员，直到达到设定的胜场数，或所有策略均已达标。
@@ -20,6 +24,10 @@ MAA 现支持在国服卫戍协议第 3 期 ｢规程｣ 中自动刷取金色�
 #### macOS 27.3 users: switch to System Screen Capture
 
 Due to system permission changes in macOS 27.3, the PlayTools screenshot modes "Default Compatible" and "Optimized Acceleration" may stop working. The Mac app now uses "System Screen Capture" as the default PlayTools screenshot mode and makes it more reliable. macOS 27.3 users are advised to switch to "System Screen Capture" in Settings > Connection Settings > Screenshot Mode. On first use, allow MAA in System Settings > Privacy & Security > Screen & System Audio Recording. While running, do not put the game in full screen, minimize it, or move it to another display.
+
+#### Experimental WebGPU inference on Linux and macOS
+
+Linux builds now support WebGPU inference on Vulkan. Together with the existing macOS (Metal) support, GPU-accelerated recognition is now available on both Linux and macOS. On macOS, turn on "使用WebGPU（实验功能）" (Use WebGPU, experimental) in Settings > System Settings, then restart MAA. WebGPU is still experimental and falls back to CPU inference if it fails to initialize. If you run into problems, please open an issue on GitHub.
 
 #### Farm strategy badges in Stronghold Protocol
 
