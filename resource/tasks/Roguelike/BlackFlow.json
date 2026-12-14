@@ -1187,7 +1187,7 @@
         "postDelay": 500,
         "next": ["BlackFlow@Roguelike@MapPrepare-Ready", "BlackFlow@Roguelike@MapPrepare-ZoomOut", "#self"],
         "maxTimes": 3,
-        "exceededNext": ["BlackFlow@Roguelike@RecoveryFailed"]
+        "exceededNext": ["BlackFlow@Roguelike@MapPrepare"]
     },
     "BlackFlow@Roguelike@MovementInventoryClose-Enter": {
         "algorithm": "JustReturn",
