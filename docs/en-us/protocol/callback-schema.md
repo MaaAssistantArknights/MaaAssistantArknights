@@ -222,7 +222,7 @@ When a task chain is interrupted by an unhandled exception, `TaskChainError` add
 
 ### TaskChainExtraInfo
 
-When a facility subtask exhausts its retries, `Infrast` continues with the remaining facilities. If any such failures occur, the chain sends one message with `what = InfrastPartialFailure` before returning `TaskChainError`. The array `details.failed_facilities` lists each facility name once, in order of first failure (for example, `["Office", "Reception", "Training"]`). The summary excludes successful retries, manual stops, and inspection-only steps.
+When a facility subtask exhausts its retries, `Infrast` continues with the remaining facilities. If any such failures occur, the chain sends one message with `what = InfrastPartialFailure` before it ends. A completed run still emits `TaskChainCompleted` so custom schedules can advance. A separate error that interrupts the chain still emits `TaskChainError`. The array `details.failed_facilities` lists each facility name once, in order of first failure (for example, `["Office", "Reception", "Training"]`). The summary excludes successful retries, manual stops, and inspection-only steps.
 
 ### SubTask Related Messages
 

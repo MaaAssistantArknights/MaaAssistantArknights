@@ -1602,8 +1602,9 @@ public class AsstProxy
                                     .ToArray();
                                 if (failedFacilities.Length > 0)
                                 {
-                                    var failed = LocalizationHelper.GetString("Asst.TaskQueue.TaskError");
-                                    Instances.TaskQueueViewModel.AddLog(failed + string.Join(", ", failedFacilities), UiLogColor.Error);
+                                    Instances.TaskQueueViewModel.AddLog(
+                                        LocalizationHelper.GetStringFormat("Asst.Infrast.PartialFailure", string.Join(", ", failedFacilities)),
+                                        UiLogColor.Warning);
                                 }
                             }
 

@@ -82,13 +82,12 @@ bool asst::InfrastTask::run()
     status()->set_str(Status::InfrastAvailableOpersForGroup, json::array().dumps());
     const auto emit_failure_summary = [this] {
         if (need_exit() || m_failed_facilities.empty()) {
-            return false;
+            return;
         }
 
         auto info = basic_info_with_what("InfrastPartialFailure");
         info["details"]["failed_facilities"] = json::array(m_failed_facilities);
         callback(AsstMsg::TaskChainExtraInfo, info);
-        return true;
     };
 
     bool completed = false;
@@ -105,7 +104,9 @@ bool asst::InfrastTask::run()
         throw;
     }
 
-    return !emit_failure_summary() && completed;
+    // 仅提示允许跳过的设施失败，按整链执行结果决定是否轮换排班计划。
+    emit_failure_summary();
+    return completed;
 }
 
 void asst::InfrastTask::on_ignored_subtask_error(const AbstractTask& task)
