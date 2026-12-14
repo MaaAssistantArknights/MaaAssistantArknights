@@ -142,9 +142,9 @@ public class PerformanceUserControlModel : PropertyChangedBase
                 }
             }
 
+            // 该开关只影响下次启动时的自动回退判定，本次运行已过判定时机，无需提示重启
             GpuOption.DisableAutoFallback = value;
             NotifyOfPropertyChange();
-            SettingsViewModel.AskRestartToApplySettings();
         }
     }
 

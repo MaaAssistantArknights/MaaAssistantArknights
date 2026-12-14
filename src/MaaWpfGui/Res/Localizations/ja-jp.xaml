@@ -1844,7 +1844,8 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">現在選択されている推論加速 GPU（{0}）には互換性の問題があり、認識ミスやずれ、その他の予期しない不具合が発生する可能性があります。\n ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別の GPU に変更することをおすすめします。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">使用しない</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DisableAutoFallback">GPU を自動で切り替えない</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DisableAutoFallback.Tip">自分が何をしているか分かっていない限り、このオプションを有効にしないでください。\n有効にすると、選択中の GPU に互換性の問題がある場合や、ドライバーが古い場合、ドライバー情報を読み取れない場合でも、MAA は他の GPU への自動切り替えや GPU アクセラレーションの自動無効化を行いません。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DisableAutoFallback.Tip" xml:space="preserve">自分が何をしているか分かっていない限り、このオプションを有効にしないでください。
+有効にすると、選択中の GPU に互換性の問題がある場合や、ドライバーが古い場合、ドライバー情報を読み取れない場合でも、MAA は他の GPU への自動切り替えや GPU アクセラレーションの自動無効化を行いません。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">現在選択されている推論加速 GPU（{0}）のドライバー情報を読み取れません。ドライバーが正しくインストールされていないか異常な状態である可能性があり、互換性の問題が発生する可能性があります。\nグラフィックスドライバーを更新または再インストールするか、｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別の GPU に変更することをおすすめします。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">現在選択されている推論加速 GPU（{0}）のドライバーバージョン（{1}、リリース日：{2}）は{3}年以上経過しており、互換性の問題が発生する可能性があります。\nグラフィックスドライバーを更新するか、｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別の GPU に変更することをおすすめします。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">システムデフォルトGPU</system:String>
