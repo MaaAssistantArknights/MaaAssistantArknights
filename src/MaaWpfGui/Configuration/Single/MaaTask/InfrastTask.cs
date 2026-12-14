@@ -141,7 +141,7 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
     public int PlanSelect { get; set; } = -1;
 
     public List<RoomInfo> RoomList { get; set; } =
-       [.. typeof(InfrastRoomType).GetEnumValues().OfType<InfrastRoomType>().Select<InfrastRoomType, RoomInfo>(i => new(i, true))];
+       [.. typeof(InfrastRoomType).GetEnumValues().OfType<InfrastRoomType>().Select<InfrastRoomType, RoomInfo>(i => new(i, i != InfrastRoomType.Activity))];
 
     public void OnDeserialized()
     {

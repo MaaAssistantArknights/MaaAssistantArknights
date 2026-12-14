@@ -66,6 +66,11 @@ public enum InfrastRoomType
     Training,
 
     /// <summary>
+    /// 活动室
+    /// </summary>
+    Activity,
+
+    /// <summary>
     /// 基建副手换人
     /// </summary>
     AssistantChange,
