@@ -21,6 +21,7 @@ using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Configuration.Single.MaaTask;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
+using MaaWpfGui.Main;
 using MaaWpfGui.Models;
 using MaaWpfGui.Models.AsstTasks;
 using MaaWpfGui.Utilities;
@@ -34,9 +35,16 @@ public class SwitchThemeTaskUserControlModel : TaskSettingsViewModel, SwitchThem
     static SwitchThemeTaskUserControlModel()
     {
         Instance = new();
+        Instances.AsstProxy.AsstSubTaskMsgEvent += Instance.ProcSubTaskMsg;
     }
 
     public static SwitchThemeTaskUserControlModel Instance { get; }
+
+    public bool UiConfigGuardEnabled
+    {
+        get => GetTaskConfig<SwitchThemeTask>().UiConfigGuardEnabled;
+        set => SetTaskConfig<SwitchThemeTask>(t => t.UiConfigGuardEnabled == value, t => t.UiConfigGuardEnabled = value);
+    }
 
     public ObservableCollection<ThemeItem> Themes { get; } = [];
 
@@ -88,6 +96,99 @@ public class SwitchThemeTaskUserControlModel : TaskSettingsViewModel, SwitchThem
         }
     }
 
+    /// <summary>
+    /// 本轮队列里有启用随机轮换保护的更换主题任务时，在全部任务之后追加恢复任务。须在其余任务都追加完之后调用。
+    /// </summary>
+    /// <param name="tasks">本轮实际参与的任务</param>
+    /// <returns>追加的 Core 任务 id，未追加时为空</returns>
+    public static IEnumerable<int> AppendUiConfigGuardRestore(IEnumerable<BaseTask> tasks)
+    {
+        if (tasks.OfType<SwitchThemeTask>().FirstOrDefault(t => t.UiConfigGuardEnabled) is not { } theme)
+        {
+            return [];
+        }
+
+        var task = new AsstUiConfigGuardTask {
+            Mode = "restore",
+            Theme = theme.UiConfigGuardPendingTheme,
+            Random = theme.UiConfigGuardPendingRandom,
+        };
+        var (isSuccess, id) = Instances.AsstProxy.AsstAppendTaskWithEncoding(TaskType.SwitchTheme, task);
+        return isSuccess ? [id] : [];
+    }
+
+    private static void SetUiConfigGuardPending(string theme, bool? random)
+    {
+        foreach (var task in ConfigFactory.CurrentConfig.TaskQueue.OfType<SwitchThemeTask>())
+        {
+            task.UiConfigGuardPendingTheme = theme;
+            task.UiConfigGuardPendingRandom = random;
+        }
+    }
+
+    public void ProcSubTaskMsg(AsstMsg msg, AsstSubTaskMsg? details)
+    {
+        if (msg != AsstMsg.SubTaskExtraInfo)
+        {
+            return;
+        }
+
+        switch (details?.What)
+        {
+            case "UiConfigGuardSaved":
+                {
+                    var theme = details!.Details?["theme"]?.ToString() ?? string.Empty;
+                    var random = details!.Details?["random"]?.ToObject<bool>() ?? false;
+                    SetUiConfigGuardPending(theme, random);
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("TaskQueue.UiConfigGuard.Saved", theme), UiLogColor.Info);
+                    if (details!.Details?["random_turned_off"]?.ToObject<bool>() is true)
+                    {
+                        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.RandomTurnedOff"), UiLogColor.Info);
+                    }
+
+                    break;
+                }
+
+            case "UiConfigGuardSaveFailed":
+                {
+                    // 开关可能已被点过时 Core 会带上记录，照样持久化，结束时或下一轮据此恢复
+                    var theme = details!.Details?["theme"]?.ToString();
+                    if (!string.IsNullOrEmpty(theme))
+                    {
+                        SetUiConfigGuardPending(theme, details!.Details?["random"]?.ToObject<bool>() ?? false);
+                    }
+
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.SaveFailed"), UiLogColor.Warning);
+                    break;
+                }
+
+            case "UiConfigGuardRestored":
+                {
+                    SetUiConfigGuardPending(string.Empty, null);
+                    var theme = details!.Details?["theme"]?.ToString() ?? string.Empty;
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("TaskQueue.UiConfigGuard.Restored", theme), UiLogColor.Success);
+                    if (details!.Details?["random"]?.ToObject<bool>() is true)
+                    {
+                        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.RandomRestored"), UiLogColor.Success);
+                    }
+
+                    break;
+                }
+
+            case "UiConfigGuardNothingToRestore":
+                SetUiConfigGuardPending(string.Empty, null);
+                break;
+
+            case "UiConfigGuardRestoreFailed":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.RestoreFailed"), UiLogColor.Warning);
+                break;
+
+            case "UiConfigGuardUnsupported":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.UiConfigGuard.Unsupported"), UiLogColor.Warning);
+                break;
+        }
+    }
+
     public override void RefreshUI(BaseTask baseTask)
     {
         if (baseTask is not SwitchThemeTask task)
@@ -111,6 +212,7 @@ public class SwitchThemeTaskUserControlModel : TaskSettingsViewModel, SwitchThem
         }
 
         Themes.CollectionChanged += Themes_CollectionChanged;
+        NotifyOfPropertyChange(nameof(UiConfigGuardEnabled));
         IsRefreshingUI = false;
     }
 
@@ -125,8 +227,8 @@ public class SwitchThemeTaskUserControlModel : TaskSettingsViewModel, SwitchThem
                 return (null, []);
             }
 
-            // 未填写主题名时跳过任务
-            if (theme.Themes.Count == 0)
+            // 未填写主题名且未开启随机轮换保护时跳过任务
+            if (theme.Themes.Count == 0 && !theme.UiConfigGuardEnabled)
             {
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.SwitchTheme.Skipped"), UiLogColor.Info);
                 return (null, []);
@@ -134,15 +236,39 @@ public class SwitchThemeTaskUserControlModel : TaskSettingsViewModel, SwitchThem
 
             Instances.TaskQueueViewModel.AddLogSection(theme.NameOrTaskType);
 
-            var (isSuccess, id) = Instances.AsstProxy.AsstAppendTaskWithEncoding(
-                TaskType.SwitchTheme,
-                new AsstSwitchThemeTask { Themes = theme.Themes });
-            if (!isSuccess)
+            List<int> ids = [];
+            if (theme.UiConfigGuardEnabled)
             {
-                return (false, []);
+                // 先记下当前主题并关闭随机轮换，再切到目标主题；恢复任务由 AppendUiConfigGuardRestore 追加在队列最后
+                var (guardSuccess, guardId) = Instances.AsstProxy.AsstAppendTaskWithEncoding(
+                    TaskType.SwitchTheme,
+                    new AsstUiConfigGuardTask {
+                        Mode = "save",
+                        Theme = theme.UiConfigGuardPendingTheme,
+                        Random = theme.UiConfigGuardPendingRandom,
+                    });
+                if (!guardSuccess)
+                {
+                    return (false, []);
+                }
+
+                ids.Add(guardId);
             }
 
-            return (true, [id]);
+            if (theme.Themes.Count > 0)
+            {
+                var (isSuccess, id) = Instances.AsstProxy.AsstAppendTaskWithEncoding(
+                    TaskType.SwitchTheme,
+                    new AsstSwitchThemeTask { Themes = theme.Themes });
+                if (!isSuccess)
+                {
+                    return (false, []);
+                }
+
+                ids.Add(id);
+            }
+
+            return (true, ids);
         }
     }
 

@@ -86,5 +86,12 @@
                 VerticalAlignment="Center"
                 TooltipText="{DynamicResource TaskQueue.SwitchTheme.ThemeName.Tip}" />
         </StackPanel>
+        <StackPanel
+            Margin="0,6,0,0"
+            HorizontalAlignment="Left"
+            Orientation="Horizontal">
+            <CheckBox Content="{DynamicResource TaskQueue.UiConfigGuard}" IsChecked="{Binding UiConfigGuardEnabled}" />
+            <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.UiConfigGuard.Tip}" />
+        </StackPanel>
     </StackPanel>
 </UserControl>

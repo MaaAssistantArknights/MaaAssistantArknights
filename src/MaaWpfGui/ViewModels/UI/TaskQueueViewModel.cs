@@ -2690,8 +2690,8 @@ public class TaskQueueViewModel : Screen
 
         if (!serializeFailed && coreTaskIds.Count > 0)
         {
-            // 开始唤醒启用了界面配置保护时，在全部任务之后恢复原界面配置；不计入进度分母
-            coreTaskIds.AddRange(StartUpTaskUserControlModel.AppendUiConfigGuardRestore(tasks.Where(IsTaskEnable)));
+            // 更换主题启用了随机轮换保护时，在全部任务之后恢复原界面配置；不计入进度分母
+            coreTaskIds.AddRange(SwitchThemeTaskUserControlModel.AppendUiConfigGuardRestore(tasks.Where(IsTaskEnable)));
         }
 
         if (serializeFailed)

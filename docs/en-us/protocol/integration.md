@@ -83,22 +83,6 @@ Bilibili server: `Zhang San`, can input `Zhang San`, `Zhang`, or `San`
 <br>
 Traditional Chinese server: Email-based, e.g. `ab****01@gmail.com`. Entering the plain-text portion without asterisks is recommended, e.g. `01@gmail`  
 :::  
-::: field ui_config_guard  
-@type boolean  
-@default false  
-@optional  
-After reaching the home screen, record the theme of the current UI config and the state of the Random Rotation switch, then turn Random Rotation off. Append `UiConfigGuard` with `mode` set to `restore` at the end of the task queue to restore them. Only the CN client with the new outfit panel is supported.  
-:::  
-::: field ui_config_guard_theme  
-@type string  
-@optional  
-Theme name recorded in a previous run but not yet restored. When provided, the theme is not recognized again, so a theme that has already been changed is not recorded as the original one.  
-:::  
-::: field ui_config_guard_random  
-@type boolean  
-@optional  
-Random Rotation state recorded in a previous run but not yet restored. Same purpose as above.  
-:::  
 ::::
 
 <details>
@@ -826,7 +810,7 @@ List of candidate theme names, matching the names shown in the in-game theme lis
 </details>
 
 - `UiConfigGuard`  
-  UI config protection: restores the theme and Random Rotation recorded by `ui_config_guard` in `StartUp`
+  UI config protection: records the current theme and turns Random Rotation off, then restores them after the tasks. Usually append `save` at the start of the queue and `restore` at the end
 
 :::: field-group  
 ::: field enable  
@@ -839,7 +823,7 @@ Whether to enable this task.
 @type string  
 @optional  
 @default save  
-`save`: record the current theme and Random Rotation state, then turn Random Rotation off (run automatically when `ui_config_guard` is enabled in `StartUp`). `restore`: switch back to the recorded theme and turn Random Rotation back on if it was on.  
+`save`: record the current theme and Random Rotation state, then turn Random Rotation off. `restore`: switch back to the recorded theme and turn Random Rotation back on if it was on.  
 :::  
 ::: field theme  
 @type string  

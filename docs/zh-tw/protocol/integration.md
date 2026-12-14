@@ -83,22 +83,6 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 <br>
 繁中服：帳號為 Email，如 `ab****01@gmail.com`，建議填不含星號的明文片段，如 `01@gmail`  
 :::  
-::: field ui_config_guard  
-@type boolean  
-@default false  
-@optional  
-到達主介面後記下目前介面配置使用的主題與 ｢隨機輪換｣ 開關狀態，並關閉隨機輪換。需在任務佇列最後追加 `UiConfigGuard`（`mode` 為 `restore`）以恢復。僅支援國服新版裝扮面板。  
-:::  
-::: field ui_config_guard_theme  
-@type string  
-@optional  
-上一輪已記錄但未恢復的主題名稱。提供時不再重新識別，避免把已被改過的主題當作原主題記下。  
-:::  
-::: field ui_config_guard_random  
-@type boolean  
-@optional  
-上一輪已記錄但未恢復的隨機輪換狀態，用途同上。  
-:::  
 ::::
 
 <details>
@@ -827,7 +811,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 </details>
 
 - `UiConfigGuard`  
-  介面配置保護：恢復 `StartUp` 中 `ui_config_guard` 記下的主題與隨機輪換
+  介面配置保護：記下目前主題並關閉隨機輪換，在任務結束後恢復。一般在佇列開頭追加 `save`、在最後追加 `restore`
 
 :::: field-group  
 ::: field enable  
@@ -840,7 +824,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 @type string  
 @optional  
 @default save  
-`save`：記下目前主題與隨機輪換狀態並關閉隨機輪換（`StartUp` 開啟 `ui_config_guard` 時會自動執行）；`restore`：切回記下的主題，並在原先開啟時重新開啟隨機輪換。  
+`save`：記下目前主題與隨機輪換狀態並關閉隨機輪換；`restore`：切回記下的主題，並在原先開啟時重新開啟隨機輪換。  
 :::  
 ::: field theme  
 @type string  

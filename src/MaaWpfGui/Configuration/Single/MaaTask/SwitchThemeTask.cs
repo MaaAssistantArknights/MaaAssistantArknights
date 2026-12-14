@@ -25,4 +25,19 @@ public class SwitchThemeTask : BaseTask
     /// Gets or sets 候选主题名列表，多个时每次运行随机选择一个，为空时跳过任务。
     /// </summary>
     public List<string> Themes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 运行本任务时先记下当前主题并关闭 ｢随机轮换｣，全部任务结束后再恢复。
+    /// </summary>
+    public bool UiConfigGuardEnabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets 已记录但尚未恢复的主题名，用于中途停止或崩溃后下一轮继续恢复。
+    /// </summary>
+    public string UiConfigGuardPendingTheme { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets 已记录但尚未恢复的随机轮换状态，null 表示没有待恢复的记录。
+    /// </summary>
+    public bool? UiConfigGuardPendingRandom { get; set; }
 }
