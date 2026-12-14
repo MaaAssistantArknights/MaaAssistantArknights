@@ -1834,8 +1834,15 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     <system:String x:Key="Settings.Language.SwitchNow">전환</system:String>
     <system:String x:Key="Settings.Language.Title">언어</system:String>
     <system:String x:Key="Settings.Notification.Title">알림 설정</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.AutoFallbackDisabled">현재 선택된 추론 가속 GPU({0})는 {1}, 사용 가능한 다른 GPU를 찾지 못해 GPU 가속을 자동으로 비활성화했습니다.\n기존 GPU를 계속 사용하려면 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다시 선택하고 ｢{key=Settings.Performance.Gpu.DisableAutoFallback}｣ 를 활성화하세요.</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.AutoFallbackReasonDeprecated">호환성 문제가 있으며</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.AutoFallbackReasonDriverInfoUnavailable">드라이버 정보를 읽을 수 없으며</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.AutoFallbackReasonDriverOutdated">드라이버가 오래되었으며</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.AutoFallbackSwitched">현재 선택된 추론 가속 GPU({0})는 {1}, ｢{2}｣(으)로 자동 전환했습니다.\n기존 GPU를 계속 사용하려면 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다시 선택하고 ｢{key=Settings.Performance.Gpu.DisableAutoFallback}｣ 를 활성화하세요.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">현재 선택된 추론 가속 GPU({0})는 호환성 문제가 있어, 인식 오류, 위치 이상 또는 기타 예기치 않은 문제가 발생할 수 있습니다.\n｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">미사용</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DisableAutoFallback">GPU 자동 전환 안 함</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DisableAutoFallback.Tip">자신이 무엇을 하는지 모른다면 이 옵션을 활성화하지 마세요.\n활성화하면 현재 선택된 GPU에 호환성 문제가 있거나 드라이버가 오래되었거나 드라이버 정보를 읽을 수 없더라도 MAA는 다른 GPU로 자동 전환하거나 GPU 가속을 자동으로 비활성화하지 않습니다.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">현재 선택된 추론 가속 GPU({0})의 드라이버 정보를 읽을 수 없습니다. 드라이버가 올바르게 설치되지 않았거나 상태가 비정상일 수 있으며, 호환성 문제가 발생할 수 있습니다.\n그래픽 드라이버를 업데이트하거나 다시 설치하거나, ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">현재 선택된 추론 가속 GPU({0})의 드라이버 버전({1}, 릴리스 날짜: {2})이 {3}년 이상 경과되어 호환성 문제가 발생할 수 있습니다.\n그래픽 드라이버를 업데이트하거나 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">시스템 기본 GPU</system:String>

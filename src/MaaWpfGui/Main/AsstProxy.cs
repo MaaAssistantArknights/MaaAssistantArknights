@@ -686,6 +686,29 @@ public class AsstProxy
     }
 
     /// <summary>
+    /// 输出 GPU 自动回退结果，并同步性能设置页的选中项。
+    /// </summary>
+    /// <param name="fallback">自动回退结果。</param>
+    private void LogGpuAutoFallback(GpuOption.AutoFallbackResult fallback)
+    {
+        var description = fallback.Previous.GpuInfo.Description;
+        var reason = LocalizationHelper.GetString(fallback.Reason switch {
+            GpuOption.AutoFallbackReason.Deprecated => "Settings.Performance.Gpu.AutoFallbackReasonDeprecated",
+            GpuOption.AutoFallbackReason.DriverOutdated => "Settings.Performance.Gpu.AutoFallbackReasonDriverOutdated",
+            _ => "Settings.Performance.Gpu.AutoFallbackReasonDriverInfoUnavailable",
+        });
+
+        var message = fallback.Target is GpuOption.EnableOption target
+            ? LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.AutoFallbackSwitched", description, reason, target.GpuInfo.Description)
+            : LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.AutoFallbackDisabled", description, reason);
+
+        Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+        _logger.Warning("GPU {0} is unusable ({1}), fallback to {2}", description, fallback.Reason, fallback.Target);
+
+        PerformanceUserControlModel.Instance.RefreshActiveGpuOption(fallback.Target);
+    }
+
+    /// <summary>
     /// 初始化。
     /// </summary>
     public void Init()
@@ -696,6 +719,13 @@ public class AsstProxy
             // 非 ResourceBroken/RequiresRestart 语义：无错误弹窗与修复引导，预览是安静的显式选择
             _logger.Information("Skip core init: UI preview mode");
             return;
+        }
+
+        // 所选 GPU 存在兼容性问题、驱动过旧或驱动信息读不到时先自动回退（结果写回配置），
+        // 再按回退后的选择设置 Core 的静态选项，因此回退无需重启即可生效
+        if (!Bootstrapper.IsDemoMode && GpuOption.TryAutoFallback() is { } fallback)
+        {
+            LogGpuAutoFallback(fallback);
         }
 
         if (GpuOption.GetCurrent() is GpuOption.EnableOption x)

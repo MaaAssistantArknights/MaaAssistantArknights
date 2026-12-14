@@ -44,6 +44,64 @@ public abstract class GpuOption
         set => ConfigFactory.Root.Gui.Performance.AllowDeprecatedGpu = value;
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether to keep using the selected GPU even if it is unsupported.
+    /// </summary>
+    public static bool DisableAutoFallback
+    {
+        get => ConfigFactory.Root.Gui.Performance.DisableGpuAutoFallback;
+        set => ConfigFactory.Root.Gui.Performance.DisableGpuAutoFallback = value;
+    }
+
+    /// <summary>
+    /// 自动回退的原因。
+    /// </summary>
+    public enum AutoFallbackReason
+    {
+        /// <summary>GPU 存在兼容性问题（不受推荐）。</summary>
+        Deprecated,
+
+        /// <summary>驱动版本过旧。</summary>
+        DriverOutdated,
+
+        /// <summary>驱动信息无法读取。</summary>
+        DriverInfoUnavailable,
+    }
+
+    /// <summary>
+    /// 自动回退的结果。
+    /// </summary>
+    /// <param name="Previous">回退前选择的 GPU。</param>
+    /// <param name="Reason">触发回退的原因。</param>
+    /// <param name="Target">回退后的选择，可能为 ｢不使用｣。</param>
+    public record AutoFallbackResult(EnableOption Previous, AutoFallbackReason Reason, GpuOption Target);
+
+    /// <summary>
+    /// 当前选择的 GPU 存在兼容性问题、驱动过旧或驱动信息无法读取时，自动切换到其他可用的 GPU；
+    /// 没有其他可用 GPU 时改为不使用 GPU 加速。结果会写回配置。
+    /// </summary>
+    /// <returns>回退结果；不需要或不允许回退时为 <see langword="null"/>。</returns>
+    public static AutoFallbackResult? TryAutoFallback()
+    {
+        if (DisableAutoFallback)
+        {
+            return null;
+        }
+
+        var options = GetGpuOptions();
+        if (ResolveCurrent(options) is not EnableOption current || current.GetUnusableReason() is not { } reason)
+        {
+            return null;
+        }
+
+        // 其他可用 GPU 优先。系统默认 GPU 与具体 GPU 可能指向同一块显卡（Index 相同），一并排除
+        var target = options.OfType<EnableOption>().FirstOrDefault(x => x.Index != current.Index && x.GetUnusableReason() is null);
+        GpuOption result = target ?? Disable;
+
+        SetCurrent(result);
+        return new(current, reason, result);
+    }
+
     // use string literal to efficiently store uint16 array
     // https://github.com/torvalds/linux/blob/v6.10/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c#L1756
     private static ReadOnlySpan<ushort> AmdBlacklist => MemoryMarshal.Cast<char, ushort>(
@@ -413,39 +471,7 @@ public abstract class GpuOption
         return true;
     }
 
-    public static GpuOption GetCurrent()
-    {
-        var preferredGpuInstancePath = ConfigFactory.Root.Gui.Performance.GpuInstancePath;
-        var preferredGpuDescription = ConfigFactory.Root.Gui.Performance.GpuDescription;
-
-        GpuOption result;
-        if (ConfigFactory.Root.Gui.Performance.UseGpu)
-        {
-            var options = GetGpuOptions();
-            if (ReferenceEquals(options, _unavailableOptions))
-            {
-                return Disable;
-            }
-
-            result = options.OfType<SystemDefaultOption>().FirstOrDefault(Disable);
-            if (preferredGpuInstancePath != string.Empty)
-            {
-                result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(((SpecificGpuOption)x).InstancePath, preferredGpuInstancePath, StringComparison.Ordinal), result);
-            }
-
-            if (result is SystemDefaultOption && preferredGpuDescription != string.Empty)
-            {
-                // instance path lookup failed, fallback to description (name) lookup
-                result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(((SpecificGpuOption)x).GpuInfo.Description, preferredGpuDescription, StringComparison.OrdinalIgnoreCase), result);
-            }
-        }
-        else
-        {
-            result = Disable;
-        }
-
-        return result;
-    }
+    public static GpuOption GetCurrent() => ResolveCurrent(GetGpuOptions());
 
     public static void SetCurrent(GpuOption option)
     {
@@ -498,6 +524,58 @@ public abstract class GpuOption
         public abstract GpuDriverInformation GpuInfo { get; }
 
         public virtual string DeviceSelector => Index.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// 判断该 GPU 是否已不可用。
+        /// </summary>
+        /// <returns>不可用的原因，可用时为 <see langword="null"/>。</returns>
+        public AutoFallbackReason? GetUnusableReason()
+        {
+            // 用户显式允许使用不受推荐的 GPU 时，兼容性问题不再作为回退理由，
+            // 其余两种原因（驱动过旧、驱动信息读不到）仍会触发
+            if (IsDeprecated && !AllowDeprecatedGpu)
+            {
+                return AutoFallbackReason.Deprecated;
+            }
+
+            if (GpuInfo.DriverDate is not { } driverDate)
+            {
+                // 驱动日期读不到即版本与日期一并缺失（PnP 驱动属性查询失败），多由驱动安装异常导致
+                return AutoFallbackReason.DriverInfoUnavailable;
+            }
+
+            return driverDate < DateTime.Now.AddYears(-2) ? AutoFallbackReason.DriverOutdated : null;
+        }
+    }
+
+    /// <summary>
+    /// 从给定的选项列表中解析配置记录的当前选择。
+    /// </summary>
+    /// <param name="options">GPU 选项列表。</param>
+    /// <returns>当前选择的 GPU。</returns>
+    private static GpuOption ResolveCurrent(List<GpuOption> options)
+    {
+        if (!ConfigFactory.Root.Gui.Performance.UseGpu || ReferenceEquals(options, _unavailableOptions))
+        {
+            return Disable;
+        }
+
+        var preferredGpuInstancePath = ConfigFactory.Root.Gui.Performance.GpuInstancePath;
+        var preferredGpuDescription = ConfigFactory.Root.Gui.Performance.GpuDescription;
+
+        var result = options.OfType<SystemDefaultOption>().FirstOrDefault(Disable);
+        if (preferredGpuInstancePath != string.Empty)
+        {
+            result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.InstancePath, preferredGpuInstancePath, StringComparison.Ordinal)) ?? result;
+        }
+
+        if (result is SystemDefaultOption && preferredGpuDescription != string.Empty)
+        {
+            // instance path lookup failed, fallback to description (name) lookup
+            result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.GpuInfo.Description, preferredGpuDescription, StringComparison.OrdinalIgnoreCase)) ?? result;
+        }
+
+        return result;
     }
 
     public class SystemDefaultOption(GpuDriverInformation info) : EnableOption
