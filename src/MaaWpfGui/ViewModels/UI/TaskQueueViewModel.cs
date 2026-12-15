@@ -37,6 +37,7 @@ using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Main;
 using MaaWpfGui.Models;
+using MaaWpfGui.Services;
 using MaaWpfGui.Services.Notification;
 using MaaWpfGui.States;
 using MaaWpfGui.Utilities;
@@ -73,6 +74,11 @@ public class TaskQueueViewModel : Screen
     /// Gets or private sets the view models of task items.
     /// </summary>
     public ObservableCollection<TaskItemViewModel> TaskItemViewModels { get; private set; } = [];
+
+    /// <summary>
+    /// Gets the drop handler for reordering tasks within this queue.
+    /// </summary>
+    public TaskQueueDropHandler TaskDropHandler { get; } = new();
 
     /// <summary>
     /// Gets the visibility of task setting views.
@@ -159,30 +165,35 @@ public class TaskQueueViewModel : Screen
     /// <param name="e">ignored NotifyCollectionChangedEventArgs</param>
     public void TaskItemSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        Application.Current.Dispatcher.InvokeAsync(() => {
-            if (e.Action == NotifyCollectionChangedAction.Move)
+        if (e.Action == NotifyCollectionChangedAction.Move)
+        {
+            // 拖放完成时同步写回顺序，避免重启或配置切换先于排队中的回调。
+            if (!ReferenceEquals(sender, TaskItemViewModels))
             {
-                AchievementTrackerHelper.Instance.Unlock(AchievementIds.SortingMaster);
-                int oldIndex = e.OldStartingIndex;
-                int newIndex = e.NewStartingIndex;
+                return;
+            }
 
-                ConfigFactory.CurrentConfig.TaskQueue.Move(oldIndex, newIndex);
+            int oldIndex = e.OldStartingIndex;
+            int newIndex = e.NewStartingIndex;
+            ConfigFactory.CurrentConfig.TaskQueue.Move(oldIndex, newIndex);
 
-                int start = Math.Min(oldIndex, newIndex);
-                int end = Math.Max(oldIndex, newIndex);
-
-                // Move 会导致区间内所有任务顺序变化，必须全部更新
-                for (int i = start; i <= end; i++)
+            int start = Math.Min(oldIndex, newIndex);
+            int end = Math.Max(oldIndex, newIndex);
+            for (int i = start; i <= end; i++)
+            {
+                TaskItemViewModels[i].Index = i;
+                if (TaskItemViewModels[i].EnableSetting)
                 {
-                    TaskItemViewModels[i].Index = i;
-                }
-
-                if (TaskSettingVisibilities.CurrentIndex == oldIndex)
-                {
-                    TaskSettingVisibilities.CurrentIndex = newIndex;
+                    TaskSettingVisibilities.CurrentIndex = i;
                 }
             }
-            else if (e.Action == NotifyCollectionChangedAction.Add)
+
+            AchievementTrackerHelper.Instance.Unlock(AchievementIds.SortingMaster);
+            return;
+        }
+
+        Application.Current.Dispatcher.InvokeAsync(() => {
+            if (e.Action == NotifyCollectionChangedAction.Add)
             {
                 EnableAfterActionSetting = false;
                 TaskItemViewModels[e.NewStartingIndex].Index = e.NewStartingIndex;
@@ -229,11 +240,7 @@ public class TaskQueueViewModel : Screen
                 TaskSettingVisibilities.SetPostAction(true);
             }
 
-            // Move 不改变队列内容，其余操作都可能增删开始唤醒任务
-            if (e.Action != NotifyCollectionChangedAction.Move)
-            {
-                NotifyOfPropertyChange(nameof(StartUpTaskCount));
-            }
+            NotifyOfPropertyChange(nameof(StartUpTaskCount));
         });
     }
 
