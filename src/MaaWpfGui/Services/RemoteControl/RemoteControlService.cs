@@ -664,7 +664,11 @@ public class RemoteControlService
                             var tasks = ConfigFactory.CurrentConfig.TaskQueue.OfType<AwardTask>().ToList();
                             if (tasks.Count == 1)
                             {
-                                taskRet &= AwardTaskUserControlModel.Instance.SerializeTask(tasks[0]).IsSuccess ?? false;
+                                var (isSuccess, taskIds) = AwardTaskUserControlModel.Instance.SerializeTask(tasks[0]);
+
+                                // 绑定 core 任务 ID，完成回调才能找到该任务记录本月兑换完成
+                                Instances.TaskQueueViewModel.TaskItemViewModels.ElementAtOrDefault(ConfigFactory.CurrentConfig.TaskQueue.IndexOf(tasks[0]))?.SetTaskIds(taskIds);
+                                taskRet &= isSuccess ?? false;
                                 break;
                             }
 

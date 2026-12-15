@@ -760,7 +760,33 @@ OF-1 実行時に使用する編成スロットのインデックス。
 ::: field name="signinevent" type="boolean" optional default="false"  
 期間限定スタンプイベント報酬を受け取るかどうか（横型レイアウトのみ対応）。  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+資格交換所の緑チケット商店（一般資格証エリア）の 1 階をすべて購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+緑チケット商店 2 階のスカウト券を購入します。2 階は毎月 1 階を買い切った後に解放され、解放前は購入しません。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+緑チケット商店 2 階の求人票を購入します。解放条件は上と同じです。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+資格交換所の赤チケット商店（購買資格証エリア）でモジュールデータを購入します。毎月 4 個まで、資格証が足りない場合は買える分だけ購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
 ::::
+
+上記の 4 項目は実行のたびに商店へ入り、売り切れの商品を重複して購入することはありません。毎月 1 回だけ実行したい場合は、呼び出し側で判断してください。（機械翻訳）
 
 <details>
 <summary>Example</summary>
@@ -774,7 +800,11 @@ OF-1 実行時に使用する編成スロットのインデックス。
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "red_ticket_module_data_block": false
 }
 ```
 

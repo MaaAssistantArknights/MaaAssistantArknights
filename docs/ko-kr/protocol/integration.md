@@ -763,7 +763,33 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 ::: field name="signinevent" type="boolean" optional default="false"  
 기간 한정 출석 이벤트 보상 수령 (가로형 레이아웃만 지원)  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 자격증명서 상점 1단계 물품을 모두 구매합니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+자격증명서 상점 2단계의 헤드헌팅 허가증을 구매합니다. 2단계는 매월 1단계를 모두 구매해야 열리며, 열리기 전에는 구매하지 않습니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+자격증명서 상점 2단계의 모집 허가증을 구매합니다. 해금 조건은 위와 같습니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 구매증명서 상점에서 모듈 데이터 칩을 구매합니다. 매월 최대 4개까지이며, 증명서가 부족하면 구매 가능한 만큼만 구매합니다. 실행 중 설정 불가 (기계 번역)  
+:::  
 ::::
+
+위 4개 항목은 실행할 때마다 상점에 들어가며, 품절된 물품은 중복 구매하지 않습니다. 매월 한 번만 실행하려면 호출하는 쪽에서 판단해야 합니다. (기계 번역)
 
 <details>
 <summary>Example</summary>
@@ -777,7 +803,11 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "red_ticket_module_data_block": false
 }
 ```
 

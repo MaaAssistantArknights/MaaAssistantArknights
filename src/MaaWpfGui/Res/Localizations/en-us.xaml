@@ -2012,6 +2012,15 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.Annihilation.Stage">Annihilation Stage</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">Custom {key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">Auto Reload Resource</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">Buy everything on the 1st floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">Headhunting Permits on the 2nd floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">Recruitment Permits on the 2nd floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">Monthly Green Ticket Store exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}: monthly exchange complete</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">Green Ticket Store</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">Red Ticket Store</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}: already exchanged this month, skipped</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}: not enough certificates, the next run will continue the exchange</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">Collect daily/weekly mission rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">Collect all mail rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">Collect daily Orundum reward from the provisional mining permit</system:String>
@@ -2019,6 +2028,7 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">Collect Sign-In Event rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">Only standard horizontal layouts are supported; other layouts are unsupported and may not work correctly</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">Collect Special Access rewards</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">Monthly Module Data Block exchange in the Red Ticket Store</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">This option is effective once</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">This option only takes effect once when right-clicked</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">This option only skips once when right-clicked</system:String>

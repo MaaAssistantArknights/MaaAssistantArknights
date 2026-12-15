@@ -2015,6 +2015,15 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Annihilation.Stage">殲滅ステージ</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">カスタム{key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">リソースを自動リロード</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">1階をすべて購入</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">2階のスカウト券</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">2階の求人票</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">緑チケット商店を毎月交換</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}：今月の交換が完了しました</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">緑チケット商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">赤チケット商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}：今月は交換済みのため、スキップします</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}：資格証が足りないため、次回の実行で続けて交換します</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">毎日/毎週任務報酬を受取</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">すべてのメール報酬を受取</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">期間限定の採掘許可で毎日合成玉の報酬を受け取る</system:String>
@@ -2022,6 +2031,7 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">期間限定スタンプラリー報酬を受け取る</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">横型レイアウトのみ対応。それ以外のレイアウトは非対応で、正常に動作しない可能性があります</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">スペシャルアクセス特典を集める</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">赤チケット商店のモジュールデータを毎月交換</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">このオプションは一度有効です</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">このオプションは、右クリックで選択した時のみ一度だけ有効です</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">このオプションは、右クリックで選択した時のみ一度だけスキップします</system:String>

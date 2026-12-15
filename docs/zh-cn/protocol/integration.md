@@ -760,7 +760,33 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 ::: field name="signinevent" type="boolean" optional default="false"  
 领取限时签到活动奖励（仅支持常见横向版型）。  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所绿票商店（资质凭证区）第一层的全部物品。不支持运行中设置。  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+购买绿票商店第二层的寻访凭证。第二层每月需先买空第一层才会解锁，未解锁时不购买。不支持运行中设置。  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+购买绿票商店第二层的招聘许可。解锁条件同上。不支持运行中设置。  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所红票商店（采购凭证区）的模组数据块，每月限购 4 个，凭证不足时能买几个买几个。不支持运行中设置。  
+:::  
 ::::
+
+以上四项每次执行都会进入商店，已售罄的物品不会重复购买；如只需每月执行一次，请由调用方自行判断。
 
 <details>
 <summary>Example</summary>
@@ -774,7 +800,11 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "red_ticket_module_data_block": false
 }
 ```
 

@@ -761,7 +761,33 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 ::: field name="signinevent" type="boolean" optional default="false"  
 領取限時簽到活動獎勵（僅支援常見橫向版型）。  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+購買憑證交易所綠票商店（資質憑證區）第一層的全部物品。不支援在執行中更改設定。  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+購買綠票商店第二層的尋訪憑證。第二層每月需先買空第一層才會解鎖，未解鎖時不購買。不支援在執行中更改設定。  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+購買綠票商店第二層的招聘許可。解鎖條件同上。不支援在執行中更改設定。  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+購買憑證交易所紅票商店（採購憑證區）的模組數據塊，每月限購 4 個，憑證不足時能買幾個買幾個。不支援在執行中更改設定。  
+:::  
 ::::
+
+以上四項每次執行都會進入商店，已售罄的物品不會重複購買；如只需每月執行一次，請由呼叫方自行判斷。
 
 <details>
 <summary>Example</summary>
@@ -775,7 +801,11 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "red_ticket_module_data_block": false
 }
 ```
 

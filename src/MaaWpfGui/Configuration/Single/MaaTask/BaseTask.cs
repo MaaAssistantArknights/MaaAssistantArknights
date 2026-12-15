@@ -50,6 +50,13 @@ public class BaseTask : NotifyPropertyChangedWithValue
     /// Gets 任务类型，用于添加任务时使用
     /// </summary>
     public TaskType TaskType { get; init; }
+
+    /// <summary>
+    /// 清除只属于本任务实例的执行记录，复制出的新任务从空记录开始
+    /// </summary>
+    public virtual void ClearInstanceRecords()
+    {
+    }
 }
 
 #pragma warning disable SA1402 // 同族任务小类集中放本文件

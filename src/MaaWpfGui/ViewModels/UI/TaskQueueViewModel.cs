@@ -2083,6 +2083,7 @@ public class TaskQueueViewModel : Screen
             return;
         }
         newTask.Name = newTask.NameOrTaskType + " (2)";
+        newTask.ClearInstanceRecords();
         ConfigFactory.CurrentConfig.TaskQueue.Insert(index + 1, newTask);
         TaskItemViewModels.Insert(index + 1, new TaskItemViewModel(oldTask.IsEnable));
         AddLog(LocalizationHelper.GetStringFormat("TaskQueue.TaskCopied", newTask.NameOrTaskType), UiLogColor.Info);
