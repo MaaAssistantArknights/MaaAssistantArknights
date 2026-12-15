@@ -83,8 +83,9 @@ public abstract class GpuOption
     /// <returns>回退结果；不需要或不允许回退时为 <see langword="null"/>。</returns>
     public static AutoFallbackResult? TryAutoFallback()
     {
-        if (DisableAutoFallback)
+        if (DisableAutoFallback || !ConfigFactory.Root.Gui.Performance.UseGpu)
         {
+            // 未启用 GPU 加速时无从回退，也无需枚举适配器
             return null;
         }
 
@@ -471,7 +472,9 @@ public abstract class GpuOption
         return true;
     }
 
-    public static GpuOption GetCurrent() => ResolveCurrent(GetGpuOptions());
+    // 未启用 GPU 加速时无需枚举适配器：GetCurrent 会在每次开始任务时调用，DXGI 枚举与逐适配器的
+    // D3D12 探测、PnP 属性查询开销不小，关闭加速后不应再付出这部分代价
+    public static GpuOption GetCurrent() => ConfigFactory.Root.Gui.Performance.UseGpu ? ResolveCurrent(GetGpuOptions()) : Disable;
 
     public static void SetCurrent(GpuOption option)
     {
