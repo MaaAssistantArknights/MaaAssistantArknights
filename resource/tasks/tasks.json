@@ -3299,7 +3299,7 @@
         "algorithm": "JustReturn",
         "action": "ClickRect",
         "specificRect": [24, 226, 26, 26],
-        "doc": "活动室房间页左侧「使用者」按钮，点开后右侧显示当前使用者信息",
+        "doc": "活动室房间页左侧 ｢使用者｣ 按钮，点开后右侧显示当前使用者信息",
         "postDelay": 800
     },
     "InfrastActivityEnterOperList": {
@@ -3322,7 +3322,13 @@
         "specificRect": [660, 652, 34, 26],
         "doc": "活动室干员列表右下角确认；选中的人若已在其他设施或活动室工作，会弹出调离确认框，接 InfrastDormDoubleConfirmButton 处理",
         "postDelay": 1000,
-        "next": ["InfrastConfirmButtonWait", "InfrastDormDoubleConfirmButton", "Stop"]
+        "next": ["InfrastActivityConfirmWait", "InfrastDormDoubleConfirmButton", "Stop"]
+    },
+    "InfrastActivityConfirmWait": {
+        "baseTask": "LoadingText",
+        "doc": "确认后等待界面加载；加载完仍可能弹出调离确认框，所以等待环节也要继续检查双确认按钮",
+        "postDelay": 500,
+        "next": ["InfrastActivityConfirmWait", "InfrastDormDoubleConfirmButton", "Stop"]
     },
     "InfrastProcessing": {
         "maskRange": [1, 255],

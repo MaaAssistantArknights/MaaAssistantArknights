@@ -93,13 +93,14 @@ int asst::InfrastActivityTask::read_room_trust()
             continue;
         }
 
-        try {
-            return std::stoi(digits);
+        // 信赖是 0~200 的百分比，位数超长说明识别串里混进了别的数字，按失败重试
+        if (digits.size() > 3) {
+            LogWarn << "unexpected activity room trust text" << digits;
+            sleep(300);
+            continue;
         }
-        catch (const std::exception& e) {
-            LogWarn << "failed to parse activity room trust" << digits << e.what();
-            return -1;
-        }
+
+        return std::stoi(digits);
     }
 
     return -1;
@@ -109,7 +110,7 @@ bool asst::InfrastActivityTask::replace_oper()
 {
     LogTraceFunction;
 
-    // 先点侧栏「使用者」打开当前使用者信息面板，再点立绘直接进入干员列表，
+    // 先点侧栏 ｢使用者｣ 打开当前使用者信息面板，再点立绘直接进入干员列表，
     // 不需要先召回现任；空房间没有使用者，此处识别不到即视为保持原样
     if (!ProcessTask(*this, { "InfrastActivityEnterUserPanel" }).run()) {
         LogWarn << "activity room user panel not found, keep room unchanged";
