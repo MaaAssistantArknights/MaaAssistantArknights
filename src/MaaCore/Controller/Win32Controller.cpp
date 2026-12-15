@@ -424,18 +424,19 @@ bool Win32Controller::swipe(
     static constexpr int AnchoredTouchSwipeIntervalMs = 13;
     // PostMsg-WindowPos 每步都异步移动窗口并投递鼠标消息，按约 60 Hz 采样，减少排队的窗口移动。
     static constexpr int WindowPosSwipeIntervalMs = 16;
-    const bool post_window_pos = (m_mouse_method & Win32Input::PostMessageWithWindowPos) != 0;
+    // 暂停只在滑动中间点检测，带暂停的手势保留原采样间隔。
+    const bool pace_window_pos = !with_pause && (m_mouse_method & Win32Input::PostMessageWithWindowPos) != 0;
     int interval_ms = SwipeIntervalMs;
-    if (post_window_pos) {
+    if (pace_window_pos) {
         interval_ms = WindowPosSwipeIntervalMs;
     }
     else if ((m_mouse_method & Win32Input::AnchoredTouch) != 0) {
         interval_ms = AnchoredTouchSwipeIntervalMs;
     }
     auto next_move = std::chrono::steady_clock::now();
-    auto move_func = [this, &next_move, interval_ms, post_window_pos](int x, int y) {
+    auto move_func = [this, &next_move, interval_ms, pace_window_pos](int x, int y) {
         bool ret = unit_touch_move(0, x, y, 0);
-        if (post_window_pos) {
+        if (pace_window_pos) {
             // 从实际投递时间起算，调度延迟后避免连续补发多次移动。
             next_move = std::chrono::steady_clock::now();
         }
