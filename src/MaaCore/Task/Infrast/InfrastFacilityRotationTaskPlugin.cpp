@@ -12,6 +12,7 @@
 #include "Vision/Matcher.h"
 #include "Vision/MultiMatcher.h"
 #include "Vision/OCRer.h"
+#include "Vision/VisionHelper.h"
 
 using namespace asst;
 
@@ -61,16 +62,15 @@ std::string InfrastFacilityRotationTaskPlugin::identify_facility(const cv::Mat& 
         return {};
     }
     cv::Mat hsv;
-    cv::cvtColor(image(make_rect<cv::Rect>(label)), hsv, cv::COLOR_BGR2HSV);
+    cv::cvtColor(make_roi(image, label), hsv, cv::COLOR_BGR2HSV);
     for (size_t i = 0; i < RotationLevelFacilities.size(); ++i) {
         const auto* range = std::get_if<MatchTaskInfo::ColorRange>(&level->color_scales[i]);
         if (!range) {
             LogError << __FUNCTION__ << "invalid facility color range";
             return {};
         }
-        const auto& [lower, upper] = *range;
         cv::Mat mask;
-        cv::inRange(hsv, cv::Scalar(lower[0], lower[1], lower[2]), cv::Scalar(upper[0], upper[1], upper[2]), mask);
+        cv::inRange(hsv, range->first, range->second, mask);
         if (cv::countNonZero(mask) >= level->special_params.front()) {
             return RotationLevelFacilities[i];
         }
@@ -110,13 +110,13 @@ std::optional<int> InfrastFacilityRotationTaskPlugin::measure_shift(
     // 相邻同类房间底色和布局几乎一样，取水平梯度突出名称和编号
     const auto edges = [&](const cv::Mat& image) {
         cv::Mat gray, gradient;
-        cv::cvtColor(image(make_rect<cv::Rect>(area)), gray, cv::COLOR_BGR2GRAY);
+        cv::cvtColor(make_roi(image, area), gray, cv::COLOR_BGR2GRAY);
         cv::Sobel(gray, gradient, CV_32F, 1, 0);
         return gradient;
     };
     const auto previous = edges(before);
     cv::Mat scores;
-    cv::matchTemplate(edges(after), previous(make_rect<cv::Rect>(task.rect_move)), scores, cv::TM_CCOEFF_NORMED);
+    cv::matchTemplate(edges(after), make_roi(previous, task.rect_move), scores, cv::TM_CCOEFF_NORMED);
     double score = 0;
     cv::Point match;
     cv::minMaxLoc(scores, nullptr, &score, nullptr, &match);
