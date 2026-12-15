@@ -1354,17 +1354,28 @@ public class TaskQueueViewModel : Screen
                 ConfigFactory.Root.Timers.List.Add(new(i, string.Empty));
             }
         }
-        List<TaskItemViewModel> taskqueue = [];
-        for (int i = 0; i < ConfigFactory.CurrentConfig.TaskQueue.Count; i++)
+
+        // 清理旧配置中的空项，使拖动、删除和选中行共用同一套索引。
+        var config = ConfigFactory.CurrentConfig;
+        for (int i = config.TaskQueue.Count - 1; i >= 0; i--)
         {
-            var task = ConfigFactory.CurrentConfig.TaskQueue.ElementAt(i);
-            if (task is not null)
+            if (config.TaskQueue[i] is not null)
             {
-                taskqueue.Add(new TaskItemViewModel(task.IsEnable) { Index = i });
+                continue;
+            }
+
+            config.TaskQueue.RemoveAt(i);
+            if (config.TaskSelectedIndex == i)
+            {
+                config.TaskSelectedIndex = -1;
+            }
+            else if (config.TaskSelectedIndex > i)
+            {
+                config.TaskSelectedIndex--;
             }
         }
 
-        TaskItemViewModels = [.. taskqueue];
+        TaskItemViewModels = [.. config.TaskQueue.Select((task, i) => new TaskItemViewModel(task.IsEnable) { Index = i })];
         TaskItemViewModels.CollectionChanged += TaskItemSelectionChanged;
         var taskItem = TaskItemViewModels.ElementAtOrDefault(ConfigFactory.CurrentConfig.TaskSelectedIndex);
         taskItem ??= TaskItemViewModels.FirstOrDefault(i => ConfigFactory.CurrentConfig.TaskQueue[i.Index] is FightTask);

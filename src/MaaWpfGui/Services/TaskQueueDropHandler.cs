@@ -12,6 +12,7 @@
 // </copyright>
 
 using System.Collections.ObjectModel;
+using System.Windows;
 using GongSolutions.Wpf.DragDrop;
 using MaaWpfGui.ViewModels;
 
@@ -23,21 +24,38 @@ namespace MaaWpfGui.Services;
 public sealed class TaskQueueDropHandler : DefaultDropHandler
 {
     /// <inheritdoc />
+    public override void DragOver(IDropInfo dropInfo)
+    {
+        bool canMove = TryGetMove(dropInfo, out _, out _);
+        dropInfo.Effects = canMove ? DragDropEffects.Move : DragDropEffects.None;
+        dropInfo.DropTargetAdorner = canMove ? DropTargetAdorners.Insert : null;
+    }
+
+    /// <inheritdoc />
     public override void Drop(IDropInfo dropInfo)
     {
+        if (TryGetMove(dropInfo, out int from, out int to))
+        {
+            ((ObservableCollection<TaskItemViewModel>)dropInfo.TargetCollection).Move(from, to);
+        }
+    }
+
+    private static bool TryGetMove(IDropInfo dropInfo, out int from, out int to)
+    {
+        from = to = -1;
         if (dropInfo?.DragInfo?.SourceItem is not TaskItemViewModel item
             || dropInfo.TargetCollection is not ObservableCollection<TaskItemViewModel> tasks
             || !ReferenceEquals(dropInfo.DragInfo.SourceCollection, tasks)
             || !dropInfo.IsSameDragDropContextAsSource)
         {
-            return;
+            return false;
         }
 
-        int from = tasks.IndexOf(item);
-        int to = dropInfo.InsertIndex;
+        from = tasks.IndexOf(item);
+        to = dropInfo.InsertIndex;
         if (from < 0 || to < 0 || to > tasks.Count)
         {
-            return;
+            return false;
         }
 
         if (to > from)
@@ -45,9 +63,6 @@ public sealed class TaskQueueDropHandler : DefaultDropHandler
             to--;
         }
 
-        if (from != to)
-        {
-            tasks.Move(from, to);
-        }
+        return from != to;
     }
 }
