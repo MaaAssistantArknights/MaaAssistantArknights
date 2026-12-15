@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <ranges>
 #include <unordered_map>
 
 #include "Config/TaskData.h"
@@ -35,10 +34,9 @@ bool InfrastFacilityRotationTaskPlugin::verify(AsstMsg msg, const json::value& d
 void InfrastFacilityRotationTaskPlugin::set_facilities(const std::vector<std::string>& facilities)
 {
     m_facilities.clear();
-    const auto icon_facilities = RotationIconFacilities | std::views::values;
     for (const auto& name : facilities) {
         if (std::ranges::find(RotationLevelFacilities, name) != RotationLevelFacilities.end() ||
-            std::ranges::find(icon_facilities, name) != icon_facilities.end()) {
+            std::ranges::any_of(RotationIconFacilities, [&name](const auto& icon) { return icon.second == name; })) {
             m_facilities.emplace(name);
         }
     }
@@ -56,11 +54,10 @@ std::string InfrastFacilityRotationTaskPlugin::identify_facility(
     if (!level.roi.include(label) || !bounds.include(label)) {
         return {};
     }
-    cv::Mat hsv;
+    cv::Mat hsv, mask;
     cv::cvtColor(make_roi(image, label), hsv, cv::COLOR_BGR2HSV);
     for (size_t i = 0; i < RotationLevelFacilities.size(); ++i) {
         const auto& range = std::get<MatchTaskInfo::ColorRange>(level.color_scales[i]);
-        cv::Mat mask;
         cv::inRange(hsv, range.first, range.second, mask);
         if (cv::countNonZero(mask) >= level.special_params.front()) {
             return RotationLevelFacilities[i];
@@ -104,9 +101,8 @@ std::optional<int> InfrastFacilityRotationTaskPlugin::measure_shift(
         cv::Sobel(gray, gradient, CV_32F, 1, 0);
         return gradient;
     };
-    const auto previous = edges(before);
     cv::Mat scores;
-    cv::matchTemplate(edges(after), make_roi(previous, task.rect_move), scores, cv::TM_CCOEFF_NORMED);
+    cv::matchTemplate(edges(after), make_roi(edges(before), task.rect_move), scores, cv::TM_CCOEFF_NORMED);
     double score = 0;
     cv::Point match;
     cv::minMaxLoc(scores, nullptr, &score, nullptr, &match);
@@ -200,11 +196,11 @@ bool InfrastFacilityRotationTaskPlugin::_run()
             bool clicked = false;
             for (const auto& button : *buttons) {
                 const auto& rect = button.rect;
-                const int y = rect.y + rect.height / 2;
-                if (y <= last_clicked_y + row_tolerance) {
+                const Point center(rect.x + rect.width / 2, rect.y + rect.height / 2);
+                if (center.y <= last_clicked_y + row_tolerance) {
                     continue;
                 }
-                const auto facility = identify_facility(image, y, *level, icon_task);
+                const auto facility = identify_facility(image, center.y, *level, icon_task);
                 if (facility.empty()) {
                     LogWarn << __FUNCTION__ << "failed to identify rotation facility at" << rect << "page" << page;
                     continue;
@@ -215,9 +211,9 @@ bool InfrastFacilityRotationTaskPlugin::_run()
                     continue;
                 }
                 LogInfo << __FUNCTION__ << "rotate" << facility << "at" << rect << "page" << page;
-                last_clicked_y = y;
-                const Point target(rect.x + rect.width / 2 + arrow->rect_move.x, y + arrow->rect_move.y);
-                if (need_exit() || !ctrler()->click(target) || !sleep(arrow->post_delay)) {
+                last_clicked_y = center.y;
+                if (need_exit() || !ctrler()->click(center + Point(arrow->rect_move.x, arrow->rect_move.y)) ||
+                    !sleep(arrow->post_delay)) {
                     return false;
                 }
                 clicked = true;
@@ -227,8 +223,7 @@ bool InfrastFacilityRotationTaskPlugin::_run()
                 break;
             }
             auto updated = wait_for_rotation();
-            const auto shift = measure_shift(image, updated, *overlap);
-            if (!shift || std::abs(*shift) > tolerance) {
+            if (const auto shift = measure_shift(image, updated, *overlap); !shift || std::abs(*shift) > tolerance) {
                 LogWarn << __FUNCTION__ << "work area changed after rotation";
                 return false;
             }
