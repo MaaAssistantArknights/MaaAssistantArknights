@@ -118,14 +118,17 @@ bool asst::SideStoryReopenTask::_run()
                 }
             }
             else if (stage_index > FallbackMaxStageIndex) {
+                LogWarn << __FUNCTION__ << "Reached fallback max stage index" << FallbackMaxStageIndex << "for"
+                        << m_sidestory_name;
                 break;
             }
         }
         // 如果无法选中则结束任务，如果不是第一关则认为已完成
-        if (!select_stage(stage_index)) {
-            if (need_exit()) {
-                return false;
-            }
+        const auto select_result = select_stage(stage_index);
+        if (select_result == SelectStageResult::Failed) {
+            return false;
+        }
+        if (select_result == SelectStageResult::NotFound) {
             if (stage_index == 1) {
                 json::value battle_info = basic_info_with_what("StageQueueStageNotFound");
                 battle_info["details"]["stage_code"] = stage_code;
@@ -134,7 +137,8 @@ bool asst::SideStoryReopenTask::_run()
                 return false;
             }
             else {
-                // 已打至index-1关
+                // 未在地图上找到后续关卡（如回退模式下已打完最后一关，或玩家尚未解锁该关）
+                LogInfo << __FUNCTION__ << "Stage not found on map, stop before" << stage_code;
                 return true;
             }
         }
@@ -203,12 +207,21 @@ bool asst::SideStoryReopenTask::navigate_to_normal_page()
 /// 点选关卡
 /// </summary>
 /// <param name="stage_index">第几关，从1开始</param>
-bool asst::SideStoryReopenTask::select_stage(int stage_index)
+asst::SideStoryReopenTask::SelectStageResult asst::SideStoryReopenTask::select_stage(int stage_index)
 {
     LogTraceFunction;
 
     const auto m_stage_code = m_sidestory_name + "-" + std::to_string(stage_index);
     const auto expected_last_task = m_stage_code + "@ClickedCorrectStage";
+
+    auto run_nav = [&](const std::string& entry_task) -> SelectStageResult {
+        auto nav_task = ProcessTask(*this, { entry_task });
+        if (!nav_task.run() || need_exit()) {
+            return SelectStageResult::Failed;
+        }
+        return nav_task.get_last_task_name() == expected_last_task ? SelectStageResult::Selected
+                                                                   : SelectStageResult::NotFound;
+    };
 
     // 优先检查是否存在对应活动关卡名的模板资源，如果存在则走模板匹配
     std::string templ_path = StageNavigationHelper::get_stage_template_path(m_stage_code);
@@ -216,14 +229,12 @@ bool asst::SideStoryReopenTask::select_stage(int stage_index)
         Log.info("Stage template found, using template matching for", m_stage_code, ", templ:", templ_path);
         Task.get<MatchTaskInfo>(m_stage_code + "@ClickStageByTemplate")->templ_names = { templ_path + ".png" };
         Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStageByTemplateOrSwipe")->text = { m_stage_code };
-        auto nav_task = ProcessTask(*this, { m_stage_code + "@StageNavigationByTemplateMatchBegin" });
-        return nav_task.run() && !need_exit() && nav_task.get_last_task_name() == expected_last_task;
+        return run_nav(m_stage_code + "@StageNavigationByTemplateMatchBegin");
     }
 
     Task.get<OcrTaskInfo>(m_stage_code + "@ClickStageName")->text = { m_stage_code };
     Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage")->text = { m_stage_code };
-    auto nav_task = ProcessTask(*this, { m_stage_code + "@StageNavigationBegin" });
-    return nav_task.run() && !need_exit() && nav_task.get_last_task_name() == expected_last_task;
+    return run_nav(m_stage_code + "@StageNavigationBegin");
 }
 
 /// <summary>
