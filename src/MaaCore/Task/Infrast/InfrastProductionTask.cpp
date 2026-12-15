@@ -244,22 +244,22 @@ bool asst::InfrastProductionTask::shift_facility_list()
     }
     const auto tab_task_ptr = Task.get("InfrastFacilityListTab" + facility_name());
 
-    // 无人机回访只处理目标房间，识别失败也不能继续到下一间。
     const bool drones_only = m_mfg_mode == MfgMode::DronesOnly;
-    const size_t end = drones_only
-                           ? std::min(m_facility_list_tabs.size(), static_cast<size_t>(m_cur_facility_index) + 1)
-                           : m_facility_list_tabs.size();
-    for (; static_cast<size_t>(m_cur_facility_index) < end; ++m_cur_facility_index) {
-        Rect tab = m_facility_list_tabs.at(m_cur_facility_index);
+    const int notified_index = drones_only ? m_cur_facility_index : 0;
+    for (; static_cast<size_t>(m_cur_facility_index) < m_facility_list_tabs.size(); ++m_cur_facility_index) {
         if (need_exit()) {
             return false;
         }
+        if (drones_only && !m_task_data->gold_station_indices.contains(m_cur_facility_index)) {
+            continue;
+        }
+        Rect tab = m_facility_list_tabs.at(m_cur_facility_index);
         // rooms 数组短于实际房间数时，从未配置的第一个房间起不再换班，整设施发一条未配置提示
         if (m_is_custom && static_cast<size_t>(m_cur_facility_index) >= m_custom_config.size()) {
             notify_rooms_not_configured();
             break;
         }
-        if (m_cur_facility_index != 0 && !drones_only) {
+        if (m_cur_facility_index != notified_index) {
             callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("EnterFacility"));
         }
 
@@ -388,11 +388,11 @@ bool asst::InfrastProductionTask::shift_facility_list()
         }
 
         if (drones_only) {
-            if (cur_product_detection_valid && m_product == m_drones_usage_from_params) {
+            if (cur_product_detection_valid && m_product == m_drones_usage_from_params && use_drone()) {
                 m_drones_usage_from_params = "_Used";
-                use_drone();
+                return true;
             }
-            return true;
+            continue;
         }
 
         if ((m_default_mode || m_mfg_mode == MfgMode::DeferDrones) && m_task_data && facility_name() == "Mfg") {

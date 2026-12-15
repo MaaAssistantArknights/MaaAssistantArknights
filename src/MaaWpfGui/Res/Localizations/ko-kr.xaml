@@ -1350,7 +1350,7 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="Infrast.DormThreshold.Tip">커스텀 교대 근무 변경이 활성화된 경우 이 필드는 자동 채우기 및 {key=Game.Operator} 교체를 사용하는 회의실에만 유효합니다</system:String>
     <system:String x:Key="Infrast.DroneUsage">드론 사용처</system:String>
     <system:String x:Key="Infrast.Drones.Auto">자동 배분(용문폐 우선)</system:String>
-    <system:String x:Key="Infrast.Drones.Auto.Tip" xml:space="preserve">용문폐 주문을 먼저 가속한 뒤 순금을 생산하는 첫 번째 제조소로 돌아가 남은 드론을 사용합니다.&#10;무역소와 제조소가 자동으로 선택되며 해제할 수 없습니다.</system:String>
+    <system:String x:Key="Infrast.Drones.Auto.Tip" xml:space="preserve">용문폐 주문을 먼저 가속한 뒤 남은 드론으로 순금 생산을 가속합니다.&#10;무역소와 제조소가 자동으로 선택되며 해제할 수 없습니다.</system:String>
     <system:String x:Key="Infrast.Drones.Chip">제조소-칩</system:String>
     <system:String x:Key="Infrast.Drones.CombatRecord">제조소-작전기록</system:String>
     <system:String x:Key="Infrast.Drones.Money">무역소-용문폐</system:String>

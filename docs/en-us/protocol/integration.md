@@ -497,7 +497,7 @@ Options: `_NotUse` | `Auto` | `Money` | `SyntheticJade` | `CombatRecord` | `Pure
 <br>
 If `facility` lists only one of `Trade` and `Mfg`, only that facility receives drones. If neither is listed, no drones are used. In Normal Mode, listing only `Trade` still triggers a factory inspection for operator scoring. While the task is running, you cannot switch to or from `Auto` or change `mode` while using `Auto`.
 <br>
-When both facilities are enabled, `mode = 0` and `mode = 20000` process `Mfg` before `Trade`. In `mode = 20000`, only the first occurrence of each is used and their positions are swapped if needed. MAA uses no drones on the first visit to `Mfg`. After `Trade`, it returns only to the first Factory identified as producing Pure Gold, if any, and verifies the product before attempting to accelerate production.  
+When both facilities are enabled, `mode = 0` and `mode = 20000` process `Mfg` before `Trade`. In `mode = 20000`, only the first occurrence of each is used and their positions are swapped if needed. MAA uses no drones on the first visit to `Mfg`. After `Trade`, MAA revisits the Factories previously identified as producing Pure Gold in order. It checks the product again before using drones. If it cannot confirm Pure Gold production or the speedup fails, it tries the next Factory. It stops after the first successful speedup.  
 :::  
 ::: field threshold  
 @type number  
