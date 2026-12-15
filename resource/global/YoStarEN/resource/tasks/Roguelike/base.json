@@ -1223,7 +1223,7 @@
             ["PlausibleButFalse", "似是而非"],
             ["OmenintheVoid", "空无前兆"],
             ["AllorNothing", "孤注一掷"],
-            ["Liu.*er", "柳儿"],
+            ["^Liu.?er$", "柳儿"],
             ["View", "所见"],
             ["HeroesofNanwu", "南武群英会"],
             ["IntheRestPavilion", "入暂亭"],
@@ -1276,9 +1276,9 @@
             ["Heaven-BlessedHunt", "大狩维天"],
             ["ForTomorrow", "只为明日"],
             ["Strategizing", "谋定"],
-            ["Proxy Squad Jump", "代理人分队跳转"],
-            ["Joined at the hip", "相随"],
-            ["Money-Minded Liu", "见钱问柳"]
+            ["ProxySquadJump", "代理人分队跳转"],
+            ["Joinedatthehip", "相随"],
+            ["^MoneyMindedLiu$", "见钱问柳"]
         ],
         "roi": [0, 395, 725, 235]
     },
