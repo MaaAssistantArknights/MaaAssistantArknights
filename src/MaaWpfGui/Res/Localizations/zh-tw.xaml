@@ -1348,6 +1348,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="Infrast.DormThreshold">基建工作心情閾值</system:String>
     <system:String x:Key="Infrast.DormThreshold.Tip">若啟用自訂換班，該欄位僅針對自動填充 (autofill) 和{key=Game.Operator}編組的房間有效</system:String>
     <system:String x:Key="Infrast.DroneUsage">無人機用途</system:String>
+    <system:String x:Key="Infrast.Drones.Auto">智慧分配（龍門幣優先）</system:String>
+    <system:String x:Key="Infrast.Drones.Auto.Tip" xml:space="preserve">優先加速貿易站的龍門幣訂單，剩餘無人機用於製造站生產赤金。&#10;貿易站和製造站會自動勾選，無法取消。&#10;一般模式會額外巡查一次製造站，耗時隨製造站數量增加。</system:String>
     <system:String x:Key="Infrast.Drones.Chip">製造站-晶片組</system:String>
     <system:String x:Key="Infrast.Drones.CombatRecord">製造站-經驗書</system:String>
     <system:String x:Key="Infrast.Drones.Money">貿易站-龍門幣</system:String>

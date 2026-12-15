@@ -41,6 +41,7 @@ public class AsstInfrastTask : AsstBaseTask
     /// Gets or sets 无人机用途。可用值包括：
     /// <list type="bullet">
     /// <item><c>_NotUse</c></item>
+    /// <item><c>Auto</c></item>
     /// <item><c>Money</c></item>
     /// <item><c>SyntheticJade</c></item>
     /// <item><c>CombatRecord</c></item>

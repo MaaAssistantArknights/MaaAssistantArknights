@@ -481,7 +481,7 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 @required  
 シフト対象施設。実行中の設定はサポートされていません。
 <br>
-`mode = 0` の場合、この配列は有効化セットとして扱われ、順序と重複はスケジューリングに影響しません（交代順序はアルゴリズムが自動的に決定します）。`mode = 10000` / `20000` の場合は配列の順序で処理されます。
+`mode = 0` の場合、この配列は有効化セットとして扱われ、順序と重複はスケジューリングに影響しません（交代順序はアルゴリズムが自動的に決定します）。`mode = 10000` / `20000` の場合は配列の順序で処理されます。 `Auto` での両施設の処理順は `drones` を参照してください。
 <br>
 施設名：`Mfg` | `Trade` | `Power` | `Control` | `Reception` | `Office` | `Recycle` | `Dorm` | `Processing` | `Training` | `AssistantChange`  
 :::  
@@ -491,7 +491,13 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 @optional  
 ドローン使用目的。`mode = 10000` の場合、このフィールドは無効です。
 <br>
-オプション：`_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
+オプション：`_NotUse` | `Auto` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`
+<br>
+`Auto` は龍門幣の受注を優先して加速し、残ったドローンを純金の製造に使います。
+<br>
+`facility` に一方だけを指定するとその施設のみを加速し、両方とも指定しなければドローンは使いません。通常モードで `Trade` のみを指定した場合も、オペレーターの評価のために製造所を巡回します。実行中は `Auto` への切り替えと解除、および `Auto` 使用時の `mode` の変更はできません。
+<br>
+両施設を指定した場合、`mode = 0` では製造所を巡回して純金の生産ライン数を確認し、`Trade`、`Mfg` の順に処理します。追加の巡回は製造所が多いほど時間がかかります。`mode = 20000` では巡回せず、両施設の最初の指定だけを採用し、必要に応じて位置を入れ替えて `Trade` を先に処理します。  
 :::  
 ::: field threshold  
 @type number  

@@ -40,7 +40,7 @@ enum class FacilityStep
 };
 
 inline std::optional<std::vector<FacilityStep>>
-    build_facility_plan(FacilityPlanMode mode, const std::vector<std::string>& facilities)
+    build_facility_plan(FacilityPlanMode mode, const std::vector<std::string>& facilities, bool auto_drones = false)
 {
     const auto to_step = [](const std::string& facility) -> std::optional<FacilityStep> {
         if (facility == "Dorm") {
@@ -93,7 +93,20 @@ inline std::optional<std::vector<FacilityStep>>
             if (mode == FacilityPlanMode::Rotation && rotation_skips.contains(facility)) {
                 continue;
             }
-            result.emplace_back(*to_step(facility));
+            const auto step = *to_step(facility);
+            if (mode == FacilityPlanMode::Rotation && auto_drones &&
+                (step == FacilityStep::Mfg || step == FacilityStep::Trade) &&
+                std::ranges::find(result, step) != result.end()) {
+                continue;
+            }
+            result.emplace_back(step);
+        }
+        if (mode == FacilityPlanMode::Rotation && auto_drones) {
+            const auto mfg = std::ranges::find(result, FacilityStep::Mfg);
+            const auto trade = std::ranges::find(result, FacilityStep::Trade);
+            if (mfg < trade && trade != result.end()) {
+                std::iter_swap(mfg, trade);
+            }
         }
         return result;
     }
@@ -116,11 +129,19 @@ inline std::optional<std::vector<FacilityStep>>
     if (enabled.contains("Control")) {
         result.emplace_back(FacilityStep::ControlForce);
     }
-    if (enabled.contains("Mfg")) {
+    // 智能分配先巡检赤金生产线供贸易站评分，换班时再用剩余无人机加速制造站。
+    if (auto_drones && enabled.contains("Mfg") && enabled.contains("Trade")) {
+        result.emplace_back(FacilityStep::MfgInspect);
+        result.emplace_back(FacilityStep::Trade);
         result.emplace_back(FacilityStep::Mfg);
     }
-    if (enabled.contains("Trade")) {
-        result.emplace_back(FacilityStep::Trade);
+    else {
+        if (enabled.contains("Mfg")) {
+            result.emplace_back(FacilityStep::Mfg);
+        }
+        if (enabled.contains("Trade")) {
+            result.emplace_back(FacilityStep::Trade);
+        }
     }
     if (enabled.contains("Reception")) {
         result.emplace_back(FacilityStep::Reception);

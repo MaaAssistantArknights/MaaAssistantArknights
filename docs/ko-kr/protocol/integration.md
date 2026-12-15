@@ -484,7 +484,7 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 @required  
 교대할 시설. 실행 중 설정 불가
 <br>
-`mode = 0`일 때 이 배열은 활성화 집합으로 취급되며, 순서와 중복 항목은 스케줄링에 영향을 주지 않습니다(교대 순서는 알고리즘이 자동으로 결정). `mode = 10000` / `20000`일 때는 배열 순서대로 처리됩니다.
+`mode = 0`일 때 이 배열은 활성화 집합으로 취급되며, 순서와 중복 항목은 스케줄링에 영향을 주지 않습니다(교대 순서는 알고리즘이 자동으로 결정). `mode = 10000` / `20000`일 때는 배열 순서대로 처리됩니다. `Auto`에서 두 시설의 처리 순서는 `drones`를 참조하세요.
 <br>
 시설명: `Mfg` | `Trade` | `Power` | `Control` | `Reception` | `Office` | `Recycle` | `Dorm` | `Processing` | `Training` | `AssistantChange`  
 :::  
@@ -494,7 +494,13 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 @optional  
 드론 용도. `mode = 10000`일 때 이 필드는 무효
 <br>
-옵션: `_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
+옵션: `_NotUse` | `Auto` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`
+<br>
+`Auto`는 용문폐 주문을 먼저 가속하고 남은 드론으로 순금 생산을 가속합니다.
+<br>
+`facility`에 한 시설만 지정하면 해당 시설만 가속하며 두 시설이 모두 없으면 드론을 사용하지 않습니다. 표준 모드에서 `Trade`만 지정해도 오퍼레이터 평가를 위해 제조소를 순회합니다. 실행 중에는 `Auto`로 전환하거나 해제할 수 없으며 `Auto` 사용 중에는 `mode`를 변경할 수 없습니다.
+<br>
+두 시설을 모두 지정한 경우 `mode = 0`에서는 제조소를 순회하여 순금 생산 라인 수를 확인한 뒤 `Trade`, `Mfg` 순으로 처리합니다. 추가 확인에 걸리는 시간은 제조소가 많을수록 늘어납니다. `mode = 20000`에서는 추가 확인 없이 두 시설이 각각 처음 등장한 위치만 사용하고 필요하면 위치를 바꿔 `Trade`를 먼저 처리합니다.  
 :::  
 ::: field threshold  
 @type number  

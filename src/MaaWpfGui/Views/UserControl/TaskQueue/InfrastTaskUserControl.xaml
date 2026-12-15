@@ -112,7 +112,14 @@
                                       Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}"
                 ItemsSource="{Binding UsesOfDronesList}"
                 SelectedValue="{Binding UsesOfDrones}"
-                SelectedValuePath="Value" />
+                SelectedValuePath="Value"
+                ToolTip="{Binding SelectedItem.Tip, RelativeSource={RelativeSource Self}}">
+                <ComboBox.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource ComboBoxItemBaseStyle}" TargetType="ComboBoxItem">
+                        <Setter Property="ToolTip" Value="{Binding Tip}" />
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+            </ComboBox>
             <controls:TextBlock
                 Width="220"
                 Margin="0,4"
@@ -170,7 +177,10 @@
                                            Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsEnabled}" />
+                            <CheckBox
+                                Content="{Binding Name}"
+                                IsChecked="{Binding IsEnabled}"
+                                IsEnabled="{Binding CanToggle}" />
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
@@ -191,7 +201,10 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
-                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsEnabled}" />
+                                <CheckBox
+                                    Content="{Binding Name}"
+                                    IsChecked="{Binding IsEnabled}"
+                                    IsEnabled="{Binding CanToggle}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

@@ -102,7 +102,9 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
 
     private void RefreshInfrastRoomList()
     {
-        var preList = GetTaskConfig<InfrastTask>().RoomList;
+        var task = GetTaskConfig<InfrastTask>();
+        task.EnsureDroneRooms();
+        var preList = task.RoomList;
         var set = new HashSet<InfrastRoomType>(preList.Select(i => i.Room));
         bool assistantChangeMissing = !set.Contains(InfrastRoomType.AssistantChange);
 
@@ -132,7 +134,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         var roomList = new List<InfrastRoomItemViewModel>();
         foreach (var (room, isEnabled) in GetTaskConfig<InfrastTask>().RoomList)
         {
-            var item = new InfrastRoomItemViewModel(room, isEnabled);
+            var item = new InfrastRoomItemViewModel(room, isEnabled, task.RequiresDroneRoom(room));
             item.PropertyChanged += (sender, args) => {
                 if (args.PropertyName == nameof(InfrastRoomItemViewModel.IsEnabled))
                 {
@@ -156,6 +158,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
     /// </summary>
     public LocalizedObservableList<string> UsesOfDronesList { get; } = new(
         ("_NotUse", "Infrast.Drones.NotUse"),
+        ("Auto", "Infrast.Drones.Auto").WithTip("Infrast.Drones.Auto.Tip"),
         ("Money", "Infrast.Drones.Money"),
         ("SyntheticJade", "Infrast.Drones.SyntheticJade"),
         ("CombatRecord", "Infrast.Drones.CombatRecord"),
@@ -265,7 +268,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
                 return;
             }
 
-            if (value == Mode.Normal)
+            if (value == Mode.Normal || UsesOfDrones == "Auto")
             {
                 RefreshInfrastRoomList();
             }
@@ -280,7 +283,13 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
     public string UsesOfDrones
     {
         get => GetTaskConfig<InfrastTask>().UsesOfDrones;
-        set => SetTaskConfig<InfrastTask>(t => t.UsesOfDrones == value, t => t.UsesOfDrones = value);
+        set {
+            var refreshRooms = value == "Auto" || UsesOfDrones == "Auto";
+            if (SetTaskConfig<InfrastTask>(t => t.UsesOfDrones == value, t => t.UsesOfDrones = value) && refreshRooms)
+            {
+                RefreshInfrastRoomList();
+            }
+        }
     }
 
     public bool ReceptionMessageBoardReceive

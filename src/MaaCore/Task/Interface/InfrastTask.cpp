@@ -85,6 +85,13 @@ bool asst::InfrastTask::set_params(const json::value& params)
     LogTraceFunction;
 
     auto mode = static_cast<Mode>(params.get("mode", 0));
+    const std::string drones = mode == Mode::Custom ? "_NotUse" : params.get("drones", "_NotUse");
+    const auto auto_drones_mode = drones == "Auto" ? std::optional(mode) : std::nullopt;
+    // 智能分配依赖已排好的设施顺序，运行中不能切换，也不能重置已用过无人机的设施。
+    if (m_running && auto_drones_mode != m_auto_drones_mode) {
+        LogWarn << __FUNCTION__ << "Cannot change automatic drone scheduling while running";
+        return false;
+    }
     // 仅常规模式支持菲亚梅塔配对；关闭时不把前置宿舍步骤纳入子任务序列。
     const bool fiammetta_recovery_enabled = mode == Mode::Default && params.get("fiammetta_recovery_enabled", false);
     const std::initializer_list<std::shared_ptr<InfrastProductionTask>> shift_tasks = { m_mfg_task_ptr,
@@ -189,7 +196,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
         const auto plan_mode = mode == Mode::Default  ? infrast::FacilityPlanMode::Default
                                : mode == Mode::Custom ? infrast::FacilityPlanMode::Custom
                                                       : infrast::FacilityPlanMode::Rotation;
-        const auto plan = infrast::build_facility_plan(plan_mode, facilities);
+        const auto plan = infrast::build_facility_plan(plan_mode, facilities, auto_drones_mode.has_value());
         if (!plan) {
             Log.error(__FUNCTION__, "| Unknown facility in configuration");
             m_subtasks.clear();
@@ -200,9 +207,14 @@ bool asst::InfrastTask::set_params(const json::value& params)
             if (step == infrast::FacilityStep::DormPrepare && mode == Mode::Default && !fiammetta_recovery_enabled) {
                 continue;
             }
-            // 贸易站评分依赖赤金生产线数量。制造站未启用时只读取产品类型，
-            // 不进入干员选择，也不执行无人机或补货操作。
             add_facility(get_task(step));
+        }
+        m_auto_drones_mode = auto_drones_mode;
+        if (auto_drones_mode) {
+            m_mfg_task_ptr->clear_custom_config();
+            m_trade_task_ptr->clear_custom_config();
+            m_mfg_task_ptr->clear_custom_drones_config();
+            m_trade_task_ptr->clear_custom_drones_config();
         }
         m_info_task_ptr->set_layout_required(mode == Mode::Default);
         m_info_task_ptr->set_ignore_error(mode != Mode::Default);
@@ -211,11 +223,12 @@ bool asst::InfrastTask::set_params(const json::value& params)
     bool continue_training = params.get("continue_training", false);
     m_training_task_ptr->set_continue_training(continue_training);
 
-    if (mode != Mode::Custom) {
-        std::string drones = params.get("drones", "_NotUse");
-        m_mfg_task_ptr->set_drones_usage_from_params(drones);
-        m_trade_task_ptr->set_drones_usage_from_params(drones);
-        m_trade_task_ptr->register_plugin<DronesForShamareTaskPlugin>()->set_retry_times(0);
+    if (!m_running || !auto_drones_mode) {
+        m_mfg_task_ptr->set_drones_usage_from_params(auto_drones_mode ? "PureGold" : drones);
+        m_trade_task_ptr->set_drones_usage_from_params(auto_drones_mode ? "Money" : drones);
+        if (mode != Mode::Custom && !m_trade_task_ptr->find_plugin<DronesForShamareTaskPlugin>()) {
+            m_trade_task_ptr->register_plugin<DronesForShamareTaskPlugin>()->set_retry_times(0);
+        }
     }
 
     double threshold = params.get("threshold", 0.3);
