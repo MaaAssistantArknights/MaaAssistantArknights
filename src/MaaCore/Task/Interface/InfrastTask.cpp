@@ -219,6 +219,8 @@ bool asst::InfrastTask::set_params(const json::value& params)
             if (step == infrast::FacilityStep::DormPrepare && mode == Mode::Default && !fiammetta_recovery_enabled) {
                 continue;
             }
+            // 贸易站评分依赖赤金生产线数量。制造站未启用时只读取产品类型，
+            // 不进入干员选择，也不执行无人机或补货操作。
             add_facility(get_task(step));
         }
         m_auto_drones_mode = auto_drones_mode;
@@ -238,7 +240,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
     if (!m_running || !auto_drones_mode) {
         m_mfg_task_ptr->set_drones_usage_from_params(auto_drones_mode ? "PureGold" : drones);
         m_trade_task_ptr->set_drones_usage_from_params(auto_drones_mode ? "Money" : drones);
-        if (mode != Mode::Custom && !m_trade_task_ptr->find_plugin<DronesForShamareTaskPlugin>()) {
+        if (mode != Mode::Custom) {
             m_trade_task_ptr->register_plugin<DronesForShamareTaskPlugin>()->set_retry_times(0);
         }
     }

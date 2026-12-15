@@ -122,14 +122,7 @@
                                       Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}"
                 ItemsSource="{Binding UsesOfDronesList}"
                 SelectedValue="{Binding UsesOfDrones}"
-                SelectedValuePath="Value"
-                ToolTip="{Binding SelectedItem.Tip, RelativeSource={RelativeSource Self}}">
-                <ComboBox.ItemContainerStyle>
-                    <Style BasedOn="{StaticResource ComboBoxItemBaseStyle}" TargetType="ComboBoxItem">
-                        <Setter Property="ToolTip" Value="{Binding Tip}" />
-                    </Style>
-                </ComboBox.ItemContainerStyle>
-            </ComboBox>
+                SelectedValuePath="Value" />
             <controls:TextBlock
                 Width="220"
                 Margin="0,4"

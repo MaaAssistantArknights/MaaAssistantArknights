@@ -158,7 +158,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
     /// </summary>
     public LocalizedObservableList<string> UsesOfDronesList { get; } = new(
         ("_NotUse", "Infrast.Drones.NotUse"),
-        ("Auto", "Infrast.Drones.Auto").WithTip("Infrast.Drones.Auto.Tip"),
+        ("Auto", "Infrast.Drones.Auto"),
         ("Money", "Infrast.Drones.Money"),
         ("SyntheticJade", "Infrast.Drones.SyntheticJade"),
         ("CombatRecord", "Infrast.Drones.CombatRecord"),
