@@ -1378,10 +1378,11 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Infrast.Mode.Custom">自定义基建配置</system:String>
     <system:String x:Key="Infrast.Mode.Normal">常规模式</system:String>
     <system:String x:Key="Infrast.Mode.Rotation">队列轮换</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.ByFacility">按勾选设施轮换</system:String>
     <system:String x:Key="Infrast.Mode.Rotation.Requirement">使用队列轮换需提前在游戏中设置好队列</system:String>
-    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve">｢{key=Infrast.Mode.Rotation}｣ 的换班逻辑与游戏内基建右下角的 ｢{key=Infrast.Mode.Rotation}｣ 完全一致：
-当当前班次中任意干员心情值为 0 时，会整队替换为下一班干员。
-若需自定义轮换班次，请使用 ｢{key=Infrast.Mode.Custom}｣。</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve">默认使用游戏内的一键轮换，当前班次有干员心情为 0 时整队换班。
+启用 ｢{key=Infrast.Mode.Rotation.ByFacility}｣ 后，逐个点击勾选设施的轮换按钮，同类房间全部轮换，无需等到心情为 0。
+两种方式都会执行干员休整，｢{key=Infrast.Room.Processing}｣ 和 ｢{key=Infrast.Room.Training}｣ 无法换班。</system:String>
     <system:String x:Key="Infrast.OriginiumShardAutoReplenishment">源石碎片自动补货</system:String>
     <system:String x:Key="Infrast.Preset.153Time3">153 一天 3 换</system:String>
     <system:String x:Key="Infrast.Preset.153Time4">153 一天 4 换</system:String>

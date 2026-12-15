@@ -1378,10 +1378,12 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="Infrast.Mode.Custom">Custom Base Mode</system:String>
     <system:String x:Key="Infrast.Mode.Normal">Normal Mode</system:String>
     <system:String x:Key="Infrast.Mode.Rotation">One-click Rotation Mode</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.ByFacility">Rotate selected facilities</system:String>
     <system:String x:Key="Infrast.Mode.Rotation.Requirement">Please manually set up {key=Game.Operator} queues in game before using One-click Rotation Mode</system:String>
-    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve">The shift rotation logic of ｢{key=Infrast.Mode.Rotation}｣ is identical to the ｢{key=Infrast.Mode.Rotation}｣ in the base facility:
-If any operator in the current shift has 0 mood, the entire team will be replaced with the next shift.
-To customize rotation schedules, please use ｢{key=Infrast.Mode.Custom}｣.</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve">By default, the game rotates a whole team when any operator on that shift reaches 0 morale.
+With ｢{key=Infrast.Mode.Rotation.ByFacility}｣ enabled, MAA taps the rotation button in every room of each selected type, regardless of morale.
+Both options send operators to rest.
+Shifts cannot be rotated in the ｢{key=Infrast.Room.Processing}｣ or the ｢{key=Infrast.Room.Training}｣.</system:String>
     <system:String x:Key="Infrast.OriginiumShardAutoReplenishment">Originium Shard auto replenishment</system:String>
     <system:String x:Key="Infrast.Preset.153Time3">153 3 times a day</system:String>
     <system:String x:Key="Infrast.Preset.153Time4">153 4 times a day</system:String>

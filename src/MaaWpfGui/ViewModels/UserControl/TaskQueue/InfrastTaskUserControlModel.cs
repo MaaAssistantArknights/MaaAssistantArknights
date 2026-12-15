@@ -274,6 +274,12 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         }
     }
 
+    public bool RotateByFacility
+    {
+        get => GetTaskConfig<InfrastTask>().RotateByFacility;
+        set => SetTaskConfig<InfrastTask>(t => t.RotateByFacility == value, t => t.RotateByFacility = value);
+    }
+
     /// <summary>
     /// Gets or sets the uses of drones.
     /// </summary>
@@ -749,6 +755,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
                 infrast.Mode == Mode.Normal ? infrast.RoomList.OrderBy(i => i.Room) : infrast.RoomList;
             var task = new AsstInfrastTask {
                 Mode = infrast.Mode,
+                RotateByFacility = infrast.RotateByFacility,
                 Facilitys = [.. rooms.Where(i => i.IsEnabled).Select(i => i.Room.ToString())],
                 UsesOfDrones = infrast.UsesOfDrones,
                 ContinueTraining = infrast.ContinueTraining,

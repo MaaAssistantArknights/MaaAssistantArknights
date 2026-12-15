@@ -41,6 +41,7 @@ In Normal Mode, the shift order is planned automatically by the algorithm (Dormi
 ## Preset Rotation Mode
 
 - This mode requires preset squads configured in-game. MAA will automatically rotate through them.
+- By default, MAA uses the in-game one-click rotation. Enable ｢Rotate selected facilities｣ to tap each selected room’s rotation button in overview order, even when morale is above zero. This applies to every room of each selected type. Both options send operators to rest even if dormitories are unchecked.
 
 ## Custom Base Mode
 

@@ -1381,10 +1381,12 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Infrast.Mode.Custom">カスタムされた基地構成</system:String>
     <system:String x:Key="Infrast.Mode.Normal">通常モード</system:String>
     <system:String x:Key="Infrast.Mode.Rotation">一括シフト休暇</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.ByFacility">選択した施設ごとに交代</system:String>
     <system:String x:Key="Infrast.Mode.Rotation.Requirement">一括シフト休暇を使用する前に、ゲーム内で{key=Game.Operator}のシフト編成を手動で設定してください</system:String>
-    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve"> ｢{key=Infrast.Mode.Rotation}｣ の交代ロジックは、ゲーム内の基地右下にある ｢{key=Infrast.Mode.Rotation}｣ と全く同じです。
-現在の班にいるオペレーターの中で、いずれかの士気が0になると、班全体が次の班に交代します。
-交代スケジュールをカスタマイズする場合は ｢{key=Infrast.Mode.Custom}｣ をご利用ください。</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve">初期設定ではゲーム内の一括交代を使用し、士気が 0 のオペレーターがいる班を丸ごと交代します。
+｢{key=Infrast.Mode.Rotation.ByFacility}｣ を有効にすると、士気にかかわらず、選択した種類の全施設で個別の交代ボタンを押します。
+どちらの設定でもオペレーターを休ませます。
+｢{key=Infrast.Room.Processing}｣ と ｢{key=Infrast.Room.Training}｣ では交代できません。</system:String>
     <system:String x:Key="Infrast.OriginiumShardAutoReplenishment">源石の欠片を自動で補充</system:String>
     <system:String x:Key="Infrast.Preset.153Time3">153 3周/日</system:String>
     <system:String x:Key="Infrast.Preset.153Time4">153 4周/日</system:String>

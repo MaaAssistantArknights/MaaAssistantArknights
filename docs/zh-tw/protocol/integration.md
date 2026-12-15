@@ -475,7 +475,13 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 <br>
 `10000` - `Custom`：自訂換班模式，讀取使用者配置，可參閱 [基建排班協定](./base-scheduling-schema.md)。
 <br>
-`20000` - `Rotation`：一鍵輪換模式，會跳過控制中樞、發電站、宿舍、辦公室以及回收站；其餘設施不進行換班，但保留基本操作（如使用無人機、會客室邏輯）。  
+`20000` - `Rotation`：隊列輪換。輪換後保留無人機、線索等操作。  
+:::  
+::: field rotation_style  
+@type string  
+@default all  
+@optional  
+僅適用於 `mode = 20000`。預設 `all` 使用遊戲內一鍵輪換。`facility` 依進駐總覽順序逐一輪換 `facility` 中勾選的所有同類房間，僅處理有獨立輪換按鈕的設施。兩種方式皆會執行幹員休整，與是否選擇 `Dorm` 無關。  
 :::  
 ::: field facility  
 @type array<string>  
