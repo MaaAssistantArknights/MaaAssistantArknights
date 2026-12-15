@@ -778,6 +778,7 @@
         "postDelay": 1000,
         "next": [
             "Roguelike@ChooseOperFlag",
+            "Roguelike@RecruitCloseGuide",
             "Roguelike@GetDrops#next",
             "Roguelike@GetDropCompleted",
             "Roguelike@GetDropLeave"
@@ -805,7 +806,7 @@
         "roi": [0, 420, 1280, 175],
         "postDelay": 1000,
         "templThreshold": 0.85,
-        "next": ["Roguelike@ChooseOperFlag", "Roguelike@GetDropSelectRecruit"]
+        "next": ["Roguelike@ChooseOperFlag", "Roguelike@RecruitCloseGuide", "Roguelike@GetDropSelectRecruit"]
     },
     "Roguelike@GetDropSelectReward": {
         "Doc": "base_task",
