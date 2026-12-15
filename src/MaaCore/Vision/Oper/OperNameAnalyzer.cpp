@@ -13,7 +13,7 @@ asst::OperNameAnalyzer::ResultOpt asst::OperNameAnalyzer::analyze() const
         return std::nullopt;
     }
 
-    cv::Mat bin = make_bin_mask(ocr);
+    cv::Mat bin = make_color_mask(ocr, m_params.color_filter);
 
     int move = 0;
     bool isRight = (m_text_alignment == TextAlignment::Right);

@@ -50,14 +50,6 @@ cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter&
     return mask;
 }
 
-cv::Mat OCRerConfig::make_bin_mask(const cv::Mat& image) const
-{
-    if (m_params.color_filter) {
-        return make_color_mask(image, *m_params.color_filter);
-    }
-    return make_color_mask(image, OcrColorFilter::gray(m_params.bin_threshold_lower, m_params.bin_threshold_upper));
-}
-
 void OCRerConfig::set_required(std::vector<std::string> required) noexcept
 {
     m_params.required.clear();
@@ -129,8 +121,9 @@ void asst::OCRerConfig::set_use_raw(bool value) noexcept
 
 void OCRerConfig::set_bin_threshold(int lower, int upper)
 {
-    m_params.bin_threshold_lower = lower;
-    m_params.bin_threshold_upper = upper;
+    if (!m_params.filter_direct_ocr) {
+        m_params.color_filter = OcrColorFilter::gray(lower, upper);
+    }
 }
 
 void OCRerConfig::set_bin_expansion(int expansion)
@@ -151,11 +144,12 @@ void OCRerConfig::_set_task_info(OcrTaskInfo task_info)
     set_replace(task_info.replace_map, task_info.replace_full);
     m_params.use_char_model = task_info.is_ascii;
     m_params.without_det = task_info.without_det;
-    m_params.bin_threshold_lower = task_info.bin_threshold[0];
-    m_params.bin_threshold_upper = task_info.bin_threshold[1];
     m_params.use_raw = task_info.use_raw;
     m_params.order_by = task_info.order_by;
-    m_params.color_filter = std::move(task_info.color_filter);
+    m_params.filter_direct_ocr = task_info.color_filter.has_value();
+    m_params.color_filter = task_info.color_filter
+                                ? std::move(*task_info.color_filter)
+                                : OcrColorFilter::gray(task_info.bin_threshold[0], task_info.bin_threshold[1]);
 
     _set_roi(task_info.roi);
 }

@@ -21,10 +21,10 @@ OCRer::ResultsVecOpt OCRer::analyze(RawCache* frame_cache) const
         return std::nullopt;
     }
     const auto image_roi = make_roi(m_image, m_roi);
-    if (!m_params.color_filter) {
+    if (!m_params.filter_direct_ocr) {
         return analyze_roi(image_roi, frame_cache);
     }
-    const cv::Mat mask = make_color_mask(image_roi, *m_params.color_filter);
+    const cv::Mat mask = make_color_mask(image_roi, m_params.color_filter);
     if (mask.empty() || cv::countNonZero(mask) == 0) {
         return std::nullopt;
     }

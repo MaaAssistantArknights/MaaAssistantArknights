@@ -10,7 +10,7 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
         return std::nullopt;
     }
     cv::Mat img_roi = make_roi(m_image, m_roi);
-    cv::Mat bin = make_bin_mask(img_roi);
+    cv::Mat bin = make_color_mask(img_roi, m_params.color_filter);
 
     bin_left_trim(bin);
     bin_right_trim(bin);
@@ -48,7 +48,7 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
     OCRer ocr_analyzer(m_image, new_roi);
 
     config.without_det = true;
-    config.color_filter.reset();
+    config.filter_direct_ocr = false;
     ocr_analyzer.set_params(std::move(config));
 
     auto result = use_raw ? ocr_analyzer.analyze() : ocr_analyzer.analyze_masked(bin, m_roi);
