@@ -123,9 +123,20 @@ public class StageManager
         {
             if (!string.IsNullOrEmpty(entry.DisplayKey))
             {
-                entry.Display = LocalizationHelper.GetString(entry.DisplayKey);
+                entry.Display = FormatMiniGameDisplay(entry.DisplayKey, entry.IsClientSupported);
             }
         }
+    }
+
+    private static bool IsOriginiteHunterClientSupported()
+        => SettingsViewModel.GameSettings.ClientType is ClientType.Official or ClientType.Bilibili;
+
+    private static string FormatMiniGameDisplay(string displayKey, Func<bool>? isClientSupported = null)
+    {
+        var primary = LocalizationHelper.GetString(displayKey);
+        return isClientSupported is not null && !isClientSupported()
+            ? $"{primary} ({LocalizationHelper.GetString("Common.NotAdapted")})"
+            : primary;
     }
 
     /// <summary>
@@ -343,6 +354,7 @@ public class StageManager
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.Title"), DisplayKey = "Toolbox.MiniGame.Reclamation.Title", Value = "Reclamation", CategoryKey = "Toolbox.MiniGame.Category.Permanent" },
 
             // 撒尿牛丸
+            new() { Display = FormatMiniGameDisplay("Toolbox.MiniGame.OriginiteHunter", IsOriginiteHunterClientSupported), DisplayKey = "Toolbox.MiniGame.OriginiteHunter", Value = "OriginiteHunter", TipKey = "Toolbox.MiniGame.OriginiteHunter.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature", IsClientSupported = IsOriginiteHunterClientSupported },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.SsStore"), DisplayKey = "Toolbox.MiniGame.Name.SsStore", Value = "SS@Store@Begin", TipKey = "Toolbox.MiniGame.Name.SsStore.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.GreenTicketStore"), DisplayKey = "Toolbox.MiniGame.Name.GreenTicketStore", Value = "GreenTicket@Store@Begin", TipKey = "Toolbox.MiniGame.Name.GreenTicketStore.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.YellowTicketStore"), DisplayKey = "Toolbox.MiniGame.Name.YellowTicketStore", Value = "YellowTicket@Store@Begin", TipKey = "Toolbox.MiniGame.Name.YellowTicketStore.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },

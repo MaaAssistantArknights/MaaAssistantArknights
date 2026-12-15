@@ -39,6 +39,7 @@ public class MiniGame : NotifyPropertyChangedWithValue
     {
         PropertyChanged += Handler.OnPropertyChangedFactory(prefix);
         Reclamation.EventBinding(prefix + nameof(Reclamation) + ".");
+        OriginiteHunter.EventBinding(prefix + nameof(OriginiteHunter) + ".");
     }
 
     public string EventShopBlackList { get; set; } = string.Empty;
@@ -75,4 +76,7 @@ public class MiniGame : NotifyPropertyChangedWithValue
 
     [JsonInclude]
     public Reclamation Reclamation { get; private set; } = new();
+
+    [JsonInclude]
+    public OriginiteHunter OriginiteHunter { get; private set; } = new();
 }

@@ -1270,6 +1270,11 @@
                             ItemsSource="{Binding Source={StaticResource CategorizedMiniGames}}"
                             SelectedItem="{Binding SelectedMiniGameItem}">
                             <VirtualizingPanel.IsVirtualizingWhenGrouping>True</VirtualizingPanel.IsVirtualizingWhenGrouping>
+                            <ListBox.ItemContainerStyle>
+                                <Style BasedOn="{StaticResource TransparentListBoxItemStyle}" TargetType="{x:Type ListBoxItem}">
+                                    <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
@@ -1314,7 +1319,7 @@
                         HorizontalAlignment="Center"
                         Command="{s:Action StartMiniGame}"
                         Content="{DynamicResource TaskQueue.LinkStart}"
-                        IsEnabled="{c:Binding Run.CanStart}"
+                        IsEnabled="{c:Binding 'Run.CanStart and IsSelectedMiniGameEnabled'}"
                         Visibility="{c:Binding Run.Idle}" />
                     <Button
                         Grid.Row="1"
@@ -1358,6 +1363,14 @@
                                 Grid.RowSpan="2"
                                 Visibility="{c:Binding 'SelectedMiniGameItem.IsReclamation'}">
                                 <toolbox:ReclamationUserControl DataContext="{x:Static toolbox_vms:ReclamationUserControlModel.Instance}" />
+                            </Grid>
+
+                            <!--  源石自动巡检作战  -->
+                            <Grid
+                                Grid.Row="0"
+                                Grid.RowSpan="2"
+                                Visibility="{c:Binding 'SelectedMiniGameItem.IsOriginiteHunter'}">
+                                <toolbox:OriginiteHunterUserControl DataContext="{x:Static toolbox_vms:OriginiteHunterUserControlModel.Instance}" />
                             </Grid>
 
                             <!--  隐秘战线  -->
@@ -1495,7 +1508,7 @@
                                 Margin="0,12,0,0"
                                 Stretch="Uniform"
                                 StretchDirection="Both"
-                                Visibility="{c:Binding '!SelectedMiniGameItem.IsPixelPaint and !SelectedMiniGameItem.IsReclamation and !(SelectedMiniGameItem.IsStrongholdProtocol and IsStrongholdProtocolParamsVisible)'}">
+                                Visibility="{c:Binding '!SelectedMiniGameItem.IsPixelPaint and !SelectedMiniGameItem.IsReclamation and !SelectedMiniGameItem.IsOriginiteHunter and !(SelectedMiniGameItem.IsStrongholdProtocol and IsStrongholdProtocolParamsVisible)'}">
                                 <controls:TextBlock
                                     MaxWidth="150"
                                     Text="{Binding MiniGameTip}"
