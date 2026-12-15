@@ -52,7 +52,7 @@ asst::InfrastTask::InfrastTask(const AsstCallback& callback, Assistant* inst) :
     m_info_task_ptr->set_retry_times(0);
     m_mfg_task_ptr->set_ignore_error(true);
     m_mfg_info_task_ptr->set_ignore_error(true);
-    m_mfg_info_task_ptr->set_inspect_only(true);
+    m_mfg_info_task_ptr->set_mfg_mode(InfrastMfgTask::MfgMode::Inspect);
     m_trade_task_ptr->set_ignore_error(true);
     m_power_task_ptr->set_ignore_error(true);
     m_control_task_ptr->set_ignore_error(true);
@@ -158,6 +158,15 @@ bool asst::InfrastTask::set_params(const json::value& params)
                 return m_dorm_task_ptr_post;
             case infrast::FacilityStep::MfgInspect:
                 return m_mfg_info_task_ptr;
+            case infrast::FacilityStep::MfgDrones: {
+                // 独立回访，共享本轮识别到的赤金生产线，不注册补货插件。
+                auto task = std::make_shared<InfrastMfgTask>(m_callback, m_inst, TaskType);
+                task->set_task_data(m_task_data);
+                task->set_mfg_mode(InfrastMfgTask::MfgMode::DronesOnly);
+                task->set_drones_usage_from_params("PureGold");
+                task->set_ignore_error(true);
+                return task;
+            }
             case infrast::FacilityStep::Mfg:
                 return m_mfg_task_ptr;
             case infrast::FacilityStep::Trade:
@@ -203,6 +212,9 @@ bool asst::InfrastTask::set_params(const json::value& params)
             append_infrast_begin();
             return false;
         }
+        const bool defer_drones = std::ranges::find(*plan, infrast::FacilityStep::MfgDrones) != plan->end();
+        m_mfg_task_ptr->set_mfg_mode(
+            defer_drones ? InfrastMfgTask::MfgMode::DeferDrones : InfrastMfgTask::MfgMode::Normal);
         for (const auto step : *plan) {
             if (step == infrast::FacilityStep::DormPrepare && mode == Mode::Default && !fiammetta_recovery_enabled) {
                 continue;

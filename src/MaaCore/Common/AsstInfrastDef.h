@@ -27,6 +27,7 @@ enum class FacilityStep
                    // （自定义基建的菲亚梅塔由 plan 解析时插入的独立临时任务处理，不经过任何 step）
     DormRearrange, // 宿舍重排轮：清空全部宿舍后按心情升序安置低心情干员，剩余位置信赖补位
     MfgInspect,
+    MfgDrones,
     Mfg,
     Trade,
     Power,
@@ -104,8 +105,11 @@ inline std::optional<std::vector<FacilityStep>>
         if (mode == FacilityPlanMode::Rotation && auto_drones) {
             const auto mfg = std::ranges::find(result, FacilityStep::Mfg);
             const auto trade = std::ranges::find(result, FacilityStep::Trade);
-            if (mfg < trade && trade != result.end()) {
-                std::iter_swap(mfg, trade);
+            if (mfg != result.end() && trade != result.end()) {
+                if (trade < mfg) {
+                    std::iter_swap(mfg, trade);
+                }
+                result.insert(std::max(mfg, trade) + 1, FacilityStep::MfgDrones);
             }
         }
         return result;
@@ -129,18 +133,13 @@ inline std::optional<std::vector<FacilityStep>>
     if (enabled.contains("Control")) {
         result.emplace_back(FacilityStep::ControlForce);
     }
-    // 智能分配先巡检赤金生产线供贸易站评分，换班时再用剩余无人机加速制造站。
-    if (auto_drones && enabled.contains("Mfg") && enabled.contains("Trade")) {
-        result.emplace_back(FacilityStep::MfgInspect);
-        result.emplace_back(FacilityStep::Trade);
+    if (enabled.contains("Mfg")) {
         result.emplace_back(FacilityStep::Mfg);
     }
-    else {
-        if (enabled.contains("Mfg")) {
-            result.emplace_back(FacilityStep::Mfg);
-        }
-        if (enabled.contains("Trade")) {
-            result.emplace_back(FacilityStep::Trade);
+    if (enabled.contains("Trade")) {
+        result.emplace_back(FacilityStep::Trade);
+        if (auto_drones && enabled.contains("Mfg")) {
+            result.emplace_back(FacilityStep::MfgDrones);
         }
     }
     if (enabled.contains("Reception")) {

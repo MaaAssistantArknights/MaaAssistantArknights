@@ -1352,7 +1352,7 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Infrast.DormThreshold.Tip">カスタム シフトが有効な場合、このフィールドは自動入力と{key=Game.Operator} グループのあるルームに対してのみ有効です</system:String>
     <system:String x:Key="Infrast.DroneUsage">ドローンの使用</system:String>
     <system:String x:Key="Infrast.Drones.Auto">自動配分（龍門幣優先）</system:String>
-    <system:String x:Key="Infrast.Drones.Auto.Tip" xml:space="preserve">龍門幣の受注を優先して加速し、残ったドローンを純金の製造に使います。&#10;貿易所と製造所は自動で選択され、解除できません。&#10;通常モードでは製造所を事前に巡回するため、製造所が多いほど時間がかかります。</system:String>
+    <system:String x:Key="Infrast.Drones.Auto.Tip" xml:space="preserve">龍門幣の受注を優先して加速し、純金を製造している最初の製造所に戻って残りのドローンを使います。&#10;貿易所と製造所は自動で選択され、解除できません。</system:String>
     <system:String x:Key="Infrast.Drones.Chip">製造所-中級SoC</system:String>
     <system:String x:Key="Infrast.Drones.CombatRecord">製造所-作戦記録</system:String>
     <system:String x:Key="Infrast.Drones.Money">貿易所-龍門幣</system:String>
