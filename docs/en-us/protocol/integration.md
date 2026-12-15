@@ -1570,7 +1570,7 @@ Whether to enable this task.
 @type number  
 @default 0  
 @optional  
-Maximum number of runs, including losses. Use a nonnegative integer or 0 for unlimited runs.  
+`badge` / `triple` — Maximum number of runs, including losses. Use a nonnegative integer or 0 for unlimited runs.  
 :::  
 ::: field triple_target  
 @type number  

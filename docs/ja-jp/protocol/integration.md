@@ -1569,7 +1569,7 @@ Sarkaz テーマ、Investment モード、 ｢破棘成金分隊｣ または �
 @type number  
 @default 0  
 @optional  
-勝敗を問わず数える最大試合数。0 以上の整数で指定し、0 は無制限です。  
+`badge` / `triple` — 勝敗を問わず数える最大試合数。0 以上の整数で指定し、0 は無制限です。  
 :::  
 ::: field triple_target  
 @type number  

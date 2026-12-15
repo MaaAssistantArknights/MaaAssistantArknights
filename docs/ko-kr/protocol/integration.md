@@ -1571,7 +1571,7 @@ Sarkaz 테마, Investment 모드, "연금술 분대" 또는 "지원 분대"일 �
 @type number  
 @default 0  
 @optional  
-승패에 관계없이 집계하는 최대 판수입니다. 0 이상의 정수이며 0은 무제한입니다.  
+`badge` / `triple` — 승패에 관계없이 집계하는 최대 판수입니다. 0 이상의 정수이며 0은 무제한입니다.  
 :::  
 ::: field triple_target  
 @type number  

@@ -46,7 +46,7 @@ public class AsstStrongholdProtocolTask : AsstBaseTask
     public int Runs { get; set; } = 60;
 
     /// <summary>
-    /// Gets or sets 总局数上限，0 不限
+    /// Gets or sets 总局数上限，仅 badge 和 triple 生效，0 不限
     /// </summary>
     public int Attempts { get; set; }
 
@@ -57,16 +57,19 @@ public class AsstStrongholdProtocolTask : AsstBaseTask
     public override (AsstTaskType TaskType, JObject Params) Serialize()
     {
         var data = new JObject { ["mode"] = Mode };
-        if (Mode == "badge")
+        if (Mode is "badge" or "triple")
         {
             data["theme"] = Season.ToString();
+            data["attempts"] = Attempts;
+        }
+
+        if (Mode == "badge")
+        {
             data["target"] = Target;
             data["runs"] = Runs;
-            data["attempts"] = Attempts;
         }
         else if (Mode == "triple")
         {
-            data["theme"] = Season.ToString();
             data["triple_target"] = TripleTarget;
             data["max_upgrade_cost"] = MaxUpgradeCost;
         }

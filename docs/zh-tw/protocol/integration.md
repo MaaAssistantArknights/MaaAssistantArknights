@@ -1570,7 +1570,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 @type number  
 @default 0  
 @optional  
-最多嘗試的局數，勝負均計入。須為非負整數，0 表示不限。  
+`badge` / `triple` — 最多嘗試的局數，勝負均計入。須為非負整數，0 表示不限。  
 :::  
 ::: field triple_target  
 @type number  

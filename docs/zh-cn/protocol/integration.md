@@ -1569,7 +1569,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @type number  
 @default 0  
 @optional  
-最多尝试的局数，胜负均计入。须为非负整数，0 表示不限。  
+`badge` / `triple` — 最多尝试的局数，胜负均计入。须为非负整数，0 表示不限。  
 :::  
 ::: field triple_target  
 @type number  
