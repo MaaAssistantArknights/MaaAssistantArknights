@@ -3995,6 +3995,11 @@
         "roi": [34, 559, 154, 161],
         "next": ["CloseSendClue"]
     },
+    "Win32InfrastClueQuickSendDuplicates": {
+        "baseTask": "InfrastClueQuickSendDuplicates",
+        "template": "InfrastClueQuickSendDuplicates.png",
+        "next": ["InfrastClueQuickSendWait"]
+    },
     "InfrastClueQuickSendWait": {
         "algorithm": "JustReturn",
         "postDelay": 500,
@@ -4002,6 +4007,7 @@
     },
     "InfrastClueQuickSendLoading": {
         "baseTask": "LoadingText",
+        "maxTimes": 20,
         "next": ["InfrastClueQuickSendWait"]
     },
     "InfrastClueQuickSendRetry": {
@@ -4046,6 +4052,11 @@
         "maskRange": [1, 255],
         "postDelay": 1000,
         "next": ["InfrastClueQuickSendDuplicates", "SelectClue", "CloseSendClue"]
+    },
+    "Win32SendClues": {
+        "baseTask": "SendClues",
+        "template": "SendClues.png",
+        "next": ["Win32InfrastClueQuickSendDuplicates", "SelectClue", "CloseSendClue"]
     },
     "SelectClue": {
         "action": "ClickSelf",

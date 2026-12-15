@@ -322,11 +322,16 @@ bool asst::InfrastReceptionTask::back_to_reception_main()
 
 bool asst::InfrastReceptionTask::send_clue()
 {
-    ProcessTask task(*this, { "SendClues" });
-    if (ctrler()->is_win32()) {
-        task.override_next("InfrastClueQuickSendDuplicates", { "InfrastClueQuickSendWait" });
+    const bool use_win32_chain = ctrler()->is_win32() && Task.get("Win32SendClues");
+    ProcessTask task(*this, { use_win32_chain ? "Win32SendClues" : "SendClues" });
+    if (!task.set_retry_times(20).run()) {
+        return false;
     }
-    return task.set_retry_times(20).run();
+    if (task.get_last_task_name() == "InfrastClueQuickSendLoading") {
+        LogWarn << __FUNCTION__ << "timed out waiting for clue submission";
+        return false;
+    }
+    return true;
 }
 
 bool asst::InfrastReceptionTask::shift()
