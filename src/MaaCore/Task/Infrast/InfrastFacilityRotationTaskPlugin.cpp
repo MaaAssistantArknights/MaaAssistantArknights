@@ -44,46 +44,37 @@ void InfrastFacilityRotationTaskPlugin::set_facilities(const std::vector<std::st
     }
 }
 
-std::string InfrastFacilityRotationTaskPlugin::identify_facility(const cv::Mat& image, int center_y)
+std::string InfrastFacilityRotationTaskPlugin::identify_facility(
+    const cv::Mat& image,
+    int center_y,
+    const MatchTaskInfo& level,
+    const MatchTaskPtr& icon_task)
 {
-    const auto level = Task.get<MatchTaskInfo>("InfrastRotationLevel");
-    const auto facility = Task.get<MatchTaskInfo>("InfrastRotationFacility");
-    if (!level || !facility || facility->special_params.empty() ||
-        level->color_scales.size() != RotationLevelFacilities.size() || level->special_params.empty() ||
-        level->special_params.front() <= 0) {
-        LogError << __FUNCTION__ << "invalid facility recognition parameters";
-        return {};
-    }
-
     // 等级标记紧跟设施名，只看完整的名称行，避开下方产物文字
     const Rect bounds(0, 0, image.cols, image.rows);
-    const auto label = Rect(level->roi.x, center_y, 0, 0).move(level->rect_move);
-    if (!level->roi.include(label) || !bounds.include(label) || label.width <= 0 || label.height <= 0) {
+    const auto label = Rect(level.roi.x, center_y, 0, 0).move(level.rect_move);
+    if (!level.roi.include(label) || !bounds.include(label)) {
         return {};
     }
     cv::Mat hsv;
     cv::cvtColor(make_roi(image, label), hsv, cv::COLOR_BGR2HSV);
     for (size_t i = 0; i < RotationLevelFacilities.size(); ++i) {
-        const auto* range = std::get_if<MatchTaskInfo::ColorRange>(&level->color_scales[i]);
-        if (!range) {
-            LogError << __FUNCTION__ << "invalid facility color range";
-            return {};
-        }
+        const auto& range = std::get<MatchTaskInfo::ColorRange>(level.color_scales[i]);
         cv::Mat mask;
-        cv::inRange(hsv, range->first, range->second, mask);
-        if (cv::countNonZero(mask) >= level->special_params.front()) {
+        cv::inRange(hsv, range.first, range.second, mask);
+        if (cv::countNonZero(mask) >= level.special_params.front()) {
             return RotationLevelFacilities[i];
         }
     }
 
     // 白色等级标记无法区分设施，取名称和编辑队列按钮之间的背景图标
-    auto roi = facility->roi;
-    roi.y += center_y + facility->special_params.front();
-    if (!bounds.include(roi) || roi.width <= 0 || roi.height <= 0) {
+    auto roi = icon_task->roi;
+    roi.y += center_y + icon_task->special_params.front();
+    if (!bounds.include(roi)) {
         return {};
     }
     Matcher icon(image);
-    icon.set_task_info(facility);
+    icon.set_task_info(icon_task);
     icon.set_roi(roi);
     if (auto match = icon.analyze()) {
         if (auto it = RotationIconFacilities.find(match->templ_name); it != RotationIconFacilities.end()) {
@@ -101,9 +92,8 @@ std::optional<int> InfrastFacilityRotationTaskPlugin::measure_shift(
 {
     const auto& area = task.roi;
     const auto strip = area.move(task.rect_move);
-    if (before.empty() || before.type() != CV_8UC3 || after.type() != before.type() || before.size() != after.size() ||
-        !Rect(0, 0, before.cols, before.rows).include(area) || !area.include(strip) || strip.width != area.width ||
-        strip.width <= 0 || strip.height <= 0) {
+    if (strip.width <= 0 || strip.height <= 0 || !area.include(strip) ||
+        !Rect(0, 0, before.cols, before.rows).include(area) || !Rect(0, 0, after.cols, after.rows).include(area)) {
         return std::nullopt;
     }
 
@@ -156,13 +146,30 @@ bool InfrastFacilityRotationTaskPlugin::_run()
     const auto overlap = Task.get<MatchTaskInfo>("InfrastRotationOverlap");
     const auto arrow = Task.get<MatchTaskInfo>("InfrastRotationArrow");
     const auto swipe = Task.get("InfrastRotationSwipe");
-    if (!first || !overlap || overlap->templ_thresholds.empty() || overlap->special_params.size() < 2 ||
-        overlap->special_params[0] < 0 || overlap->special_params[1] <= 0 || overlap->max_times <= 0 || !arrow ||
-        arrow->special_params.empty() || arrow->special_params.front() < 0 || !swipe ||
-        swipe->special_params.size() < 4) {
-        LogError << __FUNCTION__ << "invalid rotation parameters";
+    const auto level = Task.get<MatchTaskInfo>("InfrastRotationLevel");
+    const auto icon_task = Task.get<MatchTaskInfo>("InfrastRotationFacility");
+    if (!first || !overlap || !arrow || !swipe || !level || !icon_task) {
+        LogError << __FUNCTION__ << "missing rotation task";
         return false;
     }
+    if (level->rect_move.width <= 0 || level->rect_move.height <= 0 || level->special_params.empty() ||
+        level->special_params.front() <= 0 || level->color_scales.size() != RotationLevelFacilities.size() ||
+        !std::ranges::all_of(level->color_scales, [](const auto& range) {
+            return std::holds_alternative<MatchTaskInfo::ColorRange>(range);
+        })) {
+        LogError << __FUNCTION__ << "invalid InfrastRotationLevel";
+        return false;
+    }
+    if (icon_task->roi.width <= 0 || icon_task->roi.height <= 0 || icon_task->special_params.empty()) {
+        LogError << __FUNCTION__ << "invalid InfrastRotationFacility";
+        return false;
+    }
+    if (overlap->special_params.size() < 2 || overlap->special_params[0] < 0 || overlap->special_params[1] <= 0 ||
+        arrow->special_params.empty() || arrow->special_params.front() < 0) {
+        LogError << __FUNCTION__ << "invalid rotation scroll parameters";
+        return false;
+    }
+
     auto image = ctrler()->get_image();
     if (image.empty()) {
         return false;
@@ -197,7 +204,7 @@ bool InfrastFacilityRotationTaskPlugin::_run()
                 if (y <= last_clicked_y + row_tolerance) {
                     continue;
                 }
-                const auto facility = identify_facility(image, y);
+                const auto facility = identify_facility(image, y, *level, icon_task);
                 if (facility.empty()) {
                     LogWarn << __FUNCTION__ << "failed to identify rotation facility at" << rect << "page" << page;
                     continue;
@@ -233,10 +240,10 @@ bool InfrastFacilityRotationTaskPlugin::_run()
             !ctrler()->swipe(
                 swipe->specific_rect,
                 swipe->rect_move,
-                params[0],
-                to_swipe_extra_direction(params[1]),
-                params[2] / 10.0,
-                params[3] / 10.0,
+                params.empty() ? 0 : params[0],
+                params.size() < 2 ? SwipeExtraDirection::None : to_swipe_extra_direction(params[1]),
+                params.size() < 3 ? 1 : params[2] / 10.0,
+                params.size() < 4 ? 1 : params[3] / 10.0,
                 false,
                 swipe->high_resolution_swipe_fix) ||
             !sleep(swipe->post_delay)) {
@@ -244,23 +251,22 @@ bool InfrastFacilityRotationTaskPlugin::_run()
         }
 
         // 两次测得的位移一致后，才把上页最后点击的行映射到当前页
-        auto shift = measure_shift(image, ctrler()->get_image(), *overlap);
-        bool settled = false;
+        auto previous = measure_shift(image, ctrler()->get_image(), *overlap);
+        std::optional<int> shift;
         for (int retry = 0; retry < overlap->max_times && !need_exit(); ++retry) {
             if (!sleep(swipe->post_delay)) {
                 return false;
             }
             auto next = ctrler()->get_image();
             auto current = measure_shift(image, next, *overlap);
-            if (shift && current && std::abs(*current - *shift) <= tolerance) {
+            if (previous && current && std::abs(*current - *previous) <= tolerance) {
                 shift = current;
                 image = std::move(next);
-                settled = true;
                 break;
             }
-            shift = current;
+            previous = current;
         }
-        if (!settled || !shift || *shift < -tolerance) {
+        if (!shift || *shift < -tolerance) {
             LogWarn << __FUNCTION__ << "cannot confirm work area scroll";
             return false;
         }
