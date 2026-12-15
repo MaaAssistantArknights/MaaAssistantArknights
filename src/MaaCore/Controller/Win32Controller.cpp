@@ -418,18 +418,29 @@ bool Win32Controller::swipe(
     };
 
     // Win32 输入（如 Seize 的 SendInput）为异步注入且无内置节拍，不等待会使整段滑动在
-    // 毫秒级完成，被游戏判定为点击。按绝对节拍控制：以本段滑动起点为基准，
-    // 第 k 步对齐 start + k * interval_ms，调用耗时吃进预算，超时不补立即继续
+    // 毫秒级完成，被游戏判定为点击。默认按绝对节拍控制，调用耗时计入每步预算。
     // AnchoredTouch 底层 touch_move 每步需等待一帧注入提交（约 12ms 节拍），沿用 2ms 步距
     // 会让实际耗时随步数成倍膨胀，步距与底层节拍对齐后实际耗时≈计划时长
     static constexpr int AnchoredTouchSwipeIntervalMs = 13;
-    const int interval_ms =
-        (m_mouse_method & Win32Input::AnchoredTouch) != 0 ? AnchoredTouchSwipeIntervalMs : SwipeIntervalMs;
-    auto tick_start = std::chrono::steady_clock::now();
-    int move_step = 0;
-    auto move_func = [this, &tick_start, &move_step, &interval_ms](int x, int y) {
+    // PostMsg-WindowPos 每步都异步移动窗口并投递鼠标消息，按约 60 Hz 采样，减少排队的窗口移动。
+    static constexpr int WindowPosSwipeIntervalMs = 16;
+    const bool post_window_pos = (m_mouse_method & Win32Input::PostMessageWithWindowPos) != 0;
+    int interval_ms = SwipeIntervalMs;
+    if (post_window_pos) {
+        interval_ms = WindowPosSwipeIntervalMs;
+    }
+    else if ((m_mouse_method & Win32Input::AnchoredTouch) != 0) {
+        interval_ms = AnchoredTouchSwipeIntervalMs;
+    }
+    auto next_move = std::chrono::steady_clock::now();
+    auto move_func = [this, &next_move, interval_ms, post_window_pos](int x, int y) {
         bool ret = unit_touch_move(0, x, y, 0);
-        high_res_sleep_until(tick_start + ++move_step * std::chrono::milliseconds(interval_ms));
+        if (post_window_pos) {
+            // 从实际投递时间起算，调度延迟后避免连续补发多次移动。
+            next_move = std::chrono::steady_clock::now();
+        }
+        next_move += std::chrono::milliseconds(interval_ms);
+        high_res_sleep_until(next_move);
         return ret;
     };
 
@@ -444,9 +455,7 @@ bool Win32Controller::swipe(
     };
 
     auto do_swipe = [&](int _x1, int _y1, int _x2, int _y2, int _duration) -> bool {
-        // 每段滑动各自成段，重置绝对节拍的起点与步计数
-        tick_start = std::chrono::steady_clock::now();
-        move_step = 0;
+        next_move = std::chrono::steady_clock::now();
         if (need_pause) {
             return interpolate_swipe_with_pause(
                 _x1,
