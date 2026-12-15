@@ -2485,6 +2485,13 @@
         "postDelay": 500,
         "next": ["RecruitRefreshConfirm@LoadingText", "Recruit@OfflineConfirm", "SleepThenStop"]
     },
+    "RecruitRefreshCancel": {
+        "template": "PopupCancel.png",
+        "roi": [0, 400, 650, 160],
+        "action": "ClickSelf",
+        "rectMove": [420, 20, 36, 36],
+        "postDelay": 500
+    },
     "SleepThenStop": {
         "algorithm": "JustReturn",
         "postDelay": 2000
@@ -3624,6 +3631,10 @@
         "preDelay": 1000,
         "postDelay": 2000
     },
+    "InfrastProductionBottomLeftTab": {
+        "baseTask": "InfrastBottomLeftTab",
+        "specificRect": [16, 684, 20, 16]
+    },
     "InfrastDormConfirmButton": {
         "algorithm": "JustReturn",
         "action": "ClickRect",
@@ -3983,6 +3994,30 @@
         "action": "ClickSelf",
         "roi": [34, 559, 154, 161],
         "next": ["CloseSendClue"]
+    },
+    "InfrastClueQuickSendWait": {
+        "algorithm": "JustReturn",
+        "postDelay": 500,
+        "next": ["InfrastClueQuickSendLoading", "InfrastClueQuickSendRetry", "CloseSendClue"]
+    },
+    "InfrastClueQuickSendLoading": {
+        "baseTask": "LoadingText",
+        "next": ["InfrastClueQuickSendWait"]
+    },
+    "InfrastClueQuickSendRetry": {
+        "Doc": "仅在快捷传递按钮仍为蓝色时补点",
+        "baseTask": "InfrastClueQuickSendDuplicates",
+        "template": "InfrastClueQuickSendDuplicates.png",
+        "method": "HSVCount",
+        "colorScales": [
+            [
+                [85, 80, 100],
+                [115, 255, 255]
+            ]
+        ],
+        "maxTimes": 2,
+        "exceededNext": ["CloseSendClue"],
+        "next": ["InfrastClueQuickSendWait"]
     },
     "ReceptionFlag": {
         "roi": [350, 0, 200, 100]

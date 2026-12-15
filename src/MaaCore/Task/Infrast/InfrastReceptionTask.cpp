@@ -322,8 +322,10 @@ bool asst::InfrastReceptionTask::back_to_reception_main()
 
 bool asst::InfrastReceptionTask::send_clue()
 {
-    // 优先检测是否存在“快捷传递重复线索”按钮（官服特性），若存在则点击一次
     ProcessTask task(*this, { "SendClues" });
+    if (ctrler()->is_win32()) {
+        task.override_next("InfrastClueQuickSendDuplicates", { "InfrastClueQuickSendWait" });
+    }
     return task.set_retry_times(20).run();
 }
 

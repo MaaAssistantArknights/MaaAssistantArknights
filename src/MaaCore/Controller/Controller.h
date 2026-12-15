@@ -65,6 +65,15 @@ public:
 
     ControllerType get_controller_type() const noexcept;
 
+    bool is_win32() const noexcept
+    {
+#ifdef _WIN32
+        return m_controller_type == ControllerType::Win32;
+#else
+        return false;
+#endif
+    }
+
     ControllerAPI* get_underlying() const noexcept { return m_controller.get(); }
 
     cv::Mat get_image(bool raw = false);
