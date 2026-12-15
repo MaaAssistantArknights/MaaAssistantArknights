@@ -92,6 +92,16 @@ Choose this mode to earn clears for individual strategies. Select Season 3, ｢R
 - ｢Badge goal｣ sets the total clears required per strategy. A gold badge requires 3 clears (default) and a colored badge requires 6. MAA picks a strategy that still needs clears, buys and deploys operators, and plays the run to the end.
 - ｢Clears｣ sets the number of wins to earn during this task, from 1 to 999 (default 60). MAA keeps trying after a loss. It selects the return button after each run and stops when it reaches the win target. If it confirms that every strategy has reached the badge goal, it stops early on the strategy selection screen.
 
+#### Farm triples (medal mission)
+
+Start from the same screen as badge farming. MAA prioritizes duplicates and can merge the same operator repeatedly. When no suitable purchase remains, MAA refreshes the shop even with just 1 coin left. If an unaffordable card matches an unmerged operator you own or another operator on the shelf, MAA tries to freeze the shop for the next round.
+
+The defaults are 100 triples and a maximum upgrade cost of 3. Set the triple target to 0 for unlimited triples.
+
+Set the maximum upgrade cost to -1 to disable shop upgrades or 0 to allow only free upgrades.
+
+Triples from losses also count. MAA stops after the run that reaches the target.
+
 ### Reclamation Algorithm
 
 #### Tales Within the Sand

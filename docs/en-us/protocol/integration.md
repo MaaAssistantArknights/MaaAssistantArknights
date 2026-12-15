@@ -1527,7 +1527,7 @@ Maximum number of craft batches per session. Only effective for Tales theme.
 </details>
 
 - `StrongholdProtocol`  
-  For both modes, call `AsstAppendTask` with `type` set to `StrongholdProtocol` and select the mode with `params.mode`. For the starting screen for each mode, see the [Stronghold Protocol guide](../manual/introduction/tools.md#stronghold-protocol).
+  Call `AsstAppendTask` with `type` set to `StrongholdProtocol` and select the mode with `params.mode`. For the starting screen for each mode, see the [Stronghold Protocol guide](../manual/introduction/tools.md#stronghold-protocol).
 
 Pass the following `params` to run the score farming pipeline directly.
 
@@ -1546,35 +1546,47 @@ Whether to enable this task.
 @type string  
 @default badge  
 @optional  
-`score` selects ｢Farm score (idle rush)｣. `badge` selects ｢Farm badges (full clear)｣. Only badge farming uses `theme`, `target`, `runs` and `attempts`.  
+`score` selects ｢Farm score (idle rush)｣. `badge` selects ｢Farm badges (full clear)｣. `triple` selects ｢Farm triples (medal mission)｣.  
 :::  
 ::: field theme  
 @type string  
 @default Regulation  
 @optional  
-`Regulation` selects Season 3. `Alliance` selects Season 2, which is currently unavailable. A task added with `Alliance` ends without starting a run.  
+`badge`, `triple` — `Regulation` selects Season 3. `Alliance` selects Season 2, which is currently unavailable. A task added with `Alliance` ends without starting a run.  
 :::  
 ::: field target  
 @type number  
 @default 3  
 @optional  
-Total clears required per strategy. Use `3` for gold badges or `6` for colored badges. The task ends early if it confirms that all strategies have reached this goal.  
+`badge` — Total clears required per strategy. Use `3` for gold badges or `6` for colored badges. The task ends early if it confirms that all strategies have reached this goal.  
 :::  
 ::: field runs  
 @type number  
 @default 60  
 @optional  
-Number of wins to earn during this task. Must be a positive integer. Only wins count, and the task ends when it reaches this number.  
+`badge` — Number of wins to earn during this task. Must be a positive integer. Only wins count, and the task ends when it reaches this number.  
 :::  
 ::: field attempts  
 @type number  
 @default 0  
 @optional  
-Maximum number of runs to play during this task, counting both wins and losses. Must be a nonnegative integer. Use `0` for unlimited attempts. Reaching the limit ends the task normally, even with fewer than `runs` wins.  
+Maximum number of runs, including losses. Use a nonnegative integer or 0 for unlimited runs.  
+:::  
+::: field triple_target  
+@type number  
+@default 100  
+@optional  
+`triple` — Number of triples to complete during this task, including losses. Use a nonnegative integer or 0 for unlimited triples. MAA stops after the run that reaches the target.  
+:::  
+::: field max_upgrade_cost  
+@type number  
+@default 3  
+@optional  
+`triple` — Maximum shop upgrade cost. Use an integer of -1 or greater. Set the maximum upgrade cost to -1 to disable shop upgrades or 0 to allow only free upgrades.  
 :::  
 ::::
 
-`AsstAppendTask` returns `0` for an unknown `mode`. In `badge` mode, it also returns `0` for an unknown `theme` or an out-of-range `target`, `runs` or `attempts` value for `Regulation`.
+`AsstAppendTask` returns `0` for an unknown `mode`. In `badge` mode, it also returns `0` for an unknown `theme` or an out-of-range `target`, `runs` or `attempts` value for `Regulation`. Triple farming also rejects unknown themes and invalid run limits, triple targets or upgrade costs.
 
 - `Custom`  
   Custom Task

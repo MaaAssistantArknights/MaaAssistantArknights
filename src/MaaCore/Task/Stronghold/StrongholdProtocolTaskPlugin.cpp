@@ -60,6 +60,12 @@ bool StrongholdProtocolTaskPlugin::verify(AsstMsg msg, const json::value& detail
     return task == "StrongholdProtocol@Farm@Begin";
 }
 
+StrongholdProtocolTaskPlugin& StrongholdProtocolTaskPlugin::set_triple(std::optional<TripleOptions> options) noexcept
+{
+    m_triple = options;
+    return *this;
+}
+
 StrongholdProtocolTaskPlugin& StrongholdProtocolTaskPlugin::set_target(int target) noexcept
 {
     m_target = target;
@@ -78,6 +84,15 @@ StrongholdProtocolTaskPlugin& StrongholdProtocolTaskPlugin::set_attempts(int att
     return *this;
 }
 
+bool StrongholdProtocolTaskPlugin::farming_finished() const noexcept
+{
+    if (m_attempts > 0 && m_attempted >= m_attempts) {
+        return true;
+    }
+    // 三连目标在结算后检查，避免留下未完成的存档。
+    return m_triple ? m_triple->target > 0 && m_settled_triples >= m_triple->target : m_cleared >= m_runs;
+}
+
 bool StrongholdProtocolTaskPlugin::_run()
 {
     LogTraceFunction;
@@ -91,7 +106,7 @@ bool StrongholdProtocolTaskPlugin::_run()
     constexpr auto leave_timeout = std::chrono::seconds(30);
     auto last_progress = std::chrono::steady_clock::now();
     auto last_in_garrison = last_progress;
-    while (!need_exit() && m_cleared < m_runs && (m_attempts <= 0 || m_attempted < m_attempts)) {
+    while (!need_exit() && !farming_finished()) {
         if (std::chrono::steady_clock::now() - last_progress > stall_timeout) {
             save_img(utils::path("debug") / utils::path("stronghold"), false);
             LogError << __FUNCTION__ << "no progress for" << stall_timeout.count() << "minutes, task stopped";
@@ -506,7 +521,7 @@ StrongholdProtocolTaskPlugin::StrategyResult StrongholdProtocolTaskPlugin::pick_
                 for (const auto& hit : *hits) {
                     const Rect cell = hit.rect.move(task->rect_move);
                     evidence.emplace_back(cell.x + cell.width / 2.0, cell.y + cell.height / 2.0);
-                    if (meets_target) {
+                    if (meets_target && !m_triple) {
                         completed.emplace_back(cell);
                     }
                 }
@@ -695,6 +710,10 @@ StrongholdProtocolTaskPlugin::StrategyResult StrongholdProtocolTaskPlugin::pick_
                 OCRer name(panel);
                 name.set_task_info("StrongholdProtocol@StrategyName");
                 if (const auto rows = name.analyze(); rows && !rows->front().text.empty()) {
+                    if (m_triple) {
+                        strategy_name = rows->front().text;
+                        break;
+                    }
                     if (const auto count = read_strategy_passed(panel)) {
                         strategy_name = rows->front().text;
                         passed = *count;
@@ -711,7 +730,7 @@ StrongholdProtocolTaskPlugin::StrategyResult StrongholdProtocolTaskPlugin::pick_
                 continue;
             }
             tried.emplace_back(strategy_name);
-            if (passed >= m_target) {
+            if (!m_triple && passed >= m_target) {
                 continue;
             }
 
@@ -734,6 +753,10 @@ StrongholdProtocolTaskPlugin::StrategyResult StrongholdProtocolTaskPlugin::pick_
                     !need_exit()) {
                     next_scene = scene;
                     m_current_strategy = strategy_name;
+                    if (m_triple) {
+                        LogInfo << "Triple farming strategy:" << strategy_name;
+                        return StrategyResult::Selected;
+                    }
                     LogInfo << "select strategy:" << strategy_name << "passed" << passed << "target" << m_target;
                     auto info = basic_info_with_what("StrongholdStrategy");
                     info["details"]["name"] = strategy_name;
@@ -752,7 +775,8 @@ StrongholdProtocolTaskPlugin::StrategyResult StrongholdProtocolTaskPlugin::pick_
             if (!verified) {
                 LogWarn << "reached the end of the strategy list with unverified cards";
             }
-            return verified && !need_exit() ? StrategyResult::AllCompleted : StrategyResult::IncompleteScan;
+            return !m_triple && verified && !need_exit() ? StrategyResult::AllCompleted
+                                                         : StrategyResult::IncompleteScan;
         }
         if (page + 1 == max_pages || !scroll(false)) {
             break;
@@ -1254,6 +1278,9 @@ bool StrongholdProtocolTaskPlugin::can_buy_card(
     ShopPhase phase,
     int slots)
 {
+    if (phase == ShopPhase::Triple) {
+        return !card.name.empty() && card.is_oper && card.cost > 0;
+    }
     if (phase == ShopPhase::PromotionReward) {
         return true;
     }
@@ -1401,7 +1428,13 @@ std::optional<bool> StrongholdProtocolTaskPlugin::panel_is_elite(const cv::Mat& 
 std::optional<StrongholdProtocolTaskPlugin::ShopCard>
     StrongholdProtocolTaskPlugin::promotion_reward(const std::vector<ShopCard>& cards, const BoardState& board)
 {
-    return is_reward_shop(cards) ? shop_pick(cards, board, 0, -1) : std::nullopt;
+    if (!is_reward_shop(cards)) {
+        return std::nullopt;
+    }
+    if (m_triple) {
+        return triple_pick(cards, board, 0, 0, false);
+    }
+    return shop_pick(cards, board, 0, -1);
 }
 
 std::optional<StrongholdProtocolTaskPlugin::ShopCard> StrongholdProtocolTaskPlugin::shop_pick(
@@ -1543,6 +1576,9 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_o
         return PurchaseResult::Skipped;
     }
     const auto gold0 = card.cost == 0 ? std::nullopt : read_gold(before);
+    if (phase == ShopPhase::Triple && (!gold0 || *gold0 < card.cost)) {
+        return PurchaseResult::Skipped;
+    }
     if (phase == ShopPhase::FillVacancy && (!gold0 || *gold0 >= MinGoldToRefresh || *gold0 < card.cost)) {
         return PurchaseResult::Skipped;
     }
@@ -1589,7 +1625,7 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_o
         ProcessTask(*this, { "StrongholdProtocol@PopupClose" }).run();
         return PurchaseResult::Failed;
     }
-    if (!saw_trait || (phase == ShopPhase::FillVacancy && card.name != selected_name) ||
+    if (!saw_trait || ((phase == ShopPhase::FillVacancy || phase == ShopPhase::Triple) && card.name != selected_name) ||
         !can_buy_card(board, card, phase, slots)) {
         LogInfo << __FUNCTION__ << "canceling shop selection" << card.name << "at" << card.x;
         // 再点已选卡面会直接成交。取消后须确认余额和原卡槽，才能继续选购。
@@ -1637,6 +1673,17 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_o
     sleep(600); // 买入动画结束后，备战席和赠送卡槽才同时可读。
     after = ctrler()->get_image();
     cards_after = read_shop_cards(after);
+    // 第三张入手后奖励可能晚于扣款出现。等赠卡稳定再记账和部署。
+    if (m_triple) {
+        const auto held = board.purchases.find(card.name);
+        if (held != board.purchases.end() && held->second.unmerged == 2) {
+            for (int retry = 0; retry < 3 && !is_reward_shop(cards_after) && !need_exit(); ++retry) {
+                sleep(200);
+                after = ctrler()->get_image();
+                cards_after = read_shop_cards(after);
+            }
+        }
+    }
     if (card.cost == 0) {
         // 领取免费卡不会扣钱，须确认原卡已从该槽位消失。
         const bool still_there = std::ranges::any_of(cards_after, [&card](const ShopCard& c) {
@@ -1711,7 +1758,7 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_a
             card = *reward;
             phase = ShopPhase::PromotionReward;
         }
-        else if (phase == ShopPhase::Early || phase == ShopPhase::Opening) {
+        else if (m_triple || phase == ShopPhase::Early || phase == ShopPhase::Opening) {
             return PurchaseResult::Skipped;
         }
     }
@@ -1751,7 +1798,14 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_a
         const auto slots_after = slots_left(after);
         const auto freed = slots_before && slots_after ? std::optional { *slots_after - *slots_before } : std::nullopt;
         record_promotion(board, card, freed);
-        const auto reward = shop_pick(cards_after, board, 0, -1);
+        if (m_triple) {
+            ++m_triples;
+            LogInfo << "Triple confirmed:" << card.name << "total" << m_triples;
+        }
+        const auto reward = promotion_reward(cards_after, board);
+        if (!reward) {
+            break;
+        }
         LogInfo << "promotion after purchase:" << card.name << "purchases" << count << "reward" << reward->name;
         board.pending_deploy = true;
         before = after;
@@ -1882,6 +1936,249 @@ bool StrongholdProtocolTaskPlugin::is_opening(BoardState& board, std::optional<i
            board.promotion_tiles.empty() && !board.unknown_displaced && board.displaced.empty();
 }
 
+std::optional<StrongholdProtocolTaskPlugin::ShopCard> StrongholdProtocolTaskPlugin::triple_pick(
+    const std::vector<ShopCard>& cards,
+    const BoardState& board,
+    int gold,
+    int bench_size,
+    bool only_complete)
+{
+    const bool reward = is_reward_shop(cards);
+    std::optional<ShopCard> best;
+    std::tuple<int, int, int, int> best_score;
+    for (const auto& card : cards) {
+        if (!card.is_oper || card.empty || card.cost < 0 || card.cost > gold || (card.cost == 0) != reward ||
+            (!reward && card.name.empty())) {
+            continue;
+        }
+        const auto it = board.purchases.find(card.name);
+        const int held = it == board.purchases.end() ? 0 : std::clamp(it->second.unmerged, 0, 2);
+        int group = held;
+        int cost = card.cost;
+        if (!reward) {
+            // 同架有多张时按凑齐所需的总费用排序。每次只买一张，成交后重读，避免奖励覆盖原卡位。
+            std::vector<int> prices;
+            for (const auto& other : cards) {
+                if (other.is_oper && !other.empty && other.name == card.name && other.cost > 0) {
+                    prices.push_back(other.cost);
+                }
+            }
+            std::ranges::sort(prices);
+            if (card.cost != prices.front()) {
+                continue;
+            }
+            int affordable = 1;
+            while (held + affordable < 3 && affordable < static_cast<int>(prices.size()) &&
+                   prices[affordable] <= gold - cost) {
+                cost += prices[affordable++];
+            }
+            const bool complete = held + affordable == 3;
+            // 备战席紧张时留出合成和领取赠卡的空间，不再囤积散卡。
+            if (!complete && (only_complete || bench_size >= 4 || (bench_size >= 2 && held + affordable == 1))) {
+                continue;
+            }
+            group = held + affordable;
+        }
+        const auto score = std::tuple { group, -cost, held, card.tier };
+        if (!best || score > best_score) {
+            best = card;
+            best_score = score;
+        }
+    }
+    return best;
+}
+
+bool StrongholdProtocolTaskPlugin::can_upgrade_for_triples(const ShopInfo& shop) const noexcept
+{
+    return m_triple && !shop.maxed && shop.gold && shop.upgrade_cost && *shop.upgrade_cost >= 0 &&
+           *shop.upgrade_cost <= m_triple->max_upgrade_cost && *shop.upgrade_cost <= *shop.gold;
+}
+
+bool StrongholdProtocolTaskPlugin::should_freeze_shop(
+    const std::vector<ShopCard>& cards,
+    const BoardState& board,
+    int gold)
+{
+    // 已合成的精锐不算普通副本。同一排有多张同名干员也可以留到下一回合再买。
+    for (const auto& card : cards) {
+        if (!card.is_oper || card.empty || card.name.empty() || card.cost <= gold || card.cost <= 0) {
+            continue;
+        }
+        const auto held = board.purchases.find(card.name);
+        if (held != board.purchases.end() && held->second.unmerged > 0) {
+            return true;
+        }
+        if (std::ranges::count_if(cards, [&](const ShopCard& other) {
+                return other.is_oper && !other.empty && other.cost > 0 && other.name == card.name;
+            }) >= 2) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void StrongholdProtocolTaskPlugin::triple_shop(BoardState& board)
+{
+    // 一次刷新花 1 金币。最后一次刷新后仍需读牌，余额为 0 也能冻结。
+    constexpr int refresh_cost = 1;
+    constexpr int max_actions = 40;
+    std::string last_refresh;
+    int last_gold = -1;
+    int unchanged = 0;
+    for (int i = 0; i <= max_actions && !need_exit(); ++i) {
+        auto image = ctrler()->get_image();
+        auto shop = read_shop(image, board);
+        const auto cards = read_shop_cards(image);
+        const bool reward = is_reward_shop(cards);
+        if (!reward && (!shop.gold || (cards.empty() && !shop.upgrade_x))) {
+            break;
+        }
+        const int gold = shop.gold.value_or(0);
+        const bool upgrade = can_upgrade_for_triples(shop);
+        if (i < max_actions) {
+            const int bench_size = static_cast<int>(detect_bench_opers(image).size());
+            if (auto pick = triple_pick(cards, board, gold, bench_size, upgrade)) {
+                if (buy_and_deploy(board, *pick, ShopPhase::Triple) != PurchaseResult::Bought ||
+                    m_bench_shop_unconfirmed) {
+                    break;
+                }
+                last_refresh.clear();
+                continue;
+            }
+        }
+        if (reward) {
+            break;
+        }
+        if (should_freeze_shop(cards, board, gold)) {
+            // 冻结按钮与解冻按钮同位置，绝不盲点或重试点击。
+            if (ProcessTask(*this, { "StrongholdProtocol@FreezeClick" })
+                    .set_reusable_image(image)
+                    .set_retry_times(0)
+                    .run()) {
+                LogInfo << "Requested shop freeze for unaffordable duplicate, gold" << gold;
+            }
+            else {
+                LogWarn << "Freeze button unavailable, skipping refresh";
+            }
+            break;
+        }
+        if (i == max_actions) {
+            break;
+        }
+        if (upgrade) {
+            const auto before = shop;
+            if (!upgrade_shop(board, shop, image) ||
+                (before.gold == shop.gold && before.upgrade_cost == shop.upgrade_cost && !shop.maxed)) {
+                break;
+            }
+            last_refresh.clear();
+            continue;
+        }
+        if (gold < refresh_cost) {
+            break;
+        }
+        std::string signature;
+        for (const auto& card : cards) {
+            signature += card.name + ":" + std::to_string(card.cost) + ",";
+        }
+        unchanged = signature == last_refresh && gold == last_gold ? unchanged + 1 : 0;
+        if (unchanged >= 2 || !ProcessTask(*this, { "StrongholdProtocol@RefreshClick" }).run()) {
+            break;
+        }
+        last_gold = gold;
+        last_refresh = std::move(signature);
+    }
+}
+
+bool StrongholdProtocolTaskPlugin::upgrade_shop(BoardState& board, ShopInfo& shop, cv::Mat& image)
+{
+    // 关闭干员详情或升级后，整排商店会横移。连续两帧文字与位置一致后才使用按钮和费用。
+    const auto settled_button = [&](bool after_confirm) -> std::optional<TextRect> {
+        std::optional<TextRect> previous;
+        for (int retry = 0; retry < 5 && !need_exit(); ++retry) {
+            sleep(150);
+            image = ctrler()->get_image();
+            OCRer ocr(image);
+            ocr.set_task_info("StrongholdProtocol@ShopBottomOcr");
+            const auto rows = ocr.analyze();
+            if (!rows || (after_confirm && rows->front().text == "confirm")) {
+                previous.reset();
+                continue;
+            }
+            const auto& button = rows->front();
+            if (previous && previous->text == button.text && std::abs(previous->rect.x - button.rect.x) <= 4) {
+                return button;
+            }
+            previous = button;
+        }
+        return std::nullopt;
+    };
+    const auto level = [&](const TextRect& button) {
+        const auto task = Task.get<OcrTaskInfo>("StrongholdProtocol@ShopLevelOcr");
+        if (!task || task->roi.empty()) {
+            return 0;
+        }
+        auto roi = task->roi;
+        roi.x += button.rect.x + button.rect.width / 2;
+        OCRer ocr(image);
+        ocr.set_task_info(task);
+        ocr.set_roi(roi);
+        const auto rows = ocr.analyze();
+        if (rows && rows->front().score >= 0.75) {
+            int value = 0;
+            if (utils::chars_to_number<int, true>(rows->front().text, value)) {
+                return value;
+            }
+        }
+        return 0;
+    };
+    bool upgrade_pending = false;
+    auto button = settled_button(false);
+    shop = read_shop(image, board);
+    for (int i = 0; i < (m_triple ? 1 : 8) && button && !shop.maxed && !need_exit(); ++i) {
+        if (shop.gold && shop.upgrade_cost && *shop.gold < *shop.upgrade_cost) {
+            break;
+        }
+        if (m_triple && (!can_upgrade_for_triples(shop) || button->text != "upgrade")) {
+            break;
+        }
+        const ShopInfo before = shop;
+        const int old_level = level(*button);
+        ProcessTask confirm(*this, { "StrongholdProtocol@UpgradeConfirmClick" });
+        if (button->text == "confirm") {
+            confirm.set_reusable_image(image);
+        }
+        else if (button->text != "upgrade" || !ctrler()->click(button->rect)) {
+            break;
+        }
+        upgrade_pending = true;
+        if (!confirm.set_task_delay(150).set_retry_times(4).run()) {
+            break;
+        }
+        for (int retry = 0; retry < 2 && !need_exit(); ++retry) {
+            button = settled_button(true);
+            shop = read_shop(image, board);
+            if (shop.maxed) {
+                return true;
+            }
+            if (!button) {
+                break;
+            }
+            if ((before.gold && shop.gold && *shop.gold < *before.gold) ||
+                (before.upgrade_cost && shop.upgrade_cost && *shop.upgrade_cost != *before.upgrade_cost) ||
+                (old_level > 0 && level(*button) > old_level)) {
+                upgrade_pending = false;
+                LogInfo << "shop upgraded, gold" << before.gold.value_or(-1) << "->" << shop.gold.value_or(-1);
+                break;
+            }
+        }
+        if (upgrade_pending) {
+            break;
+        }
+    }
+    return !upgrade_pending;
+}
+
 // ---------------- 局内：回合准备主流程 ----------------
 
 bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
@@ -1910,7 +2207,7 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
     if (m_bench_shop_unconfirmed) {
         return false;
     }
-    if (empty_field) {
+    if (empty_field && !m_triple) {
         for (const auto& slot : board.bench_roster) {
             if (slot.name && slot.rank) {
                 opening.push_back({ *slot.name, slot.rank->tier, slot.point, {} });
@@ -1978,85 +2275,14 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
         reconcile_bench_copies(board);
         shop = read_shop(image, board);
     }
-    if (!shop.maxed) {
-        // 关闭干员详情或升级后，整排商店会横移。连续两帧文字与位置一致后才使用按钮和费用。
-        const auto settled_button = [&](bool after_confirm) -> std::optional<TextRect> {
-            std::optional<TextRect> previous;
-            for (int retry = 0; retry < 5 && !need_exit(); ++retry) {
-                sleep(150);
-                image = ctrler()->get_image();
-                OCRer ocr(image);
-                ocr.set_task_info("StrongholdProtocol@ShopBottomOcr");
-                const auto rows = ocr.analyze();
-                if (!rows || (after_confirm && rows->front().text == "confirm")) {
-                    previous.reset();
-                    continue;
-                }
-                const auto& button = rows->front();
-                if (previous && previous->text == button.text && std::abs(previous->rect.x - button.rect.x) <= 4) {
-                    return button;
-                }
-                previous = button;
-            }
-            return std::nullopt;
-        };
-        const auto level = [&](const TextRect& button) {
-            const auto task = Task.get<OcrTaskInfo>("StrongholdProtocol@ShopLevelOcr");
-            if (!task || task->roi.empty()) {
-                return 0;
-            }
-            auto roi = task->roi;
-            roi.x += button.rect.x + button.rect.width / 2;
-            OCRer ocr(image);
-            ocr.set_task_info(task);
-            ocr.set_roi(roi);
-            const auto rows = ocr.analyze();
-            if (rows && rows->front().score >= 0.75) {
-                int value = 0;
-                if (utils::chars_to_number<int, true>(rows->front().text, value)) {
-                    return value;
-                }
-            }
-            return 0;
-        };
-        bool upgrade_pending = false;
-        auto button = settled_button(false);
-        shop = read_shop(image, board);
-        for (int i = 0; i < 8 && button && !shop.maxed && !need_exit(); ++i) {
-            if (shop.gold && shop.upgrade_cost && *shop.gold < *shop.upgrade_cost) {
-                break;
-            }
-            const ShopInfo before = shop;
-            const int old_level = level(*button);
-            ProcessTask confirm(*this, { "StrongholdProtocol@UpgradeConfirmClick" });
-            if (button->text == "confirm") {
-                confirm.set_reusable_image(image);
-            }
-            else if (button->text != "upgrade" || !ctrler()->click(button->rect)) {
-                break;
-            }
-            upgrade_pending = true;
-            if (!confirm.set_task_delay(150).set_retry_times(4).run()) {
-                break;
-            }
-            for (int retry = 0; retry < 2 && !need_exit(); ++retry) {
-                button = settled_button(true);
-                shop = read_shop(image, board);
-                if (!button || shop.maxed) {
-                    break;
-                }
-                if ((before.gold && shop.gold && *shop.gold < *before.gold) ||
-                    (before.upgrade_cost && shop.upgrade_cost && *shop.upgrade_cost != *before.upgrade_cost) ||
-                    (old_level > 0 && level(*button) > old_level)) {
-                    upgrade_pending = false;
-                    LogInfo << "shop upgraded, gold" << before.gold.value_or(-1) << "->" << shop.gold.value_or(-1);
-                    break;
-                }
-            }
-            if (upgrade_pending) {
-                break;
-            }
+    if (m_triple) {
+        triple_shop(board);
+        if (m_bench_shop_unconfirmed) {
+            return false;
         }
+    }
+    else if (!shop.maxed) {
+        const bool upgrade_pending = !upgrade_shop(board, shop, image);
         if (!shop.maxed && !upgrade_pending && shop.gold != 0) {
             // 剩余资金买干员（资金不跨回合，不买装备）
             for (const auto& card : read_shop_cards(image)) {
@@ -2076,7 +2302,7 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
         }
     }
 
-    if (shop.maxed) {
+    if (!m_triple && shop.maxed) {
         // 满级先领赠卡，再按本局偏好购买 V/VI 阶干员。
         std::string last_signature;
         std::vector<int> skipped_slots;
@@ -2758,6 +2984,10 @@ bool StrongholdProtocolTaskPlugin::sell_displaced(
     const cv::Mat& preview)
 {
     const auto [name, rank] = *copy;
+    const auto held = board.purchases.find(name);
+    if (m_triple && !rank.elite && held != board.purchases.end() && held->second.unmerged >= 2) {
+        return false; // 保留换下的对子。
+    }
     const bool replaced_medic = can_sell_replaced_medic(board, name, rank);
     const int tier = panel_tier(preview);
     if ((tier && rank.tier && tier != rank.tier) || (!replaced_medic && (!tier || !rank.tier))) {
@@ -2800,7 +3030,6 @@ bool StrongholdProtocolTaskPlugin::sell_displaced(
             slot = { slot.point, std::nullopt, std::nullopt };
         }
     }
-    const auto held = board.purchases.find(name);
     if (!rank.elite && held != board.purchases.end() && held->second.unmerged > 0) {
         // 余额漏读时也不能再拿这张卡凑第三份。仍在原席的普通副本可从实物数量恢复。
         --held->second.unmerged;
@@ -3397,12 +3626,17 @@ bool StrongholdProtocolTaskPlugin::handle_settlement(BoardState& board)
             ++m_cleared;
         }
 
-        LogInfo << "settlement:" << (cleared ? "cleared" : "failed") << ", progress" << m_cleared << "/" << m_runs
-                << ", attempted" << m_attempted << ", strategy" << m_current_strategy;
-        json::value info = basic_info_with_what("StrongholdSettlement");
+        LogInfo << "settlement:" << (cleared ? "cleared" : "failed") << ", attempted" << m_attempted << ", strategy"
+                << m_current_strategy << (m_triple ? ", triples" : ", wins") << (m_triple ? m_triples : m_cleared);
+        json::value info = basic_info_with_what(m_triple ? "StrongholdTripleSettlement" : "StrongholdSettlement");
+        if (m_triple) {
+            info["details"]["triples"] = m_triples;
+            info["details"]["game_triples"] = m_triples - m_settled_triples;
+            m_settled_triples = m_triples;
+        }
         info["details"]["cleared"] = cleared;
-        info["details"]["progress"] = m_cleared;
-        info["details"]["total"] = m_runs;
+        info["details"]["progress"] = m_triple ? m_triples : m_cleared;
+        info["details"]["total"] = m_triple ? m_triple->target : m_runs;
         info["details"]["attempted"] = m_attempted;
         info["details"]["strategy"] = m_current_strategy;
         callback(AsstMsg::SubTaskExtraInfo, info);

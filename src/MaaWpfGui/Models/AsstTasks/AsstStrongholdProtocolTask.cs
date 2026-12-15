@@ -26,7 +26,7 @@ public class AsstStrongholdProtocolTask : AsstBaseTask
     public override AsstTaskType TaskType => AsstTaskType.StrongholdProtocol;
 
     /// <summary>
-    /// Gets or sets 运行模式，badge 刷角标，score 刷分。
+    /// Gets or sets 运行模式，badge 刷角标，score 刷分，triple 刷三连。
     /// </summary>
     public string Mode { get; set; } = "badge";
 
@@ -50,6 +50,10 @@ public class AsstStrongholdProtocolTask : AsstBaseTask
     /// </summary>
     public int Attempts { get; set; }
 
+    public int TripleTarget { get; set; } = 100;
+
+    public int MaxUpgradeCost { get; set; } = 3;
+
     public override (AsstTaskType TaskType, JObject Params) Serialize()
     {
         var data = new JObject { ["mode"] = Mode };
@@ -59,6 +63,12 @@ public class AsstStrongholdProtocolTask : AsstBaseTask
             data["target"] = Target;
             data["runs"] = Runs;
             data["attempts"] = Attempts;
+        }
+        else if (Mode == "triple")
+        {
+            data["theme"] = Season.ToString();
+            data["triple_target"] = TripleTarget;
+            data["max_upgrade_cost"] = MaxUpgradeCost;
         }
 
         return (TaskType, data);
