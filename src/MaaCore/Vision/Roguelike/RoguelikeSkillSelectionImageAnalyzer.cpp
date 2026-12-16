@@ -48,7 +48,7 @@ bool asst::RoguelikeSkillSelectionImageAnalyzer::analyze()
 
 std::string asst::RoguelikeSkillSelectionImageAnalyzer::name_analyze(const Rect& roi)
 {
-    RegionOCRer analyzer;
+    RegionOCRer analyzer(m_image);
     auto name_task_ptr = Task.get<OcrTaskInfo>("RoguelikeSkillSelectionName");
     analyzer.set_task_info(name_task_ptr);
     analyzer.set_image(m_image);
