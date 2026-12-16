@@ -3,11 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <fstream>
 #include <numeric>
 #include <stdexcept>
 
-#include <nlohmann/json.hpp>
+#include <meojson/json.hpp>
 #include <opencv2/imgproc.hpp>
 
 #if __has_include(<onnxruntime_cxx_api.h>)
@@ -20,6 +19,7 @@
 
 #include "Config/OnnxSessions.h"
 #include "MaaUtils/ImageIo.h"
+#include "Utils/Platform.hpp"
 
 namespace asst::blackflow::perception
 {
@@ -300,54 +300,56 @@ EdgeDetector& EdgeDetector::operator=(EdgeDetector&&) noexcept = default;
 bool EdgeDetector::load(const std::filesystem::path& runtime_manifest_path, std::string& error)
 {
     try {
-        std::ifstream input(runtime_manifest_path, std::ios::binary);
-        if (!input) {
-            error = "Cannot open CorridorNet runtime manifest: " + runtime_manifest_path.string();
+        const auto manifest_opt = json::open(runtime_manifest_path, true);
+        if (!manifest_opt || !manifest_opt->is_object()) {
+            error = "Cannot open or parse CorridorNet runtime manifest: " +
+                    utils::path_to_utf8_string(runtime_manifest_path);
             return false;
         }
-        nlohmann::json manifest;
-        input >> manifest;
-        if (manifest.value("schema_version", 0) != 1 ||
-            manifest.value("model_name", std::string()) != "BlackFlow_corridor_net") {
+        const auto& manifest = *manifest_opt;
+        if (manifest.get("schema_version", 0) != 1 ||
+            manifest.get("model_name", std::string()) != "BlackFlow_corridor_net") {
             error = "Unsupported CorridorNet runtime manifest";
             return false;
         }
         auto next = std::make_unique<Impl>();
         next->runtime_manifest_path = std::filesystem::absolute(runtime_manifest_path);
-        next->session_name = manifest.at("model_name").get<std::string>();
+        next->session_name = manifest.at("model_name").as_string();
 
-        const auto input_spec = manifest.at("input");
-        const auto output_spec = manifest.at("output");
-        next->input_name = input_spec.at("name").get<std::string>();
-        next->output_name = output_spec.at("name").get<std::string>();
-        const auto shape = input_spec.at("shape");
-        next->input_channels = shape.at(1).get<int>();
-        next->input_height = shape.at(2).get<int>();
-        next->input_width = shape.at(3).get<int>();
+        const auto& input_spec = manifest.at("input");
+        const auto& output_spec = manifest.at("output");
+        next->input_name = input_spec.at("name").as_string();
+        next->output_name = output_spec.at("name").as_string();
+        const auto& shape = input_spec.at("shape").as_array();
+        next->input_channels = shape.at(1).as_integer();
+        next->input_height = shape.at(2).as_integer();
+        next->input_width = shape.at(3).as_integer();
         if (next->input_channels != 3 || next->input_height <= 0 || next->input_width <= 0) {
             error = "CorridorNet input shape is unsupported";
             return false;
         }
 
-        const auto preprocessing = manifest.at("preprocessing");
-        next->scale = preprocessing.at("scale").get<float>();
-        for (int index = 0; index < 3; ++index) {
-            next->mean[static_cast<std::size_t>(index)] = preprocessing.at("mean").at(index).get<float>();
-            next->standard_deviation[static_cast<std::size_t>(index)] = preprocessing.at("std").at(index).get<float>();
-            if (next->standard_deviation[static_cast<std::size_t>(index)] <= 0.0F) {
+        const auto& preprocessing = manifest.at("preprocessing");
+        next->scale = preprocessing.at("scale").as_float();
+        const auto& mean = preprocessing.at("mean").as_array();
+        const auto& std_dev = preprocessing.at("std").as_array();
+        for (std::size_t index = 0; index < 3; ++index) {
+            next->mean[index] = mean.at(index).as_float();
+            next->standard_deviation[index] = std_dev.at(index).as_float();
+            if (next->standard_deviation[index] <= 0.0F) {
                 error = "CorridorNet preprocessing standard deviations must be positive";
                 return false;
             }
         }
-        const auto corridor = manifest.at("corridor");
-        next->endpoint_margin_ratio = corridor.at("endpoint_margin_ratio").get<double>();
-        next->width_ratio = corridor.at("width_ratio_of_edge_length").get<double>();
-        next->minimum_width = corridor.at("minimum_width_pixels").get<double>();
-        next->maximum_width = corridor.at("maximum_width_pixels").get<double>();
-        const auto decision = manifest.at("decision");
-        next->temperature = decision.at("temperature").get<double>();
-        next->probability_threshold = decision.at("probability_threshold").get<double>();
-        next->raw_logit_threshold = decision.at("raw_logit_threshold").get<double>();
+        const auto& corridor = manifest.at("corridor");
+        next->endpoint_margin_ratio = corridor.at("endpoint_margin_ratio").as_double();
+        next->width_ratio = corridor.at("width_ratio_of_edge_length").as_double();
+        next->minimum_width = corridor.at("minimum_width_pixels").as_double();
+        next->maximum_width = corridor.at("maximum_width_pixels").as_double();
+        const auto& decision = manifest.at("decision");
+        next->temperature = decision.at("temperature").as_double();
+        next->probability_threshold = decision.at("probability_threshold").as_double();
+        next->raw_logit_threshold = decision.at("raw_logit_threshold").as_double();
         if (next->temperature <= 0.0) {
             error = "CorridorNet calibration temperature must be positive";
             return false;

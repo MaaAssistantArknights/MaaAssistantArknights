@@ -4,12 +4,15 @@
 
 #include "Utils/Logger.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace asst
 {
-namespace
+namespace masked_ccoeff_detail
 {
 // 稀疏路径使用的每个有效 mask 像素的条目
 struct SparseEntry
@@ -17,7 +20,17 @@ struct SparseEntry
     int16_t dx, dy;   // 相对模板左上角的偏移
     float T_prime[3]; // M*(T_c - μT_c)，per-channel
 };
+
+inline float normalize_ccoeff(double num, double sigma_I_sq, double sigma_T_sq, double denom_eps) noexcept
+{
+    const double denom = std::sqrt(sigma_I_sq * sigma_T_sq);
+    if (denom < denom_eps) {
+        return 0.0f;
+    }
+    const double val = num / denom;
+    return std::isfinite(val) ? static_cast<float>(std::clamp(val, -1.0, 1.0)) : 0.0f;
 }
+} // namespace masked_ccoeff_detail
 
 struct MaskedCcoeffMatcher::TemplatePlan
 {
@@ -25,8 +38,8 @@ struct MaskedCcoeffMatcher::TemplatePlan
     std::array<cv::Mat, 3> T_prime; // M*(T_c - μT_c)，per-channel
     double sigma_T_sq = 0.0;
     double mask_area = 0.0;
-    std::vector<SparseEntry> sparse_entries; // 非零 mask 位置列表
-    int K = 0;                               // sparse_entries.size()
+    std::vector<masked_ccoeff_detail::SparseEntry> sparse_entries; // 非零 mask 位置列表
+    int K = 0;                                                     // sparse_entries.size()
 };
 
 MaskedCcoeffMatcher& MaskedCcoeffMatcher::get_instance()
@@ -82,14 +95,14 @@ size_t MaskedCcoeffMatcher::calc_plan_bytes(const std::string& key, const Templa
     for (const auto& t : plan.T_prime) {
         b += t.total() * t.elemSize();
     }
-    b += plan.sparse_entries.size() * sizeof(SparseEntry);
+    b += plan.sparse_entries.size() * sizeof(masked_ccoeff_detail::SparseEntry);
     return b;
 }
 
 std::shared_ptr<const MaskedCcoeffMatcher::TemplatePlan> MaskedCcoeffMatcher::get_or_build_template_plan(
     const std::string& cache_key,
-    const cv::Mat& templ_f32,
-    const cv::Mat& mask_f32,
+    const cv::Mat& templ_rgb,
+    const cv::Mat& mask_u8,
     int mask_pixels)
 {
     // 记录 miss 时的 revision，插入前校验是否已被清缓存
@@ -102,8 +115,12 @@ std::shared_ptr<const MaskedCcoeffMatcher::TemplatePlan> MaskedCcoeffMatcher::ge
         }
     }
 
+    cv::Mat templ_f32, mask_f32;
+    templ_rgb.convertTo(templ_f32, CV_32F);
+    mask_u8.convertTo(mask_f32, CV_32F, 1.0 / 255.0);
+
     auto plan = std::make_shared<TemplatePlan>();
-    plan->M = mask_f32;
+    plan->M = std::move(mask_f32);
     plan->mask_area = mask_pixels;
     if (plan->mask_area < 1.0) {
         return {};
@@ -121,7 +138,7 @@ std::shared_ptr<const MaskedCcoeffMatcher::TemplatePlan> MaskedCcoeffMatcher::ge
     for (int v = 0; v < templ_f32.rows; ++v) {
         for (int u = 0; u < templ_f32.cols; ++u) {
             if (plan->M.at<float>(v, u) > 0.5f) {
-                SparseEntry e {};
+                masked_ccoeff_detail::SparseEntry e {};
                 e.dx = static_cast<int16_t>(u);
                 e.dy = static_cast<int16_t>(v);
                 for (int c = 0; c < 3; ++c) {
@@ -228,22 +245,24 @@ cv::Mat MaskedCcoeffMatcher::match(
         return {};
     }
 
-    cv::Mat I, T, M;
-    image_rgb.convertTo(I, CV_32F);
-    templ_rgb.convertTo(T, CV_32F);
-    mask_u8.convertTo(M, CV_32F, 1.0 / 255.0);
-
-    const auto template_plan = get_or_build_template_plan(cache_key, T, M, mask_pixels);
+    const auto template_plan = get_or_build_template_plan(cache_key, templ_rgb, mask_u8, mask_pixels);
     if (!template_plan) {
         return {};
     }
 
     const double mask_area = template_plan->mask_area;
     const double sigma_T_sq = template_plan->sigma_T_sq;
+    if (sigma_T_sq <= 1e-12) {
+        return cv::Mat::zeros(rh, rw, CV_32F);
+    }
+    const double inv_mask_area = 1.0 / mask_area;
+    // 图像块方差远低于模板方差或为均匀纯色区域时相关系数无定义，直接归零。
+    // 8-bit 图像最小非零单通道方差为 (K-1)/K >= 0.5，variance_eps 远低于此，不影响真实匹配。
+    const double variance_eps = std::max(sigma_T_sq * 1e-8, 1e-4);
 
-    // 图像通道拆分：稀疏和 FFT 两条路径都需要
-    std::vector<cv::Mat> I_ch(3);
-    cv::split(I, I_ch);
+    // 图像通道按 CV_8UC1 拆分：两条路径共用，避免提前整图扩成 CV_32F
+    std::array<cv::Mat, 3> I_u8;
+    cv::split(image_rgb, I_u8.data());
 
     // 稀疏直接相关（小模板快路径，比如基建任务中那种就很合适）
     // 双重条件：K < SPARSE_K_LIMIT 且总工作量 K×result_positions < SPARSE_WORK_LIMIT
@@ -252,149 +271,179 @@ cv::Mat MaskedCcoeffMatcher::match(
     static constexpr long long SPARSE_WORK_LIMIT = 30'000'000LL;
     if (template_plan->K > 0 && template_plan->K < SPARSE_K_LIMIT &&
         static_cast<long long>(template_plan->K) * rh * rw < SPARSE_WORK_LIMIT) {
-        cv::Mat numerator = cv::Mat::zeros(rh, rw, CV_32F);
-        // 用 CV_64F 避免大数相减时的 float32 catastrophic cancellation：
-        cv::Mat sum_MI_r = cv::Mat::zeros(rh, rw, CV_64F);
-        cv::Mat sum_MI_g = cv::Mat::zeros(rh, rw, CV_64F);
-        cv::Mat sum_MI_b = cv::Mat::zeros(rh, rw, CV_64F);
-        cv::Mat sum_MI2 = cv::Mat::zeros(rh, rw, CV_64F); // Σ_c I_c²
+        // K < 2000 时，单通道和上限 2000*255=5.1e5，三通道平方和上限 2000*3*255²=3.9e8 < 2³²，
+        // uint32_t 精确无损累加；按 8 行分块使 5 张工作表常驻 L1D，彻底消除 float->double 拓宽与中间 Mat 分配
+        static constexpr int kTileH = 8;
+        cv::Mat result(rh, rw, CV_32F);
+        std::vector<float> num_tile(static_cast<size_t>(kTileH) * rw);
+        std::vector<uint32_t> smir_tile(static_cast<size_t>(kTileH) * rw);
+        std::vector<uint32_t> smig_tile(static_cast<size_t>(kTileH) * rw);
+        std::vector<uint32_t> smib_tile(static_cast<size_t>(kTileH) * rw);
+        std::vector<uint32_t> smi2_tile(static_cast<size_t>(kTileH) * rw);
 
-        for (const auto& [dx, dy, T_prime] : template_plan->sparse_entries) {
-            for (int y = 0; y < rh; ++y) {
-                const float* Ir = I_ch[0].ptr<float>(y + dy) + dx;
-                const float* Ig = I_ch[1].ptr<float>(y + dy) + dx;
-                const float* Ib = I_ch[2].ptr<float>(y + dy) + dx;
-                auto* num_p = numerator.ptr<float>(y);
-                auto* smir_p = sum_MI_r.ptr<double>(y);
-                auto* smig_p = sum_MI_g.ptr<double>(y);
-                auto* smib_p = sum_MI_b.ptr<double>(y);
-                auto* smi2_p = sum_MI2.ptr<double>(y);
+        const double denom_eps = std::sqrt(sigma_T_sq) * 1e-5;
+        const uint64_t K_u64 = static_cast<uint64_t>(template_plan->K);
 
-                // 编译器会自动向量化的
+        for (int y0 = 0; y0 < rh; y0 += kTileH) {
+            const int th = std::min(kTileH, rh - y0);
+            const size_t tile_elems = static_cast<size_t>(th) * rw;
+            std::fill_n(num_tile.data(), tile_elems, 0.0f);
+            std::fill_n(smir_tile.data(), tile_elems, 0u);
+            std::fill_n(smig_tile.data(), tile_elems, 0u);
+            std::fill_n(smib_tile.data(), tile_elems, 0u);
+            std::fill_n(smi2_tile.data(), tile_elems, 0u);
+
+            for (const auto& [dx, dy, T_prime] : template_plan->sparse_entries) {
+                const float tp0 = T_prime[0];
+                const float tp1 = T_prime[1];
+                const float tp2 = T_prime[2];
+                for (int ty = 0; ty < th; ++ty) {
+                    const int sy = y0 + ty + dy;
+                    const uint8_t* Ir = I_u8[0].ptr<uint8_t>(sy) + dx;
+                    const uint8_t* Ig = I_u8[1].ptr<uint8_t>(sy) + dx;
+                    const uint8_t* Ib = I_u8[2].ptr<uint8_t>(sy) + dx;
+                    const size_t row_off = static_cast<size_t>(ty) * rw;
+                    float* num_p = num_tile.data() + row_off;
+                    uint32_t* smir_p = smir_tile.data() + row_off;
+                    uint32_t* smig_p = smig_tile.data() + row_off;
+                    uint32_t* smib_p = smib_tile.data() + row_off;
+                    uint32_t* smi2_p = smi2_tile.data() + row_off;
+
+                    for (int x = 0; x < rw; ++x) {
+                        const uint32_t r = Ir[x];
+                        const uint32_t g = Ig[x];
+                        const uint32_t b = Ib[x];
+                        num_p[x] +=
+                            tp0 * static_cast<float>(r) + tp1 * static_cast<float>(g) + tp2 * static_cast<float>(b);
+                        smir_p[x] += r;
+                        smig_p[x] += g;
+                        smib_p[x] += b;
+                        smi2_p[x] += r * r + g * g + b * b;
+                    }
+                }
+            }
+
+            for (int ty = 0; ty < th; ++ty) {
+                const size_t row_off = static_cast<size_t>(ty) * rw;
+                const float* num_p = num_tile.data() + row_off;
+                const uint32_t* smir_p = smir_tile.data() + row_off;
+                const uint32_t* smig_p = smig_tile.data() + row_off;
+                const uint32_t* smib_p = smib_tile.data() + row_off;
+                const uint32_t* smi2_p = smi2_tile.data() + row_off;
+                float* dst_p = result.ptr<float>(y0 + ty);
+
                 for (int x = 0; x < rw; ++x) {
-                    const float r = Ir[x], g = Ig[x], b = Ib[x];
-                    num_p[x] += T_prime[0] * r + T_prime[1] * g + T_prime[2] * b;
-                    smir_p[x] += r;
-                    smig_p[x] += g;
-                    smib_p[x] += b;
-                    smi2_p[x] += r * r + g * g + b * b;
+                    // K < 2000 时 K * smi2 <= 7.8e11 << 2^64，整数运算精确消除纯色块的浮点舍入残差
+                    const uint64_t sr = smir_p[x];
+                    const uint64_t sg = smig_p[x];
+                    const uint64_t sb = smib_p[x];
+                    const uint64_t sum_sq = sr * sr + sg * sg + sb * sb;
+                    const uint64_t k_smi2 = K_u64 * static_cast<uint64_t>(smi2_p[x]);
+                    if (k_smi2 <= sum_sq) {
+                        dst_p[x] = 0.0f;
+                        continue;
+                    }
+                    const double sigma_I_sq = static_cast<double>(k_smi2 - sum_sq) * inv_mask_area;
+                    if (sigma_I_sq < variance_eps) {
+                        dst_p[x] = 0.0f;
+                        continue;
+                    }
+                    dst_p[x] = masked_ccoeff_detail::normalize_ccoeff(num_p[x], sigma_I_sq, sigma_T_sq, denom_eps);
                 }
             }
         }
-
-        // sigma_I² = sum_MI2 - (sum_MI_r² + sum_MI_g² + sum_MI_b²) / mask_area
-        // 全程保持 CV_64F，防止大数相减精度损失
-        cv::Mat sq_sum, sq_g, sq_b;
-        cv::multiply(sum_MI_r, sum_MI_r, sq_sum);
-        cv::multiply(sum_MI_g, sum_MI_g, sq_g);
-        cv::multiply(sum_MI_b, sum_MI_b, sq_b);
-        cv::add(sq_sum, sq_g, sq_sum);
-        cv::add(sq_sum, sq_b, sq_sum);
-        cv::Mat sigma_I_sq_64;
-        cv::subtract(sum_MI2, sq_sum * (1.0 / mask_area), sigma_I_sq_64);
-        cv::max(sigma_I_sq_64, 0.0, sigma_I_sq_64);
-        cv::Mat sigma_I_sq;
-        sigma_I_sq_64.convertTo(sigma_I_sq, CV_32F);
-
-        cv::Mat denom;
-        cv::sqrt(sigma_I_sq * sigma_T_sq, denom);
-        cv::Mat result;
-        cv::divide(numerator, denom, result);
-        cv::patchNaNs(result, 0.0);
-        const auto sigma_T_norm = static_cast<float>(std::sqrt(sigma_T_sq));
-        result.setTo(0.0f, denom < sigma_T_norm * 1e-5f);
-        cv::min(result, 1.0f, result);
-        cv::max(result, -1.0f, result);
         return result;
     }
 
     // DFT 的填充尺寸：仅在确认走 FFT 路径后才需要
-    const int dft_rows = cv::getOptimalDFTSize(I.rows + T.rows - 1);
-    const int dft_cols = cv::getOptimalDFTSize(I.cols + T.cols - 1);
+    // 实数输入使用 OpenCV 默认 CCS 紧致频谱（CV_64FC1，内存与 mulSpectrums 工作量均减半），
+    // 并利用 IFFT 线性性在频域累加三通道分子，仅需 1 次分子 IFFT（节省 2 次 2D IFFT）
+    const int dft_rows = cv::getOptimalDFTSize(image_rgb.rows + templ_rgb.rows - 1);
+    const int dft_cols = cv::getOptimalDFTSize(image_rgb.cols + templ_rgb.cols - 1);
 
     cv::Mat padded(dft_rows, dft_cols, CV_64F, cv::Scalar(0));
-    cv::Mat I_dft(dft_rows, dft_cols, CV_64FC2);
-    cv::Mat spectrum(dft_rows, dft_cols, CV_64FC2);
+    cv::Mat I_dft(dft_rows, dft_cols, CV_64F);
+    cv::Mat spectrum(dft_rows, dft_cols, CV_64F);
+    cv::Mat num_spectrum(dft_rows, dft_cols, CV_64F);
     cv::Mat result_buf(dft_rows, dft_cols, CV_64F);
-    cv::Mat sum_MI_buf(rh, rw, CV_64F);
-    cv::Mat sum_MI2_buf(rh, rw, CV_64F);
-    cv::Mat src_d;
 
     auto make_dft_into = [&](const cv::Mat& src, cv::Mat& out) {
         padded.setTo(0.0);
-        src.convertTo(src_d, CV_64F);
-        src_d.copyTo(padded(cv::Rect(0, 0, src_d.cols, src_d.rows)));
-        cv::dft(padded, out, cv::DFT_COMPLEX_OUTPUT);
+        src.convertTo(padded(cv::Rect(0, 0, src.cols, src.rows)), CV_64F);
+        cv::dft(padded, out, 0);
     };
 
     std::array<cv::Mat, 3> T_prime_dft;
-    cv::Mat M_dft;
+    cv::Mat M_dft(dft_rows, dft_cols, CV_64F);
     make_dft_into(template_plan->M, M_dft);
     for (int c = 0; c < 3; ++c) {
+        T_prime_dft[c].create(dft_rows, dft_cols, CV_64F);
         make_dft_into(template_plan->T_prime[c], T_prime_dft[c]);
     }
-    auto xcorr_into = [&](const cv::Mat& dft_A, const cv::Mat& dft_B, cv::Mat& out) {
-        cv::mulSpectrums(dft_A, dft_B, spectrum, 0, true);
-        cv::dft(spectrum, result_buf, cv::DFT_INVERSE | cv::DFT_REAL_OUTPUT | cv::DFT_SCALE);
-        result_buf(cv::Rect(0, 0, rw, rh)).copyTo(out);
-    };
-    auto xcorr_add = [&](const cv::Mat& dft_A, const cv::Mat& dft_B, cv::Mat& accum) {
-        cv::mulSpectrums(dft_A, dft_B, spectrum, 0, true);
-        cv::dft(spectrum, result_buf, cv::DFT_INVERSE | cv::DFT_REAL_OUTPUT | cv::DFT_SCALE);
-        cv::add(accum, result_buf(cv::Rect(0, 0, rw, rh)), accum);
-    };
 
-    cv::Mat numerator = cv::Mat::zeros(rh, rw, CV_64F);
-    cv::Mat sigma_I_sq = cv::Mat::zeros(rh, rw, CV_64F);
+    cv::Mat sigma_I_sq(rh, rw, CV_64F);
 
-    // σ_I²(x,y) = Σ_c σ_I_c² = Σ_c [(M ⋆ I_c²) - (M ⋆ I_c)² / N]
-    //          = Σ_c (M ⋆ I_c²)        - (1/N) Σ_c (M ⋆ I_c)²
-    //          ↑ 把这一项的三通道求和提到卷积外面
-    //
-    // 利用卷积对加法线性：Σ_c (M ⋆ I_c²) = M ⋆ (Σ_c I_c²)
-    // 在空域里先把三通道平方加起来再做一次卷积，比每通道各做一次再相加少 2 次 FFT + 2 次 IFFT
-    // 第二项 Σ_c (M ⋆ I_c)² 因为有平方，不能这样合并（平方对加法非线性），仍逐通道算
-    cv::Mat I_sq_sum = I_ch[0].mul(I_ch[0]) + I_ch[1].mul(I_ch[1]) + I_ch[2].mul(I_ch[2]);
-    cv::Mat I_sq_sum_dft(dft_rows, dft_cols, CV_64FC2);
-    make_dft_into(I_sq_sum, I_sq_sum_dft);
-    xcorr_into(I_sq_sum_dft, M_dft, sum_MI2_buf);
-    cv::add(sigma_I_sq, sum_MI2_buf, sigma_I_sq);
+    // σ_I²(x,y) = M ⋆ (Σ_c I_c²) - (1/N) Σ_c (M ⋆ I_c)²
+    padded.setTo(0.0);
+    for (int y = 0; y < image_rgb.rows; ++y) {
+        const uint8_t* r = I_u8[0].ptr<uint8_t>(y);
+        const uint8_t* g = I_u8[1].ptr<uint8_t>(y);
+        const uint8_t* b = I_u8[2].ptr<uint8_t>(y);
+        double* dst = padded.ptr<double>(y);
+        for (int x = 0; x < image_rgb.cols; ++x) {
+            const int rv = r[x];
+            const int gv = g[x];
+            const int bv = b[x];
+            dst[x] = static_cast<double>(rv * rv + gv * gv + bv * bv);
+        }
+    }
+    cv::dft(padded, I_dft, 0);
+    cv::mulSpectrums(I_dft, M_dft, spectrum, 0, true);
+    cv::dft(spectrum, result_buf, cv::DFT_INVERSE | cv::DFT_SCALE);
+    result_buf(cv::Rect(0, 0, rw, rh)).copyTo(sigma_I_sq);
 
     for (int c = 0; c < 3; ++c) {
-        make_dft_into(I_ch[c], I_dft);
+        make_dft_into(I_u8[c], I_dft);
 
-        // numerator += xcorr(T'_c, I_c)
-        xcorr_add(I_dft, T_prime_dft[c], numerator);
+        // 频域累加 Σ_c DFT(I_c) * conj(DFT(T'_c))，循环外统一做一次 IFFT
+        cv::mulSpectrums(I_dft, T_prime_dft[c], spectrum, 0, true);
+        if (c == 0) {
+            spectrum.copyTo(num_spectrum);
+        }
+        else {
+            cv::add(num_spectrum, spectrum, num_spectrum);
+        }
 
-        // sigma_I² 第二项：-Σ_c (sum_MI_c)² / mask_area，逐通道累加
-        xcorr_into(I_dft, M_dft, sum_MI_buf);
-        cv::Mat var_d;
-        cv::multiply(sum_MI_buf, sum_MI_buf, var_d, -1.0 / mask_area);
-        cv::add(sigma_I_sq, var_d, sigma_I_sq);
+        // sigma_I² 第二项：-Σ_c (sum_MI_c)² / mask_area
+        cv::mulSpectrums(I_dft, M_dft, spectrum, 0, true);
+        cv::dft(spectrum, result_buf, cv::DFT_INVERSE | cv::DFT_SCALE);
+        for (int y = 0; y < rh; ++y) {
+            const double* mi = result_buf.ptr<double>(y);
+            double* sig = sigma_I_sq.ptr<double>(y);
+            for (int x = 0; x < rw; ++x) {
+                sig[x] -= mi[x] * mi[x] * inv_mask_area;
+            }
+        }
     }
 
-    cv::max(sigma_I_sq, 0.0, sigma_I_sq);
-    // 图像块方差远低于模板方差时相关系数无定义（均匀区域，分母≈0），直接归零。
-    // 8-bit 图像最小非零单通道方差约为 (K-1)/K ≈ 0.996，variance_eps 远低于此，不影响真实匹配。
-    const double variance_eps = sigma_T_sq * 1e-8;
-    sigma_I_sq.setTo(0.0, sigma_I_sq < variance_eps);
+    // 分子单次 IFFT
+    cv::dft(num_spectrum, result_buf, cv::DFT_INVERSE | cv::DFT_SCALE);
 
-    cv::Mat denom;
-    cv::sqrt(sigma_I_sq * sigma_T_sq, denom);
-
-    cv::Mat result;
-    cv::divide(numerator, denom, result);
-    // patchNaNs 不支持 CV_64F，用 CMP_NE 自检替代（NaN != NaN）
-    cv::Mat nan_mask;
-    cv::compare(result, result, nan_mask, cv::CMP_NE);
-    result.setTo(0.0, nan_mask);
-    const double sigma_T_norm = std::sqrt(sigma_T_sq);
-    result.setTo(0.0, denom < sigma_T_norm * 1e-5);
-    cv::min(result, 1.0, result);
-    cv::max(result, -1.0, result);
-
-    cv::Mat result_f32;
-    result.convertTo(result_f32, CV_32F);
+    const double denom_eps = std::sqrt(sigma_T_sq) * 1e-5;
+    cv::Mat result_f32(rh, rw, CV_32F);
+    for (int y = 0; y < rh; ++y) {
+        const double* num_p = result_buf.ptr<double>(y);
+        const double* sig_p = sigma_I_sq.ptr<double>(y);
+        float* dst_p = result_f32.ptr<float>(y);
+        for (int x = 0; x < rw; ++x) {
+            const double s = sig_p[x];
+            if (s < variance_eps) {
+                dst_p[x] = 0.0f;
+                continue;
+            }
+            dst_p[x] = masked_ccoeff_detail::normalize_ccoeff(num_p[x], s, sigma_T_sq, denom_eps);
+        }
+    }
     return result_f32;
 }
 }

@@ -1,6 +1,6 @@
 ---
 name: side-story-navigation
-description: 新增/更新 SideStory（别传）活动关卡导航。涵盖 tasks/Stages 导航任务、StageActivityV2.json 活动配置、MaaRelease 仓库同步三个文件的联动修改。用户要求添加新活动导航、更新活动关卡、活动开放或复刻时调整导航，以及提到同步 MaaRelease 时均应使用本 skill。
+description: 新增或更新 MAA SideStory（别传）活动的关卡导航和本地 StageActivityV2 测试配置。仅在用户明确要求同步活动时才操作 MaaRelease。
 ---
 
 # SideStory 活动导航 Skill
@@ -54,8 +54,8 @@ https://prts.wiki/w/昨日海 6全新装置 7转质盐组 8液化高能气体
 | --- | ---------- | -------- | ------ |
 | 1 | `resource/tasks/Stages/XX.json` | ✅ 必须 | 关卡导航任务定义（OCR 识别活动入口、选章、找关） |
 | 2 | `build/bin/Debug/cache/gui/StageActivityV2.json` | ✅ 本地测试 | 本地构建缓存，客户端运行时从远程 API（`gui/StageActivityV2.json`）拉取，改此文件用于本地测试 |
-| 3 | `../MaaRelease/MaaAssistantArknights/api/gui/StageActivityV2.json` | ✅ 必须 | MaaRelease 远程源文件，StageActivityV2 的真正来源 |
-| 4 | `../MaaRelease/MaaAssistantArknights/api/resource/tasks.json` | 🔶 可选 | MaaRelease 精简 tasks 覆盖层（只放活动导航，依赖项由客户端本地资源提供） |
+| 3 | MaaRelease 的 `api/gui/StageActivityV2.json` | 授权同步时 | 客户端线上读取的源文件 |
+| 4 | MaaRelease 的 `api/resource/tasks.json` | 授权同步时 | 精简导航任务覆盖层 |
 
 ## 2. tasks 导航文件结构（`resource/tasks/Stages/XX.json`）
 
@@ -163,8 +163,7 @@ https://prts.wiki/w/昨日海 6全新装置 7转质盐组 8液化高能气体
 ### 3.1 位置
 
 - 本地测试缓存：`build/bin/Debug/cache/gui/StageActivityV2.json`（客户端运行时从远程 API 拉取到本地缓存，修改此文件用于本地测试）
-- 远程源文件：`../MaaRelease/MaaAssistantArknights/api/gui/StageActivityV2.json`（StageActivityV2 的真正来源，修改须 commit 推送后才对用户生效；提交/推送 MaaRelease 与主仓库一样，须先获得用户明确指令）
-- 两者内容必须一致。
+- 线上源文件是 MaaRelease 的 `api/gui/StageActivityV2.json`。本地调试不修改该仓库；只有明确要求同步时才让两处内容一致。提交和推送仍须按用户授权执行。
 
 ### 3.2 替换规则
 
@@ -221,16 +220,11 @@ https://prts.wiki/w/昨日海 6全新装置 7转质盐组 8液化高能气体
 
 ## 4. MaaRelease 仓库同步（可选）
 
-> MaaRelease 仓库的同步是**可选操作**。用户本地可能没有拉取该仓库，或者仓库不在上级目录。**操作前先检查 `../MaaRelease/` 是否存在，不存在则跳过此步骤。**
+仅当用户明确要求同步 MaaRelease 时才进入本节。邻仓存在不代表授权；只做主仓库导航时不拉取或修改 MaaRelease。
 
 ### 4.1 前置检查
 
-```powershell
-# 检查上级目录是否有 MaaRelease
-Test-Path ..\MaaRelease
-```
-
-若存在则 `git pull` 更新到最新。
+确认 MaaRelease checkout 的位置和目标分支；保护已有改动，别在不干净的工作区直接 `git pull`。找不到对应 checkout 时说明缺项，不把路径示例当作唯一目录。
 
 ### 4.2 需要同步的文件
 
@@ -261,7 +255,4 @@ Test-Path ..\MaaRelease
 1. ✅ 创建/修改 `resource/tasks/Stages/XX.json`（导航任务，常规关卡从小到大，搓玉关放最后）
 2. ✅ 修改 `build/bin/Debug/cache/gui/StageActivityV2.json`（本地测试缓存，替换活动，关卡从大到小，Drop 查表或用用户描述）
    - 若 `XXChapterToXX` 用模板图：修改 `MinimumRequired` 为下一个版本，通知用户复查
-3. 🔶 检查 `../MaaRelease/` 是否存在；存在则：
-   - `cd ../MaaRelease; git pull`
-   - 修改 `api/gui/StageActivityV2.json`（远程源文件，同步骤 2）
-   - 修改 `api/resource/tasks.json`（OCR 选章时导航任务放开头并删除旧活动整块；模板图选章时仅删除旧活动整块）
+3. 🔶 仅在明确要求同步 MaaRelease 时，确认 checkout 并按第 4 节修改相应文件。

@@ -1,6 +1,7 @@
 #include "InfrastPowerTask.h"
 
 #include "Controller/Controller.h"
+#include "Status.h"
 #include <ranges>
 
 bool asst::InfrastPowerTask::_run()
@@ -32,8 +33,12 @@ bool asst::InfrastPowerTask::_run()
 
         swipe_to_the_left_of_main_ui();
 
-        // 进不去说明设施数量不够
         if (!enter_facility(m_cur_facility_index, is_index_within_recognized_count(m_cur_facility_index))) {
+            // 已识别到的发电站进入失败时，让基建任务恢复总览并从当前房间重试。
+            const auto count = status()->get_number("NumOf" + facility_name());
+            if (count && m_cur_facility_index < *count) {
+                return false;
+            }
             break;
         }
 

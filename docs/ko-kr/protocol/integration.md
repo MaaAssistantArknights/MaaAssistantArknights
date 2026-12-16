@@ -157,7 +157,7 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
   - 용문 시내: LungmenDowntown@Annihilation
 - SideStory의 OF-1 / OF-F3
 - 현재 진행 중인 SS 이벤트의 마지막 3개 스테이지. 지원되는 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 이벤트 스테이지 내비게이션을 위해 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 파일을 추가로 로드해야 함
-- 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 XX-1 ~ XX-9 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
+- 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 해당 이벤트의 모든 일반 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
 
 :::  
 ::: field medicine  
@@ -858,7 +858,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 <br>
 `5` - 붕괴 패러다임 파밍; Sami 테마 전용; 전투 중 적을 흘려 붕괴치를 빠르게 누적, 첫 붕괴 패러다임이 `expected_collapsal_paradigms` 목록에 있으면 정지, 아니면 재시작
 <br>
-`6` - 월간 스쿼드 보상 파밍. 현재 스쿼드의 임무에 맞춰 조정하며, `DeployOperator`·`DeployOperatorSummon` 임무는 해당 전투의 배치를 마치면 전투를 포기하고, `ReachThirdFloor` 임무는 3층에 진입하면 탐험을 종료하며, Sarkaz 테마에서는 구상으로 전투 노드를 새로고침하지 않습니다. 그 외에는 모드 0과 동일. 월간 스쿼드의 시작 직군과 오퍼레이터는 게임에서 정하므로 `roles`, `core_char_list` 및 이전 형식의 `core_char` 매개변수는 무시됩니다.
+`6` - 월간 스쿼드 보상 파밍. 현재 스쿼드의 임무에 맞춰 조정하며, `DeployOperator`·`DeployOperatorSummon` 임무는 해당 전투의 배치를 마치면 전투를 포기하고, `ReachThirdFloor` 임무는 3층에 진입하면 탐험을 종료하며(`monthly_squad_check_comms`가 true이고 통신이 모두 해금되지 않은 경우에는 탐험을 계속합니다), Sarkaz 테마에서는 구상으로 전투 노드를 새로고침하지 않습니다. 그 외에는 모드 0과 동일. 월간 스쿼드의 시작 직군과 오퍼레이터는 게임에서 정하므로 `roles`, `core_char_list` 및 이전 형식의 `core_char` 매개변수는 무시됩니다.
 <br>
 `7` - 심층 조사 보상 파밍, 모드 적응 외엔 모드 0과 동일
 <br>

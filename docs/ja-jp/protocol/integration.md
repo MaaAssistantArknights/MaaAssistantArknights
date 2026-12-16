@@ -157,7 +157,7 @@ Bilibili：`张三`、入力可能：`张三`、`张`、`三`
   - 龍門市街：LungmenDowntown@Annihilation
 - 別伝の OF-1 / OF-F3。
 - 当期 SS イベントの最後の 3 ステージ。[API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) にアクセスして、サポートされているステージ リストを取得できます。[tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) ファイルのイベント ステージ ナビゲーションを追加でロードする必要があります。
-- 復刻 SS イベント。`SSReopen-<ステージ プレフィックス>` と入力します。例えば `SSReopen-IC` と入力すると、XX-1～XX-9 ステージを一度に完了できます。
+- 復刻 SS イベント。`SSReopen-<ステージ プレフィックス>` と入力します。例えば `SSReopen-IC` と入力すると、通常ステージを一度に完了できます。
 
 :::  
 ::: field medicine  
@@ -855,7 +855,7 @@ OF-1 実行時に使用する編成スロットのインデックス。
 <br>
 `5` - パラダイムロストを稼ぎます。Sami テーマのみに対応します。戦闘漏れなどで崩壊値の蓄積を加速化し、最初に遭遇したパラダイムロストが `expected_collapsal_paradigms` リストにある場合はタスクを停止、そうでなければリセット。
 <br>
-`6` - 月次小隊を稼ぐ。現在の小隊の任務に合わせて調整し、`DeployOperator`・`DeployOperatorSummon` 任務はその戦闘での配置を終えると戦闘を放棄し、`ReachThirdFloor` 任務は第3層に到達した時点で探索を終了し、Sarkaz テーマでは構想で作戦ノードを更新しません。それ以外はモード 0 と同じです。月次小隊の初期職業とオペレーターはゲーム側で決まるため、`roles`、`core_char_list`、旧形式の `core_char` は無視されます。
+`6` - 月次小隊を稼ぐ。現在の小隊の任務に合わせて調整し、`DeployOperator`・`DeployOperatorSummon` 任務はその戦闘での配置を終えると戦闘を放棄し、`ReachThirdFloor` 任務は第3層に到達した時点で探索を終了し（`monthly_squad_check_comms` が true で通信がすべて解放されていない場合は探索を続けます）、Sarkaz テーマでは構想で作戦ノードを更新しません。それ以外はモード 0 と同じです。月次小隊の初期職業とオペレーターはゲーム側で決まるため、`roles`、`core_char_list`、旧形式の `core_char` は無視されます。
 <br>
 `7` - 多面調査を稼ぎ、モード 0 と同じですがモード固有の適応あり。
 <br>

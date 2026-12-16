@@ -56,14 +56,14 @@
     },
     "Phantom@Roguelike@DialogSkipConfirm": {
         "template": "Roguelike@DialogSkipConfirm.png",
-        "next": ["Phantom@Roguelike@Stages#next"]
+        "next": ["Phantom@Roguelike@StrategyChange", "Phantom@Roguelike@Stages#next"]
     },
     "Phantom@Roguelike@DialogTimeout": {
         "doc": "傀影肉鸽的小队对话会自动跳过stage导致一卡卡一串，进skip的时候已经读完对话只剩一个叉了，放一个timeout在这里抓一下",
         "template": "Phantom@Roguelike@DialogTimeout.png",
         "action": "ClickSelf",
         "roi": [500, 590, 300, 100],
-        "next": ["Phantom@Roguelike@Stages#next"]
+        "next": ["Phantom@Roguelike@StrategyChange", "Phantom@Roguelike@Stages#next"]
     },
     "Phantom@Roguelike@DropsFlag": {
         "template": "Roguelike@DropsFlag.png",

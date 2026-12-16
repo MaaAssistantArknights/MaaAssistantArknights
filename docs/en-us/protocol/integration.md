@@ -157,7 +157,7 @@ Currently supported stages for navigation include:
   - Lungmen Downtown: LungmenDowntown@Annihilation
 - OF-1 / OF-F3 in side stories.
 - Last three stages of current SS events. Visit [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) for the list of supported stages. Requires additional loading of event stage navigation in [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) file.
-- Rerun SS events. Input `SSReopen-<stage prefix>` to farm XX-1 ~ XX-9 stages at once, e.g. `SSReopen-IC`.
+- Rerun SS events. Input `SSReopen-<stage prefix>` to farm all normal stages at once, e.g. `SSReopen-IC`.
 
 :::  
 ::: field medicine  
@@ -855,7 +855,7 @@ Mode.
 <br>
 `5` - Collapsal Paradigm farming; only for the Sami theme; accelerates collapsal buildup via missed enemies; if the first collapsal paradigm encountered is in the `expected_collapsal_paradigms` list, stops the task; otherwise, restarts.
 <br>
-`6` - Monthly squad rewards farming. Adapts to the current squad's task: `DeployOperator` and `DeployOperatorSummon` tasks abandon the battle once that battle's deployments are done, `ReachThirdFloor` tasks end the run upon entering the third floor, and the Sarkaz theme does not use Ideas to refresh combat nodes; otherwise same as mode 0. Monthly squads use the game's preset starting roles and operators. This mode ignores `roles`, `core_char_list`, and the legacy `core_char` parameter.
+`6` - Monthly squad rewards farming. Adapts to the current squad's task: `DeployOperator` and `DeployOperatorSummon` tasks abandon the battle once that battle's deployments are done, `ReachThirdFloor` tasks end the run upon entering the third floor (the run continues when `monthly_squad_check_comms` is true and communications are not all unlocked), and the Sarkaz theme does not use Ideas to refresh combat nodes; otherwise same as mode 0. Monthly squads use the game's preset starting roles and operators. This mode ignores `roles`, `core_char_list`, and the legacy `core_char` parameter.
 <br>
 `7` - Deep Dive rewards farming, same as mode 0 except for specific mode adaptations.
 <br>
