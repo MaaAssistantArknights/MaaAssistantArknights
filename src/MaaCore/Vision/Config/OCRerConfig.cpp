@@ -20,10 +20,7 @@ cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter&
         }
     }
     else {
-        if (image.channels() == 4) {
-            cv::cvtColor(image, converted, cv::COLOR_BGRA2BGR);
-        }
-        else if (image.channels() == 1) {
+        if (image.channels() == 1) {
             cv::cvtColor(image, converted, cv::COLOR_GRAY2BGR);
         }
         if (filter.color_space == OcrColorFilter::ColorSpace::HSV) {
