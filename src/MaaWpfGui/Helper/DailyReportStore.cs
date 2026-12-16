@@ -145,10 +145,7 @@ public static class DailyReportStore
             try
             {
                 Directory.CreateDirectory(DirectoryPath);
-                var filePath = GetFilePath(day);
-                var tempPath = filePath + ".tmp";
-                File.WriteAllText(tempPath, JsonConvert.SerializeObject(data, Formatting.Indented));
-                File.Move(tempPath, filePath, true);
+                AtomicFileHelper.WriteAllText(GetFilePath(day), JsonConvert.SerializeObject(data, Formatting.Indented));
             }
             catch (Exception ex)
             {

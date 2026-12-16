@@ -80,15 +80,15 @@ public static class ConfigFactory
                 try
                 {
                     parsed = JsonSerializer.Deserialize<Root>(File.ReadAllText(ConfigFile), _options);
-                    if (parsed is null)
-                    {
-                        _logger.Warning("Failed to load configuration file, copying configuration file to error file");
-                        File.Copy(ConfigFile, ConfigFile + ".err", true);
-                    }
                 }
                 catch (Exception e)
                 {
-                    _logger.Information(e, "Failed to parse configuration file.");
+                    _logger.Warning(e, "Failed to parse configuration file.");
+                }
+
+                if (parsed is null)
+                {
+                    BackupBrokenFile(ConfigFile);
                 }
             }
 
@@ -103,15 +103,15 @@ public static class ConfigFactory
                         _logger.Information("Backup file loaded successfully, copying backup file to configuration file");
                         File.Copy(_configBakFile, ConfigFile, true);
                     }
-                    else
-                    {
-                        _logger.Warning("Failed to load backup file, copying backup file to error file");
-                        File.Copy(_configBakFile, _configBakFile + ".err", true);
-                    }
                 }
                 catch (Exception e)
                 {
-                    _logger.Information(e, "Failed to parse configuration file.");
+                    _logger.Warning(e, "Failed to load backup configuration file.");
+                }
+
+                if (parsed is null)
+                {
+                    BackupBrokenFile(_configBakFile);
                 }
             }
 
@@ -346,6 +346,20 @@ public static class ConfigFactory
         });
     }
 
+    private static void BackupBrokenFile(string file)
+    {
+        var errFile = file + ".err";
+        try
+        {
+            File.Copy(file, errFile, true);
+            _logger.Warning("Failed to load {File}, copied to {ErrFile}", file, errFile);
+        }
+        catch (Exception e)
+        {
+            _logger.Error(e, "Failed to copy {File} to {ErrFile}", file, errFile);
+        }
+    }
+
     private static bool Save(string? file = null, Root? root = null)
     {
         if (Main.Bootstrapper.IsDemoMode)
@@ -357,7 +371,7 @@ public static class ConfigFactory
         _semaphore.Wait();
         try
         {
-            File.WriteAllText(file ?? ConfigFile, JsonSerializer.Serialize(root ?? Root, _options));
+            AtomicFileHelper.WriteAllText(file ?? ConfigFile, JsonSerializer.Serialize(root ?? Root, _options));
             return true;
         }
         catch (Exception e)
@@ -384,7 +398,7 @@ public static class ConfigFactory
         {
             var filePath = file ?? ConfigFile;
             var jsonString = JsonSerializer.Serialize(Root, _options);
-            await File.WriteAllTextAsync(filePath, jsonString);
+            await AtomicFileHelper.WriteAllTextAsync(filePath, jsonString).ConfigureAwait(false);
             return true;
         }
         catch (Exception e)

@@ -83,7 +83,7 @@ public static class JsonDataHelper
             {
                 Directory.CreateDirectory(PathsHelper.DataDir);
                 var json = JsonConvert.SerializeObject(value, Formatting.Indented);
-                File.WriteAllText(filePath, json);
+                AtomicFileHelper.WriteAllText(filePath, json);
                 return true;
             }
             catch (Exception ex)

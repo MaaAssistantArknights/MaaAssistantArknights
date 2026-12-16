@@ -402,7 +402,8 @@ public class ConfigurationHelper
                     },
                     Formatting.Indented);
 
-                File.WriteAllText(file ?? ConfigFile, jsonStr);
+                // 旧配置迁移时会连续写入数百次，不刷盘以免拖慢启动
+                AtomicFileHelper.WriteAllText(file ?? ConfigFile, jsonStr, flushToDisk: false);
             }
             catch (Exception e)
             {
