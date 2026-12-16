@@ -835,7 +835,7 @@ bool asst::InfrastAbstractTask::select_custom_opers_by_role(bool is_dorm_order)
                 pre_result_no_changes = false;
             }
             pre_partial_result = partial_result;
-            swipe_of_operlist();
+            swipe_of_operlist(pre_result_no_changes && !partial_result.empty());
         }
     }
 
@@ -885,7 +885,7 @@ bool asst::InfrastAbstractTask::select_custom_opers_by_role(bool is_dorm_order)
                 pre_result_no_changes = false;
             }
             pre_partial_result = partial_result;
-            swipe_of_operlist();
+            swipe_of_operlist(pre_result_no_changes && !partial_result.empty());
         }
     };
 
@@ -1183,9 +1183,11 @@ bool asst::InfrastAbstractTask::click_confirm_button()
     return ret;
 }
 
-void asst::InfrastAbstractTask::swipe_of_operlist()
+void asst::InfrastAbstractTask::swipe_of_operlist(bool retry)
 {
-    ProcessTask(*this, { "InfrastOperListSlowlySwipeToTheRight" }).run();
+    // 翻页后名单没变时，用匀速拖动重试一次，仍未变化再按原逻辑判断是否到底。
+    const auto task = retry ? "InfrastOperListRetrySwipeToTheRight" : "InfrastOperListSlowlySwipeToTheRight";
+    ProcessTask(*this, { task }).run();
 }
 
 void asst::InfrastAbstractTask::swipe_to_the_left_of_operlist(int loop_times)

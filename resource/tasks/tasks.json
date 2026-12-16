@@ -5102,6 +5102,10 @@
         "specificRect": [1000, 350, 20, 20],
         "rectMove": [400, 350, 20, 20]
     },
+    "InfrastOperListRetrySwipeToTheRight": {
+        "baseTask": "InfrastOperListSlowlySwipeToTheRight",
+        "specialParams": [400, 1, 10, 10]
+    },
     "InfrastSwipeToRightOfMainUi": {
         "baseTask": "SlowlySwipeToTheRight",
         "specificRect": [1080, 4, 1, 1],

@@ -77,7 +77,7 @@ protected:
     void swipe_to_the_right_of_main_ui();
     // 往右滑一点
     void swipe_to_right_of_main_ui();
-    void swipe_of_operlist();
+    void swipe_of_operlist(bool retry = false);
     bool is_use_custom_opers();
     // 当前房间在自定义配置里是否有对应的房间对象（rooms 数组写到了该 index）
     // current_room_config() 越界时返回 static empty，与界内但字段全空的配置同形，需要区分两者时用本方法判定
