@@ -19,6 +19,7 @@ private:
     virtual bool _run() override;
 
     cv::Mat wait_for_rotation() const;
+    void report_rotation(std::string& pending_facility);
     static std::string identify_facility(
         const cv::Mat& image,
         int center_y,

@@ -131,6 +131,17 @@ cv::Mat InfrastFacilityRotationTaskPlugin::wait_for_rotation() const
     return {};
 }
 
+void InfrastFacilityRotationTaskPlugin::report_rotation(std::string& pending_facility)
+{
+    if (pending_facility.empty()) {
+        return;
+    }
+    auto info = basic_info_with_what("InfrastFacilityRotated");
+    info["details"]["facility"] = pending_facility;
+    callback(AsstMsg::SubTaskExtraInfo, info);
+    pending_facility.clear();
+}
+
 bool InfrastFacilityRotationTaskPlugin::_run()
 {
     LogTraceFunction;
@@ -178,6 +189,9 @@ bool InfrastFacilityRotationTaskPlugin::_run()
         return false;
     }
 
+    // 总览中同类房间连续排列，换页后可能还有同类房间，因此跨页保留待报告的设施类型。
+    std::string pending_facility;
+
     const int tolerance = overlap->special_params[0];
     const int row_tolerance = arrow->special_params.front();
     int last_clicked_y = -row_tolerance;
@@ -205,6 +219,10 @@ bool InfrastFacilityRotationTaskPlugin::_run()
                     LogWarn << __FUNCTION__ << "failed to identify rotation facility at" << rect << "page" << page;
                     continue;
                 }
+                // 即使下一类设施未勾选，也能据此确定上一类已处理完，需在筛选前报告
+                if (facility != pending_facility) {
+                    report_rotation(pending_facility);
+                }
                 if (!m_facilities.contains(facility)) {
                     LogDebug << __FUNCTION__ << "skip unselected facility" << facility << "at" << rect << "page"
                              << page;
@@ -216,6 +234,7 @@ bool InfrastFacilityRotationTaskPlugin::_run()
                     !sleep(arrow->post_delay)) {
                     return false;
                 }
+                pending_facility = facility;
                 clicked = true;
                 break;
             }
@@ -228,6 +247,10 @@ bool InfrastFacilityRotationTaskPlugin::_run()
                 return false;
             }
             image = std::move(updated);
+            // 只有制造站，贸易站和发电站可能有多个房间，其他设施在画面稳定后即可报告
+            if (std::ranges::find(RotationLevelFacilities, pending_facility) == RotationLevelFacilities.end()) {
+                report_rotation(pending_facility);
+            }
         }
 
         const auto& params = swipe->special_params;
@@ -267,6 +290,8 @@ bool InfrastFacilityRotationTaskPlugin::_run()
         }
         if (std::abs(*shift) <= tolerance) {
             if (++stationary >= overlap->special_params[1]) {
+                // 后续房间可能都没有可用的双箭头，确认到底后再报告最后一类设施
+                report_rotation(pending_facility);
                 return true;
             }
         }
