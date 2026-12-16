@@ -483,7 +483,7 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 @type string  
 @default all  
 @optional  
-`mode = 20000`에서만 적용됩니다. 기본값인 `all`은 게임 내 일괄 교대를 사용합니다. `facility`는 `facility`에 지정한 유형 중 개별 교대 버튼이 있는 모든 시설을 배치 현황 순서대로 교대합니다. 두 방식 모두 `Dorm` 선택 여부와 관계없이 오퍼레이터를 휴식시킵니다.  
+`mode = 20000`에서만 적용됩니다. 기본값인 `all`은 게임 내 일괄 교대를 사용합니다. `facility`는 `facility`에 지정한 유형 중 개별 교대 버튼이 있는 모든 시설을 배치 현황 순서대로 교대합니다. 두 설정 모두 MAA가 숙소의 오퍼레이터를 교대합니다.  
 :::  
 ::: field facility  
 @type array<string>  

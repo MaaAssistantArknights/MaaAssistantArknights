@@ -480,7 +480,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @type string  
 @default all  
 @optional  
-仅适用于 `mode = 20000`。默认 `all` 使用游戏内一键轮换。`facility` 按进驻总览顺序逐个轮换 `facility` 中勾选的所有同类房间，只处理带独立轮换按钮的设施。两种方式均执行干员休整，与是否选择 `Dorm` 无关。  
+仅适用于 `mode = 20000`。默认 `all` 使用游戏内一键轮换。`facility` 按进驻总览顺序逐个轮换 `facility` 中勾选的所有同类房间，只处理带独立轮换按钮的设施。MAA 在两种配置下都会执行宿舍换班。  
 :::  
 ::: field facility  
 @type array<string>  

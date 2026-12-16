@@ -480,7 +480,7 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 @type string  
 @default all  
 @optional  
-`mode = 20000` の場合のみ有効です。既定の `all` ではゲーム内の一括交代を使用します。`facility` では、`facility` で指定した種類のうち個別の交代ボタンがある全施設を、一覧の順に交代させます。どちらも `Dorm` の指定にかかわらずオペレーターを休ませます。  
+`mode = 20000` の場合のみ有効です。既定の `all` ではゲーム内の一括交代を使用します。`facility` では、`facility` で指定した種類のうち個別の交代ボタンがある全施設を、一覧の順に交代させます。どちらの設定でも、MAA は宿舎のオペレーターを交代させます。  
 :::  
 ::: field facility  
 @type array<string>  

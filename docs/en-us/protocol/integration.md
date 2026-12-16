@@ -480,7 +480,7 @@ Shift mode. Editing in run-time is not supported.
 @type string  
 @default all  
 @optional  
-Only applies to `mode = 20000`. The default `all` uses the in-game one-click rotation. With `facility`, MAA follows the overview order and rotates every room of the types listed in `facility` that has its own rotation button. Both options send operators to rest even if `Dorm` is omitted.  
+Only applies to `mode = 20000`. The default `all` uses the in-game one-click rotation. With `facility`, MAA follows the overview order and rotates every room of the types listed in `facility` that has its own rotation button. With either setting, MAA rotates operators in the dormitories.  
 :::  
 ::: field facility  
 @type array<string>  
