@@ -2998,7 +2998,7 @@
         "rectMove": [0, 329, 172, 290],
         "templThreshold": 0.95,
         "specialParams_Doc": "稳定时允许的列表像素位移，判定到底所需的连续未移动次数",
-        "specialParams": [1, 2],
+        "specialParams": [1, 5],
         "maxTimes_Doc": "每次滑动后最多复查稳定性的次数",
         "maxTimes": 4
     },
@@ -3009,11 +3009,19 @@
         "rectMove": [700, 240, 1, 1],
         "specialParams": [200, 3, 37, 1],
         "postDelay": 300,
-        "maxTimes": 16
+        "maxTimes": 19
     },
     "InfrastRotationArrow": {
         "roi": [1182, 78, 55, 532],
-        "templThreshold": 0.8,
+        "method": "HSVCount",
+        "colorScales_Doc": "匹配双箭头的蓝色背景，排除只有一个队列时的灰色按钮",
+        "colorScales": [
+            [
+                [86, 120, 65],
+                [106, 255, 255]
+            ]
+        ],
+        "templThreshold": 0.75,
         "rectMove_Doc": "相对双箭头中心的点击偏移",
         "rectMove": [3, 0, 0, 0],
         "postDelay": 800,

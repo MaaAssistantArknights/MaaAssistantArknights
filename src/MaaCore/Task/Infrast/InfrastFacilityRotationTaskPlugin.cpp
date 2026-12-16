@@ -189,8 +189,8 @@ bool InfrastFacilityRotationTaskPlugin::_run()
             arrows.set_task_info(arrow);
             auto buttons = arrows.analyze();
             if (!buttons) {
-                LogWarn << __FUNCTION__ << "no rotation arrows on page" << page;
-                return false;
+                // 本页可能没有可轮换的队列，继续滑动检查后面的设施
+                break;
             }
             std::ranges::sort(*buttons, {}, [](const auto& button) { return button.rect.y; });
             bool clicked = false;
