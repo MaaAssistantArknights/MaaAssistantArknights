@@ -8,5 +8,90 @@
     },
     "BlackFlow@Roguelike@SeedPriority@Roguelike@StageTraderInvestSystem": {
         "template": ["Roguelike@StageTraderInvestSystem.png", "Roguelike@StageTraderInvestSystemPC.png"]
+    },
+    "SwitchTheme@CancelThemeChange": {
+        "roi": [850, 632, 220, 64]
+    },
+    "CreditShop-Bought": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "InfrastRewardRecycleProduct": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "MiningActivitiesEarnRewards": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "OrundumActivitiesEarnRewards": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "SpecialAccessActivitiesEarnRewards": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "GreenTicket@Store@PurchasedConfirm": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "GreenTicket@Store@SecondFloorPurchasedConfirm": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "YellowTicket@Store@PurchasedConfirm": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "RedTicket@Store@PurchasedConfirm": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "MiniGame@MaterialSynthesis@Obtain": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "MiniGame@OS@Obtain": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "MiniGame@TL@ReceiveReward": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "RA@Store@PurchasedConfirm": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "SS@Store@PurchasedConfirm": {
+        "template": ["ItemObtainedIcon.png", "ItemObtainedIconPC.png"]
+    },
+    "EndOfAction": {
+        "roi": [0, 280, 90, 80],
+        "template": ["EndOfAction.png", "EndOfActionPC.png"]
+    },
+    "EndOfActionThenStop": {
+        "template": ["EndOfAction.png", "EndOfActionPC.png"]
+    },
+    "Copilot@EndOfAction": {
+        "template": ["EndOfAction.png", "EndOfActionPC.png"]
+    },
+    "Copilot@EndOfAction-Bypass": {
+        "template": ["EndOfAction.png", "EndOfActionPC.png"]
+    },
+    "UseMedicine": {
+        "roi": [580, 50, 400, 120],
+        "template": ["UseMedicine.png", "UseMedicinePC.png"]
+    },
+    "BattleStartPre@UseMedicine": {
+        "template": ["UseMedicine.png", "UseMedicinePC.png"]
+    },
+    "MedicineConfirm": {
+        "roi": [980, 500, 220, 150],
+        "template": ["MedicineConfirm.png", "MedicineConfirmPC.png"]
+    },
+    "MedicineNotConfirmed": {
+        "template": ["MedicineConfirm.png", "MedicineConfirmPC.png"]
+    },
+    "StoneConfirm": {
+        "roi": [980, 500, 220, 150],
+        "template": ["MedicineConfirm.png", "MedicineConfirmPC.png"]
+    },
+    "StoneConfirmWait": {
+        "template": ["MedicineConfirm.png", "MedicineConfirmPC.png"]
+    },
+    "InfrastEnteredFlag": {
+        "template": ["InfrastOverview.png", "InfrastOverviewPC.png"]
+    },
+    "CreditShop-Commodities": {
+        "template": ["CreditPoint.png", "CreditPointPC.png"]
     }
 }
