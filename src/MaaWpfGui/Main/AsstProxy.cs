@@ -1906,6 +1906,12 @@ public class AsstProxy
                     break;
                 }
 
+            case "InfrastFacilityRotationTask":
+                Instances.TaskQueueViewModel.AddLog(
+                    LocalizationHelper.GetString("Asst.Infrast.FacilityRotationFailed"),
+                    UiLogColor.Warning);
+                break;
+
             case "ProcessTask":
                 {
                     if (details["what"]?.ToString() != "UnknownTask")
