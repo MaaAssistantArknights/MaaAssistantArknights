@@ -15,7 +15,6 @@
 #include "MaaUtils/NoWarningCV.hpp"
 #include "Task/Infrast/InfrastScore.h"
 #include "Task/MiniGame/MaterialSynthesisTaskPlugin.h"
-#include "Task/OperProgress/MaterialReplenishTask.h"
 #include "Task/OperProgress/OperProgressFormation.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
@@ -223,10 +222,9 @@ asst::OperProgressProcessTask::ResultDetail asst::OperProgressProcessTask::execu
             LogWarn << __FUNCTION__ << "material shortfall did not decrease after purchase" << context << count;
             return ResultDetail::ResourceInsufficient;
         }
-        MaterialReplenishTask shopping(m_callback, m_inst, m_task_chain, item_id, count, m_purchase_options);
+        CreditShoppingTask shopping(m_callback, m_inst, m_task_chain);
         shopping.set_task_id(m_task_id);
-        shopping.run();
-        const auto purchased = shopping.get_acquired();
+        const auto purchased = shopping.replenish_material(item_id, count, m_purchase_options);
         if (need_exit()) {
             return ResultDetail::Interrupt;
         }
@@ -234,6 +232,7 @@ asst::OperProgressProcessTask::ResultDetail asst::OperProgressProcessTask::execu
         const auto located = recover();
         if (located != ResultDetail::Completed) {
             m_material_recovery_failed = true;
+            m_entry_completed = false;
             LogWarn << __FUNCTION__ << "failed to restore development page after material purchase";
             return located;
         }
@@ -266,7 +265,7 @@ asst::OperProgressProcessTask::ResultDetail
             run_task("OperProgress@ReturnToOperBoxWalk", 3);
             entered = run_task("OperBoxBegin", 3);
         }
-        m_entry_completed = true;
+        m_entry_completed = entered;
     }
     if (!entered) {
         return ResultDetail::RecognitionFailed;
@@ -1142,6 +1141,7 @@ asst::OperProgressProcessTask::ResultDetail
     const std::string material_task =
         "OperProgress@" + std::string(task_type_name) + "Material" + std::to_string(material_index);
     const bool replenish = m_purchase_options.enabled();
+    std::optional<MissingMaterial> missing;
     if (replenish) {
         const auto image = ctrler()->get_image();
         const auto slot = Task.get(material_task);
@@ -1159,31 +1159,35 @@ asst::OperProgressProcessTask::ResultDetail
                 size.width,
                 size.height,
             };
-            const auto missing = MaterialSynthesisImageAnalyzer::observe_missing_material(
+            missing = MaterialSynthesisImageAnalyzer::observe_missing_material(
                 image,
                 "OperProgress@RefillMaterial",
                 ItemData.get_ordered_material_item_id(),
                 item_roi,
                 quantity_roi);
-            if (missing) {
-                m_material_shortfall = { missing->item_id, missing->required - missing->owned };
-                m_material_shortfall_context = material_task;
-                if (ItemData.get_item_formula(missing->item_id).empty()) {
-                    return ResultDetail::ResourceInsufficient;
-                }
-            }
         }
     }
+    // 只有确认无配方或配方未解锁，才允许直接兑换当前材料。
+    const auto unavailable = [&](ResultDetail reason) {
+        if (missing) {
+            m_material_shortfall = { missing->item_id, missing->required - missing->owned };
+            m_material_shortfall_context = material_task;
+        }
+        return reason;
+    };
+    if (missing && ItemData.get_item_formula(missing->item_id).empty()) {
+        return unavailable(ResultDetail::ResourceInsufficient);
+    }
     if (!run_task(material_task)) {
-        return ResultDetail::ResourceInsufficient;
+        return ResultDetail::RecognitionFailed;
     }
     // 快速跳转弹窗内与跳转按钮同 roi 识别到不可用态,说明该材料配方尚未解锁,无法在加工站合成。
     if (run_task(material_task + "JumpProcessingUnable", 2)) {
         LogInfo << __FUNCTION__ << "| formula locked, skip synthesizing" << material_task;
-        return ResultDetail::FormulaLocked;
+        return unavailable(ResultDetail::FormulaLocked);
     }
     if (!run_task({ material_task + "JumpProcessing", material_task + "JumpProcessingSwipe" })) {
-        return ResultDetail::ResourceInsufficient;
+        return ResultDetail::RecognitionFailed;
     }
     // 加工站递归合成复用小游戏自动合成逻辑：插件入口校验加工站标志并驱动当前配方。
     MaterialSynthesisTaskPlugin synthesis(m_callback, m_inst, m_task_chain);

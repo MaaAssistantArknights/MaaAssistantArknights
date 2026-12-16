@@ -6323,6 +6323,11 @@
         "template": "GreenTicket@Store@SecondFloor-Check.png",
         "next": []
     },
+    "GreenTicket@Store@ReplenishStoreCheck": {
+        "baseTask": "Store@EnterTicketStore",
+        "action": "DoNothing",
+        "next": []
+    },
     "GreenTicket@Store@ReplenishPurchasePage": {
         "baseTask": "GreenTicket@Store@Purchase",
         "action": "DoNothing",
@@ -6341,11 +6346,6 @@
         "withoutDet": true,
         "binThreshold": [0, 110],
         "roi": [884, 410, 76, 40]
-    },
-    "GreenTicket@Store@ReplenishShopProfile": {
-        "algorithm": "JustReturn",
-        "specialParams": [0],
-        "specialParams_Doc": "0=现行限购，1=扭转醇/轻锰矿/研磨石/RMA70-12不限月度兑换次数。确认当前服务器实际更新后切换，不按本机日期自动切换。国服更新：2026-11-01 12:00，https://ak.hypergryph.com/news/0787"
     },
     "GreenTicket@Store@ReplenishClickSkillSummary": {
         "baseTask": "GreenTicket@Store@ClickItem",

@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <numbers>
 
-bool asst::DepotImageAnalyzer::analyze()
+bool asst::DepotImageAnalyzer::analyze(bool locate_only)
 {
     LogTraceFunction;
 
@@ -34,7 +34,7 @@ bool asst::DepotImageAnalyzer::analyze()
         return false;
     }
 
-    ret = analyze_all_items();
+    ret = analyze_all_items(locate_only);
 
 #ifdef ASST_DEBUG
     m_image_draw = m_image_draw_resized;
@@ -209,7 +209,7 @@ bool asst::DepotImageAnalyzer::analyze_base_rect()
     return !m_all_items_roi.empty();
 }
 
-bool asst::DepotImageAnalyzer::analyze_all_items()
+bool asst::DepotImageAnalyzer::analyze_all_items(bool locate_only)
 {
     LogTraceFunction;
 
@@ -229,6 +229,11 @@ bool asst::DepotImageAnalyzer::analyze_all_items()
 
         if (!m_is_basic) {
             m_match_begin_pos = cur_pos + 1;
+        }
+        if (locate_only) {
+            info.rect = resize_rect_to_raw_size(info.rect);
+            m_result.emplace(std::move(item_id), std::move(info));
+            continue;
         }
         info.quantity = match_quantity(info);
         info.item_name = ItemData.get_item_name(item_id);
@@ -262,7 +267,7 @@ bool asst::DepotImageAnalyzer::analyze_all_items()
     cv::cvtColor(m_image_resized, hsv, cv::COLOR_BGR2HSV);
 #endif
 
-    return !m_result.empty();
+    return locate_only || !m_result.empty();
 }
 
 bool asst::DepotImageAnalyzer::check_roi_empty(const Rect& roi)

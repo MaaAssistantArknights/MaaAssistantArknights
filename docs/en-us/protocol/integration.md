@@ -1474,7 +1474,7 @@ Synthesis is attempted first. Replenishment sources in priority order: `GreenTic
 :::  
 ::::
 
-A successful purchase emits `SubTaskExtraInfo` with `what: "GreenTicketPurchased"` / `"ParametricPurchased"`. Its `details` contains `material` (name), `material_id`, `count` (number of material items received), and `cost` (amount of the selected currency spent).
+A successful purchase or voucher redemption emits `SubTaskExtraInfo` with `what: "GreenTicketPurchased"` / `"ParametricPurchased"` / `"AdvancedVoucherRedeemed"` / `"PremiumVoucherRedeemed"`. Its `details` contains `material` (name), `material_id`, `count` (number of material items received), and `cost` (currency or vouchers spent).
 
 - `Reclamation`  
   Reclamation Algorithm

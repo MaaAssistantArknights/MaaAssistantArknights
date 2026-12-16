@@ -1475,7 +1475,7 @@ Sarkaz 테마, Investment 모드, "연금술 분대" 또는 "지원 분대"일 �
 :::  
 ::::
 
-교환에 성공하면 `SubTaskExtraInfo`의 `what: "GreenTicketPurchased"` / `"ParametricPurchased"`를 알립니다. `details`에는 `material`(재료명), `material_id`, `count`(실제 획득한 재료 수량), `cost`(사용한 해당 재화 수량)가 포함됩니다.
+교환에 성공하면 `SubTaskExtraInfo`의 `what: "GreenTicketPurchased"` / `"ParametricPurchased"` / `"AdvancedVoucherRedeemed"` / `"PremiumVoucherRedeemed"`를 알립니다. `details`에는 `material`(재료명), `material_id`, `count`(실제 획득한 재료 수량), `cost`(사용한 재화 또는 교환권 수량)가 포함됩니다.
 
 - `Reclamation`  
   생존 연산

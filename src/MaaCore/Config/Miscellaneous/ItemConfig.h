@@ -2,7 +2,6 @@
 
 #include "Config/AbstractConfigWithTempl.h"
 
-#include <array>
 #include <optional>
 #include <unordered_map>
 #include <unordered_set>
@@ -19,7 +18,7 @@ public:
     {
         int price = 0;
         int quantity = 1;
-        std::array<int, 2> monthly_limits {};
+        int monthly_limit = 0; // 0 表示不限购
     };
 
     std::optional<TicketShopItem> get_ticket_shop_item(const std::string& id, bool parametric = false) const noexcept

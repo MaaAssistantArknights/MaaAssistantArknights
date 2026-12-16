@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Task/AbstractTask.h"
-#include "Task/OperProgress/MaterialReplenishTask.h"
+#include "Task/Miscellaneous/CreditShoppingTask.h"
 
 #include <functional>
 #include <optional>
@@ -98,7 +98,7 @@ private:
     std::vector<OperProgressTask::ProgressPlan> m_plan;
     std::vector<OperProgressTask::ProgressPlan> m_plan_finish;
 
-    bool m_entry_completed = false; // 首条目标已定位:任务开始时可能停在主页走完整入口链,之后换干员保证不去主页。
+    bool m_entry_completed = false; // 首次定位或补料恢复失败后走完整入口链。
     MaterialPurchaseOptions m_purchase_options;
     std::unordered_set<std::string> m_exhausted_materials;
     // 商店补料后无法恢复培养页面时，停止当前干员的后续动作。

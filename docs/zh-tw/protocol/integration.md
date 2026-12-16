@@ -1474,7 +1474,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 :::  
 ::::
 
-兌換成功後透過 `SubTaskExtraInfo` 回報 `what: "GreenTicketPurchased"` / `"ParametricPurchased"`，`details` 包含 `material`（材料名）、`material_id`、`count`（實際獲得的材料數量）及 `cost`（實際消耗的對應憑證數量）。
+兌換成功後透過 `SubTaskExtraInfo` 回報 `what: "GreenTicketPurchased"` / `"ParametricPurchased"` / `"AdvancedVoucherRedeemed"` / `"PremiumVoucherRedeemed"`，`details` 包含 `material`（材料名）、`material_id`、`count`（實際獲得的材料數量）及 `cost`（消耗的憑證或提貨券數量）。
 
 - `Reclamation`  
   生息演算

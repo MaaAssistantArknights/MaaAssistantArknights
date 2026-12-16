@@ -1473,7 +1473,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 :::  
 ::::
 
-兑换成功后通过 `SubTaskExtraInfo` 上报 `what: "GreenTicketPurchased"` / `"ParametricPurchased"`，`details` 包含 `material`（材料名）、`material_id`、`count`（实际获得的材料数量）和 `cost`（实际消耗的对应凭证数量）。
+兑换成功后通过 `SubTaskExtraInfo` 上报 `what: "GreenTicketPurchased"` / `"ParametricPurchased"` / `"AdvancedVoucherRedeemed"` / `"PremiumVoucherRedeemed"`，`details` 包含 `material`（材料名）、`material_id`、`count`（实际获得的材料数量）和 `cost`（消耗的凭证或提货券数量）。
 
 - `Reclamation`  
   生息演算

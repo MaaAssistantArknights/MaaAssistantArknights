@@ -20,7 +20,8 @@ public:
     using VisionHelper::VisionHelper;
     virtual ~DepotImageAnalyzer() override = default;
 
-    bool analyze();
+    // 仅定位时不读取数量，成功扫描但未找到目标时结果为空。
+    bool analyze(bool locate_only = false);
 
     void set_match_begin_pos(size_t pos) noexcept;
     size_t get_match_begin_pos() const noexcept;
@@ -57,7 +58,7 @@ private:
         double max_diff = 400.0);
     static cv::Rect get_center_rect(const cv::Mat& img, int width = 80, int height = 40);
     bool analyze_base_rect();
-    bool analyze_all_items();
+    bool analyze_all_items(bool locate_only);
 
     bool check_roi_empty(const Rect& roi);
     size_t

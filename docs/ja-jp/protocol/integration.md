@@ -1473,7 +1473,7 @@ Sarkaz テーマ、Investment モード、 ｢破棘成金分隊｣ または �
 :::  
 ::::
 
-交換成功時は `SubTaskExtraInfo` の `what: "GreenTicketPurchased"` / `"ParametricPurchased"` を通知します。`details` には `material`（素材名）、`material_id`、`count`（実際に獲得した素材の数量）、`cost`（消費した対象通貨の数量）が含まれます。
+交換成功時は `SubTaskExtraInfo` の `what: "GreenTicketPurchased"` / `"ParametricPurchased"` / `"AdvancedVoucherRedeemed"` / `"PremiumVoucherRedeemed"` を通知します。`details` には `material`（素材名）、`material_id`、`count`（実際に獲得した素材の数量）、`cost`（消費した通貨または引換券の数量）が含まれます。
 
 - `Reclamation`  
   生息演算

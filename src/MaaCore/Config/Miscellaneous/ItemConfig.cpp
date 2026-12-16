@@ -29,13 +29,15 @@ bool asst::ItemConfig::parse(const json::value& json)
             if (const auto shop = item_json.find_value(key)) {
                 const auto price = shop->find<int>("price");
                 const auto quantity = shop->find<int>("quantity");
-                const auto limits = shop->find<std::vector<int>>("monthlyLimits");
-                if (!price || *price <= 0 || !quantity || *quantity <= 0 || !limits || limits->size() != 2 ||
-                    (*limits)[0] < 0 || (*limits)[1] < 0) {
+                // 绿票商品必须显式声明限额，只有寻访参数模型商店默认不限购。
+                const auto limit = items == &m_parametric_items && !shop->contains("monthlyLimit")
+                                       ? std::optional<int>(0)
+                                       : shop->find<int>("monthlyLimit");
+                if (!price || *price <= 0 || !quantity || *quantity <= 0 || !limit || *limit < 0) {
                     LogError << __FUNCTION__ << "invalid ticket shop item" << id << key;
                     return false;
                 }
-                items->emplace(id, TicketShopItem { *price, *quantity, { (*limits)[0], (*limits)[1] } });
+                items->emplace(id, TicketShopItem { *price, *quantity, *limit });
             }
         }
         if (auto rarity_opt = item_json.find<int>("rarity")) {
