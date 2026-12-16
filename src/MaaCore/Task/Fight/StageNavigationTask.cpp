@@ -142,6 +142,10 @@ bool asst::StageNavigationTask::_run()
 {
     LogTraceFunction;
 
+    if (m_cur_retry == 0) {
+        m_deadline = std::chrono::steady_clock::now() + std::chrono::minutes(3);
+    }
+
     // 上一次作战与目标关一致时直接点击进入（资源关等复刷收益明显）；
     // 内部标识与显示代号不一致的关卡（剿灭 "Annihilation"、SSReopen 的 "-OpenOpt" 后缀等）
     // fullMatch 永不命中，自然回退直接导航
@@ -151,8 +155,14 @@ bool asst::StageNavigationTask::_run()
 
     if (m_is_directly) {
         ProcessTask task(*this, { m_directly_task });
+        // 选章子流程也可能直接点进目标关卡。
+        task.set_terminal_task(m_directly_task + "@SideStoryStage");
         task.set_retry_times(RetryTimesDefault);
         bool ret = task.run();
+        if (!ret && deadline_exceeded()) {
+            LogWarn << __FUNCTION__ << "stage navigation timed out" << m_directly_task;
+            return false;
+        }
         if (!ret && task.get_last_task_name().empty() && m_directly_task.ends_with(AnnihilationSuffix)) {
             // 待办清单里找不到剿灭入口，视为本周已完成而跳过；但也可能是识别失败，需让用户知道跳过了
             LogInfo << __FUNCTION__ << "| annihilation entry not found, skip fight";

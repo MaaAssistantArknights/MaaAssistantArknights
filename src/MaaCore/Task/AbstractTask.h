@@ -1,7 +1,9 @@
 #pragma once
 
+#include <chrono>
 #include <memory>
 #include <meojson/json.hpp>
+#include <optional>
 #include <type_traits>
 #include <vector>
 
@@ -90,6 +92,9 @@ protected:
 
     virtual bool on_run_fails() { return true; }
 
+    // 子流程由父任务拷贝构造，共用同一个截止时间。
+    bool deadline_exceeded() const noexcept { return m_deadline && std::chrono::steady_clock::now() >= *m_deadline; }
+
     virtual void callback(AsstMsg msg, const json::value& detail);
     virtual void click_return_button();
     bool save_img(
@@ -104,6 +109,7 @@ protected:
     std::string_view m_task_chain;
     int m_cur_retry = 0;
     int m_retry_times = RetryTimesDefault;
+    std::optional<std::chrono::steady_clock::time_point> m_deadline;
 
     mutable json::value m_basic_info_cache;
     int m_task_id = 0;

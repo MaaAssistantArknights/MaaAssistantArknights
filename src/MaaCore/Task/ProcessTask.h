@@ -38,6 +38,10 @@ public:
     ProcessTask& set_times_limit(std::string name, int limit, TimesLimitType type = TimesLimitType::Pre);
     ProcessTask& set_post_delay(std::string name, int delay);
     ProcessTask& set_reusable_image(const cv::Mat& reusable);
+
+    // 子流程已执行目标节点时，父流程不再重复查找。
+    void set_terminal_task(std::string name) { m_terminal_task = std::move(name); }
+
     // 设定某个任务的 next 列表, 返回值表示是否成功覆盖; 任务名需要为实际执行任务名, 不支持@, #next 等语法
     bool override_next(std::string_view name, std::vector<std::string> next_tasks);
     // 移除某个任务的 next 列表覆盖, 返回值表示是否成功移除; 任务名需要为实际执行任务名, 不支持@, #next 等语法
@@ -92,6 +96,8 @@ protected:
     TaskList m_begin_task_list;
     std::string m_pre_task_name;
     std::string m_last_task_name;
+    std::string m_terminal_task;
+    bool m_terminal_reached = false;
     std::string m_last_matched_task_name;
     std::unordered_map<std::string, int> m_post_delay;
     std::unordered_map<std::string, TimesLimitData> m_times_limit;

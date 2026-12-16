@@ -1,5 +1,6 @@
 #include "ProcessTask.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <random>
@@ -166,6 +167,7 @@ bool ProcessTask::run()
 
     TaskConstPtr cur_task_ptr = nullptr;           // 当前任务，仅用于计算 on_error_next
     TaskList to_be_recognized = m_begin_task_list; // 待匹配任务列表
+    m_terminal_reached = false;
     while (true) {
         // 匹配列表里存在未定义任务说明资源与代码不匹配（任务名写错或版本错配），
         // 静默跳过会导致任务链缺步执行，按资源错误停止整条链
@@ -194,10 +196,21 @@ bool ProcessTask::run()
             to_be_recognized = cur_task_ptr->on_error_next;
             break;
         case NodeStatus::Runout:
+            // 候选中的目标仍未命中，且没有后续流程可继续查找。
+            if (!m_terminal_task.empty() && next_task_ptr->exceeded_next.empty() &&
+                std::ranges::find(to_be_recognized, m_terminal_task) != to_be_recognized.end()) {
+                LogWarn << __FUNCTION__ << "target not found" << m_terminal_task;
+                callback(AsstMsg::SubTaskError, basic_info());
+                return false;
+            }
             // 成功匹配但执行次数达到上限，下一个匹配列表是 exceeded_next
             to_be_recognized = next_task_ptr->exceeded_next;
             break;
         case NodeStatus::Success:
+            if (m_terminal_reached || (!m_terminal_task.empty() && next_task_ptr->name == m_terminal_task)) {
+                m_terminal_reached = true;
+                return true;
+            }
             // 成功匹配且执行成功，下一个匹配列表是 next
             if (auto it = m_next_override.find(next_task_ptr->name); it != m_next_override.end()) {
                 LogTrace << "found in override" << next_task_ptr->name << ", next:" << it->second;
@@ -395,6 +408,10 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
     }
 
     // 根据任务的 action 执行任务
+    if (deadline_exceeded()) {
+        LogWarn << __FUNCTION__ << "deadline exceeded before action" << task_name;
+        return NodeStatus::InternalError;
+    }
     if (auto result = run_action(hits); result != NodeStatus::Success) {
         return result;
     }
@@ -418,7 +435,9 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
 
     for (const std::string& sub : task->sub) {
         LogTraceScope("Sub: " + sub);
-        bool sub_ret = ProcessTask(*this, { sub }).set_override_next(m_next_override).run();
+        ProcessTask sub_task(*this, { sub });
+        sub_task.set_terminal_task(m_terminal_task);
+        bool sub_ret = sub_task.set_override_next(m_next_override).run();
         if (!sub_ret && !task->sub_error_ignored) {
             Log.error("Sub error and not ignored", sub);
             // 感觉应该把 run 改成 NodeStatus 类型，这样可以知道 sub 的具体执行结果
@@ -426,6 +445,10 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
         }
         if (need_exit()) {
             return NodeStatus::Interrupted;
+        }
+        if (sub_task.m_terminal_reached) {
+            m_terminal_reached = true;
+            break;
         }
     }
 
@@ -476,6 +499,10 @@ std::pair<ProcessTask::NodeStatus, TaskConstPtr> ProcessTask::find_and_run_task(
 
         if (cur_retry != 0 && !sleep(m_task_delay)) {
             return { NodeStatus::Interrupted, nullptr };
+        }
+        if (deadline_exceeded()) {
+            LogWarn << __FUNCTION__ << "deadline exceeded while looking for" << list;
+            return { NodeStatus::InternalError, nullptr };
         }
         if (hits = find_first(list); hits.task_ptr != nullptr) {
             break;

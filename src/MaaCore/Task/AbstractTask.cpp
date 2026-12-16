@@ -46,7 +46,7 @@ bool asst::AbstractTask::run()
         int delay = Config.get_options().task_delay;
         sleep(delay);
 
-        if (!on_run_fails()) {
+        if (deadline_exceeded() || !on_run_fails()) {
             callback(AsstMsg::SubTaskError, basic_info());
             return false;
         }
