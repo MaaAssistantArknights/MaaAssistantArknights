@@ -51,7 +51,9 @@ std::string InfrastFacilityRotationTaskPlugin::identify_facility(
     // 等级标记紧跟设施名，只看完整的名称行，避开下方产物文字
     const Rect bounds(0, 0, image.cols, image.rows);
     const auto label = Rect(level.roi.x, center_y, 0, 0).move(level.rect_move);
+    // 滑动后顶部可能只露出双箭头，名称行不完整时跳过，避免误报
     if (!level.roi.include(label) || !bounds.include(label)) {
+        LogDebug << __FUNCTION__ << "skip incomplete rotation label at" << center_y;
         return {};
     }
     cv::Mat hsv, mask;
@@ -68,6 +70,7 @@ std::string InfrastFacilityRotationTaskPlugin::identify_facility(
     auto roi = icon_task->roi;
     roi.y += center_y + icon_task->special_params.front();
     if (!bounds.include(roi)) {
+        LogDebug << __FUNCTION__ << "skip incomplete rotation icon at" << center_y;
         return {};
     }
     Matcher icon(image);
@@ -77,7 +80,10 @@ std::string InfrastFacilityRotationTaskPlugin::identify_facility(
         if (auto it = RotationIconFacilities.find(match->templ_name); it != RotationIconFacilities.end()) {
             return it->second;
         }
-        LogWarn << __FUNCTION__ << "unmapped rotation template" << match->templ_name;
+        LogWarn << __FUNCTION__ << "unmapped rotation template" << match->templ_name << "at" << center_y;
+    }
+    else {
+        LogWarn << __FUNCTION__ << "failed to identify rotation facility at" << center_y;
     }
     return {};
 }
@@ -216,7 +222,6 @@ bool InfrastFacilityRotationTaskPlugin::_run()
                 }
                 const auto facility = identify_facility(image, center.y, *level, icon_task);
                 if (facility.empty()) {
-                    LogWarn << __FUNCTION__ << "failed to identify rotation facility at" << rect << "page" << page;
                     continue;
                 }
                 // 即使下一类设施未勾选，也能据此确定上一类已处理完，需在筛选前报告
