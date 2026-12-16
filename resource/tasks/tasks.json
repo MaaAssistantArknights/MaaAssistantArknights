@@ -2483,7 +2483,11 @@
         "roi": [630, 400, 650, 160],
         "preDelay": 500,
         "postDelay": 500,
-        "next": ["RecruitRefreshConfirm@LoadingText", "Recruit@OfflineConfirm", "SleepThenStop"]
+        "next": ["RecruitRefreshConfirm@LoadingText", "Recruit@OfflineConfirm", "RecruitRefreshWait"]
+    },
+    "RecruitRefreshWait": {
+        "baseTask": "SleepThenStop",
+        "next": ["RecruitRefreshCancel", "Stop"]
     },
     "RecruitRefreshCancel": {
         "template": "PopupCancel.png",
@@ -3993,11 +3997,6 @@
         "Doc": "快速传递重复线索：批量传递重复线索按钮模板占位",
         "action": "ClickSelf",
         "roi": [34, 559, 154, 161],
-        "next": ["CloseSendClue"]
-    },
-    "Win32InfrastClueQuickSendDuplicates": {
-        "baseTask": "InfrastClueQuickSendDuplicates",
-        "template": "InfrastClueQuickSendDuplicates.png",
         "next": ["InfrastClueQuickSendWait"]
     },
     "InfrastClueQuickSendWait": {
@@ -4052,11 +4051,6 @@
         "maskRange": [1, 255],
         "postDelay": 1000,
         "next": ["InfrastClueQuickSendDuplicates", "SelectClue", "CloseSendClue"]
-    },
-    "Win32SendClues": {
-        "baseTask": "SendClues",
-        "template": "SendClues.png",
-        "next": ["Win32InfrastClueQuickSendDuplicates", "SelectClue", "CloseSendClue"]
     },
     "SelectClue": {
         "action": "ClickSelf",

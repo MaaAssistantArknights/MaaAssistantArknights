@@ -243,9 +243,6 @@ bool asst::InfrastProductionTask::open_facility_list()
     if (!enter_facility(index) || need_exit()) {
         return false;
     }
-    if (!ctrler()->is_win32()) {
-        return click_bottom_left_tab() && facility_list_detect();
-    }
 
     const auto at_overview = [this]() {
         Matcher overview(ctrler()->get_image());

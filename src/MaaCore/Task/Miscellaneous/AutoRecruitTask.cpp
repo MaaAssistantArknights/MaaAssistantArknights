@@ -646,20 +646,15 @@ asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc
                 return {};
             }
 
-            if (!refresh() || need_exit()) {
+            ProcessTask refresh_task(*this, { "RecruitRefresh" });
+            if (!refresh_task.run() || need_exit()) {
                 return {};
             }
-            if (ctrler()->is_win32()) {
-                // 确认点击未生效时取消弹窗，重新识别词条，本栏不再刷新。
-                ProcessTask cancel(*this, { "RecruitRefreshCancel", "Stop" });
-                if (!cancel.run() || need_exit()) {
-                    return {};
-                }
-                if (cancel.get_last_task_name() == "RecruitRefreshCancel") {
-                    refresh_cancelled = true;
-                    --image_analyzer_retry;
-                    continue;
-                }
+            if (refresh_task.get_last_task_name() == "RecruitRefreshCancel") {
+                // 确认框仍在时已取消，重新识别词条，本栏不再刷新。
+                refresh_cancelled = true;
+                --image_analyzer_retry;
+                continue;
             }
 
             ++refresh_count;
@@ -874,12 +869,6 @@ bool asst::AutoRecruitTask::confirm()
 {
     ProcessTask confirm_task(*this, { "RecruitConfirm" });
     return confirm_task.set_retry_times(5).run();
-}
-
-bool asst::AutoRecruitTask::refresh()
-{
-    ProcessTask refresh_task(*this, { "RecruitRefresh" });
-    return refresh_task.run();
 }
 
 bool asst::AutoRecruitTask::hire_all(const cv::Mat& image)

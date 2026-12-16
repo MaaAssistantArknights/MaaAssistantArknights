@@ -322,8 +322,7 @@ bool asst::InfrastReceptionTask::back_to_reception_main()
 
 bool asst::InfrastReceptionTask::send_clue()
 {
-    const bool use_win32_chain = ctrler()->is_win32() && Task.get("Win32SendClues");
-    ProcessTask task(*this, { use_win32_chain ? "Win32SendClues" : "SendClues" });
+    ProcessTask task(*this, { "SendClues" });
     if (!task.set_retry_times(20).run()) {
         return false;
     }
