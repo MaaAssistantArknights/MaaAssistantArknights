@@ -165,35 +165,30 @@ public class TaskQueueViewModel : Screen
     /// <param name="e">ignored NotifyCollectionChangedEventArgs</param>
     public void TaskItemSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Move)
-        {
-            // 拖放完成时同步写回顺序，避免重启或配置切换先于排队中的回调。
-            if (!ReferenceEquals(sender, TaskItemViewModels))
+        Application.Current.Dispatcher.InvokeAsync(() => {
+            if (e.Action == NotifyCollectionChangedAction.Move)
             {
-                return;
-            }
+                AchievementTrackerHelper.Instance.Unlock(AchievementIds.SortingMaster);
+                int oldIndex = e.OldStartingIndex;
+                int newIndex = e.NewStartingIndex;
 
-            int oldIndex = e.OldStartingIndex;
-            int newIndex = e.NewStartingIndex;
-            ConfigFactory.CurrentConfig.TaskQueue.Move(oldIndex, newIndex);
+                ConfigFactory.CurrentConfig.TaskQueue.Move(oldIndex, newIndex);
 
-            int start = Math.Min(oldIndex, newIndex);
-            int end = Math.Max(oldIndex, newIndex);
-            for (int i = start; i <= end; i++)
-            {
-                TaskItemViewModels[i].Index = i;
-                if (TaskItemViewModels[i].EnableSetting)
+                int start = Math.Min(oldIndex, newIndex);
+                int end = Math.Max(oldIndex, newIndex);
+
+                // Move 会导致区间内所有任务顺序变化，必须全部更新
+                for (int i = start; i <= end; i++)
                 {
-                    TaskSettingVisibilities.CurrentIndex = i;
+                    TaskItemViewModels[i].Index = i;
+                }
+
+                if (TaskSettingVisibilities.CurrentIndex == oldIndex)
+                {
+                    TaskSettingVisibilities.CurrentIndex = newIndex;
                 }
             }
-
-            AchievementTrackerHelper.Instance.Unlock(AchievementIds.SortingMaster);
-            return;
-        }
-
-        Application.Current.Dispatcher.InvokeAsync(() => {
-            if (e.Action == NotifyCollectionChangedAction.Add)
+            else if (e.Action == NotifyCollectionChangedAction.Add)
             {
                 EnableAfterActionSetting = false;
                 TaskItemViewModels[e.NewStartingIndex].Index = e.NewStartingIndex;
@@ -240,7 +235,11 @@ public class TaskQueueViewModel : Screen
                 TaskSettingVisibilities.SetPostAction(true);
             }
 
-            NotifyOfPropertyChange(nameof(StartUpTaskCount));
+            // Move 不改变队列内容，其余操作都可能增删开始唤醒任务
+            if (e.Action != NotifyCollectionChangedAction.Move)
+            {
+                NotifyOfPropertyChange(nameof(StartUpTaskCount));
+            }
         });
     }
 
@@ -1354,28 +1353,17 @@ public class TaskQueueViewModel : Screen
                 ConfigFactory.Root.Timers.List.Add(new(i, string.Empty));
             }
         }
-
-        // 清理旧配置中的空项，使拖动、删除和选中行共用同一套索引。
-        var config = ConfigFactory.CurrentConfig;
-        for (int i = config.TaskQueue.Count - 1; i >= 0; i--)
+        List<TaskItemViewModel> taskqueue = [];
+        for (int i = 0; i < ConfigFactory.CurrentConfig.TaskQueue.Count; i++)
         {
-            if (config.TaskQueue[i] is not null)
+            var task = ConfigFactory.CurrentConfig.TaskQueue.ElementAt(i);
+            if (task is not null)
             {
-                continue;
-            }
-
-            config.TaskQueue.RemoveAt(i);
-            if (config.TaskSelectedIndex == i)
-            {
-                config.TaskSelectedIndex = -1;
-            }
-            else if (config.TaskSelectedIndex > i)
-            {
-                config.TaskSelectedIndex--;
+                taskqueue.Add(new TaskItemViewModel(task.IsEnable) { Index = i });
             }
         }
 
-        TaskItemViewModels = [.. config.TaskQueue.Select((task, i) => new TaskItemViewModel(task.IsEnable) { Index = i })];
+        TaskItemViewModels = [.. taskqueue];
         TaskItemViewModels.CollectionChanged += TaskItemSelectionChanged;
         var taskItem = TaskItemViewModels.ElementAtOrDefault(ConfigFactory.CurrentConfig.TaskSelectedIndex);
         taskItem ??= TaskItemViewModels.FirstOrDefault(i => ConfigFactory.CurrentConfig.TaskQueue[i.Index] is FightTask);
