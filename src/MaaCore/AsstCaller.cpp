@@ -266,35 +266,38 @@ AsstAsyncCallId AsstAsyncScreencap(AsstHandle handle, AsstBool block)
     return handle->async_screencap(block);
 }
 
+namespace
+{
+AsstSize copy_asst_image(AsstHandle handle, void* buff, AsstSize buff_size, bool bgr)
+{
+    try {
+        if (!inited() || handle == nullptr || buff == nullptr) {
+            return NullSize;
+        }
+
+        const auto image = bgr ? handle->get_image_bgr() : handle->get_image();
+        if (image.size() > buff_size) {
+            return NullSize;
+        }
+        if (!image.empty()) {
+            std::memcpy(buff, image.data(), image.size());
+        }
+        return image.size();
+    }
+    catch (...) {
+        return NullSize;
+    }
+}
+} // namespace
+
 AsstSize AsstGetImage(AsstHandle handle, void* buff, AsstSize buff_size)
 {
-    if (!inited() || handle == nullptr || buff == nullptr) {
-        return NullSize;
-    }
-    auto img_data = handle->get_image();
-    size_t data_size = img_data.size();
-    if (buff_size < data_size) {
-        return NullSize;
-    }
-    memcpy(buff, img_data.data(), data_size * sizeof(decltype(img_data)::value_type));
-    return data_size;
+    return copy_asst_image(handle, buff, buff_size, false);
 }
 
 AsstSize AsstGetImageBgr(AsstHandle handle, void* buff, AsstSize buff_size)
 {
-    if (!inited() || handle == nullptr || buff == nullptr) {
-        return NullSize;
-    }
-
-    auto img_data = handle->get_image_bgr();
-    size_t data_size = img_data.size();
-
-    if (buff_size < data_size) {
-        return NullSize;
-    }
-
-    memcpy(buff, img_data.data(), data_size * sizeof(decltype(img_data)::value_type));
-    return data_size;
+    return copy_asst_image(handle, buff, buff_size, true);
 }
 
 AsstSize AsstGetUUID(AsstHandle handle, char* buff, AsstSize buff_size)

@@ -114,6 +114,11 @@ void asst::Controller::clear_info() noexcept
     m_scale_size = { WindowWidthDefault, WindowHeightDefault };
     m_controller = nullptr;
     m_scale_proxy = nullptr;
+    clear_image_cache();
+}
+
+void asst::Controller::clear_image_cache()
+{
     std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
     m_cache_image.release();
     m_preview_image.release();
@@ -155,8 +160,15 @@ cv::Mat asst::Controller::get_resized_image_cache(bool for_preview) const
     const cv::Size d_size(m_scale_size.first, m_scale_size.second);
 
     std::shared_lock<std::shared_mutex> image_lock(m_image_mutex);
+    const bool win32 = uses_win32();
+    if (win32 && !m_controller->inited()) {
+        return {};
+    }
     const auto& image = for_preview && !m_preview_image.empty() ? m_preview_image : m_cache_image;
     if (image.empty()) {
+        if (for_preview || win32) {
+            return {};
+        }
         Log.error("image is empty");
         return { d_size, CV_8UC3 };
     }
@@ -410,6 +422,15 @@ bool asst::Controller::inited() noexcept
     return m_controller->inited();
 }
 
+bool asst::Controller::uses_win32() const noexcept
+{
+#ifdef _WIN32
+    return dynamic_cast<const Win32Controller*>(m_controller.get()) != nullptr;
+#else
+    return false;
+#endif
+}
+
 void asst::Controller::set_touch_mode(const TouchMode& mode) noexcept
 {
     m_touch_mode = mode;
@@ -489,8 +510,16 @@ cv::Mat asst::Controller::get_image(bool raw)
 
     // 有些模拟器adb偶尔会莫名其妙截图失败，多试几次
     static constexpr int MaxTryCount = 20;
+#ifdef _WIN32
+    static constexpr int MaxWin32TryCount = 3;
+    static constexpr int Win32RetryDelayMs = 100;
+    const auto win32 = std::dynamic_pointer_cast<Win32Controller>(m_controller);
+    const int max_try_count = win32 ? MaxWin32TryCount : MaxTryCount;
+#else
+    const int max_try_count = MaxTryCount;
+#endif
     bool success = false;
-    for (int i = 0; i < MaxTryCount && inited(); ++i) {
+    for (int i = 0; i < max_try_count && inited(); ++i) {
         if (need_exit()) {
             break;
         }
@@ -498,7 +527,23 @@ cv::Mat asst::Controller::get_image(bool raw)
             success = true;
             break;
         }
+#ifdef _WIN32
+        if (win32 && win32->inited() && i + 1 < max_try_count && !sleep(Win32RetryDelayMs)) {
+            break;
+        }
+#endif
     }
+#ifdef _WIN32
+    if (win32 && !success) {
+        if (!need_exit()) {
+            win32->disconnect_on_screencap_failure();
+        }
+        if (!win32->inited()) {
+            clear_image_cache();
+        }
+        return {};
+    }
+#endif
     while (!success && !need_exit()) {
         if (screencap(true)) {
             break;

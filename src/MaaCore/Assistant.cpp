@@ -261,8 +261,8 @@ bool asst::Assistant::ctrl_connect(const std::string& adb_path, const std::strin
 
     std::unique_lock<std::mutex> lock(m_mutex);
 
-    // 仍有任务进行，connect 前需要 stop
-    if (!m_thread_idle) {
+    apply_win32_stop_request();
+    if (!m_thread_idle || m_running) {
         return false;
     }
 
@@ -288,14 +288,15 @@ bool asst::Assistant::ctrl_attach_window(
 
     std::unique_lock<std::mutex> lock(m_mutex);
 
-    // 仍有任务进行，attach 前需要 stop
-    if (!m_thread_idle) {
+    apply_win32_stop_request();
+    if (!m_thread_idle || m_running) {
         return false;
     }
 
     m_thread_idle = false;
 
     bool ret = m_ctrler->attach_window(hwnd, screencap_method, mouse_method, keyboard_method);
+    apply_win32_stop_request();
     if (ret) {
         m_uuid = m_ctrler->get_uuid();
     }
@@ -307,12 +308,18 @@ bool asst::Assistant::ctrl_attach_window(
 
 bool asst::Assistant::ctrl_click(int x, int y)
 {
-    return m_ctrler->click(Point(x, y));
+    std::unique_lock<std::mutex> lock(m_mutex);
+    const bool ret = m_ctrler->click(Point(x, y));
+    apply_win32_stop_request();
+    return ret;
 }
 
 bool asst::Assistant::ctrl_screencap()
 {
-    return m_ctrler->screencap_for_preview();
+    std::unique_lock<std::mutex> lock(m_mutex);
+    const bool ret = m_ctrler->screencap_for_preview();
+    apply_win32_stop_request();
+    return ret;
 }
 
 asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, const std::string& params)
@@ -413,31 +420,34 @@ bool asst::Assistant::set_task_params(TaskId task_id, const std::string& params)
     return is_set;
 }
 
+cv::Mat asst::Assistant::get_preview_image() const
+{
+    std::unique_lock<std::mutex> lock(m_mutex);
+    return inited() ? m_ctrler->get_preview_image_cache() : cv::Mat {};
+}
+
 std::vector<uchar> asst::Assistant::get_image() const
 {
-    if (!inited()) {
+    const cv::Mat img = get_preview_image();
+    std::vector<uchar> buf;
+    if (img.empty() || !cv::imencode(".png", img, buf)) {
         return {};
     }
-    cv::Mat img = m_ctrler->get_preview_image_cache();
-    std::vector<uchar> buf;
-    cv::imencode(".png", img, buf);
     return buf;
 }
 
 std::vector<uchar> asst::Assistant::get_image_bgr() const
 {
-    if (!inited()) {
+    cv::Mat img = get_preview_image();
+    if (img.empty()) {
         return {};
     }
-
-    cv::Mat img = m_ctrler->get_preview_image_cache();
 
     if (!img.isContinuous()) {
         img = img.clone();
     }
 
-    std::vector<uchar> buf(img.data, img.data + img.total() * img.elemSize());
-    return buf;
+    return { img.data, img.data + img.total() * img.elemSize() };
 }
 
 bool asst::Assistant::connect(const std::string& adb_path, const std::string& address, const std::string& config)
@@ -508,6 +518,7 @@ asst::Assistant::AsyncCallId asst::Assistant::async_screencap(bool block)
 
 bool asst::Assistant::connected() const
 {
+    std::unique_lock<std::mutex> lock(m_mutex);
     return inited();
 }
 
@@ -529,12 +540,13 @@ bool asst::Assistant::start(bool block)
     LogTraceFunction;
     Log.info("Start |", block ? "block" : "non block");
 
-    if (!m_thread_idle) {
-        return false;
-    }
     std::unique_lock<std::mutex> lock;
     if (block) { // 外部调用
         lock = std::unique_lock<std::mutex>(m_mutex);
+    }
+    apply_win32_stop_request();
+    if (!m_thread_idle || m_running || (m_ctrler->uses_win32() && !inited())) {
+        return false;
     }
     m_thread_idle = false;
     m_running = true;
@@ -548,15 +560,17 @@ bool Assistant::stop(bool block)
     LogTraceFunction;
     Log.info("Stop |", block ? "block" : "non block");
 
+    // Let a running task observe an external stop even while another API call holds m_mutex.
     m_thread_idle = true;
-
     std::unique_lock<std::mutex> lock;
     if (block) { // 外部调用
         lock = std::unique_lock<std::mutex>(m_mutex);
+        m_thread_idle = true;
     }
     m_tasks_list.clear();
 
     clear_cache();
+    m_condvar.notify_one();
     return true;
 }
 
@@ -570,6 +584,7 @@ void Assistant::working_proc()
     LogTraceFunction;
 
     std::vector<TaskId> finished_tasks;
+    bool terminal_callback_sent = false;
     while (true) {
         try {
             std::unique_lock<std::mutex> lock(m_mutex);
@@ -578,7 +593,17 @@ void Assistant::working_proc()
                 return;
             }
 
+            apply_win32_stop_request();
             if (m_thread_idle || m_tasks_list.empty()) {
+                if (m_thread_idle && m_running) {
+                    m_tasks_list.clear();
+                    clear_cache();
+                    if (!terminal_callback_sent && m_ctrler->uses_win32() && !inited()) {
+                        // The window can become invalid before the first chain or between chains.
+                        append_callback(AsstMsg::TaskChainStopped, json::object {});
+                    }
+                }
+                terminal_callback_sent = false;
                 finished_tasks.clear();
                 m_thread_idle = true;
                 m_running = false;
@@ -586,11 +611,12 @@ void Assistant::working_proc()
 #ifdef _WIN32
                 m_ctrler->restore_window_position();
 #endif
-                m_condvar.wait(lock);
+                m_condvar.wait(lock, [&] { return m_thread_exit || m_running; });
                 continue;
             }
 
             m_running = true;
+            terminal_callback_sent = false;
             const auto [id, task_ptr] = m_tasks_list.front();
             lock.unlock();
             // only one instance of working_proc running, unlock here to allow set_task_param to the running task
@@ -662,7 +688,12 @@ void Assistant::working_proc()
             };
 
             lock.lock();
-            if (!m_tasks_list.empty()) {
+            apply_win32_stop_request();
+            if (m_thread_idle) {
+                m_tasks_list.clear();
+                clear_cache();
+            }
+            else if (!m_tasks_list.empty()) {
                 m_tasks_list.pop_front();
             }
             lock.unlock();
@@ -706,11 +737,14 @@ void Assistant::working_proc()
                     save_fail_img();
                 }
                 append_callback(msg, callback_json);
+                terminal_callback_sent = msg == AsstMsg::TaskChainStopped;
             }
 
+            lock.lock();
+            apply_win32_stop_request();
             if (m_thread_idle) {
                 finished_tasks.clear();
-                if (exception_kind != TaskExceptionKind::None) {
+                if (!terminal_callback_sent) {
                     if (exception_kind == TaskExceptionKind::OutOfMemory) {
                         best_effort([&] { clear_cache(); });
                         best_effort([&] { append_callback(AsstMsg::TaskChainStopped, callback_json); });
@@ -719,6 +753,7 @@ void Assistant::working_proc()
                         clear_cache();
                         append_callback(AsstMsg::TaskChainStopped, callback_json);
                     }
+                    terminal_callback_sent = true;
                 }
                 continue;
             }
@@ -726,27 +761,30 @@ void Assistant::working_proc()
             if (m_tasks_list.empty()) {
                 callback_json["finished_tasks"] = json::array(finished_tasks);
                 append_callback(AsstMsg::AllTasksCompleted, callback_json);
+                terminal_callback_sent = true;
                 finished_tasks.clear();
                 clear_cache();
             }
 
             const int delay = Config.get_options().task_delay;
-            lock.lock();
-            m_condvar.wait_for(lock, std::chrono::milliseconds(delay), [&]() -> bool { return m_thread_idle; });
+            m_condvar.wait_for(lock, std::chrono::milliseconds(delay), [&] { return m_thread_idle.load(); });
 
-            if (m_thread_idle) {
+            if (m_thread_idle && !terminal_callback_sent) {
                 append_callback(AsstMsg::TaskChainStopped, callback_json);
+                terminal_callback_sent = true;
             }
         }
         catch (...) {
-            m_thread_idle = true;
-            m_running = false;
             best_effort([&] {
                 std::unique_lock<std::mutex> recovery_lock(m_mutex);
+                m_thread_idle = true;
+                m_running = false;
+                apply_win32_stop_request();
                 m_tasks_list.clear();
             });
             // 任务链可能在 TaskChainStart 后中断于此，补发停止消息，避免上层等待链终结回调悬挂
             best_effort([&] { append_callback(AsstMsg::TaskChainStopped, json::object {}); });
+            terminal_callback_sent = true;
         }
     }
 }
@@ -1005,13 +1043,17 @@ void Assistant::append_callback(AsstMsg msg, const json::value& detail)
     case AsstMsg::InitFailed:
         stop(false);
         break;
-    case AsstMsg::ConnectionInfo:
-        // 分辨率被外部修改后连接已失效（invalidate_connection），
-        // 自动停止当前任务，待上层整体重连后再重新开始
-        if (more_detail["what"] == "ResolutionChanged") {
+    case AsstMsg::ConnectionInfo: {
+        const auto why = more_detail.get("why", std::string());
+        if (why == "Win32ResolutionChanged" || why == "Win32ScreencapFailed" || why == "Win32WindowUnavailable") {
+            // Capture can hold the image mutex. Defer cleanup until the caller can take both locks safely.
+            m_win32_stop_requested = true;
+        }
+        else if (more_detail["what"] == "ResolutionChanged") {
             stop(false);
         }
         break;
+    }
     default:
         break;
     }
@@ -1039,6 +1081,21 @@ void Assistant::clear_cache()
     m_status->clear_str();
 }
 
+void Assistant::apply_win32_stop_request()
+{
+    // The caller holds m_mutex and is outside the controller's capture and input calls.
+    if (!m_win32_stop_requested) {
+        return;
+    }
+
+    m_thread_idle = true;
+    m_tasks_list.clear();
+    m_ctrler->clear_image_cache();
+    clear_cache();
+    m_win32_stop_requested = false;
+    m_condvar.notify_one();
+}
+
 bool asst::Assistant::inited() const noexcept
 {
     return m_ctrler && m_ctrler->inited();
@@ -1046,5 +1103,6 @@ bool asst::Assistant::inited() const noexcept
 
 bool asst::Assistant::back_to_home() const
 {
+    std::unique_lock<std::mutex> lock(m_mutex);
     return m_ctrler->back_to_home();
 }

@@ -270,6 +270,9 @@ ProcessTask::HitDetail ProcessTask::find_first(const TaskList& list) /* const, e
     if (underlying != nullptr) {
         underlying->set_main_screen_recognition(false);
     }
+    if (image.empty()) {
+        return {};
+    }
     PipelineAnalyzer analyzer(image, Rect(), m_inst);
     analyzer.set_tasks(list);
 
