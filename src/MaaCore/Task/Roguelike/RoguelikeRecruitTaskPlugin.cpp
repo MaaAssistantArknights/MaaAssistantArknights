@@ -132,6 +132,18 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         // 开局指定招募：顺位无论成败都消耗，本次没招到则落入下方默认优先级遍历
         const RoguelikeStartOper* start_oper = m_config->get_current_start_oper();
         if (start_oper != nullptr) {
+            // 自有干员招募是从左往右滑动的，要求列表位于最左侧（见 recruit_appointed_char 的声明注释）
+            if (!start_oper->use_support) {
+                // 优先用「职业筛选」把候选列表重置回开头：切换一次筛选就会让列表回到最左，
+                // 比估算滑动距离可靠（滑动距离取决于当页识别到的最右干员位置，会抖动）。
+                // 分步调用而不是用 next 串成链，避免链中途失配导致抽屉最终没收起、遮挡列表
+                ProcessTask(*this, { "RoguelikeRecruitRoleFilterOpen" }).run();
+                ProcessTask(*this, { "RoguelikeRecruitRoleFilterPick" }).run();
+                ProcessTask(*this, { "RoguelikeRecruitRoleFilterAll" }).run();
+                ProcessTask(*this, { "RoguelikeRecruitRoleFilterClose" }).run();
+                // 再滑一次兜底：万一该游戏版本还没有职业筛选，仍能把列表拉到最左
+                swipe_to_the_left_of_operlist();
+            }
             const int max_refresh = Task.get("RoguelikeRefreshSupportBtnOcr")->special_params.front();
             const bool recruited = start_oper->use_support ? recruit_support_char(start_oper->name, max_refresh)
                                                            : recruit_own_char(start_oper->name);
@@ -406,8 +418,12 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         }
 
         // 每列4个干员，未滑动时可以显示2列，滑动后至少可以显示1列
+        // 每列4个干员，未滑动时可以显示2列，滑动后至少可以显示1列。
+        // 滑动后的页面只拦「一个干员都没识别到」的异常帧：OCR 漏识别几个是常事，
+        // 若按「不足一列」就收工，会把后面页里的候选干员整页漏掉（进不了 recruit_list）。
+        // 列表末尾交给下方「列表不再变化」与「识别失败」两处判断收尾
         const size_t oper_count = oper_list.size();
-        if ((i == 0 && oper_count < 8) || (oper_count != 4 && oper_count != 8)) {
+        if ((i == 0 && oper_count < 8) || oper_count == 0) {
             Log.trace(__FUNCTION__, "| Page", i, "oper count:", oper_count, "- stop swiping");
             break;
         }
@@ -529,8 +545,11 @@ bool asst::RoguelikeRecruitTaskPlugin::lazy_recruit()
 bool asst::RoguelikeRecruitTaskPlugin::recruit_appointed_char(const std::string& char_name, bool is_rtl)
 {
     LogTraceFunction;
-    // 最大滑动次数
-    int SwipeTimes = Task.get("RoguelikeRecruitSwipeMaxTime")->max_times;
+    // 最大滑动次数。指定招募要在整个候选列表里定位某一个干员，而单个职业的候选池随干员总数
+    // 不断增大（界园等多个主题一次可达数十人），沿用默认上限会在翻完列表前放弃，
+    // 把「还在后面」误判成「找不到」。多翻的部分会在列表不变时提前退出，只有大列表才会真正用满
+    constexpr int SwipeTimesMultiplier = 2;
+    int SwipeTimes = Task.get("RoguelikeRecruitSwipeMaxTime")->max_times * SwipeTimesMultiplier;
     std::unordered_set<std::string> pre_oper_names;
     bool has_been_same = false;
     int i = 0;
