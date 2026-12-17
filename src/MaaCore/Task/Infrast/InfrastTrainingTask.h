@@ -1,4 +1,5 @@
 #pragma once
+
 #include "InfrastProductionTask.h"
 
 // #include "Config/Miscellaneous/BattleDataConfig.h"
@@ -39,6 +40,8 @@ private:
     // 循环正常走完与等回专精页失败两条退出路径都保证送达；等回专精页失败返回 false 交重跑链重试
     bool change_trainee();
     bool select_assistant();
+    // 尝试打开协助者选人面板：UI 状态等待、加载遮罩守卫与重试由资源任务链负责
+    bool open_assistant_panel();
     // 等待并实测确认当前处于专精页（OCR 识别 ｢协助者｣ ），专精页相关固定坐标点击之后统一用它验证
     bool wait_for_mastery_page();
 
