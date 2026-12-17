@@ -215,6 +215,16 @@ bool asst::SideStoryReopenTask::_run()
     }
 
     const auto& indices = m_stage_selection.indices;
+
+    // 第一个要打的关卡就不可用，说明活动未开放或序号有误
+    const auto report_first_stage_not_found = [this](const std::string& stage_code) {
+        json::value battle_info = basic_info_with_what("StageQueueStageNotFound");
+        battle_info["details"]["stage_code"] = stage_code;
+
+        callback(AsstMsg::SubTaskExtraInfo, battle_info);
+        return false;
+    };
+
     for (size_t i = 0;; ++i) {
         if (need_exit()) {
             return false;
@@ -235,33 +245,32 @@ bool asst::SideStoryReopenTask::_run()
         const auto stage_code = make_stage_code(stage_index);
 
         // 活动没有这一关时，前面的关卡已经打完
-        if (has_tile_data) {
-            if (!has_stage_in_tile(stage_code)) {
-                LogInfo << __FUNCTION__ << "Stage not in TilePack, stop before" << stage_code;
-                break;
+        const bool not_in_activity =
+            has_tile_data ? !has_stage_in_tile(stage_code) : stage_index > FallbackMaxStageIndex;
+        if (not_in_activity) {
+            if (i == 0) {
+                LogWarn << __FUNCTION__ << "First stage not in activity" << stage_code;
+                return report_first_stage_not_found(stage_code);
             }
-        }
-        else if (stage_index > FallbackMaxStageIndex) {
-            LogWarn << __FUNCTION__ << "Reached fallback max stage index" << FallbackMaxStageIndex << "for"
-                    << m_sidestory_name;
+            LogInfo << __FUNCTION__ << "Stage not in activity, stop before" << stage_code;
             break;
         }
-        // 第一个要打的关卡都选不到，说明活动未开放或关卡名有误
         const auto select_result = select_stage(stage_index);
         if (select_result == SelectStageResult::Failed) {
             return false;
         }
         if (select_result == SelectStageResult::NotFound) {
             if (i == 0) {
-                json::value battle_info = basic_info_with_what("StageQueueStageNotFound");
-                battle_info["details"]["stage_code"] = stage_code;
-
-                callback(AsstMsg::SubTaskExtraInfo, battle_info);
-                return false;
+                return report_first_stage_not_found(stage_code);
             }
-            // 后面的关卡在地图上选不到，多半是尚未解锁，视为已完成
-            LogInfo << __FUNCTION__ << "Stage not found on map, stop before" << stage_code;
-            return true;
+            // 开放段的关卡在地图上选不到，多半是尚未解锁，视为已到末尾
+            if (i >= indices.size()) {
+                LogInfo << __FUNCTION__ << "Stage not found on map, stop before" << stage_code;
+                return true;
+            }
+            // 显式写出的关卡在地图上选不到，跳过继续
+            LogInfo << __FUNCTION__ << "Stage not found on map, skip" << stage_code;
+            continue;
         }
         // 检查 / 激活代理，代不了就下一关
         if (!activate_prts()) {
