@@ -723,7 +723,8 @@ public class StageManager
         var stageInfo = new StageInfo(resolvedDisplay, value, drop, activity) { DisplayKey = displayKey };
 
         // Value 以 SSReopen- 开头的是复刻活动的代理入口关卡：不进理智作战下拉（手动输入仍可用），
-        // 同时生成牛杂条目挂到工具箱小游戏页，显示名由本地化模板拼活动名
+        // 同时生成牛杂条目挂到工具箱小游戏页，显示名由本地化模板拼活动名；
+        // 版本不兼容时条目沿用关卡的版本提示，避免本地化的操作提示盖住它
         if (!value.StartsWith("SSReopen-", StringComparison.Ordinal))
         {
             return (stageInfo, null);
@@ -734,7 +735,8 @@ public class StageManager
             Display = value,
             Value = value,
             DisplayKey = "Toolbox.MiniGame.SSReopen.Title",
-            TipKey = "Toolbox.MiniGame.SSReopen.Tip",
+            Tip = unsupportedStages ? drop : null,
+            TipKey = unsupportedStages ? null : "Toolbox.MiniGame.SSReopen.Tip",
             Activity = activity.StageName,
             UtcStartTime = utcStart,
             UtcExpireTime = utcExpire,
