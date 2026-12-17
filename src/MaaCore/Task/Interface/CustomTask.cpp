@@ -1,6 +1,7 @@
 #include "CustomTask.h"
 
 #include "Config/TaskData.h"
+#include "Task/MiniGame/AmmeterReverseTask.h"
 #include "Task/MiniGame/AutoRaisePotentialTaskPlugin.h"
 #include "Task/MiniGame/EventShopTaskPlugin.h"
 #include "Task/MiniGame/MaterialSynthesisTaskPlugin.h"
@@ -38,6 +39,21 @@ bool asst::CustomTask::set_params(const json::value& params)
         std::string task_name = t.as_string();
         std::string resolved_task = task_name;
 
+        if (task_name == AmmeterReverseTask::Entry) {
+            // 电表倒转自行控制循环，作为唯一子任务接入 Custom 的停止和失败处理。
+            auto task = std::make_shared<AmmeterReverseTask>(m_callback, m_inst, TaskType);
+            const auto custom_options = params.find<json::object>("params");
+            const auto options = custom_options ? custom_options->find<json::object>("ammeter_reverse") : std::nullopt;
+            if (tasks_opt->size() != 1 || !options || !task->set_params(*options)) {
+                LogError << __FUNCTION__ << "Invalid Ammeter Reverse custom task";
+                return false;
+            }
+            // 中途失败时可能已消耗通宝或领奖，避免自动重跑整个任务。
+            task->set_retry_times(0);
+            m_subtasks = { std::move(task) };
+            return true;
+        }
+
         if (parse_and_register_secretfront(task_name, resolved_task)) {
             Log.info("Parsed and registered SecretFront task: ", task_name, " -> ", resolved_task);
         }
@@ -62,7 +78,8 @@ bool asst::CustomTask::set_params(const json::value& params)
         tasks.emplace_back(std::move(resolved_task));
     }
     m_custom_task_ptr->set_tasks(std::move(tasks));
-    m_subtasks.emplace_back(m_custom_task_ptr);
+    // 重新设置参数时替换已有子任务列表，避免同一个任务被重复追加。
+    m_subtasks = { m_custom_task_ptr };
     return true;
 }
 

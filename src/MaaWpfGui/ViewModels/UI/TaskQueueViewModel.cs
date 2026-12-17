@@ -328,7 +328,7 @@ public class TaskQueueViewModel : Screen
 
     private static readonly Random _logRandom = new();
 
-    private bool TryMergeIntoLastCard(string content, string color, string weight, ToolTip? toolTip)
+    private bool TryMergeIntoLastCard(string content, string color, string weight, ToolTip? toolTip, byte[]? inlineScreenshot)
     {
         // Merge into last existing card when it exists and is not sealed.
         if (LogCardViewModels.Count == 0)
@@ -337,7 +337,7 @@ public class TaskQueueViewModel : Screen
         }
 
         var lastCard = LogCardViewModels[^1];
-        var log = new LogItemViewModel(content, color, weight, toolTip: toolTip);
+        var log = new LogItemViewModel(content, color, weight, toolTip: toolTip) { InlineScreenshot = inlineScreenshot };
 
         var isAprilFools = DateTime.UtcNow.ToYjDate().IsAprilFoolsDay();
         if (isAprilFools)
@@ -1599,6 +1599,7 @@ public class TaskQueueViewModel : Screen
     /// <param name="useCardImageAsToolTip">Whether to use the current card's image as toolTip.</param>
     /// <param name="splitMode">Whether to split cards before/after this log.</param>
     /// <param name="notifyActivity">Whether this log should notify activity (and reset idle timer).</param>
+    /// <param name="inlineScreenshot">Compressed screenshot associated with this log entry.</param>
     public void AddLog(string? content,
         string color = UiLogColor.Trace,
         string weight = "Regular",
@@ -1607,7 +1608,8 @@ public class TaskQueueViewModel : Screen
         bool fetchLatestImage = false,
         bool useCardImageAsToolTip = false,
         LogCardSplitMode splitMode = LogCardSplitMode.None,
-        bool notifyActivity = true)
+        bool notifyActivity = true,
+        byte[]? inlineScreenshot = null)
     {
         if (notifyActivity)
         {
@@ -1615,7 +1617,7 @@ public class TaskQueueViewModel : Screen
         }
 
         Instances.NotificationService.PublishLog(NotificationSource.TaskQueue, content,
-            () => DisplayLog(content, color, weight, toolTip, updateCardImage, fetchLatestImage, useCardImageAsToolTip, splitMode), color);
+            () => DisplayLog(content, color, weight, toolTip, updateCardImage, fetchLatestImage, useCardImageAsToolTip, splitMode, inlineScreenshot), color);
     }
 
     // Presentation only: mirrors and notification callbacks do not publish another event.
@@ -1626,7 +1628,8 @@ public class TaskQueueViewModel : Screen
         bool updateCardImage = false,
         bool fetchLatestImage = false,
         bool useCardImageAsToolTip = false,
-        LogCardSplitMode splitMode = LogCardSplitMode.None)
+        LogCardSplitMode splitMode = LogCardSplitMode.None,
+        byte[]? inlineScreenshot = null)
     {
         bool isEmpty = string.IsNullOrEmpty(content);
         bool needsBeforeSplit = splitMode == LogCardSplitMode.Before || splitMode == LogCardSplitMode.Both;
@@ -1665,7 +1668,7 @@ public class TaskQueueViewModel : Screen
             {
                 if (!isEmpty)
                 {
-                    TryMergeIntoLastCard(content!, color, weight, toolTip);
+                    TryMergeIntoLastCard(content!, color, weight, toolTip, inlineScreenshot);
                 }
 
                 if (updateCardImage)

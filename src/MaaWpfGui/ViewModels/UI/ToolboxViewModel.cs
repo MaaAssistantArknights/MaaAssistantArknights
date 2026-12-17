@@ -43,6 +43,7 @@ using MaaWpfGui.States;
 using MaaWpfGui.Utilities;
 using MaaWpfGui.Utilities.ValueType;
 using MaaWpfGui.ViewModels.UserControl.Toolbox;
+using MaaWpfGui.Views.Dialogs;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using ObservableCollections;
@@ -89,6 +90,8 @@ public class ToolboxViewModel : Screen
             PixelPaintFitModeList.RefreshLocalization();
             PixelPaintDitherModeList.RefreshLocalization();
             SecretFrontEventList.RefreshLocalization();
+            AmmeterSquadList.RefreshLocalization();
+            AmmeterActionList.RefreshLocalization();
             EventShopBlackListItems.RefreshLocalization();
             StrongholdProtocolSeasonList.RefreshLocalization();
             StrongholdProtocolModeList.RefreshLocalization();
@@ -2786,6 +2789,8 @@ public class ToolboxViewModel : Screen
 
         public bool IsReclamation => Value == "Reclamation";
 
+        public bool IsAmmeterReverse => Value == "MiniGame@AmmeterReverse@Begin";
+
         public bool IsStrongholdProtocol => Value == "StrongholdProtocol@Farm@Begin";
     }
 
@@ -3050,6 +3055,124 @@ public class ToolboxViewModel : Screen
         ("诡影迷踪", "Toolbox.MiniGame.SecretFront.Event3"));
 
     public string SecretFrontEvent { get; set => SetAndNotify(ref field, value); } = string.Empty;
+
+    // 下拉选项使用固定的 Core 参数值，切换界面语言只刷新显示文字。
+    public LocalizedObservableList<string> AmmeterSquadList { get; } = new(
+        ("visitor", "Toolbox.MiniGame.AmmeterReverse.Visitor"),
+        ("logistics", "Toolbox.MiniGame.AmmeterReverse.Logistics"));
+
+    public LocalizedObservableList<string> AmmeterActionList { get; } = new(
+        ("cycle", "Toolbox.MiniGame.AmmeterReverse.Cycle"),
+        ("money", "Toolbox.MiniGame.AmmeterReverse.Money"),
+        ("candle", "Toolbox.MiniGame.AmmeterReverse.Candle"),
+        ("ticket", "Toolbox.MiniGame.AmmeterReverse.Ticket"),
+        ("collection", "Toolbox.MiniGame.AmmeterReverse.Collection"));
+
+    public string AmmeterSquad { get; set => SetAndNotify(ref field, value); } = "visitor";
+
+    public string AmmeterAction { get; set => SetAndNotify(ref field, value); } = "cycle";
+
+    // 手动输入和截图选点都以 1920×1080 为基准，由 Core 统一换算。
+    public int AmmeterLingX { get; set => SetAndNotify(ref field, value); }
+
+    public int AmmeterLingY { get; set => SetAndNotify(ref field, value); }
+
+    // 循环模式下 0 表示持续运行，单项模式至少运行一次。
+    public int AmmeterCount { get; set => SetAndNotify(ref field, value); }
+
+    public int AmmeterMoneyGroups { get; set => SetAndNotify(ref field, value); } = 4;
+
+    public int AmmeterDiceLimit { get; set => SetAndNotify(ref field, value); } = -1;
+
+    public int AmmeterCandleGroups { get; set => SetAndNotify(ref field, value); } = 1;
+
+    public int AmmeterTicketGroups { get; set => SetAndNotify(ref field, value); } = 2;
+
+    public bool IsCapturingAmmeterMap { get; private set => SetAndNotify(ref field, value); }
+
+    [UsedImplicitly]
+    public async Task CaptureAmmeterMap()
+    {
+        if (IsCapturingAmmeterMap || !_runningState.GetIdle())
+        {
+            return;
+        }
+
+        if (Bootstrapper.TryGetTaskBlockReason() is { } reason)
+        {
+            Instances.TaskQueueViewModel.AddLog(reason, UiLogColor.Error);
+            return;
+        }
+
+        IsCapturingAmmeterMap = true;
+        try
+        {
+            var proxy = Instances.AsstProxy;
+            string error = string.Empty;
+            if (!await Task.Run(() => proxy.AsstConnect(ref error)))
+            {
+                Instances.TaskQueueViewModel.AddLog(error, UiLogColor.Error);
+                return;
+            }
+
+            // 连接和截图都在后台等待，返回界面时重新确认当前没有任务运行。
+            if (!_runningState.GetIdle())
+            {
+                return;
+            }
+
+            var map = await Task.Run(proxy.AsstGetFreshImageAsync);
+            if (!_runningState.GetIdle())
+            {
+                return;
+            }
+
+            if (map != null)
+            {
+                ShowAmmeterMapPicker(map);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Could not capture Ammeter Reverse map screenshot");
+        }
+        finally
+        {
+            IsCapturingAmmeterMap = false;
+        }
+
+        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Toolbox.MiniGame.AmmeterReverse.CaptureFailed"), UiLogColor.Warning);
+    }
+
+    private void ShowAmmeterMapPicker(BitmapSource map)
+    {
+        if (Application.Current.MainWindow is not { } owner)
+        {
+            return;
+        }
+
+        var picker = new AmmeterMapPickerView(map, owner);
+
+        // 只有实际点选才回填；取消或关闭弹窗时保留原坐标。
+        if (picker.ShowDialog() == true && picker.SelectedPoint is { } point)
+        {
+            AmmeterLingX = point.X;
+            AmmeterLingY = point.Y;
+            Instances.TaskQueueViewModel.AddLog(
+                LocalizationHelper.GetStringFormat("Toolbox.MiniGame.AmmeterReverse.NodeSelected", point.X, point.Y),
+                UiLogColor.Success);
+        }
+    }
+
+    [PropertyDependsOn(nameof(AmmeterAction))]
+    public bool ShowAmmeterCycleGroups => AmmeterAction == "cycle";
+
+    [PropertyDependsOn(nameof(AmmeterAction), nameof(AmmeterSquad))]
+    public bool ShowAmmeterMoneyGroups => AmmeterAction == "cycle" && AmmeterSquad == "visitor";
+
+    [PropertyDependsOn(nameof(AmmeterAction), nameof(AmmeterSquad))]
+    public bool ShowAmmeterLogisticsGroups => AmmeterAction == "cycle" && AmmeterSquad == "logistics";
 
     /// <summary>
     /// Gets or sets 自动提升潜能：中坚信物不足时是否消耗普通信物继续提升（不勾选时点 × 跳过该次提升）。
@@ -3765,6 +3888,28 @@ public class ToolboxViewModel : Screen
     /// <returns>是否可以启动。</returns>
     private bool CheckSelectedMiniGameReady()
     {
+        if (SelectedMiniGameItem?.IsAmmeterReverse == true)
+        {
+            if (IsCapturingAmmeterMap)
+            {
+                return false;
+            }
+
+            // 与 Core 保持一致，后勤只投骰时无需坐标，纯投骰也不能配置成无期限循环。
+            bool needsLing = AmmeterSquad != "logistics" ||
+                (AmmeterAction != "money" && (AmmeterAction != "cycle" || AmmeterCandleGroups > 0 || AmmeterTicketGroups > 0));
+            bool emptyCycle = AmmeterCandleGroups == 0 && (AmmeterSquad == "logistics"
+                ? AmmeterTicketGroups == 0 && (AmmeterCount == 0 || AmmeterDiceLimit == 0)
+                : AmmeterMoneyGroups == 0);
+            if ((needsLing && (AmmeterLingX <= 0 || AmmeterLingY <= 0)) ||
+                (AmmeterAction != "cycle" && AmmeterCount == 0) ||
+                (AmmeterAction == "cycle" && emptyCycle))
+            {
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Toolbox.MiniGame.AmmeterReverse.InvalidOptions"), UiLogColor.Warning);
+                return false;
+            }
+        }
+
         if (IsPixelPaintSelected && (_pixelPaintResult == null || _pixelPaintResult.Groups.Count == 0))
         {
             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Toolbox.MiniGame.PixelPaint.NeedImage"), UiLogColor.Warning);
@@ -3778,6 +3923,13 @@ public class ToolboxViewModel : Screen
     /// <returns>任务是否成功提交。</returns>
     private bool StartSelectedMiniGame()
     {
+        if (SelectedMiniGameItem?.IsAmmeterReverse == true)
+        {
+            return Instances.AsstProxy.AsstAmmeterReverse(
+                AmmeterSquad, AmmeterAction, AmmeterLingX, AmmeterLingY, AmmeterCount,
+                AmmeterMoneyGroups, AmmeterCandleGroups, AmmeterTicketGroups, AmmeterDiceLimit);
+        }
+
         if (IsPixelPaintSelected)
         {
             return StartPixelPaint();

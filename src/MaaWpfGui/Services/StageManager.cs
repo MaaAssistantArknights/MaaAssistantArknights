@@ -355,6 +355,17 @@ public class StageManager
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol"), DisplayKey = "Toolbox.MiniGame.StrongholdProtocol", Value = "StrongholdProtocol@Farm@Begin", CategoryKey = "Toolbox.MiniGame.Category.Permanent" },
         };
 
+        // 电表倒转依赖简体中文事件提示，在按官服资源处理的客户端显示入口。
+        if (GetClientType() == ClientType.Official)
+        {
+            entries.Add(new() {
+                DisplayKey = "Toolbox.MiniGame.AmmeterReverse.Title",
+                Value = "MiniGame@AmmeterReverse@Begin",
+                TipKey = "Toolbox.MiniGame.AmmeterReverse.Tip",
+                CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature",
+            });
+        }
+
         return entries;
     }
 

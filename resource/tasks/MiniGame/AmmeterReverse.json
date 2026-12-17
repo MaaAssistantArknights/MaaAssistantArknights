@@ -1,0 +1,22 @@
+{
+    "MiniGame@AmmeterReverse@PlaytimeNode": {
+        "doc": "验证用户选中的节点是可探索的常乐节点",
+        "algorithm": "MatchTemplate",
+        "template": "JieGarden@RoguelikeMapNode-Playtime.png",
+        "templThreshold": 0.8
+    },
+    "MiniGame@AmmeterReverse@MoneyBalance": {
+        "doc": "界园地图顶部的源石锭余额，用于统计后勤投骰收益",
+        "algorithm": "OcrDetect",
+        "baseTask": "NumberOcrReplace",
+        "roi": [1051, 20, 77, 29],
+        "withoutDet": true
+    },
+    "MiniGame@AmmeterReverse@DiceCount": {
+        "doc": "界园地图右上角的后勤分队骰子库存",
+        "algorithm": "OcrDetect",
+        "baseTask": "NumberOcrReplace",
+        "roi": [1186, 16, 74, 34],
+        "withoutDet": true
+    }
+}
