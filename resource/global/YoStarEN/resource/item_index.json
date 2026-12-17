@@ -1693,6 +1693,22 @@
         "sortId": 40003,
         "usage": "A batch headhunting permit issued by the Rhodes Island HR Department; Can be used at a certain time to recruit talented Operators, 10 rolls at once."
     },
+    "SINGLE_75_0_1_GACHA": {
+        "classifyType": "NORMAL",
+        "description": "In order to ensure the available talent pool can be scaled upwards to satisfy the Doctor's emergency preparation request, this batch of headhunting items carries specificity, time-sensitivity, and of course, a degree of risk.",
+        "icon": "SINGLE_75_0_1_GACHA.png",
+        "name": "Deterministic Chaos Headhunting Permit",
+        "sortId": 40003,
+        "usage": "A special permit from Rhodes Island HR for recruiting special talents at special points in time. Can be used to recruit one operator."
+    },
+    "SINGLE_75_0_1_GACHA_10": {
+        "classifyType": "NORMAL",
+        "description": "In order to ensure the available talent pool can be scaled upwards to satisfy the Doctor's emergency preparation request, this batch of headhunting items carries specificity, time-sensitivity, and of course, a degree of risk.",
+        "icon": "SINGLE_75_0_1_GACHA_10.png",
+        "name": "Deterministic Chaos Ten-roll Headhunting Permit",
+        "sortId": 40003,
+        "usage": "A batch headhunting permit issued by the Rhodes Island HR Department; Can be used at a certain time to recruit talented Operators, 10 rolls at once."
+    },
     "SOCIAL_PT": {
         "classifyType": "NONE",
         "description": "Credit holds communities together and stands as a symbol of social stability. Sometimes it's even more valuable than money, so do please cherish it.",
@@ -2308,6 +2324,14 @@
         "name": "Photocopies of 'Stranger Things'",
         "sortId": -10000,
         "usage": "Photocopies of a gaudy magazine, the contents preposterous, yet well-loved by Durin far and wide. Can be used at the Leaping Gloompincer Market to trade with the Durin for supplies."
+    },
+    "act21mini_token_shred": {
+        "classifyType": "NONE",
+        "description": "Dark light pierces a great hole through Its flesh, and so a black sun rises in Bolívar's rainforest, and oozing Blackflow infects its golden rivers. From this pain the pursuers are born, born to bite and tear at everything, to fill this wound that can never heal.",
+        "icon": "act21mini_token_shred.png",
+        "name": "Undigested Chyme",
+        "sortId": -10000,
+        "usage": "Upon dissecting a Hound that had attacked and consumed a human, we were astonished to discover no trace of the remains in its digestive system. In fact, all of its internal organs were like empty shells. Where does it obtain the energy it requires to live, and where did the mass it ate go?"
     },
     "act21side_token_permesso": {
         "classifyType": "NONE",

@@ -1211,7 +1211,10 @@
             ["Violet Mizutsune Orchid", "焰狐龙梓兰"],
             ["Zinogre S Catapult", "雷狼龙S空爆"],
             ["Not-Fully-Charged Counterattack", "不完全充能反击"],
-            ["Smartref", "智能裁判官"]
+            ["Smartref", "智能裁判官"],
+            ["Repeater", "中继器"],
+            ["Pedro", "佩德洛"],
+            ["Aphrissa", "谬因"]
         ]
     },
     "BattleStageNameHotfix": {

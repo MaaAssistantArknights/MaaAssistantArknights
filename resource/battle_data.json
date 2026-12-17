@@ -5007,8 +5007,7 @@
         },
         "char_4229_aphris": {
             "name": "谬因",
-            "name_en": "谬因",
-            "name_en_unavailable": true,
+            "name_en": "Aphrissa",
             "name_jp": "アフリッサ",
             "name_kr": "아프리사",
             "name_tw": "谬因",
@@ -5086,8 +5085,7 @@
         },
         "char_4234_pedro": {
             "name": "佩德洛",
-            "name_en": "佩德洛",
-            "name_en_unavailable": true,
+            "name_en": "Pedro",
             "name_jp": "ペドロ",
             "name_kr": "페드로",
             "name_tw": "佩德洛",
@@ -7216,8 +7214,7 @@
         },
         "token_10070_aphris_pc": {
             "name": "中继器",
-            "name_en": "中继器",
-            "name_en_unavailable": true,
+            "name_en": "Repeater",
             "name_jp": "中継器",
             "name_kr": "중계기",
             "name_tw": "中继器",
@@ -9258,7 +9255,7 @@
         },
         "trap_1051_acarm051": {
             "name": "迅捷作战粮",
-            "name_en": "Quick Combat Rations",
+            "name_en": "Swift Combat Rations",
             "name_jp": "速攻用レーション",
             "name_kr": "신속 전투식량",
             "name_tw": "迅捷作戰糧",
@@ -9323,7 +9320,7 @@
         },
         "trap_1056_acarm056": {
             "name": "不屈弹射器",
-            "name_en": "Tough Launcher",
+            "name_en": "Resilient Launcher",
             "name_jp": "不屈の射出装置",
             "name_kr": "불굴의 사출기",
             "name_tw": "不屈彈射器",
