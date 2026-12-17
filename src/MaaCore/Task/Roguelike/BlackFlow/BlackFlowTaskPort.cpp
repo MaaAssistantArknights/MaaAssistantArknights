@@ -21,6 +21,7 @@
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
 #include "Utils/StringMisc.hpp"
+#include "Vision/Matcher.h"
 #include "Vision/OCRer.h"
 
 namespace asst::blackflow
@@ -93,6 +94,33 @@ std::optional<std::string>
         }
     }
     return std::nullopt;
+}
+
+std::optional<std::string> recognize_early_encounter_title(const cv::Mat& image)
+{
+    const auto task = Task.get<OcrTaskInfo>(StageEncounterOcrTask);
+    if (task == nullptr || image.empty()) {
+        return std::nullopt;
+    }
+    OCRer analyzer(image);
+    analyzer.set_task_info(task);
+    analyzer.set_roi(Rect { 270, 430, 450, 115 });
+    const auto results = analyzer.analyze();
+    if (!results) {
+        return std::nullopt;
+    }
+    std::optional<std::string> title;
+    for (const auto& hit : *results) {
+        if (hit.rect.x < 290 || hit.rect.x > 350 || hit.rect.y < 445 || hit.rect.y > 510 || hit.score < 0.95f ||
+            std::ranges::find(task->text, hit.text) == task->text.end()) {
+            continue;
+        }
+        if (title && *title != hit.text) {
+            return std::nullopt;
+        }
+        title = hit.text;
+    }
+    return title;
 }
 
 Rect shrink_to_center(const Rect& rect, double ratio)
@@ -249,6 +277,8 @@ bool BlackFlowTaskPort::refresh(
                 perception_error);
             return false;
         }
+        next.run.action_points.reset();
+        next.observation.hud_action_points.reset();
         if (const auto action_points = recognize_action_points(image); action_points.has_value()) {
             next.run.action_points = *action_points;
             next.observation.hud_action_points = *action_points;
@@ -297,6 +327,62 @@ bool BlackFlowTaskPort::preview(
     }
     panel_open = true;
 
+    if (m_fast_preparation) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(2200);
+        do {
+            if (m_task_context->interrupted()) {
+                return false;
+            }
+            const cv::Mat frame = m_task_context->capture();
+            if (!frame.empty()) {
+                std::string_view cost_task;
+                Matcher walk(frame);
+                walk.set_task_info(std::string(MovePreviewEnterWalkTask));
+                if (walk.analyze()) {
+                    cost_task = MovePreviewCostTask;
+                }
+                else {
+                    Matcher crafted(frame);
+                    crafted.set_task_info(std::string(MovePreviewEnterCraftedTask));
+                    if (crafted.analyze()) {
+                        cost_task = MovePreviewCostCraftedTask;
+                    }
+                }
+                if (!cost_task.empty()) {
+                    const auto cost = recognize_integer(frame, cost_task);
+                    const auto name =
+                        recognize_text(frame, MovePreviewDisplayedNameTask, BlackFlowNodeExecution.preview_names());
+                    if (cost.has_value() && *cost <= 0 && *cost >= -9 && name.has_value()) {
+                        const auto type = BlackFlowNodeExecution.preview_node_type(*name);
+                        if (type.has_value()) {
+                            preview.reachability = PreviewReachability::Reachable;
+                            preview.exact_action_point_cost = -*cost;
+                            preview.displayed_type = *type;
+                            preview.displayed_name = *name;
+                            preview.identity_revealed =
+                                *type != NodeType::HideInvisible && *type != NodeType::HideBattle;
+                            Log.info("BlackFlow fast move preview ready", *name, -*cost);
+                            return true;
+                        }
+                    }
+                }
+                Matcher blocked(frame);
+                blocked.set_task_info(std::string(MovePreviewCannotEnterTask));
+                if (blocked.analyze()) {
+                    preview.reachability = PreviewReachability::Blocked;
+                    preview.exact_action_point_cost = candidate.predicted_action_point_cost;
+                    return true;
+                }
+            }
+            if (std::chrono::steady_clock::now() >= deadline) {
+                break;
+            }
+            m_task_context->wait(100);
+        } while (!m_task_context->interrupted());
+        if (m_task_context->interrupted()) {
+            return false;
+        }
+    }
     if (!m_task_context->execute({ std::string(MovePreviewWaitTask) }, error)) {
         return false;
     }
@@ -381,12 +467,78 @@ MoveConfirmationStatus BlackFlowTaskPort::confirm(
     if (disposition == MoveConfirmationTaskDisposition::Failed) {
         return MoveConfirmationStatus::Failed;
     }
-    // 成功末端单独执行，继续保留默认任务间隔和既有的 600 毫秒页面稳定等待。
+    // Positively recognize an encounter as soon as the move is confirmed.
+    // The title ROI is static; do not wait for the narrative typewriter.
+    const NodeType expected = transaction.preview()->displayed_type;
+    const bool possible_encounter =
+        expected == NodeType::HideInvisible || expected == NodeType::Unknown || expected == NodeType::Incident ||
+        expected == NodeType::Final || expected == NodeType::Rest || expected == NodeType::Wish ||
+        expected == NodeType::Sacrifice || expected == NodeType::Evacuate || expected == NodeType::Portal ||
+        expected == NodeType::Duel || expected == NodeType::Expedition;
+    if (m_fast_preparation && possible_encounter) {
+        for (int attempt = 0; attempt < 3 && !m_task_context->interrupted(); ++attempt) {
+            if (attempt != 0) {
+                m_task_context->wait(100);
+            }
+            const cv::Mat frame = m_task_context->capture();
+            if (frame.empty()) {
+                continue;
+            }
+            const auto title = recognize_early_encounter_title(frame);
+            if (!title.has_value()) {
+                // A merchant title is not a narrative page. Do not keep polling it.
+                const auto special = recognize_text(frame, EnteredPageClassificationTask);
+                if (special == "坎诺特" || special == "机械师" || special == "佩德洛") {
+                    break;
+                }
+                continue;
+            }
+            Matcher header(frame);
+            header.set_task_info("BlackFlow@RoguelikeEncounterOptionAnalyzer-OptionHeaderBar");
+            if (!header.analyze()) {
+                const auto click_task = Task.get("BlackFlow@Roguelike@StageEncounterJudgeClick");
+                if (click_task == nullptr || m_task_context->interrupted() ||
+                    !m_task_context->click(click_task->specific_rect)) {
+                    break;
+                }
+                Log.info("BlackFlow early encounter narrative fast-forward", *title);
+            }
+            else {
+                Log.info("BlackFlow early encounter options already visible", *title);
+            }
+            // The original completion chain still clears loading/reward popups
+            // and resets confirmation counters. Only its fixed settle is omitted.
+            if (!m_task_context->execute({ "BlackFlow@Roguelike@LocalFastMoveConfirmCompleted" }, error)) {
+                return MoveConfirmationStatus::Failed;
+            }
+            entered_page = classify_entered_page_texts({ *title });
+            if (!entered_page.classified_type.has_value() && !entered_page.classification_conflict) {
+                entered_page.classified_type = NodeType::Incident;
+            }
+            return MoveConfirmationStatus::Succeeded;
+        }
+    }
+    // Retain original timing and classification for all other pages.
     if (!m_task_context->execute({ std::string(MovePreviewConfirmCompletedTask) }, error)) {
         return MoveConfirmationStatus::Failed;
     }
 
     entered_page = {};
+    if (m_fast_preparation && possible_encounter && !m_task_context->interrupted()) {
+        const cv::Mat frame = m_task_context->capture();
+        if (!frame.empty()) {
+            const auto title = recognize_early_encounter_title(frame);
+            if (title.has_value()) {
+                Matcher header(frame);
+                header.set_task_info("BlackFlow@RoguelikeEncounterOptionAnalyzer-OptionHeaderBar");
+                const auto click_task = Task.get("BlackFlow@Roguelike@StageEncounterJudgeClick");
+                if (!header.analyze() && click_task != nullptr && !m_task_context->interrupted() &&
+                    m_task_context->click(click_task->specific_rect)) {
+                    Log.info("BlackFlow encounter narrative fast-forward after move settle", *title);
+                }
+            }
+        }
+    }
     if (transaction.preview()->identity_revealed || transaction.preview()->displayed_type == NodeType::HideBattle) {
         return MoveConfirmationStatus::Succeeded;
     }
@@ -412,11 +564,48 @@ bool BlackFlowTaskPort::persist_diagnostics(const DiagnosticArtifactRequest& req
 
 std::optional<int> BlackFlowTaskPort::recognize_action_points(const cv::Mat& image) const
 {
-    const auto value = recognize_integer(image, CurrentActionPointsTask);
-    if (!value.has_value() || *value < 0 || *value > 64) {
+    // A transient movement-item destruction toast can cover the AP HUD.
+    // Never commit an uncertain number or terminate on a single zero.
+    constexpr float MinScore = 0.95f;
+    constexpr int MaxRecaptures = 4;
+    cv::Mat frame = image;
+    int confirmed_zeros = 0;
+    const auto task = Task.get<OcrTaskInfo>(CurrentActionPointsTask);
+    if (task == nullptr) {
         return std::nullopt;
     }
-    return value;
+    for (int attempt = 0; attempt <= MaxRecaptures; ++attempt) {
+        if (m_task_context->interrupted()) {
+            return std::nullopt;
+        }
+        OCRer analyzer(frame);
+        analyzer.set_task_info(task);
+        const auto results = analyzer.analyze();
+        int value = -1;
+        const bool reliable = results.has_value() && results->size() == 1 && results->front().score >= MinScore &&
+                              utils::chars_to_number(results->front().text, value) && value >= 0 && value <= 64;
+        if (reliable && value > 0) {
+            if (attempt > 0) {
+                Log.info("BlackFlow AP HUD rechecked", "value", value, "recaptures", attempt);
+            }
+            return value;
+        }
+        confirmed_zeros = reliable && value == 0 ? confirmed_zeros + 1 : 0;
+        if (confirmed_zeros >= 2) {
+            Log.info("BlackFlow AP HUD zero confirmed", "recaptures", attempt);
+            return 0;
+        }
+        if (attempt == MaxRecaptures) {
+            break;
+        }
+        m_task_context->wait(500);
+        if (m_task_context->interrupted()) {
+            return std::nullopt;
+        }
+        frame = m_task_context->capture();
+    }
+    Log.warn("BlackFlow AP HUD uncertain after recheck; retain existing state");
+    return std::nullopt;
 }
 
 std::optional<int> BlackFlowTaskPort::recognize_ingots(const cv::Mat& image) const

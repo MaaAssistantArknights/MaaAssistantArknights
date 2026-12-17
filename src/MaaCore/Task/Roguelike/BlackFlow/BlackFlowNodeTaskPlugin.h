@@ -20,6 +20,7 @@ private:
     {
         None,
         BindDispatch,
+        InventoryChanged,
         ApplyResult,
         RecoverMapCompleted,
         RecoverMapFailed,

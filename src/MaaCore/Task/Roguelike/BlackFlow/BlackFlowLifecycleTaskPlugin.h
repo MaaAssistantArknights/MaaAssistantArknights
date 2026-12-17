@@ -53,6 +53,20 @@ private:
     std::vector<std::string> m_last_reward_tasks;
     bool m_start_run = false;
     bool m_prepared_run_finished = false;
+
+    struct StartScheme
+    {
+        std::vector<std::string> animals;
+        int rewards = 0;
+    };
+
+    std::vector<StartScheme> m_start_schemes;
+    int m_matched_rewards = 0;
+    bool m_matched_unrestricted = false;
+    bool m_matched_serpent = false;
+    bool m_matched_scheme = false;
+    std::string m_resume_target_phase;
+    bool match_start_schemes(const std::vector<std::string>& actual);
     std::string m_start_core_char;
     std::string m_target_squad;
     std::string m_preparation_squad;

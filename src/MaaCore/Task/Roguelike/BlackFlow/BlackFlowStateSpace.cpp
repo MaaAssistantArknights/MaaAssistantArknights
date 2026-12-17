@@ -521,6 +521,11 @@ const std::vector<OnDemandSafetyAction>* OnDemandStateGraph::actions(SafetyState
 
     std::vector<OnDemandSafetyAction> generated;
     const PlannerState source = m_states[id];
+    const auto forbidden_node = [&](NodeId id) {
+        const Node* node = m_map->find_node(id);
+        return node != nullptr && ((m_options.avoid_combat && is_combat_node_type(node->type)) ||
+                                   (m_options.avoid_exit && is_exit_node_type(node->type)));
+    };
     if (!state_is_endpoint(source)) {
         if (m_compact != nullptr) {
             const auto compact_actions = m_compact->actions(source, error);
@@ -528,6 +533,12 @@ const std::vector<OnDemandSafetyAction>* OnDemandStateGraph::actions(SafetyState
                 return nullptr;
             }
             for (const CompactMoveAction& compact_action : *compact_actions) {
+                if (forbidden_node(compact_action.candidate.target) ||
+                    std::ranges::any_of(compact_action.outcomes, [&](const auto& o) {
+                        return forbidden_node(o.successor.node);
+                    })) {
+                    continue;
+                }
                 OnDemandSafetyAction action;
                 action.candidate = compact_action.candidate;
                 action.action_point_cost = compact_action.action_point_cost;
@@ -575,7 +586,9 @@ const std::vector<OnDemandSafetyAction>* OnDemandStateGraph::actions(SafetyState
             const RunState run = materialize(source);
             const auto moves = enumerate_move_actions(*m_map, run, m_options.graph_layer);
             for (const MoveAction& move : moves) {
-                if (m_options.forbidden_action_ids.contains(move.candidate.action_id)) {
+                if (m_options.forbidden_action_ids.contains(move.candidate.action_id) ||
+                    forbidden_node(move.candidate.target) ||
+                    std::ranges::any_of(move.possible_landings, forbidden_node)) {
                     continue;
                 }
                 OnDemandSafetyAction action;

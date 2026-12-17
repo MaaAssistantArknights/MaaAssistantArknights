@@ -158,8 +158,16 @@ bool asst::RoguelikeInvestTaskPlugin::_run()
     else if (m_stop_when_full) {
         Log.info(__FUNCTION__, "deposit is full");
         auto cb = basic_info_with_what("RoguelikeInvestmentReachFull");
+        cb["details"]["deposit"] = 999;
         callback(AsstMsg::SubTaskExtraInfo, cb);
-        stop_roguelike();
+        // Opening mode is a manual handover, not the normal investment grind.
+        // Keep the investment screen and the current exploration intact.
+        if (m_config->get_mode() == RoguelikeMode::BlackFlowStartRun) {
+            m_task_ptr->set_enable(false);
+        }
+        else {
+            stop_roguelike();
+        }
         return true;
     }
     else if (auto ptr = dynamic_cast<ProcessTask*>(m_task_ptr)) {

@@ -50,6 +50,8 @@ struct StateExpansionOptions
     std::unordered_set<std::string> forbidden_action_ids;
     GraphLayer graph_layer = GraphLayer::Confirmed;
     bool final_is_terminal = true;
+    bool avoid_combat = false;
+    bool avoid_exit = false;
     // 行动力耗尽视为合法收工。走出本层与耗尽行动力结局相同的策略打开它，
     // 为出口预留行动力就不再有意义。
     bool no_AP_is_terminal = false;
@@ -57,6 +59,7 @@ struct StateExpansionOptions
     const FactStore* safety_goal_facts = nullptr;
     SafetyGoalProgressId initial_goal_progress_id = InvalidSafetyGoalProgressId;
     bool use_compact_actions = true;
+    bool compress_equivalent_moves = false;
     std::size_t maximum_states = 2'000'000;
 };
 

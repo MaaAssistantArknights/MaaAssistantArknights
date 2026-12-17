@@ -53,6 +53,7 @@ void asst::RoguelikeShoppingTaskPlugin::reset_in_run_variables()
 {
     m_pending = PendingWork::None;
     m_pending_purchase.reset();
+    m_seedmax_refreshed_nodes.clear();
 }
 
 bool asst::RoguelikeShoppingTaskPlugin::_run()
@@ -81,8 +82,44 @@ bool asst::RoguelikeShoppingTaskPlugin::_run()
         m_pending_purchase.reset();
     }
 
-    buy_once();
+    const bool scanned = buy_once();
     const auto& theme = m_config->get_theme();
+    // 本地目标开局专属采购表。先买空现有目标商品，再尝试一次普通商店刷新。
+    if (scanned && !m_pending_purchase && !need_exit() && strategy_shopping && theme == RoguelikeTheme::BlackFlow &&
+        m_blackflow_session && m_blackflow_session->profile() == "start_run_animals" &&
+        m_blackflow_session->page_context()) {
+        const auto& page = *m_blackflow_session->page_context();
+        const auto& table = m_config->status().shopping_buy_table;
+        if (page.node_type == blackflow::NodeType::Shop &&
+            (table == "local_seedmax_v2_floor1" || table == "local_seedmax_v2_seed")) {
+            const std::string key =
+                std::to_string(page.run_revision) + ":" + std::to_string(page.floor) + ":" + std::to_string(page.node);
+            const auto wallet = read_wallet(ctrler()->get_image());
+            // 保留一颗种子的购买预算；本地普通商店刷新模板尚需实机验证。
+            if (wallet && *wallet >= 8 && m_seedmax_refreshed_nodes.emplace(key).second) {
+                // 复用原生普通商店通用刷新模板，不使用盲点坐标。
+                const bool clicked =
+                    ProcessTask(*this, { "Sami@Roguelike@StageTraderRefresh" }).set_retry_times(0).run();
+                if (clicked) {
+                    const bool confirmed =
+                        ProcessTask(*this, { "Roguelike@StageTraderRefreshConfirm" }).set_retry_times(3).run();
+                    if (!confirmed) {
+                        LogWarn << __FUNCTION__ << "SeedMax ordinary refresh confirmation not recognized";
+                        m_blackflow_session->fail(
+                            "seedmax_refresh_failed",
+                            "ordinary_shop_refresh_confirmation_unrecognized",
+                            blackflow::FailureDisposition::StopTask);
+                        return false;
+                    }
+                    LogInfo << __FUNCTION__ << "SeedMax ordinary shop refresh" << key << "wallet" << *wallet;
+                    buy_once();
+                }
+                else {
+                    LogInfo << __FUNCTION__ << "SeedMax ordinary refresh unavailable" << key;
+                }
+            }
+        }
+    }
     if ((theme == RoguelikeTheme::Sami || theme == RoguelikeTheme::Sarkaz) &&
         // 界园可能没有免费刷新，先不进这里
         m_config->get_mode() == RoguelikeMode::Exp) {
