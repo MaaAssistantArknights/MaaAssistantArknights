@@ -1189,11 +1189,17 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="ExternalNotification.Discord.BotToken">ボットトークン</system:String>
     <system:String x:Key="ExternalNotification.Discord.UserId">ユーザーID</system:String>
     <system:String x:Key="ExternalNotification.Discord.WebhookUrl">ウェブフック URL</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipNotification">通知</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipStalled">タスク停滞</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskComplete">タスク完了</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskError">タスクエラー</system:String>
+    <system:String x:Key="ExternalNotification.Email.ExternalNotification">外部通知</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineOne">このメッセージが表示されるのは、MAA で SMTP サーバーをセットアップし、メール通知サービスを有効にしているためです。</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineTwo">このメールは自動的に送信されますので、返信しないでください。</system:String>
     <system:String x:Key="ExternalNotification.Email.Hello">ドクター、新しいお知らせがあります!</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkCopilotSite">Copilot（中国語）</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkOfficialSite">公式サイト</system:String>
+    <system:String x:Key="ExternalNotification.Email.PageTitle">MAA 通知</system:String>
     <system:String x:Key="ExternalNotification.Enable">外部通知を有効にする</system:String>
     <system:String x:Key="ExternalNotification.EncryptionError">暗号化と復号化に失敗しました。関連設定を再設定してください。そうでないと、暗号化された内容は設定ファイルに平文で保存されます。</system:String>
     <system:String x:Key="ExternalNotification.FilterPreviousLogs">添付ログの内容をフィルタリング</system:String>
