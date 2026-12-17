@@ -56,7 +56,7 @@ std::optional<asst::SideStoryReopenTask::StageSelection>
     // 序号上限只用于限制区间展开的规模，活动的普通关数量远小于它
     constexpr int MaxStageIndex = 99;
 
-    const auto parse_index = [MaxStageIndex](std::string_view part) -> std::optional<int> {
+    const auto parse_index = [](std::string_view part) -> std::optional<int> {
         int value = 0;
         const auto [end, ec] = std::from_chars(part.data(), part.data() + part.size(), value);
         if (ec != std::errc() || end != part.data() + part.size() || value < 1 || value > MaxStageIndex) {
