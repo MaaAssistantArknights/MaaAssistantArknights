@@ -31,6 +31,7 @@
 #endif
 #ifdef _WIN32
 #include "Win32Controller.h"
+#include "WsaController.h"
 #endif
 
 #ifdef __ANDROID__
@@ -69,6 +70,10 @@ std::shared_ptr<asst::ControllerAPI>
             return std::make_shared<MaaFwAdbController>(m_callback, m_inst, platform_type);
         case ControllerType::ModAvd:
             return std::make_shared<ModAvdController>(m_callback, m_inst, platform_type);
+#ifdef _WIN32
+        case ControllerType::Wsa:
+            return std::make_shared<WsaController>(m_callback, m_inst, platform_type);
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
         case ControllerType::Mumu:
             return std::make_shared<MumuController>(m_callback, m_inst, platform_type);
@@ -433,6 +438,11 @@ void asst::Controller::set_touch_mode(const TouchMode& mode) noexcept
     case TouchMode::ModAvdExtras:
         m_controller_type = ControllerType::ModAvd;
         break;
+#ifdef _WIN32
+    case TouchMode::WsaExtras:
+        m_controller_type = ControllerType::Wsa;
+        break;
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
     case TouchMode::MumuExtras:
         m_controller_type = ControllerType::Mumu;
@@ -544,6 +554,11 @@ bool asst::Controller::screencap(bool allow_reconnect)
     if (!m_controller->screencap(m_cache_image, allow_reconnect)) {
         return false;
     }
+    // WSA 自动 16:9 校正会在截图过程中改变内容尺寸：这里同步刷新坐标缩放，
+    // 保证后续 click/swipe/inject_input_event 仍然对齐（否则点击会按旧倍率偏移）。
+    if (m_scale_proxy && m_scale_proxy->refresh_screen_res()) {
+        m_scale_size = m_scale_proxy->get_scale_size();
+    }
     // 任务帧更新后，外部预览也应读取最新的画面。
     m_preview_image.release();
     return true;
@@ -557,6 +572,9 @@ bool asst::Controller::screencap_for_preview(bool allow_reconnect)
     cv::Mat image;
     if (!m_controller->screencap_for_preview(image, allow_reconnect)) {
         return false;
+    }
+    if (m_scale_proxy && m_scale_proxy->refresh_screen_res()) {
+        m_scale_size = m_scale_proxy->get_scale_size();
     }
     m_preview_image = std::move(image);
     return true;
