@@ -76,6 +76,7 @@
                             HorizontalAlignment="Center"
                             d:ItemsSource="{d:SampleData ItemCount=16}"
                             dd:DragDrop.DragDropContext="{Binding RelativeSource={RelativeSource Self}}"
+                            dd:DragDrop.DropHandler="{Binding TaskDropHandler}"
                             dd:DragDrop.IsDragSource="{c:Binding 'Run.Idle or !Run.Inited'}"
                             dd:DragDrop.IsDropTarget="{c:Binding 'Run.Idle or !Run.Inited'}"
                             Background="Transparent"

@@ -37,6 +37,7 @@ using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Main;
 using MaaWpfGui.Models;
+using MaaWpfGui.Services;
 using MaaWpfGui.Services.Notification;
 using MaaWpfGui.States;
 using MaaWpfGui.Utilities;
@@ -73,6 +74,11 @@ public class TaskQueueViewModel : Screen
     /// Gets or private sets the view models of task items.
     /// </summary>
     public ObservableCollection<TaskItemViewModel> TaskItemViewModels { get; private set; } = [];
+
+    /// <summary>
+    /// Gets the drop handler for reordering tasks within this queue.
+    /// </summary>
+    public TaskQueueDropHandler TaskDropHandler { get; } = new();
 
     /// <summary>
     /// Gets the visibility of task setting views.
