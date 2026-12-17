@@ -2557,7 +2557,7 @@ If there is a saved game, you need to manually abandon it first
 Only level rewards can be farmed; to get the Engraved Medal, all ｢Key Objectives｣ must be completed</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages">Custom stages</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Placeholder">Example: 1-8, 4-, 1,3,5-7</system:String>
-    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">Separate stage numbers or ranges with commas; omitting the right end of a range means fighting to the last stage, e.g. 4-</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">Separate stage numbers or ranges with commas and write them in ascending order; omitting the right end of a range means fighting to the last stage, e.g. 4-</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.InvalidStages">Invalid stage numbers, e.g. 1-8, 4-, 1,3,5-7</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.All">All</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.Custom">Custom</system:String>

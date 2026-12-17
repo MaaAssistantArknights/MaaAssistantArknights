@@ -3959,7 +3959,7 @@ public class ToolboxViewModel : Screen
         return Instances.AsstProxy.AsstSSReopen(stage, medicine, stone);
     }
 
-    /// <summary>自定义序号段是否合法：只含数字、逗号与连字符，逗号分隔的每段是序号或区间，区间右端不小于左端，右端省略的区间只能写在最后。</summary>
+    /// <summary>自定义序号段是否合法：只含数字、逗号与连字符，逗号分隔的每段是序号或区间，须从小到大书写，区间右端不小于左端，右端省略的区间只能写在最后。</summary>
     /// <param name="text">去掉空白后的序号段。</param>
     /// <returns>是否合法。</returns>
     private static bool IsValidSSReopenCustomStages(string text)
@@ -3970,36 +3970,51 @@ public class ToolboxViewModel : Screen
         }
 
         var parts = text.Split(',');
+        int last = 0;
         for (int i = 0; i < parts.Length; i++)
         {
             var bounds = parts[i].Split('-');
-            if (bounds.Length > 2 || !TryParseStageIndex(bounds[0], out var begin))
+            if (bounds.Length > 2 || !TryParseStageIndex(bounds[0], out var begin) || begin <= last)
             {
                 return false;
             }
 
-            if (bounds.Length == 2)
+            if (bounds.Length == 1)
+            {
+                last = begin;
+                continue;
+            }
+
+            if (bounds[1].Length == 0)
             {
                 // 右端省略表示打到末尾，后面不能再接其他序号段
-                var validEnd = bounds[1].Length == 0 ? i == parts.Length - 1
-                    : TryParseStageIndex(bounds[1], out var end) && end >= begin;
-                if (!validEnd)
+                if (i != parts.Length - 1)
                 {
                     return false;
                 }
+
+                last = begin;
+                continue;
             }
+
+            if (!TryParseStageIndex(bounds[1], out var end) || end < begin)
+            {
+                return false;
+            }
+
+            last = end;
         }
 
         return true;
     }
 
-    /// <summary>解析关卡序号，序号范围为 1 到 99。</summary>
+    /// <summary>解析关卡序号，序号范围为 1 到 20。</summary>
     /// <param name="text">序号文本。</param>
     /// <param name="index">解析出的序号。</param>
     /// <returns>是否解析成功。</returns>
     private static bool TryParseStageIndex(string text, out int index)
     {
-        return int.TryParse(text, out index) && index is >= 1 and <= 99;
+        return int.TryParse(text, out index) && index is >= 1 and <= 20;
     }
 
     /// <summary>活动商店启动：提交自定义及游戏客户端语言下的预设黑名单关键词。</summary>

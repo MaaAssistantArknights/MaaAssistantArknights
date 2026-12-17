@@ -1,7 +1,6 @@
 #include "SideStoryReopenTask.h"
 
 #include <charconv>
-#include <set>
 #include <string>
 #include <utility>
 
@@ -54,7 +53,7 @@ std::optional<asst::SideStoryReopenTask::StageSelection>
     asst::SideStoryReopenTask::parse_stage_selection(std::string_view text)
 {
     // 序号上限只用于限制区间展开的规模，活动的普通关数量远小于它
-    constexpr int MaxStageIndex = 99;
+    constexpr int MaxStageIndex = 20;
 
     const auto parse_index = [](std::string_view part) -> std::optional<int> {
         int value = 0;
@@ -75,7 +74,7 @@ std::optional<asst::SideStoryReopenTask::StageSelection>
     };
 
     StageSelection selection { .indices = {}, .open_ended = false };
-    std::set<int> indices;
+    int last = 0; // 前一段的终点
 
     for (size_t pos = 0;;) {
         const auto comma = text.find(',', pos);
@@ -87,10 +86,15 @@ std::optional<asst::SideStoryReopenTask::StageSelection>
         if (!begin) {
             return std::nullopt;
         }
+        // 序号须从小到大书写，重复与重叠同样视为乱序
+        if (*begin <= last) {
+            return std::nullopt;
+        }
         const std::string_view right =
             dash == std::string_view::npos ? std::string_view {} : trim(part.substr(dash + 1));
         if (dash == std::string_view::npos) {
-            indices.insert(*begin);
+            selection.indices.push_back(*begin);
+            last = *begin;
         }
         else if (right.empty()) {
             // 右端省略表示打到末尾，后面不能再接其他序号段
@@ -98,7 +102,8 @@ std::optional<asst::SideStoryReopenTask::StageSelection>
                 return std::nullopt;
             }
             selection.open_ended = true;
-            indices.insert(*begin);
+            selection.indices.push_back(*begin);
+            last = *begin;
         }
         else {
             const auto end = parse_index(right);
@@ -106,8 +111,9 @@ std::optional<asst::SideStoryReopenTask::StageSelection>
                 return std::nullopt;
             }
             for (int index = *begin; index <= *end; ++index) {
-                indices.insert(index);
+                selection.indices.push_back(index);
             }
+            last = *end;
         }
 
         if (is_last) {
@@ -116,7 +122,6 @@ std::optional<asst::SideStoryReopenTask::StageSelection>
         pos = comma + 1;
     }
 
-    selection.indices.assign(indices.begin(), indices.end());
     return selection;
 }
 

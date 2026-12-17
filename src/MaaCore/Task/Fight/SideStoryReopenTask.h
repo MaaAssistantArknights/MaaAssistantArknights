@@ -19,7 +19,7 @@ public:
     /// </summary>
     struct StageSelection
     {
-        std::vector<int> indices = { 1 }; // 升序去重后的序号
+        std::vector<int> indices = { 1 }; // 严格递增的序号，开放区间（如有）的起点排在最后
         bool open_ended = true;           // 为 true 时最后一个序号之后继续递增到活动末尾
     };
 
@@ -41,7 +41,7 @@ public:
     static std::optional<ParsedStage> parse_stage(std::string_view stage);
 
     /// <summary>
-    /// 解析方括号内的序号段，如 "1-8"、"4-"、"1,3,5-7"。
+    /// 解析方括号内的序号段，如 "1-8"、"4-"、"1,3,5-7"。序号须从小到大书写，后一段的起点要大于前一段的终点。
     /// </summary>
     /// <param name="text">序号段文本。</param>
     /// <returns>写法有误时返回空。</returns>

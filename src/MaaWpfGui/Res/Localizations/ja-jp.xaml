@@ -2558,7 +2558,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
 レベル報酬のみ取得可能。｢功績勲章｣ を入手するには全ての ｢主要目標｣ をクリアする必要があります</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages">カスタムステージ</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Placeholder">例: 1-8、4-、1,3,5-7</system:String>
-    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">ステージ番号や範囲をカンマで区切ります。範囲の右端を省略すると最終ステージまで攻略します（例: 4-）</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">ステージ番号や範囲をカンマで区切り、小さい順に書きます。範囲の右端を省略すると最終ステージまで攻略します（例: 4-）</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.InvalidStages">ステージ番号が無効です。例: 1-8、4-、1,3,5-7</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.All">すべて</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.Custom">カスタム</system:String>

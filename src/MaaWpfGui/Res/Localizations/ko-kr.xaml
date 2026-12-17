@@ -2557,7 +2557,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
 레벨 보상만 획득 가능하며, 조각 메달을 얻으려면 모든 ｢주요 목표｣를 완료해야 합니다</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages">커스텀 스테이지</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Placeholder">예: 1-8, 4-, 1,3,5-7</system:String>
-    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">스테이지 번호나 범위를 쉼표로 구분합니다. 범위의 오른쪽 끝을 생략하면 마지막 스테이지까지 진행합니다 (예: 4-)</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">스테이지 번호나 범위를 쉼표로 구분하고 오름차순으로 적습니다. 범위의 오른쪽 끝을 생략하면 마지막 스테이지까지 진행합니다 (예: 4-)</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.InvalidStages">스테이지 번호가 잘못되었습니다. 예: 1-8, 4-, 1,3,5-7</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.All">전체</system:String>
     <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.Custom">커스텀</system:String>

@@ -157,7 +157,7 @@ B服：`张三`，可输入 `张三`、`张`、`三`
   - 龙门市区：LungmenDowntown@Annihilation
 - 别传中的 OF-1 / OF-F3。
 - 当期 SS 活动 后三关。可访问 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 获取支持的关卡列表。需额外加载 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 文件中的活动关卡导航。
-- 复刻的 SS 活动。输入 `SSReopen-<关卡前缀>` ，可一次性刷完该活动的全部普通关，如 `SSReopen-IC`。在关卡名后加 `[<序号>]` 可指定要打的关，方括号内为逗号分隔的序号与区间，区间右端省略表示到末尾，如 `SSReopen-IC[1-8]`、`SSReopen-IC[4-]`、`SSReopen-IC[1,3,5-7]`。
+- 复刻的 SS 活动。输入 `SSReopen-<关卡前缀>` ，可一次性刷完该活动的全部普通关，如 `SSReopen-IC`。在关卡名后加 `[<序号>]` 可指定要打的关，方括号内为逗号分隔的序号与区间，区间右端省略表示到末尾，如 `SSReopen-IC[1-8]`、`SSReopen-IC[4-]`、`SSReopen-IC[1,3,5-7]`。序号范围为 1 到 20，须从小到大书写。
 
 :::  
 ::: field medicine  
