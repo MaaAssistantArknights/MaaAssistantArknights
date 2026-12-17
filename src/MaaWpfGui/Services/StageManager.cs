@@ -1032,9 +1032,10 @@ public class StageManager
     /// <summary>
     /// Gets all open or will open stage list
     /// </summary>
+    /// <param name="includeHidden">是否包含隐藏关卡。隐藏关卡不进下拉列表，但已保存的任务仍可能引用，判断关卡是否失效时要包含。</param>
     /// <returns>Open or will open stage list</returns>
-    public IEnumerable<StageInfo> GetStageList()
+    public IEnumerable<StageInfo> GetStageList(bool includeHidden = false)
     {
-        return _stages.Values.Where(stage => !stage.IsHidden && stage.IsStageOpenOrWillOpen());
+        return _stages.Values.Where(stage => (includeHidden || !stage.IsHidden) && stage.IsStageOpenOrWillOpen());
     }
 }

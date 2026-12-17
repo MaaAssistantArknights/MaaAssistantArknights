@@ -345,10 +345,12 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             if (ret && !value)
             {
                 var stagePlan = GetTaskConfig<FightTask>().StagePlan;
+
+                // 隐藏关卡（如复刻代理入口）在开放期内仍可执行，已保存的关卡不算失效
                 for (int i = 0; i < stagePlan.Count; i++)
                 {
                     var stage = stagePlan[i];
-                    if (!Instances.StageManager.GetStageList().Any(p => p.Value == stage))
+                    if (!Instances.StageManager.GetStageList(includeHidden: true).Any(p => p.Value == stage))
                     {
                         stagePlan[i] = string.Empty;
                     }
@@ -1453,7 +1455,9 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     {
         return Execute.OnUIThreadAsync(async () => {
             using var log = new LogScope(_logger);
-            var stageList = Instances.StageManager.GetStageList();
+
+            // 只用于判断已保存的关卡是否失效，隐藏关卡在开放期内仍可执行，需要包含在内
+            var stageList = Instances.StageManager.GetStageList(includeHidden: true);
             await TaskQueueViewModel.TaskQueueSerializingLock.WaitAsync();
             var time = DateTimeOffset.Now;
             var activityList = Instances.StageManager.ActivityList.Where(ss => ss.Value.Info.StartTimeUtc <= time && time <= ss.Value.Info.ExpireTimeUtc);
