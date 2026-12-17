@@ -17,6 +17,8 @@ Testing has shown that some graphics cards may experience recognition issues whe
 
 In `Settings` - `Performance`, the inference backend can be switched: `Auto` and `DirectML` use the DirectML implementation above (Windows only), while `WebGPU` is an experimental option available on Windows / macOS / Linux. If recognition issues appear after enabling WebGPU, switch back to `Auto` or `DirectML`.
 
+If the selected GPU is incompatible, its driver is too old (roughly over two years), or its driver information cannot be read, MAA switches to another available GPU at startup and writes the result back to the configuration; if no other GPU is available, GPU acceleration is turned off instead. If you are sure the selected GPU works fine, enable `Don’t switch GPU automatically` in `Settings` - `Performance` to turn this behavior off.
+
 ## One-Time Only
 
 Configuration changes in the main interface and settings are usually saved automatically, but the following will reset after MAA restarts:

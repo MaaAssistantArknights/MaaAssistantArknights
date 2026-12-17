@@ -114,6 +114,60 @@ public class PerformanceUserControlModel : PropertyChangedBase
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether to keep using the selected GPU even if it is unusable.
+    /// </summary>
+    public bool DisableAutoFallback
+    {
+        get => GpuOption.DisableAutoFallback;
+        set {
+            if (value == GpuOption.DisableAutoFallback)
+            {
+                return;
+            }
+
+            if (value)
+            {
+                var result = MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Settings.Performance.Gpu.DisableAutoFallback.Tip"),
+                    icon: MessageBoxImage.Warning,
+                    buttons: MessageBoxButton.OKCancel,
+                    ok: LocalizationHelper.GetString("Common.Confirm"),
+                    cancel: LocalizationHelper.GetString("Common.Cancel"),
+                    defaultResult: MessageBoxResult.Cancel);
+                if (result != MessageBoxResult.OK)
+                {
+                    // 取消勾选：属性值未变化，需通知界面回滚到未勾选状态
+                    NotifyOfPropertyChange();
+                    return;
+                }
+            }
+
+            // 该开关只影响下次启动时的自动回退判定，本次运行已过判定时机，无需提示重启
+            GpuOption.DisableAutoFallback = value;
+            NotifyOfPropertyChange();
+        }
+    }
+
+    /// <summary>
+    /// 后台自动回退 GPU 后同步设置页的选中项。
+    /// </summary>
+    /// <param name="option">回退后的选择。</param>
+    public void RefreshActiveGpuOption(GpuOption option)
+    {
+        Execute.OnUIThread(() => {
+            var item = GpuOptions.FirstOrDefault(x => x.Value.Equals(option));
+            if (item is null || ReferenceEquals(item, _activeGpuOption))
+            {
+                return;
+            }
+
+            _activeGpuOption = item;
+            NotifyOfPropertyChange(nameof(ActiveGpuOption));
+            NotifyOfPropertyChange(nameof(IsGpuEnabled));
+        });
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating whether to ignore bad modules and use software rendering.
     /// </summary>
     public bool IgnoreBadModulesAndUseSoftwareRendering

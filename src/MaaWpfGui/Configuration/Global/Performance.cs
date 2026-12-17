@@ -29,6 +29,11 @@ public partial class Performance : NotifyPropertyChangedWithValue
 
     public bool AllowDeprecatedGpu { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether to keep using the selected GPU even if it is unsupported.
+    /// </summary>
+    public bool DisableGpuAutoFallback { get; set; }
+
     public bool IgnoreBadModulesAndUseSoftwareRendering { get; set; }
 
     public InferenceBackend Backend { get; set; } = InferenceBackend.Auto;
