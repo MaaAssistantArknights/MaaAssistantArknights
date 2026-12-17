@@ -4064,6 +4064,30 @@ public class AsstProxy
     }
 
     /// <summary>
+    /// SideStory 复刻活动代理。
+    /// </summary>
+    /// <param name="stage">复刻关卡名，形如 SSReopen-OS，带范围段时形如 SSReopen-OS[4-]。</param>
+    /// <param name="medicine">最大吃药数量。</param>
+    /// <param name="stone">最大碎石数量。</param>
+    /// <returns>是否成功启动。</returns>
+    public bool AsstSSReopen(string stage, int medicine, int stone)
+    {
+        var task = new AsstFightTask() {
+            Stage = stage,
+            Medicine = medicine,
+            Stone = stone,
+            ReportToPenguin = SettingsViewModel.ThirdPartyServiceSettings.EnablePenguin,
+            ReportToYituliu = SettingsViewModel.ThirdPartyServiceSettings.EnableYituliu,
+            PenguinId = SettingsViewModel.ThirdPartyServiceSettings.PenguinId,
+            ServerType = Instances.SettingsViewModel.ServerType,
+            ClientType = SettingsViewModel.GameSettings.ClientType,
+        };
+
+        var (isSuccess, _) = AsstAppendTaskWithEncoding(TaskType.Fight, task);
+        return isSuccess && AsstStart();
+    }
+
+    /// <summary>
     /// 像素画自动填色（牛杂）。短 task 入口 + params.pixel_paint 分组点列。
     /// </summary>
     /// <param name="groups">按色分组后的格子，color 为 0~39。</param>

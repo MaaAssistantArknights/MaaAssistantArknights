@@ -1,6 +1,10 @@
 #include "SideStoryReopenTask.h"
 
-#include "Config/GeneralConfig.h"
+#include <charconv>
+#include <set>
+#include <string>
+#include <utility>
+
 #include "Config/Miscellaneous/TilePack.h"
 #include "Config/TaskData.h"
 #include "Task/Fight/FightTimesTaskPlugin.h"
@@ -10,6 +14,112 @@
 #include "Task/StageNavigationHelper.h"
 #include "Utils/Logger.hpp"
 
+std::optional<asst::SideStoryReopenTask::ParsedStage> asst::SideStoryReopenTask::parse_stage(std::string_view stage)
+{
+    constexpr std::string_view prefix = "SSReopen-";
+    if (!stage.starts_with(prefix)) {
+        return std::nullopt;
+    }
+    const std::string_view rest = stage.substr(prefix.size());
+
+    const auto bracket = rest.find('[');
+    const std::string_view name = rest.substr(0, bracket);
+    if (name.size() != 2) {
+        LogError << __FUNCTION__ << "Invalid sidestory name in stage" << stage;
+        return std::nullopt;
+    }
+
+    ParsedStage parsed { .name = std::string(name), .selection = StageSelection {} };
+    if (bracket == std::string_view::npos) {
+        return parsed;
+    }
+
+    // 方括号必须成对并位于末尾
+    const std::string_view selection_text = rest.substr(bracket + 1);
+    if (!selection_text.ends_with(']') || selection_text.find(']') != selection_text.size() - 1) {
+        LogError << __FUNCTION__ << "Invalid stage selection in stage" << stage;
+        return std::nullopt;
+    }
+
+    auto selection = parse_stage_selection(selection_text.substr(0, selection_text.size() - 1));
+    if (!selection) {
+        LogError << __FUNCTION__ << "Invalid stage selection in stage" << stage;
+        return std::nullopt;
+    }
+    parsed.selection = std::move(*selection);
+    return parsed;
+}
+
+std::optional<asst::SideStoryReopenTask::StageSelection>
+    asst::SideStoryReopenTask::parse_stage_selection(std::string_view text)
+{
+    // 序号上限只用于限制区间展开的规模，活动的普通关数量远小于它
+    constexpr int MaxStageIndex = 99;
+
+    const auto parse_index = [MaxStageIndex](std::string_view part) -> std::optional<int> {
+        int value = 0;
+        const auto [end, ec] = std::from_chars(part.data(), part.data() + part.size(), value);
+        if (ec != std::errc() || end != part.data() + part.size() || value < 1 || value > MaxStageIndex) {
+            return std::nullopt;
+        }
+        return value;
+    };
+
+    const auto trim = [](std::string_view part) {
+        constexpr std::string_view blank = " \t";
+        const auto first = part.find_first_not_of(blank);
+        if (first == std::string_view::npos) {
+            return std::string_view {};
+        }
+        return part.substr(first, part.find_last_not_of(blank) - first + 1);
+    };
+
+    StageSelection selection { .indices = {}, .open_ended = false };
+    std::set<int> indices;
+
+    for (size_t pos = 0;;) {
+        const auto comma = text.find(',', pos);
+        const bool is_last = comma == std::string_view::npos;
+        const std::string_view part = trim(text.substr(pos, is_last ? std::string_view::npos : comma - pos));
+
+        const auto dash = part.find('-');
+        const auto begin = parse_index(trim(part.substr(0, dash)));
+        if (!begin) {
+            return std::nullopt;
+        }
+        const std::string_view right =
+            dash == std::string_view::npos ? std::string_view {} : trim(part.substr(dash + 1));
+        if (dash == std::string_view::npos) {
+            indices.insert(*begin);
+        }
+        else if (right.empty()) {
+            // 右端省略表示打到末尾，后面不能再接其他序号段
+            if (!is_last) {
+                return std::nullopt;
+            }
+            selection.open_ended = true;
+            indices.insert(*begin);
+        }
+        else {
+            const auto end = parse_index(right);
+            if (!end || *end < *begin) {
+                return std::nullopt;
+            }
+            for (int index = *begin; index <= *end; ++index) {
+                indices.insert(index);
+            }
+        }
+
+        if (is_last) {
+            break;
+        }
+        pos = comma + 1;
+    }
+
+    selection.indices.assign(indices.begin(), indices.end());
+    return selection;
+}
+
 void asst::SideStoryReopenTask::set_sidestory_name(std::string sidestory_name)
 {
     std::string upper_prefix = std::move(sidestory_name);
@@ -17,6 +127,11 @@ void asst::SideStoryReopenTask::set_sidestory_name(std::string sidestory_name)
         return static_cast<char>(::toupper(ch));
     });
     m_sidestory_name = upper_prefix;
+}
+
+void asst::SideStoryReopenTask::set_stage_selection(StageSelection selection)
+{
+    m_stage_selection = std::move(selection);
 }
 
 void asst::SideStoryReopenTask::set_medicine(int medicine)
@@ -75,20 +190,10 @@ bool asst::SideStoryReopenTask::_run()
 
     ProcessTask(*this, { "ChapterSwipeToTheLeft" }).run();
 
-    /*
-    const auto& m_sidestory_reopen_task = m_sidestory_name + "ChapterTo" + m_sidestory_name;
-    if (!Task.get(m_sidestory_reopen_task)) {
-        Log.error(__FUNCTION__, m_sidestory_reopen_task, "task not exists");
-
-        json::value task_not_exists = basic_info_with_what("SideStoryReopenTaskNotExists");
-        callback(AsstMsg::SubTaskExtraInfo, task_not_exists);
+    if (m_stage_selection.indices.empty()) {
+        LogError << __FUNCTION__ << "No stage selected";
         return false;
     }
-
-    if (!at_normal_page() && !navigate_to_normal_page()) {
-        Log.error(__FUNCTION__, "could not navigate to normal page");
-        return false;
-    }*/
 
     // 选择关卡并依次配置Task信息
     constexpr int FallbackMaxStageIndex = 12;
@@ -104,43 +209,54 @@ bool asst::SideStoryReopenTask::_run()
                 << ", fallback to bounded stage navigation";
     }
 
-    for (int stage_index = 1;; ++stage_index) {
+    const auto& indices = m_stage_selection.indices;
+    for (size_t i = 0;; ++i) {
         if (need_exit()) {
             return false;
         }
 
+        // 右端省略的区间在最后一个写明的序号之后继续递增
+        int stage_index = 0;
+        if (i < indices.size()) {
+            stage_index = indices[i];
+        }
+        else if (m_stage_selection.open_ended) {
+            stage_index = indices.back() + static_cast<int>(i - indices.size()) + 1;
+        }
+        else {
+            break;
+        }
+
         const auto stage_code = make_stage_code(stage_index);
 
-        if (stage_index > 1) {
-            if (has_tile_data) {
-                if (!has_stage_in_tile(stage_code)) {
-                    break;
-                }
-            }
-            else if (stage_index > FallbackMaxStageIndex) {
-                LogWarn << __FUNCTION__ << "Reached fallback max stage index" << FallbackMaxStageIndex << "for"
-                        << m_sidestory_name;
+        // 活动没有这一关时，前面的关卡已经打完
+        if (has_tile_data) {
+            if (!has_stage_in_tile(stage_code)) {
+                LogInfo << __FUNCTION__ << "Stage not in TilePack, stop before" << stage_code;
                 break;
             }
         }
-        // 如果无法选中则结束任务，如果不是第一关则认为已完成
+        else if (stage_index > FallbackMaxStageIndex) {
+            LogWarn << __FUNCTION__ << "Reached fallback max stage index" << FallbackMaxStageIndex << "for"
+                    << m_sidestory_name;
+            break;
+        }
+        // 第一个要打的关卡都选不到，说明活动未开放或关卡名有误
         const auto select_result = select_stage(stage_index);
         if (select_result == SelectStageResult::Failed) {
             return false;
         }
         if (select_result == SelectStageResult::NotFound) {
-            if (stage_index == 1) {
+            if (i == 0) {
                 json::value battle_info = basic_info_with_what("StageQueueStageNotFound");
                 battle_info["details"]["stage_code"] = stage_code;
 
                 callback(AsstMsg::SubTaskExtraInfo, battle_info);
                 return false;
             }
-            else {
-                // 未在地图上找到后续关卡（如回退模式下已打完最后一关，或玩家尚未解锁该关）
-                LogInfo << __FUNCTION__ << "Stage not found on map, stop before" << stage_code;
-                return true;
-            }
+            // 后面的关卡在地图上选不到，多半是尚未解锁，视为已完成
+            LogInfo << __FUNCTION__ << "Stage not found on map, stop before" << stage_code;
+            return true;
         }
         // 检查 / 激活代理，代不了就下一关
         if (!activate_prts()) {
@@ -173,34 +289,6 @@ bool asst::SideStoryReopenTask::_run()
         }
     }
     return true;
-}
-
-bool asst::SideStoryReopenTask::at_normal_page()
-{
-    std::vector<std::string> stage_name;
-    for (int stage_index = 1; stage_index < 10; stage_index++) {
-        stage_name.emplace_back(m_sidestory_name + "-" + std::to_string(stage_index));
-    }
-    Task.get<OcrTaskInfo>(m_sidestory_name + "@ClickStageName")->text = stage_name;
-    Task.get<OcrTaskInfo>(m_sidestory_name + "@ClickedCorrectStage")->text = std::move(stage_name);
-    Task.get<OcrTaskInfo>(m_sidestory_name + "@ClickedCorrectStageOrSwipe")->next = { m_sidestory_name +
-                                                                                      "@ClickedCorrectStage" };
-
-    return ProcessTask(*this, { m_sidestory_name + "@ClickStageName" }).set_retry_times(0).run();
-}
-
-/// <summary>
-/// 从首页导航至普通关页面
-/// </summary>
-bool asst::SideStoryReopenTask::navigate_to_normal_page()
-{
-    LogTraceFunction;
-
-    bool ret = ProcessTask(*this, { "StageBegin" }).set_times_limit("GoLastBattle", 0).run();
-    ret = ret && sleep(Config.get_options().task_delay);
-    ret = ret && ProcessTask(*this, { m_sidestory_name + "-OpenOpt" }).run();
-    ret = ret && sleep(Config.get_options().task_delay);
-    return ret;
 }
 
 /// <summary>

@@ -2556,6 +2556,17 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
 デフォルトのスキンを使用する必要があります
 セーブデータがある場合は、まず手動で破棄する必要があります
 レベル報酬のみ取得可能。｢功績勲章｣ を入手するには全ての ｢主要目標｣ をクリアする必要があります</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages">カスタムステージ</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Placeholder">例: 1-8、4-、1,3,5-7</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">ステージ番号や範囲をカンマで区切ります。範囲の右端を省略すると最終ステージまで攻略します（例: 4-）</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.InvalidStages">ステージ番号が無効です。例: 1-8、4-、1,3,5-7</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.All">すべて</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.Custom">カスタム</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.FromStage">第 n ステージから</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.StageMode">ステージ範囲</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.StartStage">開始ステージ</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Tip" xml:space="preserve">メイン画面からタスクを開始すると、MAA が自動的に復刻イベントへ移動し、選択した範囲のステージを順に自動指揮します。&#10;｢{key=Toolbox.MiniGame.SSReopen.Mode.All}｣ はイベントの全通常ステージ、｢{key=Toolbox.MiniGame.SSReopen.Mode.FromStage}｣ は第 n ステージから最終ステージまで、｢{key=Toolbox.MiniGame.SSReopen.Mode.Custom}｣ は入力した番号と範囲に従って自動指揮します（例: 1-8、4-、1,3,5-7）。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Title">{0} 復刻自動指揮</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront">隠密戦線</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Ending">エンディング</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Event">シリーズ事件の優先順位</system:String>

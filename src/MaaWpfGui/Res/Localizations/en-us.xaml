@@ -2555,6 +2555,17 @@ Task flow: Use the Gold from Strategy Business Management to unlock areas, and u
 Default outfits must be used
 If there is a saved game, you need to manually abandon it first
 Only level rewards can be farmed; to get the Engraved Medal, all ｢Key Objectives｣ must be completed</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages">Custom stages</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Placeholder">Example: 1-8, 4-, 1,3,5-7</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">Separate stage numbers or ranges with commas; omitting the right end of a range means fighting to the last stage, e.g. 4-</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.InvalidStages">Invalid stage numbers, e.g. 1-8, 4-, 1,3,5-7</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.All">All</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.Custom">Custom</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.FromStage">From stage n</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.StageMode">Stage range</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.StartStage">Starting stage</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Tip" xml:space="preserve">Start the task from the main screen; MAA will enter the rerun event and auto-deploy the selected stages in order.&#10;｢{key=Toolbox.MiniGame.SSReopen.Mode.All}｣ deploys all normal stages of the event; ｢{key=Toolbox.MiniGame.SSReopen.Mode.FromStage}｣ fights from stage n to the last one; ｢{key=Toolbox.MiniGame.SSReopen.Mode.Custom}｣ deploys by the entered numbers and ranges, e.g. 1-8, 4-, 1,3,5-7.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Title">{0} Rerun Auto-Deploy</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront">Hidden Front</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Ending">Ending</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Event">Priority for Series of Events</system:String>

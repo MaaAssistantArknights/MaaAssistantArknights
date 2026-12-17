@@ -31,6 +31,21 @@ public enum StrongholdProtocolSeason
 }
 
 /// <summary>
+/// SideStory 复刻代理的关卡范围模式。
+/// </summary>
+public enum SSReopenStageMode
+{
+    /// <summary>代理活动全部普通关</summary>
+    All = 0,
+
+    /// <summary>从指定关一直打到活动最后一关</summary>
+    FromStage = 1,
+
+    /// <summary>按输入的序号与区间代理</summary>
+    Custom = 2,
+}
+
+/// <summary>
 /// 工具箱小游戏标签页相关设置
 /// </summary>
 public class MiniGame : NotifyPropertyChangedWithValue
@@ -62,6 +77,46 @@ public class MiniGame : NotifyPropertyChangedWithValue
     /// 卫戍协议目标通关局数。
     /// </summary>
     public int StrongholdProtocolRuns { get; set; } = 60;
+
+    /// <summary>
+    /// SideStory 复刻代理的关卡范围模式，默认代理活动全部普通关。
+    /// </summary>
+    public SSReopenStageMode SSReopenStageMode { get; set; } = SSReopenStageMode.All;
+
+    /// <summary>
+    /// SideStory 复刻代理 ｢从指定关开始｣ 模式的起始关序号。
+    /// </summary>
+    public int SSReopenStartStage { get; set; } = 1;
+
+    /// <summary>
+    /// SideStory 复刻代理 ｢自定义｣ 模式的序号与区间输入，形如 1-8、4-、1,3,5-7。
+    /// </summary>
+    public string SSReopenCustomStages { get; set; } = string.Empty;
+
+    /// <summary>
+    /// SideStory 复刻代理是否消耗理智药。
+    /// </summary>
+    public bool SSReopenUseMedicine { get; set; } = false;
+
+    /// <summary>
+    /// SideStory 复刻代理最大吃药数量。
+    /// </summary>
+    public int SSReopenMedicineCount { get; set; } = 0;
+
+    /// <summary>
+    /// SideStory 复刻代理是否消耗源石。
+    /// </summary>
+    public bool SSReopenUseStone { get; set; } = false;
+
+    /// <summary>
+    /// SideStory 复刻代理最大碎石数量。
+    /// </summary>
+    public int SSReopenStoneCount { get; set; } = 0;
+
+    /// <summary>
+    /// SideStory 复刻代理上次选中的条目 Value，切换活动条目时据此重置关卡范围参数。
+    /// </summary>
+    public string SSReopenEntryValue { get; set; } = string.Empty;
 
     public bool EventShopBlackListDataSupplementInstrument { get; set; }
 

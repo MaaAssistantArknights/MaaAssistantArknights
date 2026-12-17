@@ -157,7 +157,7 @@ Currently supported stages for navigation include:
   - Lungmen Downtown: LungmenDowntown@Annihilation
 - OF-1 / OF-F3 in side stories.
 - Last three stages of current SS events. Visit [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) for the list of supported stages. Requires additional loading of event stage navigation in [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) file.
-- Rerun SS events. Input `SSReopen-<stage prefix>` to farm all normal stages at once, e.g. `SSReopen-IC`.
+- Rerun SS events. Input `SSReopen-<stage prefix>` to farm all normal stages at once, e.g. `SSReopen-IC`. Append `[<indexes>]` to the stage name to choose which stages to farm. The brackets contain comma-separated indexes and ranges, and a range with its right end omitted runs to the last stage, e.g. `SSReopen-IC[1-8]`, `SSReopen-IC[4-]`, `SSReopen-IC[1,3,5-7]`.
 
 :::  
 ::: field medicine  
