@@ -899,6 +899,9 @@ ModAVD 0.39.0부터 릴리스 패키지에 이 라이브러리가 포함되어 �
     <system:String x:Key="Connection.ModAVD.RootPath.Tip" xml:space="preserve">ModAVD 루트 폴더는 ModAVD.exe가 있는 폴더입니다. MAA는 그 안의 extras\modavd_extras.dll을 통해 ADB를 거치지 않고 에뮬레이터 화면을 직접 가져옵니다.
 인스턴스는 연결 주소로 정해집니다(예: 127.0.0.1:20001 또는 emulator-20000, adb 포트 = 콘솔 포트 + 1). 인스턴스 번호는 필요 없습니다.
 비워 두면 ADB로만 스크린샷을 가져옵니다. 터치는 아래에서 선택한 터치 모드를 그대로 사용합니다.</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay">작업 실행 전 MuMu 스토어 오버레이 차단</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay.Failed">MuMu 스토어 오버레이 설정을 확인할 수 없습니다. 작업을 계속합니다.</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay.Tip" xml:space="preserve">연결된 인스턴스에서 팝업 알림을 포함한 MuMu 스토어의 모든 오버레이를 차단합니다.&#10;체크를 해제하면 이후 확인만 중지됩니다.&#10;기본값으로 복원하려면 체크를 해제한 후 에뮬레이터의 ADB 셸에서 다음 명령을 실행하세요.&#10;cmd appops set com.mumu.store SYSTEM_ALERT_WINDOW default</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection">MuMu 네트워크 브리지 모드</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection.Tip">무슨 역할을 하는지 잘 모른다면 이 옵션을 활성화하지 마세요</system:String>
     <system:String x:Key="Connection.MuMu.EmulatorPath">MuMu 에뮬레이터 경로</system:String>

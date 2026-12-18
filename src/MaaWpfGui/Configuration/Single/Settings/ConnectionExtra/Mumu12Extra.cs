@@ -17,6 +17,8 @@ public class Mumu12Extra : BaseExtra
 {
     public bool IsEnabled { get; set; }
 
+    public bool BlockStoreOverlay { get; set; }
+
     public string EmulatorPath { get; set; } = string.Empty;
 
     public bool EnableBridgeConnection { get; set; }

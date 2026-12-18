@@ -37,6 +37,7 @@ using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Main;
 using MaaWpfGui.Models;
+using MaaWpfGui.Models.EmulatorConnectionExtra;
 using MaaWpfGui.Services.Notification;
 using MaaWpfGui.States;
 using MaaWpfGui.Utilities;
@@ -2421,6 +2422,14 @@ public class TaskQueueViewModel : Screen
 
         if (connected)
         {
+            var settings = SettingsViewModel.ConnectSettings;
+            if (!_runningState.GetStopping()
+                && settings.ExtraConfig is MuMu12Extra { BlockStoreOverlay: true }
+                && !await MuMuStoreOverlay.EnsureBlockedAsync(settings.AdbPath, settings.ConnectAddress))
+            {
+                AddLog(LocalizationHelper.GetString("Connection.MuMu.BlockStoreOverlay.Failed"), UiLogColor.Warning);
+            }
+
             return true;
         }
 
