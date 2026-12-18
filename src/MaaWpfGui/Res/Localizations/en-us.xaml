@@ -1839,10 +1839,11 @@ When difficulty ≥ N6, 6★ Hope cost +1; some squads may be unable to recruit 
     <system:String x:Key="Settings.Language.SwitchNow">Switch</system:String>
     <system:String x:Key="Settings.Language.Title">Language</system:String>
     <system:String x:Key="Settings.Notification.Title">Notifications</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">The selected GPU ({0}) for inference acceleration has known compatibility issues, which may cause recognition errors, misalignment, or other unexpected results.\nIt is recommended to switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">The selected GPU ({0}) for inference acceleration has known compatibility issues, which may cause recognition errors, misalignment, or other unexpected results.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">Don’t use</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">The driver information of the selected GPU ({0}) for inference acceleration cannot be read. The driver may not be installed correctly or may be in an abnormal state, which may cause compatibility issues.\nIt is recommended to update or reinstall the graphics driver, or switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">The driver version ({1}, release date: {2}) of the selected GPU ({0}) for inference acceleration is over {3} years old, which may cause compatibility issues.\nIt is recommended to update the graphics driver or switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">It is recommended to switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">System default GPU</system:String>
     <system:String x:Key="Settings.Performance.Title">Performance</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">Use GPU for inference acceleration</system:String>
