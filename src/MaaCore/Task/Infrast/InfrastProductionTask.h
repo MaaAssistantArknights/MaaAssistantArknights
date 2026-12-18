@@ -34,6 +34,7 @@ public:
     void set_worldly_plight_enabled(bool enabled) noexcept { m_worldly_plight_enabled = enabled; }
 
 protected:
+    bool open_facility_list();
     bool shift_facility_list();
     bool facility_list_detect();
     bool opers_detect_with_swipe();

@@ -322,9 +322,15 @@ bool asst::InfrastReceptionTask::back_to_reception_main()
 
 bool asst::InfrastReceptionTask::send_clue()
 {
-    // 优先检测是否存在“快捷传递重复线索”按钮（官服特性），若存在则点击一次
     ProcessTask task(*this, { "SendClues" });
-    return task.set_retry_times(20).run();
+    if (!task.set_retry_times(20).run()) {
+        return false;
+    }
+    if (task.get_last_task_name() == "InfrastClueQuickSendLoading") {
+        LogWarn << __FUNCTION__ << "timed out waiting for clue submission";
+        return false;
+    }
+    return true;
 }
 
 bool asst::InfrastReceptionTask::shift()

@@ -236,10 +236,46 @@ bool asst::InfrastProductionTask::change_product()
     return true;
 }
 
+bool asst::InfrastProductionTask::open_facility_list()
+{
+    // 重试时从失败的房间接着换班，避免重复消耗编组可用集。
+    const int index = m_cur_retry > 0 ? m_cur_facility_index : 0;
+    if (!enter_facility(index) || need_exit()) {
+        return false;
+    }
+
+    const auto at_overview = [this]() {
+        Matcher overview(ctrler()->get_image());
+        overview.set_task_info("InfrastEnteredFlag");
+        return overview.analyze().has_value();
+    };
+    if (at_overview()) {
+        if (need_exit() || !enter_facility(index) || need_exit() || at_overview()) {
+            return false;
+        }
+    }
+
+    const auto open_list = [this]() {
+        ProcessTask tab(*this, { "InfrastProductionBottomLeftTab" });
+        return tab.run() && !need_exit() && facility_list_detect();
+    };
+    if (open_list()) {
+        return true;
+    }
+    if (need_exit()) {
+        return false;
+    }
+
+    // 列表未出现时，仅在仍能看到房间页的进驻信息入口时补点。
+    OCRer room(ctrler()->get_image());
+    room.set_task_info("InfrastStationedInfo");
+    return room.analyze() && !need_exit() && open_list();
+}
+
 bool asst::InfrastProductionTask::shift_facility_list()
 {
     LogTraceFunction;
-    if (!facility_list_detect() || need_exit()) {
+    if (!open_facility_list() || need_exit()) {
         return false;
     }
     const auto tab_task_ptr = Task.get("InfrastFacilityListTab" + facility_name());

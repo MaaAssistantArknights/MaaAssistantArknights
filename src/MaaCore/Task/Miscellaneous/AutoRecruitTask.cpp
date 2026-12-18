@@ -409,6 +409,7 @@ asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc
     static constexpr size_t analyze_limit = 5;
 
     size_t refresh_count = 0;
+    bool refresh_cancelled = false;
     for (size_t image_analyzer_retry = 0; image_analyzer_retry < analyze_limit;) {
         ++image_analyzer_retry;
 
@@ -454,7 +455,7 @@ asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc
 #endif
 
         const std::vector<TextRect>& tags = image_analyzer.get_tags_result(); // 中文的招募tag
-        m_has_refresh = !image_analyzer.get_refresh_rect().empty();
+        m_has_refresh = !refresh_cancelled && !image_analyzer.get_refresh_rect().empty();
         m_has_permit = image_analyzer.get_permit_rect().empty();
 
         std::vector<RecruitConfig::TagId> tag_ids;
@@ -645,7 +646,16 @@ asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc
                 return {};
             }
 
-            refresh();
+            ProcessTask refresh_task(*this, { "RecruitRefresh" });
+            if (!refresh_task.run() || need_exit()) {
+                return {};
+            }
+            if (refresh_task.get_last_task_name() == "RecruitRefreshCancel") {
+                // 确认框仍在时已取消，重新识别词条，本栏不再刷新。
+                refresh_cancelled = true;
+                --image_analyzer_retry;
+                continue;
+            }
 
             ++refresh_count;
 
@@ -859,12 +869,6 @@ bool asst::AutoRecruitTask::confirm()
 {
     ProcessTask confirm_task(*this, { "RecruitConfirm" });
     return confirm_task.set_retry_times(5).run();
-}
-
-bool asst::AutoRecruitTask::refresh()
-{
-    ProcessTask refresh_task(*this, { "RecruitRefresh" });
-    return refresh_task.run();
 }
 
 bool asst::AutoRecruitTask::hire_all(const cv::Mat& image)

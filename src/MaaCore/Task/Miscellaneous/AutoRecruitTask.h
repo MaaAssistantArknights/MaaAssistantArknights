@@ -60,7 +60,6 @@ protected:
     bool check_timer(int);
     bool recruit_now();
     bool confirm();
-    bool refresh();
     // 检查是否有已完成且未领取的招募，有则领取，无则返回true
     bool hire_all(const cv::Mat&);
     bool hire_all();
