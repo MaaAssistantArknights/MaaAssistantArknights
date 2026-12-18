@@ -560,6 +560,6 @@ public abstract class GpuOption
 
         public override int GetHashCode() => HashCode.Combine(typeof(SpecificGpuOption), _description, _index, _instancePath);
 
-        public override string ToString() => ShowIndex ? _description + $" (GPU {_index})" : _description.Description.ToString();
+        public override string ToString() => ShowIndex ? _description.Description + $" (GPU {_index})" : _description.Description.ToString();
     }
 }
