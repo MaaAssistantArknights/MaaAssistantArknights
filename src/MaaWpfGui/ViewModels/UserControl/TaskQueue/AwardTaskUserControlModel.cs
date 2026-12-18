@@ -12,10 +12,15 @@
 // </copyright>
 
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Windows;
 using MaaWpfGui.Configuration.Single.MaaTask;
+using MaaWpfGui.Constants;
+using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
+using MaaWpfGui.Main;
+using MaaWpfGui.Models;
 using MaaWpfGui.Models.AsstTasks;
 using static MaaWpfGui.Main.AsstProxy;
 
@@ -23,9 +28,13 @@ namespace MaaWpfGui.ViewModels.UserControl.TaskQueue;
 
 public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserControlModel.ISerialize
 {
+    private const string GreenTicketStoreName = "TaskQueue.Award.MonthlyExchange.GreenTicketStore";
+    private const string RedTicketStoreName = "TaskQueue.Award.MonthlyExchange.RedTicketStore";
+
     static AwardTaskUserControlModel()
     {
         Instance = new();
+        Instances.AsstProxy.AsstSubTaskMsgEvent += Instance.ProcSubTaskMsg;
     }
 
     public static AwardTaskUserControlModel Instance { get; }
@@ -112,12 +121,98 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
         set => SetTaskConfig<AwardTask>(t => t.SignInEvent == value, t => t.SignInEvent = value);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether to exchange the green ticket store monthly.
+    /// </summary>
+    public bool GreenTicketStore
+    {
+        get => GetTaskConfig<AwardTask>().GreenTicketStore;
+        set => SetTaskConfig<AwardTask>(t => t.GreenTicketStore == value, t => t.GreenTicketStore = value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to buy everything on the first floor of the green ticket store.
+    /// </summary>
+    public bool GreenTicketFloor1
+    {
+        get => GetTaskConfig<AwardTask>().GreenTicketFloor1;
+        set => SetTaskConfig<AwardTask>(t => t.GreenTicketFloor1 == value, t => SetGreenTicketTarget(t, () => t.GreenTicketFloor1 = value));
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to buy headhunting permits on the second floor of the green ticket store.
+    /// </summary>
+    public bool GreenTicketFloor2HeadhuntingPermit
+    {
+        get => GetTaskConfig<AwardTask>().GreenTicketFloor2HeadhuntingPermit;
+        set => SetTaskConfig<AwardTask>(t => t.GreenTicketFloor2HeadhuntingPermit == value, t => SetGreenTicketTarget(t, () => t.GreenTicketFloor2HeadhuntingPermit = value));
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to buy recruitment permits on the second floor of the green ticket store.
+    /// </summary>
+    public bool GreenTicketFloor2RecruitmentPermit
+    {
+        get => GetTaskConfig<AwardTask>().GreenTicketFloor2RecruitmentPermit;
+        set => SetTaskConfig<AwardTask>(t => t.GreenTicketFloor2RecruitmentPermit == value, t => SetGreenTicketTarget(t, () => t.GreenTicketFloor2RecruitmentPermit = value));
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to exchange module data blocks in the red ticket store monthly.
+    /// </summary>
+    public bool RedTicketStore
+    {
+        get => GetTaskConfig<AwardTask>().RedTicketStore;
+        set => SetTaskConfig<AwardTask>(t => t.RedTicketStore == value, t => t.RedTicketStore = value);
+    }
+
+    // 修改绿票商店的购买目标后清除本月完成记录，使新增的目标在本月内也会被购买
+    private static void SetGreenTicketTarget(AwardTask task, Action setValue)
+    {
+        setValue();
+        task.GreenTicketStoreLastDate = DateTime.MinValue;
+    }
+
     public override void RefreshUI(BaseTask baseTask)
     {
         if (baseTask is AwardTask)
         {
             Refresh();
         }
+    }
+
+    private void ProcSubTaskMsg(AsstMsg msg, AsstSubTaskMsg? details)
+    {
+        if (msg != AsstMsg.SubTaskCompleted || details is not { TaskChain: "Award", SubTask: "ProcessTask" })
+        {
+            return;
+        }
+
+        switch (details.Details?["task"]?.ToString())
+        {
+            case "MonthlyGreenTicketCompleted":
+                GetConfigByTaskId<AwardTask>(details.TaskId)?.GreenTicketStoreLastDate = DateTime.UtcNow.ToYjDate();
+                LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Completed", GreenTicketStoreName, UiLogColor.Success);
+                break;
+
+            case "MonthlyRedTicketCompleted":
+                GetConfigByTaskId<AwardTask>(details.TaskId)?.RedTicketStoreLastDate = DateTime.UtcNow.ToYjDate();
+                LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Completed", RedTicketStoreName, UiLogColor.Success);
+                break;
+
+            case "MonthlyGreenTicketUnderfunded":
+                LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Underfunded", GreenTicketStoreName, UiLogColor.Warning);
+                break;
+
+            case "MonthlyRedTicketUnderfunded":
+                LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Underfunded", RedTicketStoreName, UiLogColor.Warning);
+                break;
+        }
+    }
+
+    private static void LogMonthlyExchange(string formatKey, string storeKey, string color = UiLogColor.Trace)
+    {
+        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat(formatKey, LocalizationHelper.GetString(storeKey)), color);
     }
 
     public override (bool? IsSuccess, IEnumerable<int> TaskId) SerializeTask(BaseTask? baseTask, int? taskId = null) => (this as ISerialize).Serialize(baseTask, taskId);
@@ -131,6 +226,23 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
                 return (null, []);
             }
 
+            bool greenTicketDue = award.GreenTicketStore && !AwardTask.IsExchangedThisMonth(award.GreenTicketStoreLastDate);
+            bool redTicketDue = award.RedTicketStore && !AwardTask.IsExchangedThisMonth(award.RedTicketStoreLastDate);
+            if (taskId is null)
+            {
+                if (award.GreenTicketStore && !greenTicketDue)
+                {
+                    LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Skipped", GreenTicketStoreName);
+                }
+
+                if (award.RedTicketStore && !redTicketDue)
+                {
+                    LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Skipped", RedTicketStoreName);
+                }
+            }
+
+            // 第二层需要当月买空第一层才会解锁，未勾选第一层时第二层不下发
+            bool greenTicketFloor1 = greenTicketDue && award.GreenTicketFloor1;
             var task = new AsstAwardTask() {
                 Award = award.Award,
                 Mail = award.Mail,
@@ -139,6 +251,10 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
                 Mining = award.Mining,
                 SpecialAccess = award.SpecialAccess,
                 SignInEvent = award.SignInEvent,
+                GreenTicketFloor1 = greenTicketFloor1,
+                GreenTicketFloor2HeadhuntingPermit = greenTicketFloor1 && award.GreenTicketFloor2HeadhuntingPermit,
+                GreenTicketFloor2RecruitmentPermit = greenTicketFloor1 && award.GreenTicketFloor2RecruitmentPermit,
+                RedTicketModuleDataBlock = redTicketDue,
             };
             return taskId switch {
                 int id when id > 0 => (Instances.AsstProxy.AsstSetTaskParamsEncoded(id, task), [id]),

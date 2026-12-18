@@ -15,7 +15,9 @@ asst::AwardTask::AwardTask(const AsstCallback& callback, Assistant* inst) :
     orundum_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
     mining_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
     specialaccess_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
-    signinevent_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType))
+    signinevent_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
+    green_ticket_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
+    red_ticket_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType))
 
 {
     LogTraceFunction;
@@ -27,6 +29,8 @@ asst::AwardTask::AwardTask(const AsstCallback& callback, Assistant* inst) :
     mining_task_ptr->set_tasks({ "MiningActivitiesBegin" });
     specialaccess_task_ptr->set_tasks({ "SpecialAccessActivitiesBegin" });
     signinevent_task_ptr->set_tasks({ "SignInEventBegin" });
+    green_ticket_task_ptr->set_tasks({ "Monthly@GreenTicket@Store@Begin" });
+    red_ticket_task_ptr->set_tasks({ "Monthly@RedTicket@Store@Begin" });
 
     award_task_ptr->register_plugin<ScreenshotTaskPlugin>();
 
@@ -37,6 +41,8 @@ asst::AwardTask::AwardTask(const AsstCallback& callback, Assistant* inst) :
     m_subtasks.emplace_back(mining_task_ptr);
     m_subtasks.emplace_back(specialaccess_task_ptr);
     m_subtasks.emplace_back(signinevent_task_ptr);
+    m_subtasks.emplace_back(green_ticket_task_ptr);
+    m_subtasks.emplace_back(red_ticket_task_ptr);
 }
 
 bool asst::AwardTask::set_params(const json::value& params)
@@ -59,5 +65,55 @@ bool asst::AwardTask::set_params(const json::value& params)
     specialaccess_task_ptr->set_enable(specialaccess);
     signinevent_task_ptr->set_enable(signinevent);
 
-    return true;
+    // 月度兑换会花费凭证，进店后的流程不随参数改变，不支持运行中设置
+    if (m_running) {
+        return true;
+    }
+
+    bool green_ticket_floor1 = params.get("green_ticket_floor1", false);
+    bool green_ticket_floor2_headhunting_permit = params.get("green_ticket_floor2_headhunting_permit", false);
+    bool green_ticket_floor2_recruitment_permit = params.get("green_ticket_floor2_recruitment_permit", false);
+    bool red_ticket_module_data_block = params.get("red_ticket_module_data_block", false);
+
+    green_ticket_task_ptr->set_enable(
+        green_ticket_floor1 || green_ticket_floor2_headhunting_permit || green_ticket_floor2_recruitment_permit);
+    red_ticket_task_ptr->set_enable(red_ticket_module_data_block);
+
+    // 不买第一层时直接去第二层；第二层每月需买空第一层才会解锁，未解锁时流程以未完成结束
+    constexpr std::string_view GreenTicketChooseTicketType = "Monthly@GreenTicket@Store@ChooseTicketType";
+    if (green_ticket_floor1) {
+        green_ticket_task_ptr->remove_override_next(GreenTicketChooseTicketType);
+    }
+    else if (!green_ticket_task_ptr->override_next(
+                 GreenTicketChooseTicketType,
+                 { "Monthly@GreenTicket@Store@EnterTicketStore@LoadingIcon",
+                   "Monthly@GreenTicket@Store@ClickSecondFloor" })) {
+        return false;
+    }
+
+    // 第二层只查找勾选的商品，勾选的商品都识别到售罄才算买完；都不买时停在第二层即说明第一层已买空
+    std::vector<std::string> floor2_next;
+    if (green_ticket_floor2_headhunting_permit) {
+        floor2_next.emplace_back("Monthly@GreenTicket@Store@ClickSecondFloorItem_Headhunting_Permit");
+    }
+    if (green_ticket_floor2_recruitment_permit) {
+        floor2_next.emplace_back("Monthly@GreenTicket@Store@ClickSecondFloorItem_Recruitment_Permit");
+    }
+    if (green_ticket_floor2_headhunting_permit) {
+        floor2_next.emplace_back("MonthlyGreenTicketHeadhuntingPermitSoldOut");
+    }
+    else if (green_ticket_floor2_recruitment_permit) {
+        floor2_next.emplace_back("MonthlyGreenTicketRecruitmentPermitSoldOut");
+    }
+    floor2_next.emplace_back(floor2_next.empty() ? "MonthlyGreenTicketCompleted" : "MonthlyGreenTicketFloor2Swipe");
+    if (!green_ticket_task_ptr->override_next("MonthlyGreenTicketFloor2", std::move(floor2_next))) {
+        return false;
+    }
+
+    constexpr std::string_view HeadhuntingPermitSoldOut = "MonthlyGreenTicketHeadhuntingPermitSoldOut";
+    if (green_ticket_floor2_recruitment_permit) {
+        green_ticket_task_ptr->remove_override_next(HeadhuntingPermitSoldOut);
+        return true;
+    }
+    return green_ticket_task_ptr->override_next(HeadhuntingPermitSoldOut, { "MonthlyGreenTicketCompleted" });
 }

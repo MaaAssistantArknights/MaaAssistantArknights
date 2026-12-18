@@ -2019,6 +2019,15 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Annihilation.Stage">섬멸 작전</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">커스텀 {key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">리소스 자동 재로딩</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">1단계 전부 구매</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">2단계 헤드헌팅 허가증</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">2단계 모집 허가증</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">매월 자격증명서 상점 교환</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}: 이번 달 교환을 완료했습니다</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">자격증명서 상점</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">구매증명서 상점</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}: 이번 달 교환을 이미 완료해 건너뜁니다</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}: 증명서가 부족해 다음 실행 때 이어서 교환합니다</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">일일/주간 임무 보상 수령</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">모든 메일 보상 수령</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">한정 채굴 일일 합성옥 수령</system:String>
@@ -2026,6 +2035,7 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">기간 한정 출석 이벤트 보상 수령</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">가로형 레이아웃만 지원합니다. 다른 레이아웃은 지원되지 않으며 정상 동작하지 않을 수 있습니다</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">스페셜 액세스 보상 수령</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">매월 구매증명서 상점의 모듈 데이터 칩 교환</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">이 옵션은 한 번만 유효합니다</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">이 옵션은 우클릭 시 한 번만 적용됩니다</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">이 옵션은 우클릭 시 한 번만 건너뜁니다</system:String>

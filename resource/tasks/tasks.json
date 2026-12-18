@@ -6304,6 +6304,124 @@
         "maxTimes": 10,
         "next": ["RedTicket@Store@ChooseTicketTypeSelected", "RedTicket@Store@PurchasedConfirm"]
     },
+    "Monthly@GreenTicket@Store@UnderfundedOCR": {
+        "doc": "领取奖励-月度兑换：资质凭证不足，结束本次绿票商店兑换",
+        "next": ["MonthlyGreenTicketUnderfunded"]
+    },
+    "Monthly@GreenTicket@Store@ClickFirstFloor": {
+        "sub": ["SlowlySwipeToTheLeft"]
+    },
+    "Monthly@GreenTicket@Store@PurchasedConfirm": {
+        "template": "ItemObtainedIcon.png",
+        "next": [
+            "Monthly@GreenTicket@Store@PurchasedConfirm",
+            "MonthlyGreenTicketFloor2",
+            "Monthly@GreenTicket@Store@ClickItemList#next",
+            "Monthly@GreenTicket@Store@ClickSecondFloor",
+            "Stop"
+        ]
+    },
+    "Monthly@GreenTicket@Store@ClickSecondFloor": {
+        "sub": ["SlowlySwipeToTheLeft*3"],
+        "next": ["MonthlyGreenTicketFloor2", "Stop"],
+        "exceededNext": ["Stop"]
+    },
+    "Monthly@GreenTicket@Store@SecondFloorPurchasedConfirm": {
+        "template": "ItemObtainedIcon.png",
+        "next": ["Monthly@GreenTicket@Store@SecondFloorPurchasedConfirm", "MonthlyGreenTicketFloor2", "Stop"]
+    },
+    "MonthlyGreenTicketFloor2": {
+        "doc": [
+            "领取奖励-月度兑换：确认停在已解锁的第二层（第二层按钮为选中的蓝色），第二层每月需买空第一层才会解锁",
+            "next 中的目标商品与售罄判定由 AwardTask 按参数裁剪"
+        ],
+        "baseTask": "GreenTicket@Store@SecondFloor-Check",
+        "template": "GreenTicket@Store@SecondFloor-Check.png",
+        "next": [
+            "Monthly@GreenTicket@Store@ClickSecondFloorItem_Headhunting_Permit",
+            "Monthly@GreenTicket@Store@ClickSecondFloorItem_Recruitment_Permit",
+            "MonthlyGreenTicketHeadhuntingPermitSoldOut",
+            "MonthlyGreenTicketFloor2Swipe"
+        ]
+    },
+    "MonthlyGreenTicketHeadhuntingPermitSoldOut": {
+        "doc": "第二层寻访凭证售罄（灰色卡片带售罄横幅，售罄商品排在末尾）；只勾选寻访凭证时 AwardTask 将 next 改为完成",
+        "template": "GreenTicket@Store@HeadhuntingPermitSoldOut.png",
+        "templThreshold": 0.92,
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyGreenTicketRecruitmentPermitSoldOut", "MonthlyGreenTicketFloor2Swipe"]
+    },
+    "MonthlyGreenTicketRecruitmentPermitSoldOut": {
+        "doc": "第二层招聘许可售罄",
+        "template": "GreenTicket@Store@RecruitmentPermitSoldOut.png",
+        "templThreshold": 0.92,
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyGreenTicketCompleted"]
+    },
+    "MonthlyGreenTicketFloor2Swipe": {
+        "doc": "第二层商品位置不固定（售罄商品会移到末尾），逐屏向后查找；翻完仍未确认勾选的商品全部售罄则结束，不算完成",
+        "baseTask": "SlowlySwipeToTheRight",
+        "maxTimes": 10,
+        "next": ["MonthlyGreenTicketFloor2"],
+        "exceededNext": ["Stop"]
+    },
+    "MonthlyGreenTicketCompleted": {
+        "doc": "绿票商店本月目标商品已全部买到，GUI 据此记录本月完成",
+        "algorithm": "JustReturn"
+    },
+    "MonthlyGreenTicketUnderfunded": {
+        "doc": "凭证不足，点击弹窗外空白处关闭购买弹窗；GUI 据此提示下次运行继续兑换",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1210, 680, 1, 1],
+        "postDelay": 1000
+    },
+    "Monthly@RedTicket@Store@EnterTicketStore@FirstGood": {
+        "template": "RedTicket@Store@EnterTicketStore@FirstGood.png",
+        "next": ["MonthlyRedTicketFindModuleDataBlock"]
+    },
+    "MonthlyRedTicketFindModuleDataBlock": {
+        "doc": "领取奖励-月度兑换：红票商店购买模组数据块，模组数据块的位置随干员凭证数量变化，逐屏向后查找",
+        "algorithm": "JustReturn",
+        "next": ["MonthlyRedTicketClickModuleDataBlock", "MonthlyRedTicketCompleted", "MonthlyRedTicketSwipe"]
+    },
+    "MonthlyRedTicketClickModuleDataBlock": {
+        "doc": "模组数据块",
+        "baseTask": "RedTicket@Store@ClickItem_Catalyst",
+        "template": "items/mod_unlock_token.png",
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyRedTicketChooseMaxAmount"]
+    },
+    "MonthlyRedTicketChooseMaxAmount": {
+        "baseTask": "GreenTicket@Store@ChooseMaxAmount",
+        "next": ["MonthlyRedTicketUnderfundedOCR", "MonthlyRedTicketPurchase"]
+    },
+    "MonthlyRedTicketUnderfundedOCR": {
+        "baseTask": "GreenTicket@Store@UnderfundedOCR",
+        "next": ["MonthlyRedTicketUnderfunded"]
+    },
+    "MonthlyRedTicketPurchase": {
+        "baseTask": "RedTicket@Store@Purchase",
+        "next": ["MonthlyRedTicketPurchasedConfirm"]
+    },
+    "MonthlyRedTicketPurchasedConfirm": {
+        "baseTask": "RedTicket@Store@PurchasedConfirm",
+        "template": "ItemObtainedIcon.png",
+        "next": ["MonthlyRedTicketPurchasedConfirm", "MonthlyRedTicketFindModuleDataBlock"]
+    },
+    "MonthlyRedTicketSwipe": {
+        "baseTask": "RedTicket@Store@Swipe",
+        "next": ["MonthlyRedTicketFindModuleDataBlock"],
+        "exceededNext": ["Stop"]
+    },
+    "MonthlyRedTicketCompleted": {
+        "doc": "模组数据块本月已买完，卡片显示补货倒计时图标；GUI 据此记录本月完成",
+        "template": "RedTicket@Store@ModuleDataBlockRestocking.png",
+        "roi": [250, 139, 1030, 500]
+    },
+    "MonthlyRedTicketUnderfunded": {
+        "baseTask": "MonthlyGreenTicketUnderfunded"
+    },
     "OperProgress@OperFiles": {
         "baseTask": "OperOpenInformationMenu",
         "template": "OperInformationMenu.png",

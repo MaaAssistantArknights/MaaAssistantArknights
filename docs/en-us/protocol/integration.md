@@ -760,7 +760,33 @@ Collect monthly card rewards from 5th anniversary.
 ::: field name="signinevent" type="boolean" optional default="false"  
 Collect rewards from limited-time sign-in events (only standard horizontal layouts are supported).  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+Buy everything on the 1st floor of the Green Ticket Store (Commendations Certificate area) in the Certificate Store. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Headhunting Permits on the 2nd floor of the Green Ticket Store. The 2nd floor unlocks each month only after the 1st floor is sold out; nothing is bought while it is locked. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Recruitment Permits on the 2nd floor of the Green Ticket Store. Same unlock condition as above. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+Buy Module Data Blocks in the Red Ticket Store (Purchase Certificate area) of the Certificate Store. Up to 4 per month; buys as many as the certificates allow. Editing in run-time is not supported. (machine-translated)  
+:::  
 ::::
+
+The four options above enter the store on every run, and sold-out items are never bought twice. If they should run only once a month, the caller decides when to enable them. (machine-translated)
 
 <details>
 <summary>Example</summary>
@@ -774,7 +800,11 @@ Collect rewards from limited-time sign-in events (only standard horizontal layou
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "red_ticket_module_data_block": false
 }
 ```
 
