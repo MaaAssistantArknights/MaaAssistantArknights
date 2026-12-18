@@ -291,7 +291,13 @@ bool asst::BattleFormationTask::add_formation(battle::Role role, const std::vect
             if (exit) {
                 break;
             }
-            swipe_page();
+            // MaaFwAdb 不支持滑动末尾的减速和额外滑动，翻页时容易跳过干员。
+            if (ctrler()->get_controller_type() == ControllerType::MaaFwAdb) {
+                ProcessTask(*this, { "BattleFormationOperListSlowlySwipeToTheRight-MaaFwAdb" }).run();
+            }
+            else {
+                swipe_page();
+            }
             ++swipe_times;
         }
         else if (has_error) {

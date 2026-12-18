@@ -5123,6 +5123,11 @@
         "rectMove": [400, 350, 20, 20],
         "postDelay": 500
     },
+    "BattleFormationOperListSlowlySwipeToTheRight-MaaFwAdb": {
+        "baseTask": "BattleFormationOperListSlowlySwipeToTheRight",
+        "rectMove": [540, 350, 20, 20],
+        "specialParams": [2000]
+    },
     "BattleFormationOperListSwipeToTheLeft": {
         "baseTask": "SwipeToTheLeft",
         "specificRect": [400, 350, 20, 20],
