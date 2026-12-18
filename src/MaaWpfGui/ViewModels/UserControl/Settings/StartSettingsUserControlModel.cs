@@ -524,7 +524,8 @@ public class StartSettingsUserControlModel : PropertyChangedBase
 
         process.Start();
         process.StandardInput.WriteLine($"\"{adbPath}\" kill-server");
-        process.StandardInput.WriteLine($"\"{adbPath}\" start-server");
+
+        // 不在此处 start-server：adb server 由随后的连接流程启动，以便其等待 adb server 发现模拟器
         process.StandardInput.WriteLine("exit");
         process.WaitForExit();
     }

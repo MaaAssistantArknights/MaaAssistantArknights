@@ -19,6 +19,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Management;
+using System.Text;
+using System.Threading.Tasks;
 using MaaWpfGui.Constants.Enums;
 using Microsoft.Win32;
 using Serilog;
@@ -31,6 +33,10 @@ namespace MaaWpfGui.Helper;
 public class WinAdapter
 {
     private static readonly ILogger _logger = Log.ForContext<WinAdapter>();
+    private static readonly TimeSpan DefaultAdbCommandTimeout = TimeSpan.FromSeconds(10);
+
+    private const int ProcessWaitPollIntervalMs = 100;
+    private const int OutputDrainTimeoutMs = 1000;
 
     public sealed class DetectedEmulatorInfo(ConnectConfig emulatorName, string? adbPath, string? address = null, string? rootPath = null)
     {
@@ -257,14 +263,35 @@ public class WinAdapter
     /// <returns>The list of ADB addresses.</returns>
     public static List<string> GetAdbAddresses(string adbPath)
     {
-        string output = ExecuteAdbCommand(adbPath, "devices");
-        _logger.Information(output);
-        var lines = output.Split('\r', '\n');
-        return [.. lines
-            .Where(line => !line.StartsWith("List of devices attached") &&
-                           !string.IsNullOrWhiteSpace(line) &&
-                           line.Contains("device"))
-            .Select(line => line.Split('\t')[0])];
+        return QueryAdbDevices(adbPath).Addresses;
+    }
+
+    /// <summary>
+    /// Queries online ADB device addresses with a bounded timeout and optional cancellation check.
+    /// </summary>
+    /// <param name="adbPath">The ADB executable path.</param>
+    /// <param name="timeout">Maximum time to wait for the ADB command to complete.</param>
+    /// <param name="shouldStop">Optional callback polled to abort the command early.</param>
+    /// <param name="logOutput">Whether to log the raw ADB devices output.</param>
+    /// <returns>Whether the command completed successfully and the list of online device addresses.</returns>
+    public static (bool Completed, List<string> Addresses) QueryAdbDevices(
+        string adbPath,
+        TimeSpan? timeout = null,
+        Func<bool>? shouldStop = null,
+        bool logOutput = true)
+    {
+        var (completed, output) = RunAdbCommand(adbPath, "devices", timeout ?? DefaultAdbCommandTimeout, shouldStop);
+        if (!completed)
+        {
+            return (false, []);
+        }
+
+        if (logOutput)
+        {
+            _logger.Information("ADB devices output: {Output}", output);
+        }
+
+        return (true, ParseAdbAddresses(output));
     }
 
     /// <summary>
@@ -275,29 +302,180 @@ public class WinAdapter
     /// <returns>output</returns>
     public static string ExecuteAdbCommand(string adbPath, string command)
     {
+        return RunAdbCommand(adbPath, command, DefaultAdbCommandTimeout).StandardOutput;
+    }
+
+    private static List<string> ParseAdbAddresses(string output)
+    {
+        var addresses = new List<string>();
+        foreach (var rawLine in output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (rawLine.StartsWith("List of devices attached", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var parts = rawLine.Split('\t', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2 && parts[1].Trim().Equals("device", StringComparison.Ordinal))
+            {
+                addresses.Add(parts[0].Trim());
+            }
+        }
+
+        return addresses;
+    }
+
+    private static (bool Completed, string StandardOutput) RunAdbCommand(
+        string adbPath,
+        string command,
+        TimeSpan timeout,
+        Func<bool>? shouldStop = null)
+    {
+        if (string.IsNullOrEmpty(adbPath) || timeout <= TimeSpan.Zero || shouldStop?.Invoke() == true)
+        {
+            return (false, string.Empty);
+        }
+
         try
         {
-            var process = new Process
+            using var process = new Process
             {
                 StartInfo = new()
                 {
                     FileName = adbPath,
                     Arguments = command,
                     RedirectStandardOutput = true,
+                    RedirectStandardError = true,
                     UseShellExecute = false,
                     CreateNoWindow = true,
                 },
             };
 
+            var outputLock = new object();
+            var standardOutput = new StringBuilder();
+            var standardError = new StringBuilder();
+            var stdoutCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var stderrCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            process.OutputDataReceived += (_, e) => {
+                if (e.Data is null)
+                {
+                    stdoutCompleted.TrySetResult();
+                    return;
+                }
+
+                lock (outputLock)
+                {
+                    standardOutput.AppendLine(e.Data);
+                }
+            };
+
+            process.ErrorDataReceived += (_, e) => {
+                if (e.Data is null)
+                {
+                    stderrCompleted.TrySetResult();
+                    return;
+                }
+
+                lock (outputLock)
+                {
+                    standardError.AppendLine(e.Data);
+                }
+            };
+
             process.Start();
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            return output;
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+
+            var startTimestamp = Stopwatch.GetTimestamp();
+            while (true)
+            {
+                if (shouldStop?.Invoke() == true)
+                {
+                    TryKillProcess(process, adbPath, command, "cancelled");
+                    return (false, string.Empty);
+                }
+
+                var remaining = timeout - Stopwatch.GetElapsedTime(startTimestamp);
+                if (remaining <= TimeSpan.Zero)
+                {
+                    TryKillProcess(process, adbPath, command, "timed out");
+                    return (false, string.Empty);
+                }
+
+                var waitMs = (int)Math.Min(ProcessWaitPollIntervalMs, Math.Ceiling(remaining.TotalMilliseconds));
+                if (process.WaitForExit(waitMs))
+                {
+                    break;
+                }
+            }
+
+            // 进程退出后短暂等待异步输出排空；设上限以防派生的 adb daemon 继承了管道句柄导致永久挂起
+            var drainTask = Task.WhenAll(stdoutCompleted.Task, stderrCompleted.Task);
+            var drainStart = Stopwatch.GetTimestamp();
+            while (!drainTask.IsCompleted && Stopwatch.GetElapsedTime(drainStart).TotalMilliseconds < OutputDrainTimeoutMs)
+            {
+                if (shouldStop?.Invoke() == true)
+                {
+                    return (false, string.Empty);
+                }
+
+                drainTask.Wait(ProcessWaitPollIntervalMs);
+            }
+
+            string stdoutText;
+            string stderrText;
+            lock (outputLock)
+            {
+                stdoutText = standardOutput.ToString();
+                stderrText = standardError.ToString();
+            }
+
+            if (stdoutText.Contains("daemon started successfully", StringComparison.Ordinal) ||
+                stderrText.Contains("daemon started successfully", StringComparison.Ordinal))
+            {
+                _logger.Information("ADB server started by {AdbPath}", adbPath);
+            }
+
+            if (process.ExitCode != 0)
+            {
+                _logger.Warning(
+                    "ADB command {Command} using {AdbPath} exited with code {ExitCode}: {ErrorOutput}",
+                    command,
+                    adbPath,
+                    process.ExitCode,
+                    stderrText.Trim());
+                return (false, stdoutText);
+            }
+
+            return (true, stdoutText);
         }
         catch (Exception e)
         {
-            _logger.Error(e.Message);
-            return string.Empty;
+            _logger.Error(e, "Failed to execute ADB command {Command} using {AdbPath}", command, adbPath);
+            return (false, string.Empty);
         }
+    }
+
+    private static void TryKillProcess(Process process, string adbPath, string command, string reason)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill();
+                process.WaitForExit(1000);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // 进程已在终止前退出
+        }
+        catch (Exception e)
+        {
+            _logger.Warning(e, "Failed to terminate ADB command {Command} using {AdbPath} after {Reason}", command, adbPath, reason);
+        }
+
+        _logger.Warning("ADB command {Command} using {AdbPath} {Reason}", command, adbPath, reason);
     }
 }
