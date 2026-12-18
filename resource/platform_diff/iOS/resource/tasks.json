@@ -11,6 +11,9 @@
     "VisitNextBlack": {
         "templThreshold": 0.9
     },
+    "QuickSwitch@ToInfrast@Entry": {
+        "maskRange": [0, 255]
+    },
     "InfrastControl": {
         "templThreshold": 0.85
     },
