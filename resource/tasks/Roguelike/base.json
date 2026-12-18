@@ -831,7 +831,7 @@
         "baseTask": "NumberOcrReplace",
         "Doc": "生命值识别",
         "text": [],
-        "roi": [170, 30, 70, 30]
+        "roi": [170, 33, 70, 27]
     },
     "Roguelike@InBattleFlag": {
         "template": "BattleOfficiallyBegin.png",
@@ -1138,6 +1138,13 @@
         "text": [],
         "roi": [0, 400, 1280, 30],
         "next": ["#self", "Roguelike@FromIntegratedStrategies"]
+    },
+    "Roguelike@EncounterIngots": {
+        "doc": "事件界面右上角的源石锭",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "isAscii": true,
+        "roi": [1180, 16, 84, 36]
     },
     "Roguelike@SpecialValRecognition": {
         "algorithm": "OcrDetect",
