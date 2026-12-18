@@ -76,6 +76,7 @@
         "baseTask": "QuickSwitch@Base",
         "Doc": "小房子下拉框中的基建图标",
         "template": "QuickSwitch/Infrast.png",
+        "maskRange": [0, 255],
         "roi": [610, 0, 150, 147],
         "next": ["QuickSwitch@ToInfrast@Entry", "QuickSwitch@Confirm", "LoadingText", "LoadingIcon", "#back"]
     },
