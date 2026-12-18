@@ -3268,6 +3268,68 @@
         "roi": [627, 160, 653, 404],
         "templThreshold": 0.95
     },
+    "InfrastActivity": {
+        "template": "Activity.png",
+        "maskRange": [1, 255],
+        "roi": [600, 180, 680, 500],
+        "templThreshold": 0.85
+    },
+    "InfrastActivityMini": {
+        "template": "ActivityMini.png",
+        "maskRange": [1, 255],
+        "roi": [860, 230, 420, 340],
+        "templThreshold": 0.85
+    },
+    "InfrastActivitySwipeToRight": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [980, 300, 60, 60],
+        "rectMove": [120, 300, 60, 60],
+        "specialParams": [1200],
+        "doc": "把基建主界面滑到最右侧；拖动放慢可以避免部分模拟器把快速滑动判成点击",
+        "next": ["#next"]
+    },
+    "InfrastActivityTrust": {
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [150, 608, 120, 44],
+        "doc": "活动室房间页左下角当前使用者信赖百分比，识别出的数字与满信赖 200 比较"
+    },
+    "InfrastActivityEnterUserPanel": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [24, 226, 26, 26],
+        "doc": "活动室房间页左侧 ｢使用者｣ 按钮，点开后右侧显示当前使用者信息",
+        "postDelay": 800
+    },
+    "InfrastActivityEnterOperList": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1020, 300, 40, 80],
+        "doc": "当前使用者立绘，点整张卡任意位置即可直接进入干员列表，不需要先召回",
+        "postDelay": 1000
+    },
+    "InfrastActivitySelectOper": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [580, 200, 50, 50],
+        "doc": "干员列表按信赖值升序，第一张是本间现任，第二张即信赖最低的可选干员",
+        "postDelay": 500
+    },
+    "InfrastActivityConfirmButton": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [660, 652, 34, 26],
+        "doc": "活动室干员列表右下角确认；选中的人若已在其他设施或活动室工作，会弹出调离确认框，接 InfrastDormDoubleConfirmButton 处理",
+        "postDelay": 1000,
+        "next": ["InfrastActivityConfirmWait", "InfrastDormDoubleConfirmButton", "Stop"]
+    },
+    "InfrastActivityConfirmWait": {
+        "baseTask": "LoadingText",
+        "doc": "确认后等待界面加载；加载完仍可能弹出调离确认框，所以等待环节也要继续检查双确认按钮",
+        "postDelay": 500,
+        "next": ["InfrastActivityConfirmWait", "InfrastDormDoubleConfirmButton", "Stop"]
+    },
     "InfrastProcessing": {
         "maskRange": [1, 255],
         "roi": [378, 94, 900, 586],
@@ -3771,7 +3833,7 @@
         "Doc": "参考 InfrastOperImageAnalyzer",
         "template": "empty.png",
         "specialParams_Doc": "这个任务中作为数色个数阈值",
-        "specialParams": [800],
+        "specialParams": [1200],
         "specificRect_Doc": "selected_move",
         "specificRect": [-18, -220, 10, 160],
         "rectMove_Doc": "oper_move",
