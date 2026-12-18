@@ -49,7 +49,7 @@ public class MiniGame : NotifyPropertyChangedWithValue
     public StrongholdProtocolSeason StrongholdProtocolSeason { get; set; } = default;
 
     /// <summary>
-    /// 卫戍协议极速模拟运行模式：badge = 刷角标（完整通关），score = 放生速通（刷分）。
+    /// 卫戍协议极速模拟运行模式：badge = 刷角标（完整通关），score = 放生速通（刷分），triple = 刷三连。
     /// </summary>
     public string StrongholdProtocolMode { get; set; } = "badge";
 
@@ -62,6 +62,10 @@ public class MiniGame : NotifyPropertyChangedWithValue
     /// 卫戍协议目标通关局数。
     /// </summary>
     public int StrongholdProtocolRuns { get; set; } = 60;
+
+    public int StrongholdProtocolTripleTarget { get; set; } = 100;
+
+    public int StrongholdProtocolMaxUpgradeCost { get; set; } = 3;
 
     public bool EventShopBlackListDataSupplementInstrument { get; set; }
 

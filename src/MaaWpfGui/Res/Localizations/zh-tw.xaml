@@ -2589,9 +2589,11 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Cleared">本局通關</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.ClosedTheme">活動未開放</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Failed">本局失敗</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.MaxUpgradeCost">升級費用上限</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode">模式</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Badge">刷角標（完整通關）</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Score">刷分（放生速通）</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Triple">刷三連（蝕刻章任務）</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.PC.Tip">PC 端需額外在遊戲設定 ｢按鍵｣ 中關閉 ｢特殊玩法鍵位｣ 的快捷鍵顯示。</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Badge" xml:space="preserve">請使用衛戍預設主題 UI，在有 ｢極速模擬｣ 的活動主畫面啟動任務。若已有存檔，請先手動放棄。
 MAA 會選擇尚未達標的策略（不包含 ｢極速模擬｣ 無法使用的策略），並打完每一局。
@@ -2610,6 +2612,11 @@ MAA 會從自選編隊中每階選 2 名六星幹員，優先順序如下：
 需要使用衛戍預設主題 UI
 在有存檔時需要先手動放棄
 不干預對局，快速過回合刷等級獎勵</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.Triple.Tip" xml:space="preserve">請使用衛戍預設主題 UI，在有 ｢極速模擬｣ 的活動主畫面啟動任務。若已有存檔，請先手動放棄。
+優先購買同名幹員，升級費用不超過上限時才升級商店。
+升級費用上限設為 -1 時不升級商店，設為 0 時僅允許免費升級。
+失敗局的三連也計入進度，達到目標後在本局結算時停止。
+三連目標設為 0 時不限次數。</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Runs">通關局數</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.SettlementLog">{0}，已通關 {1}/{2}</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.StrategyLog">{0}：通過 {1}/{2}</system:String>
@@ -2619,6 +2626,8 @@ MAA 會從自選編隊中每階選 2 名六星幹員，優先順序如下：
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme">衛戍協議主題</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme.Alliance">盟約</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme.Regulation">規程</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.TripleLog">第 {0} 局三連 {1} 次，累計 {2} 次</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.TripleTarget">三連目標</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee">戰時新聞委員會</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee.Tip" xml:space="preserve">請從活動報紙選擇介面（可見報紙名稱與 ｢開始組版｣ 按鈕）的狀態開始。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Title">快捷功能</system:String>

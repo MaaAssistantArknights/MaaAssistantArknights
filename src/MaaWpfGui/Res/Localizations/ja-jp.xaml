@@ -2574,9 +2574,11 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Cleared">この試合はクリア</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.ClosedTheme">未公開</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Failed">この試合は失敗</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.MaxUpgradeCost">昇級費用上限</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode">モード</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Badge">バッジ収集（完全攻略）</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Score">スコア稼ぎ（放置速攻略）</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Triple">三連稼ぎ（勲章任務）</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.PC.Tip">PC 版では、ゲーム設定の ｢キー｣ で ｢特殊プレイ用キー配置｣（仮訳）のショートカット表示をオフにする必要があります。</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Badge" xml:space="preserve">堅守協定のデフォルトテーマ UI を使用し、｢高速演算｣（仮訳）があるイベントのメイン画面から開始してください。セーブデータがある場合は、先に手動で破棄してください。
 MAA は ｢高速演算｣（仮訳）では使用できない作戦を除き、目標のクリア回数に達していない作戦を選んで毎回最後までプレイします。
@@ -2595,6 +2597,11 @@ MAA はカスタム編成から各ランク 2 人ずつ★6 オペレーター�
 堅守協定のデフォルトテーマ UI を使用する必要があります
 セーブデータがある場合は、まず手動で破棄する必要があります
 試合に介入せず、高速にターンを消化してレベル報酬を稼ぎます</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.Triple.Tip" xml:space="preserve">堅守協定のデフォルトテーマ UI を使用し、｢高速演算｣（仮訳）があるイベントのメイン画面から開始してください。セーブデータがある場合は、先に手動で破棄してください。
+同名のオペレーターを優先して購入し、費用が上限以下の場合のみショップを昇級します。
+昇級費用上限を -1 にすると昇級せず、0 にすると無料の場合のみ昇級します。
+敗北時の三連も集計し、目標に達した試合の終了時に停止します。
+三連目標回数を 0 にすると無制限になります。</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Runs">クリア回数</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.SettlementLog">{0}、クリア {1}/{2}</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.StrategyLog">{0}：クリア {1}/{2}</system:String>
@@ -2604,6 +2611,8 @@ MAA はカスタム編成から各ランク 2 人ずつ★6 オペレーター�
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme">主題</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme.Alliance">盟約</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme.Regulation">規程（仮訳）</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.TripleLog">{0} 回目の三連は {1} 回、累計 {2} 回</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.TripleTarget">三連目標回数</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee">戦時新聞委員会</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee.Tip" xml:space="preserve">イベントの新聞選択画面が表示されている状態から開始してください。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Title">便利機能</system:String>

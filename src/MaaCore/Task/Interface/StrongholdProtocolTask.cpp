@@ -3,6 +3,7 @@
 #include "Task/ProcessTask.h"
 #include "Task/Stronghold/StrongholdProtocolTaskPlugin.h"
 #include "Utils/Logger.hpp"
+#include "Utils/StringMisc.hpp"
 
 asst::StrongholdProtocolTask::StrongholdProtocolTask(const AsstCallback& callback, Assistant* inst) :
     InterfaceTask(callback, inst, TaskType),
@@ -27,7 +28,7 @@ bool asst::StrongholdProtocolTask::set_params(const json::value& params)
         m_stronghold_task_ptr->set_tasks({ "MiniGame@SPA@Begin" });
         return true;
     }
-    if (mode != "badge") {
+    if (mode != "badge" && mode != "triple") {
         LogError << __FUNCTION__ << "invalid stronghold protocol mode" << mode;
         return false;
     }
@@ -42,6 +43,29 @@ bool asst::StrongholdProtocolTask::set_params(const json::value& params)
     if (theme != StrongholdProtocolTheme::Regulation) {
         Log.error("set_params failed, invalid stronghold protocol theme:", theme);
         return false;
+    }
+
+    if (mode == "triple") {
+        const auto read_limit = [&](const std::string& key, int& value, int minimum = 0) {
+            if (!params.exists(key)) {
+                return true;
+            }
+            const auto& raw = params.at(key);
+            if (!raw.is_number() || !utils::chars_to_number<int, true>(raw.to_string(), value) || value < minimum) {
+                LogError << "Invalid triple farming parameter" << key << raw;
+                return false;
+            }
+            return true;
+        };
+        StrongholdProtocolTaskPlugin::TripleOptions options;
+        int attempts = 0;
+        if (!read_limit("triple_target", options.target) ||
+            !read_limit("max_upgrade_cost", options.max_upgrade_cost, -1) || !read_limit("attempts", attempts)) {
+            return false;
+        }
+        m_stronghold_task_ptr->set_tasks({ "StrongholdProtocol@Farm@Begin" });
+        m_plugin_ptr->set_attempts(attempts).set_triple(options);
+        return true;
     }
 
     const int target = params.get("target", 3);
@@ -61,6 +85,6 @@ bool asst::StrongholdProtocolTask::set_params(const json::value& params)
     }
 
     m_stronghold_task_ptr->set_tasks({ "StrongholdProtocol@Farm@Begin" });
-    m_plugin_ptr->set_target(target).set_runs(runs).set_attempts(attempts);
+    m_plugin_ptr->set_target(target).set_runs(runs).set_attempts(attempts).set_triple(std::nullopt);
     return true;
 }

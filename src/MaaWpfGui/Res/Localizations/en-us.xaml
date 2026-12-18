@@ -2573,9 +2573,11 @@ Only level rewards can be farmed; to get the Engraved Medal, all ｢Key Objectiv
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Cleared">Run cleared</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.ClosedTheme">The event is not open</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Failed">Run failed</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.MaxUpgradeCost">Max upgrade cost</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode">Mode</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Badge">Farm badges (full clear)</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Score">Farm score (idle rush)</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Triple">Farm triples (medal mission)</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.PC.Tip">On PC, also go to ｢Keys｣ in the game settings and turn off shortcut key display for ｢Special Gameplay Keys｣ (name TBD).</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Badge" xml:space="preserve">Use the default Stronghold Protocol theme UI and start from the main event screen with the ｢Express Simulation｣ option (name TBD). Manually abandon any saved run first.
 MAA picks a strategy that still needs clears (excluding strategies unavailable in ｢Express Simulation｣) and plays each run to the end.
@@ -2594,6 +2596,11 @@ Custom squad tier VI → custom squad tier V → regular tier VI → substitutes
 The default Stronghold Protocol theme UI must be used
 If there is a saved game, you need to manually abandon it first
 Leaves the run alone and quickly clears rounds for level rewards</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.Triple.Tip" xml:space="preserve">Use the default Stronghold Protocol theme UI and start from the main event screen with the ｢Express Simulation｣ option (name TBD). Manually abandon any saved run first.
+Prioritize duplicate operators and upgrade the shop only within the cost limit.
+Set the maximum upgrade cost to -1 to disable shop upgrades or 0 to allow only free upgrades.
+Triples from losses also count. MAA stops after the run that reaches the target.
+Set the triple target to 0 for unlimited triples.</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Runs">Clears</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.SettlementLog">{0}, cleared {1}/{2}</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.StrategyLog">{0}: passed {1}/{2}</system:String>
@@ -2603,6 +2610,8 @@ Leaves the run alone and quickly clears rounds for level rewards</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme">Stronghold Protocol Theme</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme.Alliance">Alliance</system:String>
     <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme.Regulation">Regulation</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.TripleLog">Run {0} yielded {1} triples, {2} in total.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.TripleTarget">Triple target</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee">Wartime Press Committee</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee.Tip" xml:space="preserve">Please start from the event newspaper selection screen where the paper name is visible.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Title">Useful Tasks</system:String>

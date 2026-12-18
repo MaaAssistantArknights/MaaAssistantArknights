@@ -1526,7 +1526,7 @@ Sarkaz テーマ、Investment モード、 ｢破棘成金分隊｣ または �
 </details>
 
 - `StrongholdProtocol`  
-  堅守協定のどちらのモードでも `AsstAppendTask` の `type` に `StrongholdProtocol` を指定し、`params.mode` でモードを選びます。各モードの開始画面は[堅守協定の使い方](../manual/introduction/tools.md#堅守協定)を参照してください。
+  堅守協定では `AsstAppendTask` の `type` に `StrongholdProtocol` を指定し、`params.mode` でモードを選びます。各モードの開始画面は[堅守協定の使い方](../manual/introduction/tools.md#堅守協定)を参照してください。
 
 スコア稼ぎの処理を直接実行するには、`params` に次の JSON を渡すだけです。
 
@@ -1545,35 +1545,47 @@ Sarkaz テーマ、Investment モード、 ｢破棘成金分隊｣ または �
 @type string  
 @default badge  
 @optional  
-`score` は ｢スコア稼ぎ（放置速攻略）｣、`badge` は ｢バッジ収集（完全攻略）｣ を指定します。`theme`、`target`、`runs`、`attempts` はバッジ収集にのみ適用されます。  
+`score` は ｢スコア稼ぎ（放置速攻略）｣、`badge` は ｢バッジ収集（完全攻略）｣ を指定します。`triple` は ｢三連稼ぎ（勲章任務）｣ を指定します。  
 :::  
 ::: field theme  
 @type string  
 @default Regulation  
 @optional  
-`Regulation` は第 3 期の ｢規程｣（仮訳）です。第 2 期の ｢盟約｣（`Alliance`）は未公開です。`Alliance` を指定してもタスクは追加されますが、実行すると試合を始めずに終了します。  
+`badge`, `triple` — `Regulation` は第 3 期の ｢規程｣（仮訳）です。第 2 期の ｢盟約｣（`Alliance`）は未公開です。`Alliance` を指定してもタスクは追加されますが、実行すると試合を始めずに終了します。  
 :::  
 ::: field target  
 @type number  
 @default 3  
 @optional  
-各戦略の累計クリア回数の目標。金色バッジは `3`、彩色バッジは `6` を指定します。すべての戦略が目標に達したことを確認すると、タスクはその時点で終了します。  
+`badge` — 各戦略の累計クリア回数の目標。金色バッジは `3`、彩色バッジは `6` を指定します。すべての戦略が目標に達したことを確認すると、タスクはその時点で終了します。  
 :::  
 ::: field runs  
 @type number  
 @default 60  
 @optional  
-今回のタスクで達成する勝利数。正の整数で指定します。勝利した試合だけを数え、目標に達した時点で終了します。  
+`badge` — 今回のタスクで達成する勝利数。正の整数で指定します。勝利した試合だけを数え、目標に達した時点で終了します。  
 :::  
 ::: field attempts  
 @type number  
 @default 0  
 @optional  
-今回のタスクで行う試合数の上限。勝敗にかかわらず数えます。0 以上の整数で指定し、`0` は無制限です。勝利数が `runs` に届いていなくても、試合数が上限に達すると正常終了します。  
+`badge` / `triple` — 勝敗を問わず数える最大試合数。0 以上の整数で指定し、0 は無制限です。  
+:::  
+::: field triple_target  
+@type number  
+@default 100  
+@optional  
+`triple` — 今回の三連目標回数。0 以上の整数で指定し、0 は無制限です。敗北時も加算し、目標に達した試合の終了時に停止します。  
+:::  
+::: field max_upgrade_cost  
+@type number  
+@default 3  
+@optional  
+`triple` — ショップの昇級費用上限を -1 以上の整数で指定します。昇級費用上限を -1 にすると昇級せず、0 にすると無料の場合のみ昇級します。  
 :::  
 ::::
 
-未定義の `mode` を指定すると `AsstAppendTask` は `0` を返します。`badge` モードでは、未定義の `theme` を指定した場合や、`Regulation` で `target`、`runs`、`attempts` に範囲外の値を指定した場合も `0` を返します。
+未定義の `mode` を指定すると `AsstAppendTask` は `0` を返します。`badge` モードでは、未定義の `theme` を指定した場合や、`Regulation` で `target`、`runs`、`attempts` に範囲外の値を指定した場合も `0` を返します。三連稼ぎでも、未定義のテーマや無効な試合数、三連目標回数、昇級費用上限を指定するとタスクの追加に失敗します。
 
 - `Custom`  
   カスタム タスク
