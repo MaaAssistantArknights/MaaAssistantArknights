@@ -1,4 +1,4 @@
-## v6.23.4
+## v6.23.5
 
 ### Highlights
 
@@ -44,6 +44,44 @@ Adapted to the redesigned in-game outfit panel so switching themes by name and a
 以下是详细内容：
 
 <details open>
+<summary><b>v6.23.5 (2026-12-18)</b></summary>
+
+### 新增 | New
+
+* 繁中服新增 ｢泡影蒼霆｣ 活动关卡导航 ([#19646](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19646)) @momomochi987
+* 繁中服新增 ｢陣地足球錦標賽｣ 小游戏的入口模板 ([#19648](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19648)) @amasoiD
+
+### 改进 | Improved
+
+* 重新设计 SMTP 邮件通知模板，按任务完成、出错、停滞显示带颜色的状态标签，日志配色适配暗色模式，图片资源内嵌；新增 ｢任务完成但含错误｣ 的通知类型，按完成通知的策略发送 ([#19578](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19578)) @ArsvineZhu
+* 复刻的 SS 活动输入 `SSReopen-<关卡前缀>` 可一次性刷完该活动的全部普通关 ([#19642](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19642)) @Nenieco-001
+* 减少 WPF GUI 启动阶段重复的 GPU 检测 ([#19261](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19261)) @GoldenSection0618
+* 减少带掩码模板匹配的内存占用与计算量 ([#19636](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19636)) @Aliothmoon
+* 更新保全作业，新增多索雷斯商业地块与自走机械搏斗场保全作业 @Saratoga-Official
+
+### 修复 | Fix
+
+* 修复基建换班进入已识别的发电站失败时换班流程直接结束的问题，现会返回总览并从该房间重试 ([#19643](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19643)) @baochennum1
+* 修复多作业自动战斗结算时博士等级提升界面遮挡三星区域导致任务出错停止的问题 ([#19625](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19625)) @qiyi71w
+* 修复带掩码的模板匹配在纯色区域被判为满分的问题 ([#19636](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19636)) @Aliothmoon
+* 修复界园通宝 ｢衡-雾凇｣ 识别错误 @ABA2396
+* 修复界园事件 ｢应“蕴”而生｣ 识别失败的问题 ([#19689](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19689)) @noirz607
+* YostarEN/JP/KR adapt the series list to the updated in-game layout ([#19673](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19673)) ([#19675](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19675)) @Manicsteiner @HX3N @Constrat
+* YostarEN tighten OCR replacement rules to exact match and fix misplaced apostrophes @Constrat
+* YostarEN fix the JieGarden encounters "Money-Minded Liu" being misread as "Liu'er" and "Memorial Hall Entrance" failing on accented text ([#19640](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19640)) @baochennum1 @Constrat
+* YostarJP fix the OCR replacement rule for 雕伥 (彫像器鬼) ([#19673](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19673)) @Manicsteiner
+* YostarJP relax the OCR replacement rule for 焔狐竜オーキッド (焰狐龙梓兰) ([#19688](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19688)) @Ronnoc
+
+### 其他 | Other
+
+* MaaDeps 升级至 v2.15.2 ([#19610](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19610)) @Aliothmoon
+* WPF GUI 加群链接添加 platform=windows 参数 ([#19635](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19635)) @Aliothmoon
+* 移除不再维护的 MaaUnified 子模块及相关 CI ([#19684](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19684)) @SherkeyXD
+* 重新压缩部分模板图 @Constrat
+
+</details>
+
+<details>
 <summary><b>v6.23.4 (2026-12-13)</b></summary>
 
 ### 新增 | New
