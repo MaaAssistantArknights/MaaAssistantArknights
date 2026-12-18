@@ -101,6 +101,7 @@ public:
     bool inject_input_event(InputEvent& event);
 
     bool press_esc();
+    bool close_overlay_popup();
     ControlFeat::Feat support_features();
 
     std::pair<int, int> get_scale_size() const noexcept;

@@ -90,6 +90,9 @@ public:
     virtual void back_to_home() noexcept {}
 
     virtual void set_main_screen_recognition(bool /*on*/) {}
+
+    // 关闭覆盖在游戏窗口上的独立平台弹窗（如 PC 端 WebView 公告）；无此需求的控制器默认返回 false
+    virtual bool close_overlay_popup() { return false; }
 };
 
 struct InputEvent

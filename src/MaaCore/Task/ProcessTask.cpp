@@ -1,5 +1,6 @@
 #include "ProcessTask.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <random>
@@ -64,6 +65,13 @@ bool is_main_screen_recognition(const TaskList& list)
     });
 }
 } // namespace
+
+static bool has_close_anno_task(const TaskList& list)
+{
+    return std::ranges::any_of(list, [](const std::string& name) {
+        return name == "CloseAnno" || name.ends_with("@CloseAnno");
+    });
+}
 
 ProcessTask::ProcessTask(const AbstractTask& abs, std::vector<std::string> tasks_name) :
     AbstractTask(abs),
@@ -479,6 +487,12 @@ std::pair<ProcessTask::NodeStatus, TaskConstPtr> ProcessTask::find_and_run_task(
         }
         if (hits = find_first(list); hits.task_ptr != nullptr) {
             break;
+        }
+        if (need_exit()) {
+            return { NodeStatus::Interrupted, nullptr };
+        }
+        if (cur_retry < m_retry_times && has_close_anno_task(list)) {
+            ctrler()->close_overlay_popup();
         }
     }
 
