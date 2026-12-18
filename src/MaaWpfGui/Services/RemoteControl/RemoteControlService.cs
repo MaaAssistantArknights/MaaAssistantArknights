@@ -376,7 +376,17 @@ public class RemoteControlService
                         bool connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
                         if (connected)
                         {
-                            var image = await Instances.AsstProxy.AsstGetFreshImageAsync();
+                            BitmapImage image;
+                            try
+                            {
+                                image = await Instances.AsstProxy.AsstGetFreshImageAsync();
+                            }
+                            finally
+                            {
+                                // 仅连接截图不经过任务的忙闲切换，运行结束时的窗口还原不会触发，须在此显式还原
+                                Instances.AsstProxy.RestoreGameWindowAfterConnectOnlyUse();
+                            }
+
                             if (image == null)
                             {
                                 status = "FAILED";
@@ -477,7 +487,17 @@ public class RemoteControlService
                         bool connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
                         if (connected)
                         {
-                            var image = Instances.AsstProxy.AsstGetFreshImage();
+                            BitmapImage image;
+                            try
+                            {
+                                image = Instances.AsstProxy.AsstGetFreshImage();
+                            }
+                            finally
+                            {
+                                // 仅连接截图不经过任务的忙闲切换，运行结束时的窗口还原不会触发，须在此显式还原
+                                Instances.AsstProxy.RestoreGameWindowAfterConnectOnlyUse();
+                            }
+
                             if (image == null)
                             {
                                 status = "FAILED";

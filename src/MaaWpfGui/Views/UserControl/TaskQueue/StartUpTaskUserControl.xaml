@@ -348,6 +348,20 @@
                     </DataTemplate>
                     <DataTemplate DataType="{x:Type extra:Win32Extra}">
                         <StackPanel d:DataContext="{d:DesignInstance {x:Type extra:Win32Extra}}">
+                            <StackPanel Margin="0,5">
+                                <StackPanel
+                                    Margin="8,0,0,5"
+                                    HorizontalAlignment="Left"
+                                    Orientation="Horizontal">
+                                    <controls:TextBlock Text="{DynamicResource Connection.AttachWindow.WindowSize}" />
+                                    <controls:TooltipBlock TooltipText="{DynamicResource Connection.AttachWindow.WindowSize.Tip}" />
+                                </StackPanel>
+                                <hc:ComboBox
+                                    DisplayMemberPath="Display"
+                                    ItemsSource="{Binding WindowSizeList}"
+                                    SelectedValue="{Binding WindowSize}"
+                                    SelectedValuePath="Value" />
+                            </StackPanel>
                             <hc:ComboBox
                                 Margin="0,5"
                                 hc:InfoElement.Title="{DynamicResource Connection.AttachWindow.ScreencapMethod}"

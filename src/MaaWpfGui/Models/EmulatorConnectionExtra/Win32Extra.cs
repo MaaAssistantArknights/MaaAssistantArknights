@@ -12,6 +12,7 @@
 // </copyright>
 #nullable enable
 using MaaWpfGui.Configuration.Factory;
+using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Constants.Enums.Core;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Utilities.ValueType;
@@ -85,6 +86,7 @@ public class Win32Extra : ExtraConfig
         _screencapMethodList.RefreshLocalization();
         _mouseMethodList.RefreshLocalization();
         _keyboardMethodList.RefreshLocalization();
+        _windowSizeList.RefreshLocalization();
     }
 
     /// <summary>
@@ -140,6 +142,28 @@ public class Win32Extra : ExtraConfig
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.Win32Extra.KeyboardMethod = value;
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.Win32Extra.KeyboardMethod;
+
+    /// <summary>
+    /// PC 客户端窗口大小列表：连接前把游戏窗口客户区调整到所选大小，None 表示不调整
+    /// </summary>
+    private static readonly LocalizedObservableList<PcClientWindowSize> _windowSizeList = new(
+        (PcClientWindowSize.None, "Connection.AttachWindow.WindowSize.None"),
+        (PcClientWindowSize.Size1280x720, "Connection.AttachWindow.WindowSize.Size1280x720"),
+        (PcClientWindowSize.Size1920x1080, "Connection.AttachWindow.WindowSize.Size1920x1080"));
+
+    public LocalizedObservableList<PcClientWindowSize> WindowSizeList => _windowSizeList;
+
+    /// <summary>
+    /// Gets or sets the client size to resize the PC client window to before connecting.
+    /// </summary>
+    public PcClientWindowSize WindowSize
+    {
+        get; set {
+            Instances.AsstProxy.Connected = false;
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.Win32Extra.WindowSize = value;
+        }
+    } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.Win32Extra.WindowSize;
 
     /// <summary>
     /// Gets or sets a value indicating whether the attached game process is muted while tasks are running.

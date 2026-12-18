@@ -362,6 +362,9 @@
     <system:String x:Key="Asst.Connection.AttachWindow.Found">找到視窗 "{0}"</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.MultipleFound">找到 {0} 個 "{1}" 視窗，將使用第一個</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.NotFound">未找到視窗 "{0}"，請確保遊戲已啟動</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeAdjustFailed">自動調整遊戲視窗大小失敗</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeRatioUnsupported">遊戲視窗不是 16:9（{0}x{1}），無法自動調整視窗大小</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.WindowSizeResized">遊戲視窗已從 {0}x{1} 調整為 {2}x{3}</system:String>
     <system:String x:Key="Asst.Connection.CurrentResolution">目前解析度：{0}x{1}</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.ErrorTip">偵測到模擬器設定影格率過低（{0} FPS），可能導致任務異常，請關閉模擬器背景降幀並將影格率設定為 60 FPS</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.HighTip">偵測到模擬器設定影格率為 {0} FPS，高於遊戲原生影格率上限（60 FPS），可能是模擬器插幀功能，可能導致畫面異常或辨識不穩定，建議關閉插幀並將影格率設定為 60 FPS</system:String>
@@ -832,6 +835,11 @@
 5. 在明日方舟設定中調小滑鼠指標比例，以減少對辨識區域的遮擋
 6. 遊戲解析度需為 16:9，推薦設定 1280x720 或 1920x1080</system:String>
     <system:String x:Key="Connection.AttachWindow.WarningRecommendation" xml:space="preserve">7. 推薦滑鼠輸入方式使用 PostMsg-WindowPos，使用此方式可以很大程度解決 PC 端辨識錯誤和卡住的問題</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize">自動調整</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.None">不調整</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Size1280x720">1280x720</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Size1920x1080">1920x1080</system:String>
+    <system:String x:Key="Connection.AttachWindow.WindowSize.Tip" xml:space="preserve">遊戲視窗為 16:9 但不是所選大小時，連接前自動調整視窗大小。&#10;任務結束後自動恢復原來的視窗大小和位置。</system:String>
     <system:String x:Key="Connection.AutoDetectConnection">自動偵測連線</system:String>
     <system:String x:Key="Connection.AutoDetectConnection.NotSupported">該連線類型不支援自動偵測連線，請嘗試手動填寫通訊埠編號</system:String>
     <system:String x:Key="Connection.AutoDetectConnection.Tip" xml:space="preserve">每次偵測完成後會自動取消勾選，如需重新偵測可再次勾選。
