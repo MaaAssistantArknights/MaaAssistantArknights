@@ -2407,7 +2407,7 @@
         "onErrorNext": []
     },
     "JieGarden@Roguelike@CoppersRecast-LeaveEnd": {
-        "Doc": "炸火后没给重投机会时点「离开」并收尾：点完离开、处理掉确认弹窗就收链，剩下的交给路由重新找常乐节点。",
+        "Doc": "炸火后点结果弹窗上的「离开」并收尾：点完离开，由 -ConfirmEnd 轮询等确认框并点掉，然后收链。",
         "algorithm": "OcrDetect",
         "text": ["离开"],
         "ocrReplace": [
@@ -2422,14 +2422,16 @@
         "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-LeaveDone"]
     },
     "JieGarden@Roguelike@CoppersRecast-ConfirmEnd": {
-        "Doc": "离开节点时的「确定这样做」确认按钮：点掉直接收链（-LeaveDone），不再回主路由。",
-        "algorithm": "MatchTemplate",
-        "template": "JieGarden@Roguelike@CoppersRecastConfirm-NoRetain.png",
-        "roi": [794, 559, 381, 147],
-        "templThreshold": 0.8,
+        "Doc": "点完「离开」后的确认框：实测约 5 秒才弹出来，按钮文字是「确定这么做？」（OCR 也常读成「确定」）。用 OCR 轮询等它出现并点掉，对话框消失才收链。以前这里是单次模板匹配：点完离开只等 1.5 秒就去匹配，框还没出来就落到 -LeaveDone 收链，确认框留在屏幕上，后面的每一轮都在确认框/事件页上盲跑。",
+        "algorithm": "OcrDetect",
+        "text": ["确定这么做", "确定"],
+        "ocrReplace": [
+            ["[\\s\\u3000]+", ""]
+        ],
+        "roi": [580, 140, 700, 580],
         "action": "ClickSelf",
         "postDelay": 1500,
-        "maxTimes": 10,
+        "maxTimes": 12,
         "next": ["#self", "JieGarden@Roguelike@CoppersRecast-LeaveDone"],
         "exceededNext": ["JieGarden@Roguelike@CoppersRecast-LeaveDone"],
         "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-LeaveDone"]
@@ -2442,10 +2444,10 @@
         "next": [],
         "onErrorNext": []
     },
-    "JieGarden@Roguelike@CoppersRecast-RetryPanel": {
-        "Doc": "重投探针：只有炸火后游戏给机会才会出现「来就来」。只认不点，由插件判断界面是「给重投」还是「请离开」。",
+    "JieGarden@Roguelike@CoppersRecast-AcceptPage": {
+        "Doc": "节点接受页探针：进节点（以及炸火后「离开 + 确定」回来）停的那一页，那一行是「欣然应允 / 来就来」。炸火收尾后只有认到这一页才按「刚进节点」的开局流程继续；认不到就别开跑（-InEvent 的「掷地有声」横幅在确认框/过场画面上也在，会误判成面板就绪）。只认不点。",
         "algorithm": "OcrDetect",
-        "text": ["来就来"],
+        "text": ["欣然应允", "来就来"],
         "ocrReplace": [
             ["[\\s\\u3000]+", ""]
         ],

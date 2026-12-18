@@ -48,8 +48,8 @@ constexpr std::string_view RewardRelicTask = "JieGarden@Roguelike@CoppersRecast-
 // 每 6 次为一轮，刷钱段和藏品段共用同一套节奏：
 // 刷钱段前 5 次投「衡如常」拿 65 源石锭，藏品段前 5 次投「厉如锋」拿 6 件藏品；
 // 两段的第 6 次都投「厉如锋」换 6 烛火 —— 每投一次扣 1 烛火，靠这一次补回来才投得下去。
-// 投衡炸火不影响节奏；投厉炸火（没换到烛火）时 Step 会认出「来就来」原地重投一次，
-// 用的还是这一轮设好的 Li + Candle，重投不占次数。
+// 投衡炸火不影响节奏；投厉炸火（没换到烛火）时离开结果弹窗回到接受页，
+// 下一轮仍按这一轮设好的 Li + Candle 重投一次，重投不占次数。
 constexpr int RoundsPerCycle = 6;
 
 // 炸火收场的终点：点掉结果页对勾就收链，插件据此知道「这一投没成」。
@@ -57,8 +57,9 @@ constexpr int RoundsPerCycle = 6;
 constexpr std::string_view RoundFailTask = "JieGarden@Roguelike@CoppersRecast-RoundFail";
 constexpr std::string_view LeaveDoneTask = "JieGarden@Roguelike@CoppersRecast-LeaveDone";
 constexpr std::string_view LeaveEndTask = "JieGarden@Roguelike@CoppersRecast-LeaveEnd";
-// 炸火后游戏给了重投机会才会出现的面板（「来就来」）；没有就只能点「离开」出节点
-constexpr std::string_view RetryPanelTask = "JieGarden@Roguelike@CoppersRecast-RetryPanel";
+// 炸火后「离开 + 确定」回到的接受页（那一行是「欣然应允 / 来就来」）。
+// 炸火收尾只认这一页，别拿 -InEvent 的「掷地有声」横幅当面板：横幅在确认框/过场画面上也挂着。
+constexpr std::string_view AcceptPageTask = "JieGarden@Roguelike@CoppersRecast-AcceptPage";
 // 连续补烛火最多试几次：一直炸火说明界面不对，别再烧资源
 constexpr int MaxCandleRetries = 3;
 
@@ -277,9 +278,9 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
                                    : reward == RecastReward::Relic ? "Relic(要兵器一对)"
                                                                    : "Coin(收下源石锭)");
 
-        // 炸火之后的重投一律走 OCR 慢链：那一段界面是「来就来」还是别的状态不确定，
-        // 盲点坐标容易点到「还是算了」上。重投成功后才回到宏。
-        const RoundOutcome outcome = is_retry ? run_step(type, reward) : run_once(type, reward);
+        // 炸火之后补烛火那一投和正常一投走同一条路：离开 + 确认后停在事件接受页（「来就来」），
+        // 与刚进节点同态，宏链照样能走；宏若落空，run_once 内部自己退回慢链。
+        const RoundOutcome outcome = run_once(type, reward);
         // 停止请求可能正好落在这一轮中间：此时 -Round 会被打断返回「成功」，
         // 不能把它算成投完一次，也别再继续下一轮
         if (need_exit()) {
@@ -313,17 +314,36 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::_run()
                 ++m_finished;
             }
 
-            // 炸火收尾时界面只剩两种：停在「来就来」（游戏给了重投），或者停在「离开」（没给）。
-            // 这一段界面不确定，全部用 OCR 引导：认得到「来就来」就不动，留着下一轮重投；
-            // 认不到才点一下屏幕中心（选项可能还没浮出），点够 TapLimit 次仍认不到就按「离开」出节点。
-            const bool retry_available = tap_center_until(RetryPanelTask, TapLimit);
-            m_first_at_node = true;
-            if (!retry_available) {
-                LogInfo << __FUNCTION__ << "| no retry chance, leave this node";
-                // -LeaveEnd 本身就是 OCR 认「离开」再点，走它才是「用识别执行」
-                ProcessTask(*this, { std::string(LeaveEndTask) }).set_retry_times(0).run();
+            // 炸火结果的弹窗只有「离开」。实测顺序是：
+            //   结果弹窗（「倒霉啊」+ 离开）→ 点离开 → 约 5 秒后才弹「确定这么做？」→ 点确定
+            //   → 回到事件接受页（这一行这时写作「来就来」）
+            // 「来就来」不是在结果弹窗上出现的（以前在这里探它，每次都落空，还白点 3 下中心），
+            // 也不再只等 1.5 秒就去认确认框（框还没弹出来就收链，确认框留在屏幕上）。
+            // 交给 -LeaveEnd：认「离开」点掉 → -ConfirmEnd 用 OCR 轮询等确认框出现并点掉 → -LeaveDone。
+            LogInfo << __FUNCTION__ << "| failed round, leave the result dialog and confirm";
+            ProcessTask exit_round(*this, { std::string(LeaveEndTask) });
+            exit_round.set_retry_times(0);
+            exit_round.run();
+
+            // 确认框点掉后应停在事件接受页（「来就来」），状态等同于刚进节点。
+            // 只认到这一页才按「刚进节点」的宏开局继续；认不到说明没回到接受页
+            // （还卡在确认框/过场，或者已经回到地图），这时别拿「掷地有声」横幅当面板就绪
+            // 直接盲跑宏链（确认框上它照样命中，后面每一轮都在盲点），而是走回地图重进的那条路。
+            if (probe(AcceptPageTask)) {
+                m_first_at_node = true;
+                m_ended_on_map = false;
+                continue;
             }
-            continue;
+            LogWarn << __FUNCTION__ << "| not on the accept page after leaving, reopen the node from the map";
+            if (reopen_node()) {
+                m_first_at_node = true;
+                m_ended_on_map = false;
+                continue;
+            }
+            LogError << __FUNCTION__ << "| cannot get back to the playtime node," << m_finished << "/" << total
+                     << "done, stop the recast and KEEP the run (never hand it to normal play)";
+            finish_keep_run();
+            return true;
         }
 
         if (is_retry) {
@@ -488,26 +508,6 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::wait_for_panel(const bool allow_tap
         if (!sleep(400)) {
             return false;
         }
-    }
-    return false;
-}
-
-bool asst::RoguelikeCoppersRecastTaskPlugin::tap_center_until(const std::string_view task, const int max_taps)
-{
-    for (int taps = 0; taps <= max_taps; ++taps) {
-        if (need_exit()) {
-            return false;
-        }
-        if (probe(task)) {
-            return true;
-        }
-        if (taps == max_taps) {
-            break;
-        }
-        // 认不到目标才点一下中心，绝不盲点：这个界面可能是「来就来」，也可能只剩「离开」，
-        // 盲点很容易把「还是算了」或别的入口点上。
-        LogInfo << __FUNCTION__ << "| target not found, tap the screen center (" << taps + 1 << "/" << max_taps << ")";
-        ProcessTask(*this, { std::string(TapTask) }).set_retry_times(0).run();
     }
     return false;
 }

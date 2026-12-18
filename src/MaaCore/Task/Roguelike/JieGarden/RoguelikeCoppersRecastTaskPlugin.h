@@ -67,10 +67,6 @@ private:
     // 这里再点一遍就会多点（用户实测的「回地图/进节点后一直点屏幕中间」就是这么来的）。
     bool wait_for_panel(bool allow_tap);
 
-    // OCR 引导的点中心：认到目标界面就不点，认不到才点一下中心，最多 max_taps 次。
-    // 炸火收尾那一段界面不确定（可能停在「来就来」，也可能只剩「离开」），只能这么走。
-    bool tap_center_until(std::string_view task, int max_taps);
-
     // 一轮投完之后回到节点地图，**由本插件自己**把同一个常乐节点重新点开。
     // 以前这里是 return true 交给 RoguelikeRoutingTaskPlugin 去导航，那等于把这一局
     // 交给普通肉鸽打关（打关 → 招募 → 燃烧生命 → 换新局），投币循环就此中止，
