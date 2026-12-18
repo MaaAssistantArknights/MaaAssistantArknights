@@ -1838,10 +1838,11 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Settings.Language.SwitchNow">切换</system:String>
     <system:String x:Key="Settings.Language.Title">语言</system:String>
     <system:String x:Key="Settings.Notification.Title">通知设置</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">当前选择的推理加速 GPU（{0}）存在兼容性问题，可能导致识别错误、错位或其他异常结果。\n建议前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">当前选择的推理加速 GPU（{0}）存在兼容性问题，可能导致识别错误、错位或其他异常结果。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">不使用</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">当前选择的推理加速 GPU（{0}）的驱动信息无法读取，驱动可能未正确安装或状态异常，可能存在兼容性问题。\n建议更新或重新安装显卡驱动，或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">当前选择的推理加速 GPU（{0}）的驱动版本（{1}，发布日期：{2}）距今已超过约 {3} 年，可能存在兼容性问题。\n建议更新显卡驱动或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">建议前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">系统默认 GPU</system:String>
     <system:String x:Key="Settings.Performance.Title">性能设置</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">使用 GPU 加速推理</system:String>
