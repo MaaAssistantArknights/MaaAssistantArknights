@@ -898,6 +898,9 @@ ModAVD release packages include this library since 0.39.0, so update ModAVD firs
     <system:String x:Key="Connection.ModAVD.RootPath.Tip" xml:space="preserve">The ModAVD root is the folder that contains ModAVD.exe. MAA reads the emulator screen directly through extras\modavd_extras.dll in it, without ADB.
 The instance is taken from the connection address, e.g. 127.0.0.1:20001 or emulator-20000 (adb port = console port + 1); no instance index is needed.
 Leave it empty to take screenshots through ADB only. Touch still uses the touch mode selected below.</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay">Block MuMu Store overlays before running tasks</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay.Failed">Could not verify the MuMu Store overlay setting. Tasks will continue.</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay.Tip" xml:space="preserve">Checks the connected instance and blocks all MuMu Store overlays, including floating prompts.&#10;Turning this option off stops future checks.&#10;To restore the default, turn it off and run the following command in the emulator’s ADB shell.&#10;cmd appops set com.mumu.store SYSTEM_ALERT_WINDOW default</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection">MuMu Network Bridge Connection</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection.Tip">Unless you know what you are doing, do not enable this option</system:String>
     <system:String x:Key="Connection.MuMu.EmulatorPath">MuMu Installation Path</system:String>

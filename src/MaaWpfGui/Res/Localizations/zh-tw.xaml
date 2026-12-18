@@ -897,6 +897,9 @@ ModAVD 0.39.0 起的發行包內建這個函式庫，請先更新 ModAVD；也�
     <system:String x:Key="Connection.ModAVD.RootPath.Tip" xml:space="preserve">ModAVD 根目錄即 ModAVD.exe 所在的目錄。MAA 會透過其中的 extras\modavd_extras.dll 直接讀取模擬器畫面，不經過 ADB。
 實例由連線位址決定，例如 127.0.0.1:20001 或 emulator-20000（adb 連接埠 = 控制台連接埠 + 1），不需要填寫實例編號。
 留空則只使用 ADB 截圖；觸控照常使用下方選擇的觸控模式。</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay">執行任務前停用 MuMu 應用商店懸浮視窗</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay.Failed">無法確認 MuMu 應用商店的懸浮視窗設定，將繼續執行任務。</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay.Tip" xml:space="preserve">檢查目前連線的執行個體，停用 MuMu 應用商店的所有懸浮視窗，包括懸浮提示。&#10;取消勾選只會停止後續檢查。&#10;如需還原預設值，請取消勾選後在模擬器的 ADB Shell 中執行下列指令。&#10;cmd appops set com.mumu.store SYSTEM_ALERT_WINDOW default</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection">MuMu 網路橋接模式</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection.Tip">除非您知道自己在做什麼，否則不要啟用此選項</system:String>
     <system:String x:Key="Connection.MuMu.EmulatorPath">MuMu 模擬器路徑</system:String>

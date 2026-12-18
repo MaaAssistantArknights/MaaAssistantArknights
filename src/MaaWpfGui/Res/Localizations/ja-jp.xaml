@@ -899,6 +899,9 @@ ModAVD 0.39.0 以降のリリースパッケージにはこのライブラリが
     <system:String x:Key="Connection.ModAVD.RootPath.Tip" xml:space="preserve">ModAVD ルートフォルダは ModAVD.exe があるフォルダです。MAA はその中の extras\modavd_extras.dll を通じて、ADB を使わずにエミュレータの画面を直接取得します。
 インスタンスは接続先アドレスから判断します（例：127.0.0.1:20001 または emulator-20000。adb ポート = コンソールポート + 1）。インスタンス番号は不要です。
 空欄の場合は ADB でのみスクリーンショットを取得します。タッチは下で選択したタッチモードのままです。</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay">タスク実行前に MuMu ストアのオーバーレイを無効にする</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay.Failed">MuMu ストアのオーバーレイ設定を確認できませんでした。タスクを続行します。</system:String>
+    <system:String x:Key="Connection.MuMu.BlockStoreOverlay.Tip" xml:space="preserve">接続先を確認し、通知用のポップアップを含む MuMu ストアのすべてのオーバーレイを無効にします。&#10;チェックを外すと次回以降の確認を停止します。&#10;初期設定に戻すには、チェックを外してからエミュレーターの ADB シェルで次のコマンドを実行してください。&#10;cmd appops set com.mumu.store SYSTEM_ALERT_WINDOW default</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection">MuMu ネットワークブリッジモード</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection.Tip">自分が何をしているのか分かっていない限り、このオプションを有効にしないでください</system:String>
     <system:String x:Key="Connection.MuMu.EmulatorPath">MuMu エミュレータパス</system:String>
