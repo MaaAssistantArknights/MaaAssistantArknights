@@ -167,10 +167,29 @@ public abstract class GpuOption
             var instancePath = GetAdapterInstancePath(desc.AdapterLuid);
             var driverInfo = GetGpuDriverInformation(desc.Description.ToString(), instancePath);
 
-            if (!CheckGpu(adapter, ref desc, instancePath, driverInfo, out var deprecated))
+            if (((uint)desc.Flags & (uint)DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE) != 0)
             {
+                // skip software device
                 continue;
             }
+
+            if (!CheckD3D12Support(adapter, requireFl12: false)
+                || (instancePath != null && IsIndirectDisplayAdapter(instancePath)))
+            {
+                // skip adapters without D3D12 support (onnxruntime uses FL 11_0 for device creation)
+                // and virtual adapters (streaming/RDP); a single adapter can be enumerated several times
+                // with only some of the copies accepting device creation, so listing the rejected ones
+                // would fill the list with duplicates; when the system default adapter is among them,
+                // it is still listed as disabled so that the user can see which adapter the system picked
+                if (index == 0)
+                {
+                    options.Add(new SystemDefaultOption(driverInfo) { IsUnavailable = true });
+                }
+
+                continue;
+            }
+
+            var deprecated = IsGpuDeprecated(adapter, ref desc, instancePath, driverInfo);
 
             if (index == 0)
             {
@@ -357,101 +376,83 @@ public abstract class GpuOption
         return new(description, driverVersion, driverDate);
     }
 
-    private static bool CheckGpu(IDXGIAdapter1 adapter, ref DXGI_ADAPTER_DESC1 desc, string? instancePath, GpuDriverInformation driverInfo, out bool deprecated)
+    private static bool IsGpuDeprecated(IDXGIAdapter1 adapter, ref DXGI_ADAPTER_DESC1 desc, string? instancePath, GpuDriverInformation driverInfo)
     {
-        deprecated = false;
-        if (((uint)desc.Flags & (uint)DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE) != 0)
+        // reject GPUs without native D3D12 support (FL 12_0)
+        if (!CheckD3D12Support(adapter, requireFl12: true))
         {
-            // skip software device
-            return false;
+            return true;
         }
 
-        if (!CheckD3D12Support(adapter, requireFl12: false))
+        // reject drivers that predates DirectML (released alongside with Windows 10 1903, i.e. 2019-05-21)
+        if (instancePath != null)
         {
-            // skip adapters without D3D12 support
-            // onnxruntime uses FL 11_0 for device creation
-            return false;
-        }
-
-        if (instancePath != null && IsIndirectDisplayAdapter(instancePath))
-        {
-            // skip virtual adapters (streaming/RDP)
-            return false;
-        }
-
-        // check for deprecated GPU
-        bool IsGpuDeprecated(ref DXGI_ADAPTER_DESC1 desc)
-        {
-            // reject GPUs without native D3D12 support (FL 12_0)
-            if (!CheckD3D12Support(adapter, requireFl12: true))
+            var devDate = driverInfo.DriverDate;
+            if (devDate.HasValue && devDate.Value < new DateTime(2019, 5, 21))
             {
                 return true;
             }
-
-            // reject drivers that predates DirectML (released alongside with Windows 10 1903, i.e. 2019-05-21)
-            if (instancePath != null)
-            {
-                var devDate = driverInfo.DriverDate;
-                if (devDate.HasValue && devDate.Value < new DateTime(2019, 5, 21))
-                {
-                    return true;
-                }
-            }
-
-            // reject legacy GPUs
-            // since we filtered GPUs without FL 12_0, only a few generations will be listed here
-            // Intel: pre-Xe (Gen9, Gen11)
-            // AMD: pre-Polaris (Sea Islands, Volcanic Islands, Arctic Islands)
-            // NVIDIA: maybe pre-Pascal? (Kepler, Maxwell)
-            ReadOnlySpan<ushort> devIdBlacklist = desc.VendorId switch {
-                0x8086 => IntelBlacklist,
-                0x1002 => AmdBlacklist,
-                0x10de => NvidiaBlacklist,
-                _ => default,
-            };
-
-            return devIdBlacklist.Contains((ushort)desc.DeviceId);
         }
 
-        deprecated = IsGpuDeprecated(ref desc);
+        // reject legacy GPUs
+        // since we filtered GPUs without FL 12_0, only a few generations will be listed here
+        // Intel: pre-Xe (Gen9, Gen11)
+        // AMD: pre-Polaris (Sea Islands, Volcanic Islands, Arctic Islands)
+        // NVIDIA: maybe pre-Pascal? (Kepler, Maxwell)
+        ReadOnlySpan<ushort> devIdBlacklist = desc.VendorId switch {
+            0x8086 => IntelBlacklist,
+            0x1002 => AmdBlacklist,
+            0x10de => NvidiaBlacklist,
+            _ => default,
+        };
 
-        return true;
+        return devIdBlacklist.Contains((ushort)desc.DeviceId);
     }
 
-    public static GpuOption GetCurrent() => GetCurrent(null);
+    internal static GpuOption GetCurrent(IEnumerable<GpuOption> availableOptions) => ResolveCurrent(availableOptions).Option;
 
-    internal static GpuOption GetCurrent(IEnumerable<GpuOption>? availableOptions)
+    /// <summary>
+    /// The selection resolved from the configuration and the usability of the adapters.
+    /// </summary>
+    /// <param name="Option">The option that takes effect.</param>
+    /// <param name="UnusableDefault">
+    /// The system default adapter when it exists but is not selectable, so that the selection falls back to
+    /// <see cref="Disable"/>; <c>null</c> in every other case.
+    /// </param>
+    public sealed record GpuSelection(GpuOption Option, SystemDefaultOption? UnusableDefault);
+
+    internal static GpuSelection ResolveCurrent(IEnumerable<GpuOption>? availableOptions)
     {
+        if (!ConfigFactory.Root.Gui.Performance.UseGpu)
+        {
+            return new(Disable, null);
+        }
+
         var preferredGpuInstancePath = ConfigFactory.Root.Gui.Performance.GpuInstancePath;
         var preferredGpuDescription = ConfigFactory.Root.Gui.Performance.GpuDescription;
 
-        GpuOption result;
-        if (ConfigFactory.Root.Gui.Performance.UseGpu)
-        {
-            var options = availableOptions ?? GetGpuOptions();
-            if (ReferenceEquals(options, _unavailableOptions))
-            {
-                return Disable;
-            }
+        var options = availableOptions ?? GetGpuOptions();
 
-            result = options.OfType<SystemDefaultOption>().FirstOrDefault(Disable);
-            if (preferredGpuInstancePath != string.Empty)
-            {
-                result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(((SpecificGpuOption)x).InstancePath, preferredGpuInstancePath, StringComparison.Ordinal), result);
-            }
-
-            if (result is SystemDefaultOption && preferredGpuDescription != string.Empty)
-            {
-                // instance path lookup failed, fallback to description (name) lookup
-                result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(((SpecificGpuOption)x).GpuInfo.Description, preferredGpuDescription, StringComparison.OrdinalIgnoreCase), result);
-            }
-        }
-        else
+        var result = options.OfType<SystemDefaultOption>().FirstOrDefault(Disable);
+        if (preferredGpuInstancePath != string.Empty)
         {
-            result = Disable;
+            result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.InstancePath, preferredGpuInstancePath, StringComparison.Ordinal)) ?? result;
         }
 
-        return result;
+        if (result is SystemDefaultOption && preferredGpuDescription != string.Empty)
+        {
+            // instance path lookup failed, fallback to description (name) lookup
+            result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.GpuInfo.Description, preferredGpuDescription, StringComparison.OrdinalIgnoreCase)) ?? result;
+        }
+
+        // the system default adapter is picked by the system rather than the user, so an unusable one is
+        // not used; an explicitly selected deprecated adapter is kept and reported by the caller instead
+        if (result is SystemDefaultOption systemDefault && !systemDefault.IsSelectable)
+        {
+            return new(Disable, systemDefault);
+        }
+
+        return new(result, null);
     }
 
     public static void SetCurrent(GpuOption option)
@@ -478,7 +479,22 @@ public abstract class GpuOption
 
     public record GpuDriverInformation(string Description, string? DriverVersion, DateTime? DriverDate);
 
+    /// <summary>
+    /// Gets a value indicating whether the adapter is deprecated, i.e. known to have compatibility issues
+    /// with GPU inference; selectable only when <see cref="AllowDeprecatedGpu"/> is set.
+    /// </summary>
     public bool IsDeprecated { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether no inference device can be created on the adapter at all.
+    /// Only the system default option carries this state, since every other adapter in it is not listed.
+    /// </summary>
+    public bool IsUnavailable { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the adapter can be selected for GPU inference.
+    /// </summary>
+    public bool IsSelectable => !IsUnavailable && (!IsDeprecated || AllowDeprecatedGpu);
 
     public class DisableOption : GpuOption
     {
