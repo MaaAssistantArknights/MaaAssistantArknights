@@ -18,13 +18,13 @@ jobs:
 
       - name: Update submodules
         shell: bash
-        run: bash ./.github/scripts/sync-optional-submodules.sh --remote src/MAAUnified src/MaaMacGui src/maa-cli
+        run: bash ./.github/scripts/sync-optional-submodules.sh --remote src/MaaMacGui src/maa-cli
 
       - name: Commit and push changes
         uses: actions-js/push@968f4695ca558093eadb24ad83cc5891f47e0cdc # v1.6
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          message: "feat: Update Submodules MAAUnified, MaaMacGui, maa-cli
+          message: "feat: Update Submodules MaaMacGui, maa-cli
 
             https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 

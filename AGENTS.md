@@ -53,7 +53,7 @@
 
 - Markdown 由 markdownlint 检查和自动修复（配置：根目录 `.markdownlint-cli2.yaml`），不用 Prettier；`proseWrap: preserve`，不把 `printWidth: 120` 当作硬行长。修改 Markdown 显式选项时同步根 `.prettierrc` 与 `docs/.prettierrc.cjs`。CHANGELOG 保持以二级版本标题开头，根目录 CHANGELOG 沿用发布模板的 `*` 列表与 `----` 分隔线。
 - 改任一语言后同步其余四语言（zh-cn/zh-tw/en-us/ja-jp/ko-kr）的对应段落（行号未必对应）：语义一致即可，某语言本就缺段落则保持现状但提示。
-- 文档中的 UI 均指 WPF UI，修改时不必处理 Avalonia（MAAUnified）等社区实现的相关描述；明日方舟 PC 端不进文档。
+- 文档中的 UI 均指 WPF UI，文档维护时不必处理社区实现；明日方舟 PC 端不进文档。
 - 新活动/模式尚无官方译名时以各语言 UI 显示为准（见 `Res/Localizations/*.xaml`），UI 也无译文则写中文并括号加描述，勿自行发明译名。
 - docs 新增文档须建五语言同名文件，frontmatter 带 `icon` 与 `order`（侧边栏排序）；站内链接用相对路径，CI 有死链检查。
 - `:::` 容器的开启行、内容行与闭合行行尾各加两个空格（Markdown 硬换行），使不支持 `:::` 渲染的预览也能逐行显示；开启行冒号与容器名之间留一个空格（`::: info`）；列表与代码块前须空一行；下一行是空行或已到文件末尾时可省略两个空格；代码块内部的行、表格行、下一行仍是列表项的列表项不加。
