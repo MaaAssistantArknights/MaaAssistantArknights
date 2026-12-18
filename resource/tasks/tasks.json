@@ -5511,6 +5511,7 @@
             "Copilot@EndOfAction",
             "Copilot@EndOfAction-Sandbox",
             "Copilot@FightMissionFailed",
+            "Copilot@CheckLevelUp",
             "Copilot@WaitUntilEndOfAction"
         ]
     },
@@ -5533,7 +5534,7 @@
     "Copilot@EndOfAction": {
         "template": "EndOfAction.png",
         "reduceOtherTimes": [],
-        "next": ["Copilot@StageDrops-Stars-3", "Copilot@StageDrops-Stars-Adverse"]
+        "next": ["Copilot@StageDrops-Stars-3", "Copilot@StageDrops-Stars-Adverse", "Copilot@CheckLevelUp"]
     },
     "Copilot@EndOfAction-Bypass": {
         "baseTask": "Copilot@EndOfAction",
@@ -5563,6 +5564,11 @@
         "Doc": "如果没有三星就终止",
         "template": "StageDrops-Stars-Adverse.png",
         "next": ["Copilot@ClickCornerUntilStartButton"]
+    },
+    "Copilot@CheckLevelUp": {
+        "Doc": "博士等级提升界面会遮住三星区域，点掉后重新检查结算",
+        "template": "CheckLevelUp.png",
+        "next": ["Copilot@EndOfAction", "Copilot@EndOfAction-Sandbox", "#self", "Copilot@WaitUntilEndOfAction"]
     },
     "Copilot@EndOfAction-Sandbox": {
         "algorithm": "OcrDetect",

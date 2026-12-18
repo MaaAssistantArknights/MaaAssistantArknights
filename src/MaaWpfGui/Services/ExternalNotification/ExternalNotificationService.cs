@@ -16,6 +16,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Models.ExternalNotification;
+using MaaWpfGui.Services.Notification;
 using MaaWpfGui.ViewModels.UI;
 using Serilog;
 
@@ -25,7 +26,7 @@ public static class ExternalNotificationService
 {
     private static readonly ILogger _logger = Log.ForContext(typeof(ExternalNotificationService));
 
-    private static async Task SendAsync(string title, string content, BaseConfig[] notificationList, bool isTest)
+    private static async Task SendAsync(string title, string content, BaseConfig[] notificationList, bool isTest, NotificationKind? kind = null)
     {
         foreach (var config in notificationList)
         {
@@ -46,7 +47,7 @@ public static class ExternalNotificationService
                 }
                 else
                 {
-                    result = await channel.CreateProvider(config).SendAsync(title, content).ConfigureAwait(false);
+                    result = await channel.CreateProvider(config).SendAsync(title, content, kind).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
@@ -75,7 +76,17 @@ public static class ExternalNotificationService
     /// <param name="title">The title of the notification</param>
     /// <param name="content">The content of the notification</param>
     /// <param name="isTest">Indicate if it is a test or not.</param>
-    public static void Send(string title, string content, bool isTest = false)
+    public static void Send(string title, string content, bool isTest = false) =>
+        Send(title, content, isTest, null);
+
+    /// <summary>
+    ///     Send notification
+    /// </summary>
+    /// <param name="title">The title of the notification</param>
+    /// <param name="content">The content of the notification</param>
+    /// <param name="isTest">Indicate if it is a test or not.</param>
+    /// <param name="kind">The kind of the notification, when the producer provides one</param>
+    public static void Send(string title, string content, bool isTest, NotificationKind? kind)
     {
         if (!SettingsViewModel.ExternalNotificationSettings.DeliverySettings.Enable)
         {
@@ -86,6 +97,6 @@ public static class ExternalNotificationService
         var configurations = SettingsViewModel.ExternalNotificationSettings.ExternalNotificationConfigs
             .Select(config => ExternalNotificationChannel.ForEditor(config)?.ReadConfig(config.ToConfig()) ?? config)
             .ToArray();
-        _ = SendAsync("[MAA] " + title, content, configurations, isTest);
+        _ = SendAsync("[MAA] " + title, content, configurations, isTest, kind);
     }
 }

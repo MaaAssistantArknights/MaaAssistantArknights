@@ -6975,7 +6975,7 @@
     },
     {
         "apCost": 9,
-        "code": "DS-1",
+        "code": "UR-1",
         "dropInfos": [
             {
                 "dropType": "NORMAL_DROP",
@@ -7006,11 +7006,11 @@
                 "itemId": "furni"
             }
         ],
-        "stageId": "act56side_01"
+        "stageId": "act47side_01_rep"
     },
     {
         "apCost": 9,
-        "code": "DS-2",
+        "code": "UR-2",
         "dropInfos": [
             {
                 "dropType": "NORMAL_DROP",
@@ -7041,53 +7041,15 @@
                 "itemId": "furni"
             }
         ],
-        "stageId": "act56side_02"
+        "stageId": "act47side_02_rep"
     },
     {
         "apCost": 12,
-        "code": "DS-3",
-        "dropInfos": [
-            {
-                "dropType": "NORMAL_DROP",
-                "itemId": "30032"
-            },
-            {
-                "dropType": "NORMAL_DROP",
-                "itemId": "30042"
-            },
-            {
-                "dropType": "FURNITURE",
-                "itemId": "furni"
-            }
-        ],
-        "stageId": "act56side_03"
-    },
-    {
-        "apCost": 12,
-        "code": "DS-4",
+        "code": "UR-3",
         "dropInfos": [
             {
                 "dropType": "NORMAL_DROP",
                 "itemId": "30022"
-            },
-            {
-                "dropType": "NORMAL_DROP",
-                "itemId": "30032"
-            },
-            {
-                "dropType": "FURNITURE",
-                "itemId": "furni"
-            }
-        ],
-        "stageId": "act56side_04"
-    },
-    {
-        "apCost": 12,
-        "code": "DS-5",
-        "dropInfos": [
-            {
-                "dropType": "NORMAL_DROP",
-                "itemId": "30042"
             },
             {
                 "dropType": "NORMAL_DROP",
@@ -7098,52 +7060,90 @@
                 "itemId": "furni"
             }
         ],
-        "stageId": "act56side_05"
+        "stageId": "act47side_03_rep"
     },
     {
-        "apCost": 21,
-        "code": "DS-6",
+        "apCost": 12,
+        "code": "UR-4",
         "dropInfos": [
             {
                 "dropType": "NORMAL_DROP",
-                "itemId": "30053"
+                "itemId": "30052"
+            },
+            {
+                "dropType": "NORMAL_DROP",
+                "itemId": "30062"
             },
             {
                 "dropType": "FURNITURE",
                 "itemId": "furni"
             }
         ],
-        "stageId": "act56side_06"
+        "stageId": "act47side_04_rep"
     },
     {
-        "apCost": 21,
-        "code": "DS-7",
+        "apCost": 12,
+        "code": "UR-5",
         "dropInfos": [
             {
                 "dropType": "NORMAL_DROP",
-                "itemId": "31013"
+                "itemId": "30012"
+            },
+            {
+                "dropType": "NORMAL_DROP",
+                "itemId": "30022"
             },
             {
                 "dropType": "FURNITURE",
                 "itemId": "furni"
             }
         ],
-        "stageId": "act56side_07"
+        "stageId": "act47side_05_rep"
     },
     {
         "apCost": 21,
-        "code": "DS-8",
+        "code": "UR-6",
         "dropInfos": [
             {
                 "dropType": "NORMAL_DROP",
-                "itemId": "31093"
+                "itemId": "30033"
             },
             {
                 "dropType": "FURNITURE",
                 "itemId": "furni"
             }
         ],
-        "stageId": "act56side_08"
+        "stageId": "act47side_06_rep"
+    },
+    {
+        "apCost": 21,
+        "code": "UR-7",
+        "dropInfos": [
+            {
+                "dropType": "NORMAL_DROP",
+                "itemId": "31023"
+            },
+            {
+                "dropType": "FURNITURE",
+                "itemId": "furni"
+            }
+        ],
+        "stageId": "act47side_07_rep"
+    },
+    {
+        "apCost": 21,
+        "code": "UR-8",
+        "dropInfos": [
+            {
+                "dropType": "NORMAL_DROP",
+                "itemId": "31033"
+            },
+            {
+                "dropType": "FURNITURE",
+                "itemId": "furni"
+            }
+        ],
+        "stageId": "act47side_08_rep"
     },
     {
         "apCost": 9,

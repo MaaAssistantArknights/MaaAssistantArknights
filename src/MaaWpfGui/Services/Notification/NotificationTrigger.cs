@@ -34,7 +34,7 @@ public sealed class NotificationTrigger
 
         ++_newLogs;
         var selectedEvent = notification.Message?.Kind switch {
-            NotificationKind.TaskComplete => policy.SendWhenComplete,
+            NotificationKind.TaskComplete or NotificationKind.TaskCompleteWithErrors => policy.SendWhenComplete,
             NotificationKind.TaskError => policy.SendWhenError,
             NotificationKind.Stalled => policy.SendWhenStalled,
             _ => false,
