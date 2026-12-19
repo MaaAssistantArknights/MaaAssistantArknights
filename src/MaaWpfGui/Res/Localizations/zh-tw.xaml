@@ -1158,12 +1158,10 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="Error.Solution">解決方法</system:String>
     <system:String x:Key="Error.Solution.Crash">請參閱說明文件：常見問題 - 閃退 進行操作。</system:String>
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">這通常是顯示卡驅動程式瞬時異常導致 DWM 桌面組合不可用，程式將嘗試繼續執行。如果介面顯示異常，請手動重新啟動 MAA；並建議檢查並更新顯示卡驅動程式。</system:String>
-    <system:String x:Key="Error.Solution.DragDrop">這通常是在拖曳操作進行過程中重複拖曳導致的偶發錯誤，不影響功能，可忽略。如頻繁出現，請避免在拖曳過程中重複操作。</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">檔案被佔用，請重新啟動電腦後重試。</system:String>
     <system:String x:Key="Error.Solution.FileLockedByProcess">檔案 {0} 正被以下程式占用：\n{1}\n\n請先關閉上述程式後再試。若是安全軟體所致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重新開機後再試。</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">請勿直接移動 MAA.exe 檔案。若需變更軟體位置，請移動整個資料夾；或右鍵點擊 MAA.exe 建立捷徑，然後將捷徑移動到其他位置。</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">開啟連結失敗，請前往 ｢Windows 設定｣ 選擇預設瀏覽器。</system:String>
-    <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">解壓縮更新檔案失敗。建議先嘗試重新啟動 MAA.exe，若仍無法解決，請重新啟動電腦後再試。請勿手動解壓縮更新檔案，以免漏刪必要的檔案。</system:String>
     <system:String x:Key="Error.UnknownErrorOccurs">出現未知錯誤</system:String>
     <system:String x:Key="ExternalNotification.AddConfig">新增推送</system:String>
     <system:String x:Key="ExternalNotification.Bark.SendKey">Bark 發送金鑰</system:String>

@@ -463,6 +463,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
         var args = Environment.GetCommandLineArgs();
         InitializeLogger(args);
+        RegisterGlobalExceptionHandlers();
         ConfigureWineEnvironment();
 
         ParseEarlyLaunchArgs(args, launchDir);
@@ -1749,22 +1750,58 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         }
     }
 
+    private static void RegisterGlobalExceptionHandlers()
+    {
+        AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+    }
+
+    private static void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        if (_logger == Logger.None)
+        {
+            return;
+        }
+
+        if (e.ExceptionObject is Exception ex)
+        {
+            _logger.Fatal(ex, "Unhandled AppDomain exception occurred (IsTerminating={IsTerminating})", e.IsTerminating);
+        }
+        else
+        {
+            _logger.Fatal("Unhandled non-Exception AppDomain error occurred (IsTerminating={IsTerminating}): {ExceptionObject}", e.IsTerminating, e.ExceptionObject);
+        }
+
+        if (e.IsTerminating)
+        {
+            Log.CloseAndFlush();
+        }
+    }
+
+    private static void OnUnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+    {
+        if (_logger != Logger.None)
+        {
+            _logger.Error(e.Exception, "Unobserved task exception occurred");
+        }
+    }
+
     /// <inheritdoc/>
     protected override void OnUnhandledException(DispatcherUnhandledExceptionEventArgs e)
     {
         // hc:Window 初始化竞态：SystemCommands.MaximizeWindowCommand.CanExecute 在 HWND
         // 未就绪时调 Win32 API 抛 ElementNotEnabledException（https://github.com/HandyOrg/HandyControl/issues/1757）。
-        // 属瞬时竞态，静默忽略即可，无需弹窗或写日志。
         if (e.Exception is ElementNotEnabledException)
         {
+            _logger.Debug(e.Exception, "Ignored transient ElementNotEnabledException during window initialization");
             e.Handled = true;
             return;
         }
 
-        // DragDrop.DoDragSourceMove 会在拖拽时偶发 COMException，属瞬时竞态，
-        // 静默忽略即可，无需弹窗或写日志。
-        if (e.Exception is COMException && e.Exception.ToString().Contains("DragDrop.DoDragSourceMove"))
+        // DragDrop.DoDragSourceMove 会在拖拽时偶发 COMException，属瞬时竞态，不弹窗但记录告警日志。
+        if (ErrorDialogView.IsDragDropSourceMoveException(e.Exception))
         {
+            _logger.Warning(e.Exception, "Ignored transient DragDrop.DoDragSourceMove COMException");
             e.Handled = true;
             return;
         }
@@ -1798,18 +1835,8 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                 _logger.Warning(ex, "Failed to ensure localization is loaded before showing ErrorDialogView");
             }
 
-            // 这些异常虽然会导致崩溃，但不需要退出程序
-            // 这是一坨屎，但是没办法，只能这样了
-            var comEx = exception as COMException;
-            var details = exception.ToString();
-
-            // DWM 桌面组合被禁用（0x80263001），通常是瞬时的显卡驱动问题，DWM 会自行恢复
-            // 同时用 HResult 与异常文本双重判断，避免不同 .NET 版本/语言环境下 HRESULT 暴露不一致
-            const int DwmECompositionDisabled = unchecked((int)0x80263001);
-            var isDwmCompositionDisabledException = comEx != null &&
-                (comEx.HResult == DwmECompositionDisabled ||
-                 details.Contains("Desktop composition is disabled") ||
-                 details.Contains("0x80263001"));
+            // DWM 桌面组合被禁用（0x80263001）通常是瞬时的显卡驱动问题，DWM 会自行恢复，弹窗后不强制退出程序
+            bool isDwmCompositionDisabledException = ErrorDialogView.IsDwmCompositionDisabledException(exception);
 
             var errorView = new ErrorDialogView(exception, shouldExit: !isDwmCompositionDisabledException, fileLockReport);
             errorView.ShowDialog();

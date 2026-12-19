@@ -11,9 +11,12 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
+using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Documents;
+using MaaWpfGui.Helper;
 using MaaWpfGui.WineCompat;
 using MaaWpfGui.WineCompat.FontConfig;
 using Serilog;
@@ -32,11 +35,51 @@ public partial class App : Application
         Hyperlink link = sender as Hyperlink;
         if (!string.IsNullOrEmpty(link?.NavigateUri?.AbsoluteUri))
         {
+            OpenExternalUri(link.NavigateUri.AbsoluteUri);
+            e.Handled = true;
+        }
+    }
+
+    internal static void OpenExternalUri(string uri)
+    {
+        if (string.IsNullOrEmpty(uri))
+        {
+            return;
+        }
+
+        try
+        {
             Process.Start(new ProcessStartInfo
             {
-                FileName = link.NavigateUri.AbsoluteUri,
+                FileName = uri,
                 UseShellExecute = true,
             });
+        }
+        catch (Win32Exception ex)
+        {
+            _logger.Warning(ex, "Failed to open external URI {Uri} (NativeErrorCode={NativeErrorCode})", uri, ex.NativeErrorCode);
+            ShowOpenUriErrorDialog();
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to open external URI {Uri}", uri);
+            ShowOpenUriErrorDialog();
+        }
+    }
+
+    private static void ShowOpenUriErrorDialog()
+    {
+        try
+        {
+            MessageBoxHelper.Show(
+                LocalizationHelper.GetString("Error.Solution.SelectDefaultBrowser"),
+                LocalizationHelper.GetString("Common.Error"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to display default browser warning dialog");
         }
     }
 

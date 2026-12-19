@@ -1161,12 +1161,10 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Error.Solution">解決策</system:String>
     <system:String x:Key="Error.Solution.Crash">ドキュメント ｢よくある問題 - クラッシュ｣ を参照してください。</system:String>
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">これは通常、グラフィックスドライバの一時的な問題により DWM デスクトップ合成が無効化されたことによるものです。MAA は実行を継続しようとします。UI の表示に異常がある場合は MAA を手動で再起動し、グラフィックスドライバの確認と更新を行ってください。</system:String>
-    <system:String x:Key="Error.Solution.DragDrop">これは通常、ドラッグ操作の進行中に繰り返しドラッグしたことによる偶発的なクラッシュです。機能には影響せず、無視できます。頻繁に発生する場合は、操作中の繰り返しドラッグを避けてください。</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">ファイルが占有されています。コンピュータを再起動して再試行してください。</system:String>
     <system:String x:Key="Error.Solution.FileLockedByProcess">ファイル {0} は以下のプログラムによって占有されています：\n{1}\n\n上記のプログラムを終了してからもう一度お試しください。セキュリティソフトが原因の場合は、{key=VersionUpdate.SecurityWhitelist.Tip} PC を再起動してからもう一度試すこともできます。</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">MAA.exe ファイルを単独で移動しないでください。ソフトウェアの場所を変更する必要がある場合は、フォルダー全体を移動するか、このフォルダーに MAA.exe のショートカットを作成してから、ショートカットを別の場所にドラッグしてください。</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">リンクを開けませんでした。Windows 設定に移動してデフォルトのブラウザを選択してください。</system:String>
-    <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">アップデートパッケージの解凍に失敗しました。まずは MAA.exe の再起動をお試しください。問題が解決しない場合は、PC を再起動して再度お試しください。必要なファイルの削除が行われない可能性があるため、手動で解凍しないでください。</system:String>
     <system:String x:Key="Error.UnknownErrorOccurs">不明なエラーが発生しました</system:String>
     <system:String x:Key="ExternalNotification.AddConfig">通知を追加</system:String>
     <system:String x:Key="ExternalNotification.Bark.SendKey">Bark 送信キー</system:String>

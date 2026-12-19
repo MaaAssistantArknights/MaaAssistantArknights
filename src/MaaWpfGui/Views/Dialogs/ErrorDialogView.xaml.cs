@@ -14,16 +14,18 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Documents;
-using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Main;
+using Serilog;
 
 namespace MaaWpfGui.Views.Dialogs;
 
@@ -32,6 +34,11 @@ namespace MaaWpfGui.Views.Dialogs;
 /// </summary>
 public partial class ErrorDialogView : INotifyPropertyChanged
 {
+    private const int DwmECompositionDisabled = unchecked((int)0x80263001);
+    private const int Win32ErrorNoAssociation = 1155;
+
+    private static readonly ILogger _logger = Log.ForContext<ErrorDialogView>();
+
     protected bool ShouldExit { get; set; } = true;
 
     public string ExceptionMessage { get; set; } = string.Empty;
@@ -101,31 +108,59 @@ public partial class ErrorDialogView : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExceptionDetails)));
         ShouldExit = shouldExit;
 
-        var isZhCn = ConfigFactory.Root.Gui.Localization == "zh-cn";
+        var isZhCn = LocalizationHelper.CurrentCulture == "zh-cn";
         ErrorQqGroupLink.Visibility = isZhCn ? Visibility.Visible : Visibility.Collapsed;
 
         try
         {
             AchievementTrackerHelper.Instance.Unlock(AchievementIds.CongratulationError);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to unlock CongratulationError achievement");
         }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private static string GetSolution(string error, string details, Exception exception, FileLockHelper.FileLockReport? fileLockReport)
+    internal static bool IsDragDropSourceMoveException(Exception? exception)
+    {
+        foreach (Exception current in EnumerateExceptions(exception))
+        {
+            if (current is COMException &&
+                current.ToString().Contains("DragDrop.DoDragSourceMove", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static bool IsDwmCompositionDisabledException(Exception? exception)
+    {
+        foreach (Exception current in EnumerateExceptions(exception))
+        {
+            if (current is COMException comEx &&
+                (comEx.HResult == DwmECompositionDisabled ||
+                 comEx.Message.Contains("Desktop composition is disabled", StringComparison.OrdinalIgnoreCase) ||
+                 comEx.ToString().Contains("0x80263001", StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static string GetSolution(string error, string details, Exception exception, FileLockHelper.FileLockReport? fileLockReport)
     {
         _ = error; // To avoid warning
-        if (details.Contains("MaaCore.dll not found!") ||
-            details.Contains("resource folder not found!"))
+        if (IsMovedExeOutOfFolderException(exception))
         {
             return LocalizationHelper.GetString("Error.Solution.MoveMaaExeOutOfFolder");
         }
 
-        // 文件占用判定须先于 lambda_method 等宽泛关键词，启动期经 StyletIoC 触发的异常栈必然包含 lambda_method
         if (fileLockReport is { LockingProcesses.Count: > 0 })
         {
             string displayPath = FileLockHelper.FormatDisplayPath(fileLockReport.LockedFile);
@@ -136,48 +171,131 @@ public partial class ErrorDialogView : INotifyPropertyChanged
                 processList);
         }
 
-        if (details.Contains("CheckAndUpdateNow()") && (details.Contains("MoveFile") || details.Contains("DeleteFile")))
-        {
-            return LocalizationHelper.GetString("Error.Solution.UpdatePackageExtractionFailed");
-        }
-
-        if (details.Contains("System.IO.File.InternalMove") || FileLockHelper.IsSharingOrLockViolation(exception))
+        if (FileLockHelper.IsSharingOrLockViolation(exception))
         {
             return LocalizationHelper.GetString("Error.Solution.FailedToMove");
         }
 
-        if (details.Contains("AsstGetVersion()") ||
-            details.Contains("DllNotFoundException") ||
-            details.Contains("lambda_method") ||
-            details.Contains("HandyControl") ||
-            (details.Contains("System.Net.Http") && details.Contains("Version")))
+        if (IsAssemblyOrNativeLibraryLoadFailure(exception))
         {
             return LocalizationHelper.GetString("Error.Solution.Crash");
         }
 
-        if (details.Contains("Hyperlink_Click") && details.Contains("StartWithShellExecuteEx"))
+        if (IsHyperlinkOpenFailure(exception, details))
         {
             return LocalizationHelper.GetString("Error.Solution.SelectDefaultBrowser");
         }
 
         // DWM 桌面组合被禁用（0x80263001），通常是瞬时的显卡驱动问题
-        if (details.Contains("Desktop composition is disabled") || details.Contains("0x80263001"))
+        if (IsDwmCompositionDisabledException(exception))
         {
             return LocalizationHelper.GetString("Error.Solution.DesktopCompositionDisabled");
         }
 
-        // 拖拽正在执行时重复拖动导致的偶发崩溃，可忽略
-        if (details.Contains("DragDrop.DoDragSourceMove"))
+        try
         {
-            return LocalizationHelper.GetString("Error.Solution.DragDrop");
+            AchievementTrackerHelper.Instance.Unlock(AchievementIds.UnexpectedCrash);
         }
-
-        AchievementTrackerHelper.Instance.Unlock(AchievementIds.UnexpectedCrash);
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to unlock UnexpectedCrash achievement");
+        }
 
         return $"{LocalizationHelper.GetString("Error.UnknownErrorOccurs")}\n" +
                $"{LocalizationHelper.GetString("Error.CrashMessage.OpenLog")}\n" +
                $"{LocalizationHelper.GetString("Error.CrashMessage.GenerateReport")}\n" +
                $"{LocalizationHelper.GetString("Error.CrashMessage.Help.Tip")}";
+    }
+
+    private static IEnumerable<Exception> EnumerateExceptions(Exception? root)
+    {
+        if (root is null)
+        {
+            yield break;
+        }
+
+        var stack = new Stack<Exception>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            Exception current = stack.Pop();
+            yield return current;
+
+            if (current is AggregateException aggregateException)
+            {
+                for (int i = aggregateException.InnerExceptions.Count - 1; i >= 0; i--)
+                {
+                    if (aggregateException.InnerExceptions[i] is { } inner)
+                    {
+                        stack.Push(inner);
+                    }
+                }
+            }
+            else if (current.InnerException is not null)
+            {
+                stack.Push(current.InnerException);
+            }
+        }
+    }
+
+    private static bool IsMovedExeOutOfFolderException(Exception exception)
+    {
+        foreach (Exception current in EnumerateExceptions(exception))
+        {
+            if ((current is FileNotFoundException &&
+                 string.Equals(current.Message, "MaaCore.dll not found!", StringComparison.Ordinal)) ||
+                (current is DirectoryNotFoundException &&
+                 string.Equals(current.Message, "resource folder not found!", StringComparison.Ordinal)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsAssemblyOrNativeLibraryLoadFailure(Exception exception)
+    {
+        foreach (Exception current in EnumerateExceptions(exception))
+        {
+            if (current is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or FileLoadException)
+            {
+                return true;
+            }
+
+            if (current is FileNotFoundException fnf &&
+                ((fnf.FileName?.Contains(", Version=", StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 fnf.Message.Contains("Could not load file or assembly", StringComparison.OrdinalIgnoreCase) ||
+                 fnf.Message.Contains("未能加载文件或程序集", StringComparison.Ordinal)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsHyperlinkOpenFailure(Exception exception, string details)
+    {
+        foreach (Exception current in EnumerateExceptions(exception))
+        {
+            if (current is Win32Exception win32Ex)
+            {
+                bool isHyperlinkStack =
+                    details.Contains("Hyperlink_Click", StringComparison.Ordinal) ||
+                    details.Contains("Hyperlink_OnClick", StringComparison.Ordinal) ||
+                    details.Contains("StartWithShellExecuteEx", StringComparison.Ordinal);
+                if (isHyperlinkStack &&
+                    (win32Ex.NativeErrorCode == Win32ErrorNoAssociation ||
+                     details.Contains("Hyperlink_Click", StringComparison.Ordinal) ||
+                     details.Contains("Hyperlink_OnClick", StringComparison.Ordinal)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     protected override void OnClosed(EventArgs e)
@@ -194,7 +312,11 @@ public partial class ErrorDialogView : INotifyPropertyChanged
 
     private void Hyperlink_OnClick(object sender, RoutedEventArgs e)
     {
-        Process.Start(new ProcessStartInfo(((Hyperlink)sender).NavigateUri.AbsoluteUri) { UseShellExecute = true });
+        if (sender is Hyperlink { NavigateUri.AbsoluteUri: { Length: > 0 } uri })
+        {
+            App.OpenExternalUri(uri);
+            e.Handled = true;
+        }
     }
 
     private void CopyToClipboard()
@@ -214,9 +336,10 @@ public partial class ErrorDialogView : INotifyPropertyChanged
             Clipboard.Clear();
             Clipboard.SetDataObject(data, true);
         }
-        catch
+        catch (Exception ex)
         {
             // 有时候报错了也能复制上去，这个时候复制不了也没办法了
+            _logger.Warning(ex, "Failed to copy error details to clipboard");
         }
     }
 
@@ -229,9 +352,9 @@ public partial class ErrorDialogView : INotifyPropertyChanged
             await Task.Delay(3000);
             CopiedTip.IsOpen = false;
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to handle CopyErrorMessage click");
         }
     }
 }

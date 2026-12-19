@@ -22,6 +22,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Markup;
 using MaaWpfGui.Configuration.Factory;
+using Serilog;
 using Stylet;
 
 namespace MaaWpfGui.Helper;
@@ -68,11 +69,28 @@ public static class LocalizationHelper
         }
     }
 
+    private static readonly ILogger _logger = Log.ForContext(typeof(LocalizationHelper));
+
     // 与 Gui.Localization 的默认值互相依赖。不走 GUI 启动流程的入口（如控制台驱动）须先访问本类的静态成员（如 DefaultLanguage），
     // 再访问 ConfigFactory，否则 Lazy 重入会抛 ValueFactory attempted to access
-    private static string _culture = ConfigFactory.Root.Gui.Localization;
+    private static readonly (string Culture, string CustomCulture) _initialCultures = LoadInitialCultures();
+    private static string _culture = _initialCultures.Culture;
+    private static string _customCulture = _initialCultures.CustomCulture;
+    private static bool _languageMetadataOverridden;
 
-    private static string _customCulture = ConfigFactory.Root.Gui.CustomCulture;
+    private static (string Culture, string CustomCulture) LoadInitialCultures()
+    {
+        try
+        {
+            return (ConfigFactory.Root.Gui.Localization, ConfigFactory.Root.Gui.CustomCulture);
+        }
+        catch (Exception ex)
+        {
+            // 避免 ConfigFactory 读取失败（例如配置文件被占用）导致本类静态构造失败，使后续错误弹窗无法加载本地化文案
+            _logger.Warning(ex, "Failed to read initial localization from ConfigFactory, falling back to default language");
+            return (DefaultLanguage, string.Empty);
+        }
+    }
 
     /// <summary>
     /// 获取当前语言。
@@ -221,11 +239,15 @@ public static class LocalizationHelper
             Thread.CurrentThread.CurrentCulture = !string.IsNullOrEmpty(_customCulture)
                 ? CustomCultureInfo
                 : CultureInfo.GetCultureInfo(_culture);
-            FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(Thread.CurrentThread.CurrentCulture.Name)));
+            if (!_languageMetadataOverridden)
+            {
+                _languageMetadataOverridden = true;
+                FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(Thread.CurrentThread.CurrentCulture.Name)));
+            }
         }
-        catch
+        catch (Exception ex)
         {
-            /* ignore */
+            _logger.Warning(ex, "Failed to apply culture {Culture} to current thread", _culture);
         }
     }
 
@@ -333,9 +355,10 @@ public static class LocalizationHelper
                     return true;
                 }
             }
-            catch
+            catch (Exception ex)
             {
                 // ignore and fallback to merged dictionaries
+                _logger.Warning(ex, "Failed to lookup localization key {Key} for culture {Culture}", key, culture);
             }
         }
 

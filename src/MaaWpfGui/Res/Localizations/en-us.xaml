@@ -1158,12 +1158,10 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="Error.Solution">Solution</system:String>
     <system:String x:Key="Error.Solution.Crash">Please refer to the documentation: ｢FAQ - Crashes｣ to solve.</system:String>
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">This is usually caused by a transient graphics driver issue that disables DWM desktop composition. MAA will try to keep running. If the UI displays abnormally, please restart MAA manually, and check/update your graphics driver.</system:String>
-    <system:String x:Key="Error.Solution.DragDrop">This is usually an occasional crash caused by repeated dragging while a drag operation is in progress. It does not affect functionality and can be ignored. If it happens frequently, please avoid repeated dragging during the operation.</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">The file is occupied, please restart the computer and try again.</system:String>
     <system:String x:Key="Error.Solution.FileLockedByProcess">The file {0} is currently held by:\n{1}\n\nPlease close the program(s) above and try again. If security software is the cause, {key=VersionUpdate.SecurityWhitelist.Tip} Restarting your computer may also help.</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">Do not move the MAA.exe file alone. If you need to change the software location, please move the entire folder, or create a shortcut for MAA.exe in this folder and then drag the shortcut to another location.</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">Open link failure, please go to ｢Windows Settings｣ and select the default browser.</system:String>
-    <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">Failed to extract the update package. Please try restarting MAA.exe first. If the issue persists, restart your computer and try again. Do not extract the update package manually, as this may skip necessary file deletions.</system:String>
     <system:String x:Key="Error.UnknownErrorOccurs">Unknown error occurred</system:String>
     <system:String x:Key="ExternalNotification.AddConfig">Add Notification</system:String>
     <system:String x:Key="ExternalNotification.Bark.SendKey">Bark Send Key</system:String>

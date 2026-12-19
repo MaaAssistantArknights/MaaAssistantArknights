@@ -55,7 +55,7 @@ internal static class FileLockHelper
     /// <returns>包含共享冲突或文件锁定错误时返回 <c>true</c>。</returns>
     public static bool IsSharingOrLockViolation(Exception? exception)
     {
-        for (Exception? current = exception; current is not null; current = current.InnerException)
+        foreach (Exception current in EnumerateExceptions(exception))
         {
             if (current is IOException ioEx &&
                 ioEx.HResult is HResultSharingViolation or HResultLockViolation)
@@ -79,7 +79,7 @@ internal static class FileLockHelper
             return true;
         }
 
-        for (Exception? current = exception; current is not null; current = current.InnerException)
+        foreach (Exception current in EnumerateExceptions(exception))
         {
             if (current is UnauthorizedAccessException)
             {
@@ -97,7 +97,7 @@ internal static class FileLockHelper
     /// <returns>提取到的已存在文件路径；未找到时返回 <c>null</c>。</returns>
     public static string? TryExtractPathFromException(Exception? exception)
     {
-        for (Exception? current = exception; current is not null; current = current.InnerException)
+        foreach (Exception current in EnumerateExceptions(exception))
         {
             string? path = TryExtractExistingFilePathFromMessage(current.Message);
             if (!string.IsNullOrEmpty(path))
@@ -107,6 +107,37 @@ internal static class FileLockHelper
         }
 
         return null;
+    }
+
+    private static IEnumerable<Exception> EnumerateExceptions(Exception? root)
+    {
+        if (root is null)
+        {
+            yield break;
+        }
+
+        var stack = new Stack<Exception>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            Exception current = stack.Pop();
+            yield return current;
+
+            if (current is AggregateException aggregateException)
+            {
+                for (int i = aggregateException.InnerExceptions.Count - 1; i >= 0; i--)
+                {
+                    if (aggregateException.InnerExceptions[i] is { } inner)
+                    {
+                        stack.Push(inner);
+                    }
+                }
+            }
+            else if (current.InnerException is not null)
+            {
+                stack.Push(current.InnerException);
+            }
+        }
     }
 
     /// <summary>
