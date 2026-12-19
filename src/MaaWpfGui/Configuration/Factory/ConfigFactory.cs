@@ -139,6 +139,7 @@ public static class ConfigFactory
                 }
 
                 parsed = new Root();
+                GpuOption.ApplyInitialSelection(parsed.Gui.Performance);
                 parsed.Configurations.Add(parsed.Current, new SpecificConfig());
             }
 

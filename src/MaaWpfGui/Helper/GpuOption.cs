@@ -19,6 +19,7 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using MaaWpfGui.Configuration.Factory;
+using MaaWpfGui.Configuration.Global;
 using MaaWpfGui.Extensions;
 using Microsoft.Win32;
 using Serilog;
@@ -409,7 +410,32 @@ public abstract class GpuOption
         return devIdBlacklist.Contains((ushort)desc.DeviceId);
     }
 
-    internal static GpuOption GetCurrent(IEnumerable<GpuOption> availableOptions) => ResolveCurrent(availableOptions).Option;
+    /// <summary>
+    /// 为新建的性能配置选择初始 GPU：系统默认 GPU 可用则保持默认，否则选用第一张可用显卡，
+    /// 无可用显卡时关闭 GPU 加速。仅操作传入对象，不访问 <see cref="ConfigFactory.Root"/>。
+    /// </summary>
+    /// <param name="performance">待初始化的性能配置。</param>
+    internal static void ApplyInitialSelection(Performance performance)
+    {
+        var options = GetGpuOptions();
+        if (options.OfType<SystemDefaultOption>().Any(o => !o.IsUnavailable && !o.IsDeprecated))
+        {
+            return;
+        }
+
+        var firstAvailable = options.OfType<SpecificGpuOption>().FirstOrDefault(o => !o.IsUnavailable && !o.IsDeprecated);
+        if (firstAvailable is not null)
+        {
+            performance.UseGpu = true;
+            performance.GpuDescription = firstAvailable.GpuInfo.Description;
+            performance.GpuInstancePath = firstAvailable.InstancePath;
+            return;
+        }
+
+        performance.UseGpu = false;
+        performance.GpuDescription = string.Empty;
+        performance.GpuInstancePath = string.Empty;
+    }
 
     /// <summary>
     /// The selection resolved from the configuration and the usability of the adapters.

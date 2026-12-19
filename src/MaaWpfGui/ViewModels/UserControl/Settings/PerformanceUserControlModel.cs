@@ -54,8 +54,9 @@ public class PerformanceUserControlModel : PropertyChangedBase
             }
 
             var options = GpuOptions;
-            var currentGpu = GpuOption.GetCurrent(options.Select(x => x.Value));
-            return _activeGpuOption = options.FirstOrDefault(x => x.Value.Equals(currentGpu));
+            var selection = GpuOption.ResolveCurrent(options.Select(x => x.Value));
+            var displayGpu = selection.UnusableDefault ?? selection.Option;
+            return _activeGpuOption = options.FirstOrDefault(x => x.Value.Equals(displayGpu));
         }
 
         set
@@ -77,7 +78,8 @@ public class PerformanceUserControlModel : PropertyChangedBase
         }
     }
 
-    public bool IsGpuEnabled => ActiveGpuOption?.Value is not GpuOption.DisableOption;
+    public bool IsGpuEnabled => ActiveGpuOption?.Value is GpuOption.EnableOption opt
+        && (opt is not GpuOption.SystemDefaultOption || opt.IsSelectable);
 
     public LocalizedObservableList<InferenceBackend> BackendOptions { get; } = new(
         (InferenceBackend.Auto, "InferenceBackendAuto"),
@@ -145,6 +147,8 @@ public class PerformanceUserControlModel : PropertyChangedBase
                     item.RefreshEnabled();
                 }
             }
+
+            NotifyOfPropertyChange(nameof(IsGpuEnabled));
         }
     }
 
