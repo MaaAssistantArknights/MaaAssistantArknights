@@ -47,8 +47,8 @@ bool asst::CustomTask::set_params(const json::value& params)
         else if (parse_and_register_pixel_paint(task_name, params)) {
             Log.info("Parsed and registered PixelPaint task: ", task_name);
         }
-        else if (parse_and_register_material_synthesis(task_name)) {
-            Log.info("Parsed and registered MaterialSynthesis task: ", task_name);
+        else if (parse_and_register_material_synthesis(task_name, params)) {
+            LogInfo << "Parsed and registered MaterialSynthesis task:" << task_name;
         }
         else if (parse_and_register_event_shop(task_name, params)) {
             LogInfo << "Parsed and registered EventShop task:" << task_name;
@@ -66,13 +66,39 @@ bool asst::CustomTask::set_params(const json::value& params)
     return true;
 }
 
-bool asst::CustomTask::parse_and_register_material_synthesis(const std::string& task_name)
+bool asst::CustomTask::parse_and_register_material_synthesis(const std::string& task_name, const json::value& params)
 {
-    if (task_name != "MiniGame@MaterialSynthesis@Begin") {
+    if (task_name != "MiniGame@MaterialSynthesis@Begin" && task_name != "MiniGame@MaterialSynthesis@Maintain@Begin") {
         return false;
     }
-    if (!m_custom_task_ptr->find_plugin<MaterialSynthesisTaskPlugin>()) {
-        m_custom_task_ptr->register_plugin<MaterialSynthesisTaskPlugin>()->set_retry_times(0);
+    auto plugin = m_custom_task_ptr->find_plugin<MaterialSynthesisTaskPlugin>();
+    if (plugin == nullptr) {
+        plugin = m_custom_task_ptr->register_plugin<MaterialSynthesisTaskPlugin>();
+    }
+    if (plugin == nullptr) {
+        LogError << __FUNCTION__ << "| failed to register MaterialSynthesisTaskPlugin";
+        return false;
+    }
+    plugin->set_retry_times(0);
+
+    if (task_name == "MiniGame@MaterialSynthesis@Maintain@Begin") {
+        const auto params_opt = params.find<json::object>("params");
+        if (!params_opt) {
+            LogError << __FUNCTION__ << "| params not found for material synthesis maintain";
+            return false;
+        }
+        const auto maintain_opt = params_opt->find<json::object>("material_synthesis_maintain");
+        if (!maintain_opt) {
+            LogError << __FUNCTION__ << "| params.material_synthesis_maintain not found";
+            return false;
+        }
+        const std::string material_id = maintain_opt->get("material_id", std::string());
+        const int count = maintain_opt->get("count", 0);
+        if (material_id.empty() || count <= 0) {
+            LogError << __FUNCTION__ << "| invalid material_synthesis_maintain params" << material_id << count;
+            return false;
+        }
+        plugin->set_maintain_target(material_id, count);
     }
     return true;
 }

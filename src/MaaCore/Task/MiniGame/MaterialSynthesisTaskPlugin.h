@@ -18,6 +18,9 @@ public:
 
     virtual bool verify(AsstMsg msg, const json::value& details) const override;
 
+    // 库存保持模式：给定目标材料与需要合成的数量，由插件自行进入加工站并合成
+    void set_maintain_target(std::string material_id, int count);
+
 protected:
     virtual bool _run() override;
 
@@ -37,7 +40,8 @@ private:
         std::unordered_set<std::string>& material_stack,
         int& operation_budget,
         InfrastProcessingTask& processing_task,
-        bool& operator_selection_initialized);
+        bool& operator_selection_initialized,
+        std::optional<int> target_count);
     Result select_processing_operator(
         const std::string& material_id,
         int material_rarity,
@@ -47,6 +51,8 @@ private:
 
     bool run_task(const std::string& task_name, int retry_times = 3);
     bool detect_task(const std::string& task_name);
+    bool run_maintain();
+    bool select_material_from_list(const std::string& material_id);
     bool return_to_workshop();
     std::optional<int> read_number(const std::string& task_name);
     std::optional<std::string> recognize_material();
@@ -54,5 +60,8 @@ private:
     void report_result(Result result);
 
     static std::string_view result_name(Result result);
+
+    std::string m_maintain_material_id;
+    int m_maintain_count = 0;
 };
 } // namespace asst

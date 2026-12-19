@@ -5,12 +5,16 @@
 #include <charconv>
 #include <unordered_set>
 
+#include "MaaUtils/NoWarningCV.hpp"
+
 #include "Config/Miscellaneous/ItemConfig.h"
 #include "Config/TaskData.h"
+#include "Config/TemplResource.h"
 #include "Controller/Controller.h"
 #include "Task/Infrast/InfrastProcessingTask.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
+#include "Vision/Matcher.h"
 #include "Vision/Miscellaneous/MaterialSynthesisImageAnalyzer.h"
 #include "Vision/RegionOCRer.h"
 
@@ -20,6 +24,9 @@ constexpr int MaxMaterialDepth = 8;
 constexpr int MaxMaterialOperations = 64;
 constexpr int MaxMaterialBatch = 24;
 constexpr int MaxMoodProbeIncreaseClicks = 11;
+constexpr int MaxMaintainListPages = 8;
+// 材料列表页的图标比 items/<id>.png 模板大（实测 1280x720 空间下约 1.33 倍）
+constexpr double MaintainListItemScale = 1.33;
 }
 
 bool asst::MaterialSynthesisTaskPlugin::verify(AsstMsg msg, const json::value& details) const
@@ -29,7 +36,13 @@ bool asst::MaterialSynthesisTaskPlugin::verify(AsstMsg msg, const json::value& d
     }
 
     const std::string& task = details.get("details", "task", "");
-    return task == "MiniGame@MaterialSynthesis@Begin";
+    return task == "MiniGame@MaterialSynthesis@Begin" || task == "MiniGame@MaterialSynthesis@Maintain@Begin";
+}
+
+void asst::MaterialSynthesisTaskPlugin::set_maintain_target(std::string material_id, int count)
+{
+    m_maintain_material_id = std::move(material_id);
+    m_maintain_count = count;
 }
 
 bool asst::MaterialSynthesisTaskPlugin::_run()
@@ -39,6 +52,10 @@ bool asst::MaterialSynthesisTaskPlugin::_run()
         return false;
     }
     report_status("MaterialSynthesisStart");
+
+    if (!m_maintain_material_id.empty()) {
+        return run_maintain();
+    }
 
     if (!detect_task("MiniGame@MaterialSynthesis@Workshop")) {
         if (need_exit()) {
@@ -56,8 +73,8 @@ bool asst::MaterialSynthesisTaskPlugin::_run()
     std::unordered_set<std::string> material_stack;
     int operation_budget = MaxMaterialOperations;
     bool operator_selection_initialized = false;
-    const Result result =
-        synthesize_material(0, material_stack, operation_budget, processing_task, operator_selection_initialized);
+    const Result result = synthesize_material(
+        0, material_stack, operation_budget, processing_task, operator_selection_initialized, std::nullopt);
     Log.info("MaterialSynthesis | finished", result_name(result), "remaining operations", operation_budget);
     if (result != Result::Cancelled && !need_exit()) {
         if (result != Result::Completed) {
@@ -73,7 +90,8 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
     std::unordered_set<std::string>& material_stack,
     int& operation_budget,
     InfrastProcessingTask& processing_task,
-    bool& operator_selection_initialized)
+    bool& operator_selection_initialized,
+    std::optional<int> target_count)
 {
     if (need_exit()) {
         return Result::Cancelled;
@@ -102,11 +120,20 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
         return Result::InsufficientResources;
     }
 
+    // 维护模式：按调用方给定的数量合成（页面上的 RequiredCount 是干员培养跳转预填的缺口，维护模式不可用）
+    const bool maintain = target_count.has_value();
+    int remaining = target_count.value_or(0);
+
     // 根配方由用户手动打开；递归进入的材料必然有父配方，只在完成时识别并点击返回。
     const bool has_parent = depth > 0;
     Result result = Result::Completed;
     while (!need_exit()) {
-        if (detect_task("MiniGame@MaterialSynthesis@Satisfied")) {
+        if (maintain) {
+            if (remaining <= 0) {
+                break;
+            }
+        }
+        else if (detect_task("MiniGame@MaterialSynthesis@Satisfied")) {
             break;
         }
         if (operation_budget <= 0) {
@@ -120,8 +147,23 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
         }
 
         const auto current_material_id = recognize_material();
-        const auto count = read_number("MiniGame@MaterialSynthesis@RequiredCount");
-        if (!current_material_id || *current_material_id != material_id || !count || *count <= 0) {
+        if (!current_material_id || *current_material_id != material_id) {
+            result = Result::Unsupported;
+            break;
+        }
+        int target = 0;
+        if (maintain) {
+            target = remaining;
+        }
+        else {
+            const auto count = read_number("MiniGame@MaterialSynthesis@RequiredCount");
+            if (!count || *count <= 0) {
+                result = Result::Unsupported;
+                break;
+            }
+            target = *count;
+        }
+        if (target <= 0) {
             result = Result::Unsupported;
             break;
         }
@@ -132,8 +174,10 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                 { "material_id", material_id },
                 { "rarity", *material_rarity },
                 { "depth", depth },
-                { "count", *count },
+                { "count", target },
             });
+
+        const int batch_count = std::min(target, MaxMaterialBatch);
 
         // 三个下级材料都需要独立检查并补足，再加工当前配方。
         for (int ingredient = 1; ingredient <= 3; ++ingredient) {
@@ -148,12 +192,24 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                         { "depth", depth },
                         { "ingredient", ingredient },
                     });
+                std::optional<int> child_target;
+                if (maintain) {
+                    const auto child_id = recognize_material();
+                    const auto& formula = ItemData.get_formula(material_id);
+                    if (!child_id || !formula.contains(*child_id)) {
+                        Log.info("MaterialSynthesis | maintain child formula missing", material_id);
+                        result = Result::Unsupported;
+                        break;
+                    }
+                    child_target = formula.at(*child_id) * batch_count;
+                }
                 result = synthesize_material(
                     depth + 1,
                     material_stack,
                     operation_budget,
                     processing_task,
-                    operator_selection_initialized);
+                    operator_selection_initialized,
+                    child_target);
                 if (result != Result::Completed) {
                     break;
                 }
@@ -181,7 +237,6 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
             break;
         }
 
-        const int batch_count = std::min(*count, MaxMaterialBatch);
         int selected_count = 1;
         for (; selected_count < batch_count; ++selected_count) {
             if (need_exit()) {
@@ -290,6 +345,11 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
             result = Result::NavigationFailed;
             break;
         }
+        if (maintain) {
+            remaining -= selected_count;
+            Log.info("MaterialSynthesis | maintain batch crafted", material_id, selected_count, remaining);
+            continue;
+        }
         if (detect_task("MiniGame@MaterialSynthesis@Satisfied")) {
             break;
         }
@@ -319,6 +379,124 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
         }
     }
     return Result::Completed;
+}
+
+
+bool asst::MaterialSynthesisTaskPlugin::run_maintain()
+{
+    LogTraceFunction;
+    if (need_exit()) {
+        return false;
+    }
+
+    // 使用独立任务实例，避免材料合成缓存和页面操作进入常规基建任务对象。
+    InfrastProcessingTask processing_task(m_callback, m_inst, m_task_chain);
+    processing_task.set_task_id(m_task_id);
+
+    // 1) 回到基建主界面并进入加工站
+    if (!run_task("InfrastBegin", 2) || need_exit()) {
+        report_result(Result::NavigationFailed);
+        return false;
+    }
+    if (!processing_task.enter_workshop() || need_exit()) {
+        report_result(Result::NavigationFailed);
+        return false;
+    }
+    // 2) 进入配方页（房间页左下角 ｢点击进行加工｣；已在配方页时跳过）
+    if (!detect_task("MiniGame@MaterialSynthesis@Workshop")) {
+        if (!run_task("MiniGame@MaterialSynthesis@Maintain@EnterRecipe", 2) ||
+            !detect_task("MiniGame@MaterialSynthesis@Workshop") || need_exit()) {
+            LogInfo << "MaterialSynthesis | maintain enter recipe page failed";
+            save_img(utils::path("debug") / utils::path("material_synthesis"), false);
+            report_result(Result::NavigationFailed);
+            return false;
+        }
+    }
+    // 3) 当前配方不是目标材料时，打开材料列表并选择目标材料
+    const auto current = recognize_material();
+    if (!current || *current != m_maintain_material_id) {
+        if (!run_task("MiniGame@MaterialSynthesis@Maintain@OpenMaterialList", 1) ||
+            !detect_task("MiniGame@MaterialSynthesis@Maintain@RecipeListFlag") ||
+            !select_material_from_list(m_maintain_material_id) || need_exit()) {
+            LogInfo << "MaterialSynthesis | maintain navigation failed" << m_maintain_material_id;
+            save_img(utils::path("debug") / utils::path("material_synthesis"), false);
+            report_result(Result::NavigationFailed);
+            return false;
+        }
+    }
+    if (!detect_task("MiniGame@MaterialSynthesis@Workshop")) {
+        report_result(Result::NavigationFailed);
+        return false;
+    }
+    const auto selected = recognize_material();
+    if (!selected || *selected != m_maintain_material_id) {
+        LogInfo << "MaterialSynthesis | maintain material mismatch" << m_maintain_material_id
+                << selected.value_or("<none>");
+        save_img(utils::path("debug") / utils::path("material_synthesis"), false);
+        report_result(Result::NavigationFailed);
+        return false;
+    }
+
+    std::unordered_set<std::string> material_stack;
+    int operation_budget = MaxMaterialOperations;
+    bool operator_selection_initialized = false;
+    const Result result = synthesize_material(
+        0,
+        material_stack,
+        operation_budget,
+        processing_task,
+        operator_selection_initialized,
+        m_maintain_count);
+    LogInfo << "MaterialSynthesis | maintain finished" << result_name(result) << "remaining operations"
+            << operation_budget;
+    if (result != Result::Cancelled && !need_exit()) {
+        if (result != Result::Completed) {
+            save_img(utils::path("debug") / utils::path("material_synthesis"), false);
+        }
+        report_result(result);
+    }
+    return result == Result::Completed;
+}
+
+bool asst::MaterialSynthesisTaskPlugin::select_material_from_list(const std::string& material_id)
+{
+    LogTraceFunction;
+    const auto task_ptr = Task.get<MatchTaskInfo>("MiniGame@MaterialSynthesis@Maintain@ListItem");
+    if (!task_ptr) {
+        return false;
+    }
+    const cv::Mat& templ = TemplResource::get_instance().get_templ(material_id);
+    if (templ.empty()) {
+        LogInfo << "MaterialSynthesis | maintain item template missing" << material_id;
+        return false;
+    }
+    cv::Mat scaled;
+    cv::resize(templ, scaled, cv::Size(), MaintainListItemScale, MaintainListItemScale, cv::INTER_LINEAR);
+
+    for (int page = 0; page < MaxMaintainListPages && !need_exit(); ++page) {
+        if (!detect_task("MiniGame@MaterialSynthesis@Maintain@RecipeListFlag")) {
+            return false;
+        }
+        Matcher matcher(ctrler()->get_image());
+        matcher.set_task_info(task_ptr);
+        matcher.set_templ(scaled);
+        const auto hit = matcher.analyze();
+        if (hit) {
+            ctrler()->click(hit->rect);
+            sleep(1000);
+            const auto now = recognize_material();
+            if (now && *now == material_id) {
+                return true;
+            }
+            LogInfo << "MaterialSynthesis | maintain list click opened wrong material" << now.value_or("<none>");
+            return false;
+        }
+        LogInfo << "MaterialSynthesis | maintain target not in current list page, swiping" << page;
+        if (!run_task("MiniGame@MaterialSynthesis@Maintain@RecipeListSwipe", 1)) {
+            return false;
+        }
+    }
+    return false;
 }
 
 asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::select_processing_operator(

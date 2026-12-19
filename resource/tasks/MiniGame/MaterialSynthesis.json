@@ -111,5 +111,49 @@
     "MiniGame@MaterialSynthesis@Satisfied": {
         "template": "ProcessingSatisfied.png",
         "roi": [1123, 309, 157, 130]
+    },
+    "MiniGame@MaterialSynthesis@Maintain@Begin": {
+        "doc": "加工站合成库存保持入口，由 MaterialSynthesisTaskPlugin 维护模式接管",
+        "algorithm": "JustReturn",
+        "action": "DoNothing",
+        "next": []
+    },
+    "MiniGame@MaterialSynthesis@Maintain@EnterRecipe": {
+        "doc": "加工站房间页点击左下角 ｢点击进行加工｣ 进入配方页（已在配方页时该任务不命中）",
+        "roi": [0, 481, 268, 239],
+        "algorithm": "OcrDetect",
+        "text": ["点击进行加工"],
+        "action": "ClickSelf",
+        "postDelay": 2000
+    },
+    "MiniGame@MaterialSynthesis@Maintain@OpenMaterialList": {
+        "doc": "在配方页点击中央产物槽打开材料选择列表",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [561, 472, 125, 110],
+        "postDelay": 1500
+    },
+    "MiniGame@MaterialSynthesis@Maintain@RecipeListFlag": {
+        "doc": "材料选择列表页标志：右上角 ｢序列￤全部品质｣",
+        "template": "InfrastPic/Processing/ProcessingMaterialListFlag.png",
+        "roi": [1010, 0, 260, 70],
+        "templThreshold": 0.8,
+        "maskRange": [1, 255]
+    },
+    "MiniGame@MaterialSynthesis@Maintain@RecipeListSwipe": {
+        "doc": "材料选择列表向上滚动一屏",
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [400, 620, 20, 20],
+        "rectMove": [400, 300, 20, 20],
+        "specialParams": [300, 3, 10, 10],
+        "postDelay": 800
+    },
+    "MiniGame@MaterialSynthesis@Maintain@ListItem": {
+        "doc": "材料选择列表的卡片图标识别区（代码运行时 set_templ 换为目标材料图标，按 MaintainListItemScale 缩放后匹配）",
+        "template": "empty.png",
+        "roi": [256, 68, 1024, 652],
+        "templThreshold": 0.8,
+        "maskRange": [1, 255]
     }
 }

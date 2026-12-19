@@ -19,6 +19,19 @@ constexpr int MaxMaterialSynthesisCacheRebuilds = 1;
 constexpr double MaterialSynthesisMoodThreshold = 1.0;
 }
 
+bool asst::InfrastProcessingTask::enter_workshop()
+{
+    LogTraceFunction;
+    swipe_to_the_left_of_main_ui();
+    if (!enter_facility(0, false)) {
+        swipe_to_right_of_main_ui();
+        if (!enter_facility()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool asst::InfrastProcessingTask::_run()
 {
     m_all_available_opers.clear();
@@ -36,12 +49,8 @@ bool asst::InfrastProcessingTask::_run()
     // 加工站，啥也造不了，随便写一个
     set_product("Placeholder");
 
-    swipe_to_the_left_of_main_ui();
-    if (!enter_facility(0, false)) {
-        swipe_to_right_of_main_ui();
-        if (!enter_facility()) {
-            return false;
-        }
+    if (!enter_workshop()) {
+        return false;
     }
 
     click_bottom_left_tab();
