@@ -49,6 +49,7 @@ using ObservableCollections;
 using Serilog;
 using Stylet;
 using Season = MaaWpfGui.Configuration.Single.Settings.StrongholdProtocolSeason;
+using SSReopenStageMode = MaaWpfGui.Configuration.Single.Settings.SSReopenStageMode;
 using Timer = System.Timers.Timer;
 
 namespace MaaWpfGui.ViewModels.UI;
@@ -93,7 +94,9 @@ public class ToolboxViewModel : Screen
             StrongholdProtocolSeasonList.RefreshLocalization();
             StrongholdProtocolModeList.RefreshLocalization();
             StrongholdProtocolTargetList.RefreshLocalization();
-            if (SelectedMiniGameItem?.IsStrongholdProtocol == true && IsStrongholdProtocolParamsVisible)
+            SSReopenStageModeList.RefreshLocalization();
+            if ((SelectedMiniGameItem?.IsStrongholdProtocol == true && IsStrongholdProtocolParamsVisible)
+                || SelectedMiniGameItem?.IsSSReopen == true)
             {
                 MiniGameTip = GetMiniGameTip(MiniGameTaskName);
             }
@@ -2787,6 +2790,9 @@ public class ToolboxViewModel : Screen
         public bool IsReclamation => Value == "Reclamation";
 
         public bool IsStrongholdProtocol => Value == "StrongholdProtocol@Farm@Begin";
+
+        // 复刻代理条目的 Value 由远程配置下发（SSReopen-<活动代号>），代号随活动变化，只做前缀判定
+        public bool IsSSReopen => Value.StartsWith("SSReopen-", StringComparison.Ordinal);
     }
 
     public static string MaterialSynthesisVideoPath => Path.Combine(PathsHelper.BaseDir, "Res", "Video", "MaterialSynthesis.mp4");
@@ -2805,6 +2811,15 @@ public class ToolboxViewModel : Screen
             }
 
             MiniGameTaskName = value.Value;
+
+            // 用 Value 比较而非对象引用：UpdateMiniGameTaskList 重建列表后恢复同 Value 选中项时引用已变，不应触发重置
+            if (value.IsSSReopen && value.Value != ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenEntryValue)
+            {
+                SSReopenStageMode = SSReopenStageMode.All;
+                SSReopenStartStage = 1;
+                SSReopenCustomStages = string.Empty;
+                ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenEntryValue = value.Value;
+            }
         }
     }
 
@@ -2824,6 +2839,8 @@ public class ToolboxViewModel : Screen
 
     public bool IsReclamationSelected => SelectedMiniGameItem?.IsReclamation == true;
 
+    public bool IsSSReopenSelected => SelectedMiniGameItem?.IsSSReopen == true;
+
     public static void UpdateMiniGameTaskList()
     {
         var categorizedItems = Instances.StageManager.MiniGameEntries
@@ -2840,9 +2857,7 @@ public class ToolboxViewModel : Screen
                 }
 
                 return new MiniGameCategoryItem {
-                    Display = string.IsNullOrEmpty(t.DisplayKey)
-                        ? t.Display
-                        : (LocalizationHelper.TryGetString(t.DisplayKey, out var loc) ? loc : t.Display),
+                    Display = t.ResolveDisplay(),
                     Value = t.Value,
                     Category = category,
                 };
@@ -3121,6 +3136,90 @@ public class ToolboxViewModel : Screen
     /// <summary>刷角标模式才有角标目标选项，放生速通时隐藏。</summary>
     [PropertyDependsOn(nameof(StrongholdProtocolMode))]
     public bool IsStrongholdProtocolBadgeMode => StrongholdProtocolMode == "badge";
+
+    /// <summary>SideStory 复刻代理的关卡范围模式选项。</summary>
+    public LocalizedObservableList<SSReopenStageMode> SSReopenStageModeList { get; } = new(
+        (SSReopenStageMode.All, "Toolbox.MiniGame.SSReopen.Mode.All"),
+        (SSReopenStageMode.FromStage, "Toolbox.MiniGame.SSReopen.Mode.FromStage"),
+        (SSReopenStageMode.Custom, "Toolbox.MiniGame.SSReopen.Mode.Custom"));
+
+    /// <summary>SideStory 复刻代理的关卡范围模式。</summary>
+    public SSReopenStageMode SSReopenStageMode
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenStageMode = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenStageMode;
+
+    /// <summary>仅 ｢第 n 关开始｣ 模式显示起始关输入。</summary>
+    [PropertyDependsOn(nameof(SSReopenStageMode))]
+    public bool IsSSReopenFromStage => SSReopenStageMode == SSReopenStageMode.FromStage;
+
+    /// <summary>仅 ｢自定义｣ 模式显示关卡序号输入。</summary>
+    [PropertyDependsOn(nameof(SSReopenStageMode))]
+    public bool IsSSReopenCustom => SSReopenStageMode == SSReopenStageMode.Custom;
+
+    /// <summary>SideStory 复刻代理 ｢第 n 关开始｣ 模式的起始关序号。</summary>
+    public int SSReopenStartStage
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenStartStage = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenStartStage;
+
+    /// <summary>SideStory 复刻代理 ｢自定义｣ 模式的关卡序号与区间输入。</summary>
+    public string SSReopenCustomStages
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenCustomStages = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenCustomStages;
+
+    /// <summary>SideStory 复刻代理是否消耗理智药。</summary>
+    public bool SSReopenUseMedicine
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenUseMedicine = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenUseMedicine;
+
+    /// <summary>SideStory 复刻代理最大吃药数量。</summary>
+    public int SSReopenMedicineCount
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenMedicineCount = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenMedicineCount;
+
+    /// <summary>SideStory 复刻代理是否消耗源石。</summary>
+    public bool SSReopenUseStone
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenUseStone = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenUseStone;
+
+    /// <summary>SideStory 复刻代理最大碎石数量。</summary>
+    public int SSReopenStoneCount
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenStoneCount = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.SSReopenStoneCount;
 
     public LocalizedObservableList<string> EventShopBlackListItems { get; } = new(
         (DataSupplementInstrumentItemId, "Toolbox.MiniGame.EventShop.DataSupplementInstrument"),
@@ -3803,6 +3902,11 @@ public class ToolboxViewModel : Screen
             return StartStrongholdProtocol();
         }
 
+        if (IsSSReopenSelected)
+        {
+            return StartSSReopen();
+        }
+
         return Instances.AsstProxy.AsstMiniGame(GetMiniGameTask());
     }
 
@@ -3811,6 +3915,106 @@ public class ToolboxViewModel : Screen
     private bool StartStrongholdProtocol()
     {
         return Instances.AsstProxy.AsstStrongholdProtocol(StrongholdProtocolMode, StrongholdProtocolSeason, StrongholdProtocolTarget, StrongholdProtocolRuns);
+    }
+
+    /// <summary>SideStory 复刻代理启动：按关卡范围模式在活动代号后拼范围段，序号输入不合法时放弃提交。</summary>
+    /// <returns>任务是否成功提交。</returns>
+    private bool StartSSReopen()
+    {
+        var value = SelectedMiniGameItem?.Value;
+        if (string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
+        string stage;
+        switch (SSReopenStageMode)
+        {
+            case SSReopenStageMode.FromStage:
+                if (SSReopenStartStage < 1)
+                {
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Toolbox.MiniGame.SSReopen.InvalidStages"), UiLogColor.Error);
+                    return false;
+                }
+
+                stage = $"{value}[{SSReopenStartStage}-]";
+                break;
+            case SSReopenStageMode.Custom:
+                var custom = string.Concat(SSReopenCustomStages.Where(c => !char.IsWhiteSpace(c)));
+                if (!IsValidSSReopenCustomStages(custom))
+                {
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Toolbox.MiniGame.SSReopen.InvalidStages"), UiLogColor.Error);
+                    return false;
+                }
+
+                stage = $"{value}[{custom}]";
+                break;
+            default:
+                stage = value;
+                break;
+        }
+
+        var medicine = SSReopenUseMedicine ? SSReopenMedicineCount : 0;
+        var stone = SSReopenUseStone ? SSReopenStoneCount : 0;
+        return Instances.AsstProxy.AsstSSReopen(stage, medicine, stone);
+    }
+
+    /// <summary>自定义序号段是否合法：只含数字、逗号与连字符，逗号分隔的每段是序号或区间，须从小到大书写，区间右端不小于左端，右端省略的区间只能写在最后。</summary>
+    /// <param name="text">去掉空白后的序号段。</param>
+    /// <returns>是否合法。</returns>
+    private static bool IsValidSSReopenCustomStages(string text)
+    {
+        if (text.Length == 0 || text.Any(c => c is not (',' or '-' or (>= '0' and <= '9'))))
+        {
+            return false;
+        }
+
+        var parts = text.Split(',');
+        int last = 0;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            var bounds = parts[i].Split('-');
+            if (bounds.Length > 2 || !TryParseStageIndex(bounds[0], out var begin) || begin <= last)
+            {
+                return false;
+            }
+
+            if (bounds.Length == 1)
+            {
+                last = begin;
+                continue;
+            }
+
+            if (bounds[1].Length == 0)
+            {
+                // 右端省略表示打到末尾，后面不能再接其他序号段
+                if (i != parts.Length - 1)
+                {
+                    return false;
+                }
+
+                last = begin;
+                continue;
+            }
+
+            if (!TryParseStageIndex(bounds[1], out var end) || end < begin)
+            {
+                return false;
+            }
+
+            last = end;
+        }
+
+        return true;
+    }
+
+    /// <summary>解析关卡序号，序号范围为 1 到 20。</summary>
+    /// <param name="text">序号文本。</param>
+    /// <param name="index">解析出的序号。</param>
+    /// <returns>是否解析成功。</returns>
+    private static bool TryParseStageIndex(string text, out int index)
+    {
+        return int.TryParse(text, out index) && index is >= 1 and <= 20;
     }
 
     /// <summary>活动商店启动：提交自定义及游戏客户端语言下的预设黑名单关键词。</summary>

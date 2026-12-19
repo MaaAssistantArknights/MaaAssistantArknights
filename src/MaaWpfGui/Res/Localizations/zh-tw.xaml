@@ -2577,6 +2577,17 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
 需要使用預設皮膚
 在有存檔時需要先手動放棄
 只能刷等級獎勵，拿蝕刻章得打完所有的 ｢關鍵目標｣。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages">自訂關卡</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Placeholder">範例：1-8、4-、1,3,5-7</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.CustomStages.Tip">用逗號分隔序號或區間，須從小到大書寫，區間右端省略表示打到最後一關，如 4-</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.InvalidStages">關卡序號無效，範例：1-8、4-、1,3,5-7</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.All">全部</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.Custom">自訂</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Mode.FromStage">第 n 關開始</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.StageMode">關卡範圍</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.StartStage">起始關</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Tip" xml:space="preserve">從主介面開始任務，MAA 將自動進入復刻活動並依次代理所選範圍的關卡。&#10;｢{key=Toolbox.MiniGame.SSReopen.Mode.All}｣ 代理活動全部普通關；｢{key=Toolbox.MiniGame.SSReopen.Mode.FromStage}｣ 從第 n 關打到最後一關；｢{key=Toolbox.MiniGame.SSReopen.Mode.Custom}｣ 按輸入的序號與區間代理，例如 1-8、4-、1,3,5-7。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.SSReopen.Title">{0} 復刻代理</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront">隱秘戰線</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Ending">結局</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Event">優先系列事件</system:String>

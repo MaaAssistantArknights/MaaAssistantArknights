@@ -158,7 +158,7 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
   - 龍門市區：`LungmenDowntown@Annihilation`
 - **別傳**：支援 `OF-1` / `OF-F3`。
 - **當期 SideStory 活動**：支援活動後三關。可查閱 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 獲取支援的關卡列表。需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動關卡導航。
-- **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完該活動的全部普通關，如 `SSReopen-IC`。
+- **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完該活動的全部普通關，如 `SSReopen-IC`。在關卡名後加 `[<序號>]` 可指定要打的關，方括號內為逗號分隔的序號與區間，區間右端省略表示到末尾，如 `SSReopen-IC[1-8]`、`SSReopen-IC[4-]`、`SSReopen-IC[1,3,5-7]`。序號範圍為 1 到 20，須從小到大書寫。
 
 :::  
 ::: field medicine  

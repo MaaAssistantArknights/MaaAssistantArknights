@@ -157,7 +157,7 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
   - 용문 시내: LungmenDowntown@Annihilation
 - SideStory의 OF-1 / OF-F3
 - 현재 진행 중인 SS 이벤트의 마지막 3개 스테이지. 지원되는 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 이벤트 스테이지 내비게이션을 위해 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 파일을 추가로 로드해야 함
-- 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 해당 이벤트의 모든 일반 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
+- 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 해당 이벤트의 모든 일반 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`). 스테이지 이름 뒤에 `[<번호>]`를 붙이면 클리어할 스테이지를 지정할 수 있음. 대괄호 안에는 쉼표로 구분한 번호와 범위를 쓰며, 범위의 오른쪽 끝을 생략하면 마지막 스테이지까지를 뜻함 (예: `SSReopen-IC[1-8]`, `SSReopen-IC[4-]`, `SSReopen-IC[1,3,5-7]`). 번호는 1부터 20까지 쓸 수 있으며, 오름차순으로 적어야 함.
 
 :::  
 ::: field medicine  

@@ -129,14 +129,17 @@ bool asst::FightTask::set_params(const json::value& params)
         }
         else {
             m_start_up_task_ptr->set_tasks({ "StageBegin" }).set_times_limit("GoLastBattle", 0);
-            if (stage.starts_with("SSReopen-") && stage.length() == 11) {
-                m_sidestory_reopen_task_ptr->set_sidestory_name(stage.substr(9));
-                if (!m_stage_navigation_task_ptr->set_stage_name(stage.substr(9) + "-OpenOpt")) {
+            if (const auto ssreopen_stage = SideStoryReopenTask::parse_stage(stage)) {
+                m_sidestory_reopen_task_ptr->set_sidestory_name(ssreopen_stage->name);
+                m_sidestory_reopen_task_ptr->set_stage_selection(ssreopen_stage->selection);
+                if (!m_stage_navigation_task_ptr->set_stage_name(ssreopen_stage->name + "-OpenOpt")) {
                     Log.error("StageNavigationTask not support sidestory reopen stage", stage);
                     return false;
                 }
                 m_sidestory_reopen_task_ptr->set_enable(true);
                 m_stage_navigation_task_ptr->set_enable(true);
+                LogInfo << __FUNCTION__ << "Sidestory reopen stages" << ssreopen_stage->selection.indices
+                        << (ssreopen_stage->selection.open_ended ? "to the last stage" : "");
             }
             else if (m_stage_navigation_task_ptr->set_stage_name(stage)) {
                 m_sidestory_reopen_task_ptr->set_enable(false);

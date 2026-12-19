@@ -14,6 +14,7 @@
 #nullable enable
 
 using System;
+using MaaWpfGui.Helper;
 
 namespace MaaWpfGui.Models;
 
@@ -95,4 +96,21 @@ public class MiniGameEntry
     /// Gets a value indicating whether gets whether activity has not opened yet.
     /// </summary>
     public bool NotOpenYet => DateTime.UtcNow <= UtcStartTime;
+
+    /// <summary>
+    /// 解析条目显示名：优先取 <see cref="DisplayKey"/> 的本地化文本，模板含 {0} 时用 <see cref="Activity"/> 填充，
+    /// 本地化不可用时回退 <see cref="Display"/>。
+    /// </summary>
+    /// <returns>用于 UI 显示的条目名。</returns>
+    public string ResolveDisplay()
+    {
+        if (!string.IsNullOrEmpty(DisplayKey) && LocalizationHelper.TryGetString(DisplayKey, out var localized))
+        {
+            return !string.IsNullOrEmpty(Activity) && localized.Contains("{0}", StringComparison.Ordinal)
+                ? string.Format(localized, Activity)
+                : localized;
+        }
+
+        return Display;
+    }
 }

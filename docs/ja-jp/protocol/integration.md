@@ -157,7 +157,7 @@ Bilibili：`张三`、入力可能：`张三`、`张`、`三`
   - 龍門市街：LungmenDowntown@Annihilation
 - 別伝の OF-1 / OF-F3。
 - 当期 SS イベントの最後の 3 ステージ。[API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) にアクセスして、サポートされているステージ リストを取得できます。[tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) ファイルのイベント ステージ ナビゲーションを追加でロードする必要があります。
-- 復刻 SS イベント。`SSReopen-<ステージ プレフィックス>` と入力します。例えば `SSReopen-IC` と入力すると、通常ステージを一度に完了できます。
+- 復刻 SS イベント。`SSReopen-<ステージ プレフィックス>` と入力します。例えば `SSReopen-IC` と入力すると、通常ステージを一度に完了できます。対象のステージを指定するには、ステージ名の後に `[<番号>]` を追加します。角括弧内にはカンマ区切りの番号と範囲を書き、範囲の右端を省略すると最後のステージまでを表します（例：`SSReopen-IC[1-8]`、`SSReopen-IC[4-]`、`SSReopen-IC[1,3,5-7]`）。番号は 1 から 20 の範囲で、小さい順に書きます。
 
 :::  
 ::: field medicine  

@@ -121,10 +121,7 @@ public class StageManager
     {
         foreach (var entry in _miniGameEntries)
         {
-            if (!string.IsNullOrEmpty(entry.DisplayKey))
-            {
-                entry.Display = LocalizationHelper.GetString(entry.DisplayKey);
-            }
+            entry.Display = entry.ResolveDisplay();
         }
     }
 
@@ -294,9 +291,10 @@ public class StageManager
         //    SemVersionStyles.AllowLowerV, out var curResourceVersionObj);
         var resourceCollection = InitializeResourceCollection(activity?[clientType]?["resourceCollection"]);
 
+        List<MiniGameEntry> ssReopenEntries = [];
         if (activity?[clientType] != null && (isDebugVersion || (curVerParsed && curVersionObj != null)))
         {
-            ParseActivityStages(activity[clientType], tempStage, curVerParsed, curVersionObj, isDebugVersion);
+            ssReopenEntries = ParseActivityStages(activity[clientType], tempStage, curVerParsed, curVersionObj, isDebugVersion);
         }
 
         AddPermanentStages(tempStage, resourceCollection);
@@ -307,6 +305,11 @@ public class StageManager
         // parse mini-game tasks from activity json if provided (use helper to populate temp list)
         var tempMiniGames = InitializeDefaultMiniGameEntries();
         ParseMiniGameEntries(activity?[clientType], tempMiniGames, curVerParsed, curVersionObj, isDebugVersion);
+        if (ssReopenEntries.Count > 0)
+        {
+            tempMiniGames.InsertRange(0, ssReopenEntries);
+        }
+
         _miniGameEntries = tempMiniGames;
 
         StageDataChanged?.Invoke(this, EventArgs.Empty);
@@ -493,14 +496,25 @@ public class StageManager
         };
     }
 
-    private void ParseActivityStages(JToken? clientData, Dictionary<string, StageInfo> tempStage, bool curVerParsed, SemVersion? curVersionObj, bool isDebugVersion)
+    /// <summary>
+    /// 解析活动关卡表；其中 Value 以 SSReopen- 开头的复刻代理关卡条目会同时生成对应的牛杂条目返回，
+    /// 供调用方并入小游戏列表（同样受起止时间过滤）。
+    /// </summary>
+    /// <param name="clientData">活动配置数据。</param>
+    /// <param name="tempStage">待填充的关卡表。</param>
+    /// <param name="curVerParsed">当前核心版本是否解析成功。</param>
+    /// <param name="curVersionObj">当前核心版本。</param>
+    /// <param name="isDebugVersion">是否为调试版本。</param>
+    /// <returns>由复刻代理关卡条目生成的牛杂条目。</returns>
+    private List<MiniGameEntry> ParseActivityStages(JToken? clientData, Dictionary<string, StageInfo> tempStage, bool curVerParsed, SemVersion? curVersionObj, bool isDebugVersion)
     {
+        var ssReopenEntries = new List<MiniGameEntry>();
         try
         {
             var sideToken = clientData?["sideStoryStage"];
             if (sideToken == null || sideToken.Type != JTokenType.Object)
             {
-                return;
+                return ssReopenEntries;
             }
 
             // 后面的带了奇怪的最低版本二次兼容 和 大小写兼容, 暂时不改
@@ -531,8 +545,12 @@ public class StageManager
 
                     bool unsupportedStages = !isDebugVersion && curVerParsed && curVersionObj!.CompareSortOrderTo(minRequiredObj) < 0;
 
-                    var stageInfo = CreateStageInfo(stageObj, unsupportedStages, minRequiredObj, activityToken);
+                    var (stageInfo, ssReopenEntry) = CreateStageInfo(stageObj, unsupportedStages, minRequiredObj, activityToken);
                     tempStage.TryAdd(stageInfo.Display, stageInfo);
+                    if (ssReopenEntry?.BeingOpen == true)
+                    {
+                        ssReopenEntries.Add(ssReopenEntry);
+                    }
                 }
             }
         }
@@ -540,6 +558,8 @@ public class StageManager
         {
             _logger.Error(e, "Failed to parse Cache Stage resources");
         }
+
+        return ssReopenEntries;
     }
 
     private static void ParseMiniGameEntries(JToken? clientData, List<MiniGameEntry> tempMiniGames, bool curVerParsed, SemVersion? curVersionObj, bool isDebugVersion)
@@ -648,7 +668,7 @@ public class StageManager
         return LocalizationHelper.TryGetString(key, out var display) ? (display, key) : (stage, null);
     }
 
-    private static StageInfo CreateStageInfo(JToken? stageObj, bool unsupportedStages, SemVersion? minRequiredObj, JToken? activityToken)
+    private static (StageInfo Stage, MiniGameEntry? SSReopenEntry) CreateStageInfo(JToken? stageObj, bool unsupportedStages, SemVersion? minRequiredObj, JToken? activityToken)
     {
         activityToken = stageObj?["Activity"] ?? activityToken;
 
@@ -700,7 +720,27 @@ public class StageManager
 
         var (resolvedDisplay, displayKey) = ResolveStageDisplay(display);
 
-        return new StageInfo(resolvedDisplay, value, drop, activity) { DisplayKey = displayKey };
+        var stageInfo = new StageInfo(resolvedDisplay, value, drop, activity) { DisplayKey = displayKey };
+
+        // Value 以 SSReopen- 开头的是复刻活动的代理入口关卡：不进理智作战下拉（手动输入仍可用），
+        // 同时生成牛杂条目挂到工具箱小游戏页，显示名由本地化模板拼活动名；
+        // 版本不兼容时条目沿用关卡的版本提示，避免本地化的操作提示盖住它
+        if (!value.StartsWith("SSReopen-", StringComparison.Ordinal))
+        {
+            return (stageInfo, null);
+        }
+
+        stageInfo.IsHidden = true;
+        return (stageInfo, new MiniGameEntry {
+            Display = value,
+            Value = value,
+            DisplayKey = "Toolbox.MiniGame.SSReopen.Title",
+            Tip = unsupportedStages ? drop : null,
+            TipKey = unsupportedStages ? null : "Toolbox.MiniGame.SSReopen.Tip",
+            Activity = activity.StageName,
+            UtcStartTime = utcStart,
+            UtcExpireTime = utcExpire,
+        });
     }
 
     private static void AddPermanentStages(Dictionary<string, StageInfo> tempStage, StageActivityInfo resourceCollection)
@@ -755,9 +795,25 @@ public class StageManager
             return stageInfo;
         }
 
+        // SSReopen- 关卡的关卡表键不含范围段（Core 支持的完整写法如 SSReopen-OS[4-]，键为 SSReopen-OS），先去段再查；
+        // 查不到时说明活动已结束、条目已随活动组消失，与过期活动关同样按不开放处理
+        if (!string.IsNullOrEmpty(stage) && stage.StartsWith("SSReopen-", StringComparison.Ordinal))
+        {
+            var bracketIndex = stage.IndexOf('[');
+            if (bracketIndex >= 0)
+            {
+                stage = stage[..bracketIndex];
+                if (_stages.TryGetValue(stage, out stageInfo))
+                {
+                    return stageInfo;
+                }
+            }
+        }
+
         // If stage matches pattern of two letters + '-' + 1-2 digits (e.g. "UR-5", "AD-10"),
         // treat it as an expired activity stage instead of a permanent stage.
-        if (!string.IsNullOrEmpty(stage) && Regex.IsMatch(stage, "^[A-Za-z]{2}-\\d{1,2}$"))
+        if (!string.IsNullOrEmpty(stage)
+            && (Regex.IsMatch(stage, "^[A-Za-z]{2}-\\d{1,2}$") || stage.StartsWith("SSReopen-", StringComparison.Ordinal)))
         {
             var expiredActivity = new StageActivityInfo {
                 UtcStartTime = DateTime.MinValue,
@@ -842,9 +898,7 @@ public class StageManager
                 {
                     foreach (var game in affiliatedGames)
                     {
-                        var gameName = string.IsNullOrEmpty(game.DisplayKey)
-                            ? game.Display
-                            : (LocalizationHelper.TryGetString(game.DisplayKey, out var loc) ? loc : game.Display);
+                        var gameName = game.ResolveDisplay();
                         inlines.Add(new LineBreak());
                         inlines.Add(new Run($"{LocalizationHelper.GetString("Toolbox.Title")}→{LocalizationHelper.GetString("Toolbox.MiniGame.Title")}→{gameName}"));
                     }
@@ -980,9 +1034,10 @@ public class StageManager
     /// <summary>
     /// Gets all open or will open stage list
     /// </summary>
+    /// <param name="includeHidden">是否包含隐藏关卡。隐藏关卡不进下拉列表，但已保存的任务仍可能引用，判断关卡是否失效时要包含。</param>
     /// <returns>Open or will open stage list</returns>
-    public IEnumerable<StageInfo> GetStageList()
+    public IEnumerable<StageInfo> GetStageList(bool includeHidden = false)
     {
-        return _stages.Values.Where(stage => !stage.IsHidden && stage.IsStageOpenOrWillOpen());
+        return _stages.Values.Where(stage => (includeHidden || !stage.IsHidden) && stage.IsStageOpenOrWillOpen());
     }
 }
