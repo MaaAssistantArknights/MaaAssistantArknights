@@ -1354,6 +1354,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Infrast.DormThreshold">基建工作心情阈值</system:String>
     <system:String x:Key="Infrast.DormThreshold.Tip">若启用自定义换班，该字段仅针对 autofill 和使用{key=Game.Operator}编组的房间有效</system:String>
     <system:String x:Key="Infrast.DroneUsage">无人机用途</system:String>
+    <system:String x:Key="Infrast.Drones.Auto">智能分配（龙门币优先）</system:String>
+    <system:String x:Key="Infrast.Drones.Auto.Tip" xml:space="preserve">先加速龙门币订单，再用剩余无人机加速赤金生产。&#10;贸易站和制造站会自动勾选，无法取消。</system:String>
     <system:String x:Key="Infrast.Drones.Chip">制造站-芯片组</system:String>
     <system:String x:Key="Infrast.Drones.CombatRecord">制造站-经验书</system:String>
     <system:String x:Key="Infrast.Drones.Money">贸易站-龙门币</system:String>

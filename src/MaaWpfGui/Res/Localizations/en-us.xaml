@@ -1354,6 +1354,8 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="Infrast.DormThreshold">Morale Threshold</system:String>
     <system:String x:Key="Infrast.DormThreshold.Tip">If custom shifts are enabled, this field is only valid for rooms with autofill and {key=Game.Operator} groups</system:String>
     <system:String x:Key="Infrast.DroneUsage">Drone Usage</system:String>
+    <system:String x:Key="Infrast.Drones.Auto">Auto (LMD first)</system:String>
+    <system:String x:Key="Infrast.Drones.Auto.Tip" xml:space="preserve">MAA speeds up LMD orders first, then uses any remaining drones to speed up Pure Gold production.&#10;Trading Posts and Factories are automatically selected and locked.</system:String>
     <system:String x:Key="Infrast.Drones.Chip">Chip Packs</system:String>
     <system:String x:Key="Infrast.Drones.CombatRecord">Battle Records</system:String>
     <system:String x:Key="Infrast.Drones.Money">LMD</system:String>

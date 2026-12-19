@@ -244,17 +244,22 @@ bool asst::InfrastProductionTask::shift_facility_list()
     }
     const auto tab_task_ptr = Task.get("InfrastFacilityListTab" + facility_name());
 
+    const bool drones_only = m_mfg_mode == MfgMode::DronesOnly;
+    const int notified_index = drones_only ? m_cur_facility_index : 0;
     for (; static_cast<size_t>(m_cur_facility_index) < m_facility_list_tabs.size(); ++m_cur_facility_index) {
-        Rect tab = m_facility_list_tabs.at(m_cur_facility_index);
         if (need_exit()) {
             return false;
         }
+        if (drones_only && !m_task_data->gold_station_indices.contains(m_cur_facility_index)) {
+            continue;
+        }
+        Rect tab = m_facility_list_tabs.at(m_cur_facility_index);
         // rooms 数组短于实际房间数时，从未配置的第一个房间起不再换班，整设施发一条未配置提示
         if (m_is_custom && static_cast<size_t>(m_cur_facility_index) >= m_custom_config.size()) {
             notify_rooms_not_configured();
             break;
         }
-        if (m_cur_facility_index != 0) {
+        if (m_cur_facility_index != notified_index) {
             callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("EnterFacility"));
         }
 
@@ -382,7 +387,15 @@ bool asst::InfrastProductionTask::shift_facility_list()
             cur_product_for_non_custom_drone.clear();
         }
 
-        if (m_default_mode && m_task_data && facility_name() == "Mfg") {
+        if (drones_only) {
+            if (cur_product_detection_valid && m_product == m_drones_usage_from_params && use_drone()) {
+                m_drones_usage_from_params = "_Used";
+                return true;
+            }
+            continue;
+        }
+
+        if ((m_default_mode || m_mfg_mode == MfgMode::DeferDrones) && m_task_data && facility_name() == "Mfg") {
             if (cur_product_detection_valid && m_product == "PureGold") {
                 m_task_data->gold_station_indices.emplace(m_cur_facility_index);
             }
@@ -392,7 +405,7 @@ bool asst::InfrastProductionTask::shift_facility_list()
             m_task_data->gold_station_num = static_cast<int>(m_task_data->gold_station_indices.size());
         }
 
-        if (m_inspect_only) {
+        if (m_mfg_mode == MfgMode::Inspect) {
             continue;
         }
 
@@ -522,9 +535,9 @@ bool asst::InfrastProductionTask::shift_facility_list()
         }
 
         // 自定义基建 Post 无人机（含空意图/编组失败保持原样的房间）
-        if (!try_use_custom_post_drone() && !m_is_custom && cur_product_detection_valid &&
-            cur_product_for_non_custom_drone == m_drones_usage_from_params && m_drones_usage_from_params != "_NotUse" &&
-            m_drones_usage_from_params != "_Used") {
+        if (!try_use_custom_post_drone() && !m_is_custom && m_mfg_mode != MfgMode::DeferDrones &&
+            cur_product_detection_valid && cur_product_for_non_custom_drone == m_drones_usage_from_params &&
+            m_drones_usage_from_params != "_NotUse" && m_drones_usage_from_params != "_Used") {
             if (use_drone()) {
                 m_drones_usage_from_params = "_Used";
             }
