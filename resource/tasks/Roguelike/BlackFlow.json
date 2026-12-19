@@ -49,6 +49,7 @@
             "BlackFlow@Roguelike@InventoryCleanupReturnToMap*5",
             "BlackFlow@Roguelike@MovementInventoryClose*3",
             "BlackFlow@Roguelike@Page-Door-Wait*10",
+            "BlackFlow@Roguelike@StageEncounterJudgeClickRetry*6",
             "BlackFlow@Roguelike@StageEncounterLeaveConfirm*3",
             "BlackFlow@Roguelike@StageTraderInvestSystemEnter*3",
             "BlackFlow@Roguelike@StageTraderInvestCancel*3",
@@ -2014,12 +2015,30 @@
     },
     "BlackFlow@Roguelike@StageEncounterJudgeClick2": {
         "baseTask": "Roguelike@StageEncounterJudgeClick2",
-        "next": ["BlackFlow@Roguelike@StageEncounterJudgeOption"]
+        "next": [
+            "BlackFlow@Roguelike@StageEncounterJudgeClick2@LoadingText",
+            "BlackFlow@Roguelike@StageEncounterJudgeOptionsReady",
+            "BlackFlow@Roguelike@StageEncounterJudgeClickRetry"
+        ]
+    },
+    "BlackFlow@Roguelike@StageEncounterJudgeClickRetry": {
+        "Doc": "遭遇页仍停留在居中叙述阶段、右侧选项尚未展开时继续点击推进，避免过早识别标题。",
+        "baseTask": "Roguelike@StageEncounterJudgeClick2",
+        "postDelay": 500,
+        "maxTimes": 6,
+        "next": ["BlackFlow@Roguelike@StageEncounterJudgeClick2#next"],
+        "exceededNext": ["BlackFlow@Roguelike@StageEncounterJudgeOption"]
     },
     "BlackFlow@Roguelike@StageEncounterJudgeOption": {
         "algorithm": "JustReturn",
         "Doc": "本任务注册了插件 RoguelikeStageEncounterTaskPlugin。",
+        "reduceOtherTimes": ["BlackFlow@Roguelike@StageEncounterJudgeClickRetry*6"],
         "next": ["BlackFlow@Roguelike@StageEncounterResult"]
+    },
+    "BlackFlow@Roguelike@StageEncounterJudgeOptionsReady": {
+        "baseTask": "BlackFlow@RoguelikeEncounterOptionAnalyzer-OptionHeaderBar",
+        "template": "BlackFlow@RoguelikeEncounterOptionAnalyzer-OptionHeaderBar-40.png",
+        "next": ["BlackFlow@Roguelike@StageEncounterJudgeOption"]
     },
     "BlackFlow@Roguelike@StageEncounterLeaveConfirm": {
         "templThreshold": 0.7,
