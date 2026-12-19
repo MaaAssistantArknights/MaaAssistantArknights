@@ -945,7 +945,7 @@ public class AsstProxy
 
     // Init 时按配置与显卡可用性解析出的选择；内核的 GPU 设备在资源加载后不能切换，
     // 之后的 GPU 提示一律读它而不重新解析，避免运行期间显卡状态变化使提示与实际使用的设备不符
-    private GpuOption.GpuSelection? _gpuSelection;
+    private volatile GpuOption.GpuSelection? _gpuSelection;
 
     // 销毁开始（锁内置位）后 Core 回调一律丢弃
     private volatile bool _destroying;

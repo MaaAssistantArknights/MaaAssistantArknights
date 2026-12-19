@@ -160,14 +160,14 @@ public abstract class GpuOption
             i++;
 
             var desc = adapter.GetDesc1();
-            var instancePath = GetAdapterInstancePath(desc.AdapterLuid);
-            var driverInfo = GetGpuDriverInformation(desc.Description.ToString(), instancePath);
-
             if (((uint)desc.Flags & (uint)DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE) != 0)
             {
                 // skip software device
                 continue;
             }
+
+            var instancePath = GetAdapterInstancePath(desc.AdapterLuid);
+            var driverInfo = GetGpuDriverInformation(desc.Description.ToString(), instancePath);
 
             if (!CheckD3D12Support(adapter, requireFl12: false)
                 || (instancePath != null && IsIndirectDisplayAdapter(instancePath)))
@@ -429,12 +429,12 @@ public abstract class GpuOption
         var options = availableOptions ?? GetGpuOptions();
 
         var result = options.OfType<SystemDefaultOption>().FirstOrDefault(Disable);
-        if (preferredGpuInstancePath != string.Empty)
+        if (!string.IsNullOrEmpty(preferredGpuInstancePath))
         {
             result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.InstancePath, preferredGpuInstancePath, StringComparison.Ordinal)) ?? result;
         }
 
-        if (result is SystemDefaultOption && preferredGpuDescription != string.Empty)
+        if (result is not SpecificGpuOption && !string.IsNullOrEmpty(preferredGpuDescription))
         {
             // instance path lookup failed, fallback to description (name) lookup
             result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.GpuInfo.Description, preferredGpuDescription, StringComparison.OrdinalIgnoreCase)) ?? result;
@@ -482,7 +482,7 @@ public abstract class GpuOption
 
     /// <summary>
     /// Gets a value indicating whether no inference device can be created on the adapter at all.
-    /// Only the system default option carries this state, since every other adapter in it is not listed.
+    /// Only the system default option carries this state, since every other adapter in this state is not listed.
     /// </summary>
     public bool IsUnavailable { get; set; }
 
@@ -571,6 +571,6 @@ public abstract class GpuOption
 
         public override int GetHashCode() => HashCode.Combine(typeof(SpecificGpuOption), _description, _index, _instancePath);
 
-        public override string ToString() => ShowIndex ? _description.Description + $" (GPU {_index})" : _description.Description.ToString();
+        public override string ToString() => ShowIndex ? $"{GpuInfo.Description} (GPU {_index})" : GpuInfo.Description;
     }
 }
