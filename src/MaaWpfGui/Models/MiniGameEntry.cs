@@ -82,6 +82,16 @@ public class MiniGameEntry
     public string? Activity { get; set; }
 
     /// <summary>
+    /// Gets or sets an optional predicate evaluating whether the current game client is adapted for this entry.
+    /// </summary>
+    public Func<bool>? IsClientSupported { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the current game client is adapted for this entry.
+    /// </summary>
+    public bool IsAdapted => IsClientSupported?.Invoke() ?? true;
+
+    /// <summary>
     /// Gets a value indicating whether gets whether activity is currently open (based on UtcStartTime/UtcExpireTime).
     /// </summary>
     public bool BeingOpen => !NotOpenYet && !IsExpired;
