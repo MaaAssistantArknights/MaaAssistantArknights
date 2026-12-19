@@ -50,8 +50,8 @@
                 Content="{DynamicResource TaskQueue.WorkshopMaintain.AddPlan}" />
             <hc:SplitButton
                 hc:BorderElement.CornerRadius="0,4,4,0"
-                Click="PresetSplitButton_Click"
-                Content="{DynamicResource TaskQueue.WorkshopMaintain.Preset}">
+                Content="{DynamicResource TaskQueue.WorkshopMaintain.Preset}"
+                Click="{s:Action OpenPresetDropDown}">
                 <hc:SplitButton.DropDownContent>
                     <StackPanel>
                         <Menu

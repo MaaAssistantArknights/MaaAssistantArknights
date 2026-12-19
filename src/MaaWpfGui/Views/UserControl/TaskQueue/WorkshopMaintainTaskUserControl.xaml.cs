@@ -11,10 +11,6 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
-using System.Windows;
-using MaaWpfGui.Utilities.ValueType;
-using MaaWpfGui.ViewModels.UserControl.TaskQueue;
-
 namespace MaaWpfGui.Views.UserControl.TaskQueue;
 
 /// <summary>
@@ -30,22 +26,4 @@ public partial class WorkshopMaintainTaskUserControl : System.Windows.Controls.U
         InitializeComponent();
     }
 
-    /// <summary>
-    /// SplitButton 左半边点击时也展开下拉。
-    /// </summary>
-    private void PresetSplitButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is HandyControl.Controls.SplitButton splitButton)
-        {
-            splitButton.IsDropDownOpen = true;
-        }
-    }
-
-    private void PresetMenuClick(object sender, RoutedEventArgs e)
-    {
-        if (e.OriginalSource is System.Windows.Controls.MenuItem { DataContext: GenericCombinedData<string> item })
-        {
-            WorkshopMaintainTaskUserControlModel.Instance.AddPresetPlan(item.Value);
-        }
-    }
 }

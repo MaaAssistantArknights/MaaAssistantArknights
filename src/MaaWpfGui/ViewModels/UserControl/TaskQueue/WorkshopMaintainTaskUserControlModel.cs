@@ -176,6 +176,32 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
         ("Purple", "TaskQueue.WorkshopMaintain.PresetPurple"),
         ("BlueRock", "TaskQueue.WorkshopMaintain.PresetBlueRock"));
 
+    /// <summary>
+    /// SplitButton 点击（含左半边）时展开预设下拉。
+    /// </summary>
+    /// <param name="sender">触发事件的控件。</param>
+    [UsedImplicitly]
+    public void OpenPresetDropDown(object sender)
+    {
+        if (sender is HandyControl.Controls.SplitButton splitButton)
+        {
+            splitButton.IsDropDownOpen = true;
+        }
+    }
+
+    /// <summary>
+    /// 预设菜单点击，从被点中的菜单项取预设值导入。
+    /// </summary>
+    /// <param name="sender">事件发送者。</param>
+    [UsedImplicitly]
+    public void PresetMenuClick(object sender)
+    {
+        if (sender is System.Windows.Controls.MenuItem { DataContext: GenericCombinedData<string> item })
+        {
+            AddPresetPlan(item.Value);
+        }
+    }
+
     public void AddPresetPlan(string preset)
     {
         var items = MaterialList.Select(i => i.Value).ToList();
