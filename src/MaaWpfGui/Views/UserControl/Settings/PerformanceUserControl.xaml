@@ -36,17 +36,16 @@
             ItemsSource="{Binding GpuOptions}"
             PreviewMouseWheel="{s:Action DisableComboBoxScrollWhenClosed,
                                          Target={x:Type helper:MouseWheelHelper}}"
-            SelectedItem="{Binding ActiveGpuOption}">
+            SelectedItem="{Binding ActiveGpuOption}"
+            SelectionChanged="{s:Action RevertDisabledGpuSelection,
+                                        Target={x:Type settings_vms:PerformanceUserControlModel}}">
             <hc:ComboBox.ItemContainerStyle>
                 <Style BasedOn="{StaticResource ComboBoxItemBaseStyle}" TargetType="{x:Type ComboBoxItem}">
+                    <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
                     <Style.Triggers>
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsDeprecated}" Value="True" />
-                                <Condition Binding="{Binding DataContext.AllowDeprecatedGpu, RelativeSource={RelativeSource AncestorType=hc:ComboBox}}" Value="False" />
-                            </MultiDataTrigger.Conditions>
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </MultiDataTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
                     </Style.Triggers>
                 </Style>
             </hc:ComboBox.ItemContainerStyle>

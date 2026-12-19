@@ -631,19 +631,12 @@ public class AsstProxy
     /// </summary>
     /// <remarks>
     /// 当 GPU 不受推荐（存在兼容性问题）、驱动版本过旧（超过两年）或驱动信息无法读取时，
-    /// 会向任务队列写入警告级别的日志。
+    /// 会向任务队列写入警告级别的日志；系统默认 GPU 不可用、GPU 加速因此未启用时同样会提示。
+    /// 提示一律依据启动（Init）时解析出的选择，不重新解析。
     /// 本方法在程序启动（Init）与每次开始运行时都会调用，
     /// 以保证提示在日志被清空后仍能重新显示，避免被自动运行刷掉。
     /// </remarks>
     public void LogGpuStatus()
-    {
-        if (!Bootstrapper.IsDemoMode && GpuOption.GetCurrent() is GpuOption.EnableOption option)
-        {
-            LogGpuStatus(option);
-        }
-    }
-
-    private void LogGpuStatus(GpuOption.EnableOption x)
     {
         if (Bootstrapper.IsDemoMode)
         {
@@ -651,6 +644,38 @@ public class AsstProxy
             return;
         }
 
+        if (_gpuSelection is not { } selection)
+        {
+            return;
+        }
+
+        if (selection.Option is GpuOption.EnableOption x)
+        {
+            LogGpuStatus(x);
+        }
+        else if (selection.UnusableDefault is { } unusableDefault)
+        {
+            LogGpuAutoFallback(unusableDefault);
+        }
+    }
+
+    /// <summary>
+    /// 系统默认 GPU 不可用、GPU 加速因此未启用时，在任务队列与日志中输出原因。
+    /// </summary>
+    /// <param name="systemDefault">不可用的系统默认 GPU。</param>
+    private void LogGpuAutoFallback(GpuOption.SystemDefaultOption systemDefault)
+    {
+        var description = systemDefault.GpuInfo.Description;
+        var unavailable = systemDefault.IsUnavailable;
+        var message = LocalizationHelper.GetStringFormat(
+            unavailable ? "Settings.Performance.Gpu.DefaultUnavailableMessage" : "Settings.Performance.Gpu.DefaultDeprecatedMessage",
+            description);
+        Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+        _logger.Warning("GPU acceleration disabled: system default GPU {0} is {1}", description, unavailable ? "unavailable" : "deprecated");
+    }
+
+    private void LogGpuStatus(GpuOption.EnableOption x)
+    {
         var info = x.GpuInfo;
         var description = info?.Description;
         var version = info?.DriverVersion;
@@ -701,9 +726,12 @@ public class AsstProxy
             return;
         }
 
-        if (GpuOption.GetCurrent() is GpuOption.EnableOption x)
+        var gpuSelection = GpuOption.ResolveCurrent(null);
+        _gpuSelection = gpuSelection;
+        LogGpuStatus();
+
+        if (gpuSelection.Option is GpuOption.EnableOption x)
         {
-            LogGpuStatus(x);
             var backend = ConfigFactory.Root.Gui.Performance.Backend;
             var selector = backend switch
             {
@@ -914,6 +942,10 @@ public class AsstProxy
     // 保护 _handle 的读写快照；销毁在锁内原子取走并清零，使并发调用者只会拿到销毁前句柄或 Zero
     private readonly object _handleLock = new();
     private AsstHandle _handle;
+
+    // Init 时按配置与显卡可用性解析出的选择；内核的 GPU 设备在资源加载后不能切换，
+    // 之后的 GPU 提示一律读它而不重新解析，避免运行期间显卡状态变化使提示与实际使用的设备不符
+    private volatile GpuOption.GpuSelection? _gpuSelection;
 
     // 销毁开始（锁内置位）后 Core 回调一律丢弃
     private volatile bool _destroying;
