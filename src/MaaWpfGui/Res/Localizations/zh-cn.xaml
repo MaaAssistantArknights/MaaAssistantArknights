@@ -1160,6 +1160,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">这通常是显卡驱动瞬时异常导致 DWM 桌面组合不可用，程序将尝试继续运行。如果界面显示异常，请手动重启 MAA；并建议检查并更新显卡驱动。</system:String>
     <system:String x:Key="Error.Solution.DragDrop">这通常是在拖拽操作进行过程中重复拖动导致的偶发崩溃，不影响功能，可忽略。如频繁出现，请避免在拖拽过程中重复操作。</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">文件被占用，请重启电脑后重试。</system:String>
+    <system:String x:Key="Error.Solution.FileLockedByProcess">文件 {0} 正被以下程序占用：\n{1}\n\n请先关闭上述程序后再试。若为安全软件导致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重启电脑后重试。</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">请勿直接移动 MAA.exe 文件。若需更改软件位置，请移动整个文件夹；或右键 MAA.exe 创建快捷方式，然后将快捷方式移动到其他位置。</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">打开链接失败，请前往 ｢Windows 设置｣ 选择默认浏览器。</system:String>
     <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">解压更新包失败。建议先尝试重新启动 MAA.exe，如仍无法解决，请重启电脑后再试。请勿手动解压更新包，以免遗漏必要的文件删除操作。</system:String>
@@ -2619,6 +2620,7 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
     <system:String x:Key="VersionUpdate.CheckNetworking">请检查网络连接或代理。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.Detected">上次自动更新失败，当前安装可能不完整，本次启动已跳过资源加载。请在接下来的对话框中选择修复方式。\n\n失败原因：{0}</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLocked">更新过程中移动文件失败。文件可能被安全软件扫描、拦截或锁定，也可能被其他程序占用。若为安全软件导致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重启电脑后重试。</system:String>
+    <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLockedByProcess">更新过程中移动文件失败，文件 {0} 正被以下程序占用：\n{1}\n\n请先关闭上述程序后再试。若为安全软件导致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重启电脑后重试。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonPackageError">更新包或其解压产物可能已损坏或不完整。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonUnknown">未知原因，详情请查看 debug 文件夹中的 gui.log。</system:String>
     <system:String x:Key="VersionUpdate.FullPackageUpgrade.Tip">请下载完整包并解压到新的文件夹，切勿直接覆盖原文件夹。\n可将原有的 config、data 与 debug 文件夹复制到新文件夹中，以保留原有配置和日志。</system:String>

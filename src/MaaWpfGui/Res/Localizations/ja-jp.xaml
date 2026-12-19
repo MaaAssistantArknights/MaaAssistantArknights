@@ -1163,6 +1163,7 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">これは通常、グラフィックスドライバの一時的な問題により DWM デスクトップ合成が無効化されたことによるものです。MAA は実行を継続しようとします。UI の表示に異常がある場合は MAA を手動で再起動し、グラフィックスドライバの確認と更新を行ってください。</system:String>
     <system:String x:Key="Error.Solution.DragDrop">これは通常、ドラッグ操作の進行中に繰り返しドラッグしたことによる偶発的なクラッシュです。機能には影響せず、無視できます。頻繁に発生する場合は、操作中の繰り返しドラッグを避けてください。</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">ファイルが占有されています。コンピュータを再起動して再試行してください。</system:String>
+    <system:String x:Key="Error.Solution.FileLockedByProcess">ファイル {0} は以下のプログラムによって占有されています：\n{1}\n\n上記のプログラムを終了してからもう一度お試しください。セキュリティソフトが原因の場合は、{key=VersionUpdate.SecurityWhitelist.Tip} PC を再起動してからもう一度試すこともできます。</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">MAA.exe ファイルを単独で移動しないでください。ソフトウェアの場所を変更する必要がある場合は、フォルダー全体を移動するか、このフォルダーに MAA.exe のショートカットを作成してから、ショートカットを別の場所にドラッグしてください。</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">リンクを開けませんでした。Windows 設定に移動してデフォルトのブラウザを選択してください。</system:String>
     <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">アップデートパッケージの解凍に失敗しました。まずは MAA.exe の再起動をお試しください。問題が解決しない場合は、PC を再起動して再度お試しください。必要なファイルの削除が行われない可能性があるため、手動で解凍しないでください。</system:String>
@@ -2621,6 +2622,7 @@ MAA はカスタム編成から各ランク 2 人ずつ★6 オペレーター�
     <system:String x:Key="VersionUpdate.CheckNetworking">ネットワークの接続状況とプロクシの設定を確認してください。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.Detected">前回の自動更新に失敗したため、現在のインストールが不完全な可能性があり、今回の起動ではリソースの読み込みをスキップしました。次のダイアログで修復方法を選択してください。\n\n失敗理由：{0}</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLocked">更新中のファイル移動に失敗しました。セキュリティソフトによるスキャン・ブロック・ロック、または他のプログラムによる占有が考えられます。セキュリティソフトが原因の場合は、{key=VersionUpdate.SecurityWhitelist.Tip} PC を再起動してからもう一度試すこともできます。</system:String>
+    <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLockedByProcess">更新中のファイル移動に失敗しました。ファイル {0} は以下のプログラムによって占有されています：\n{1}\n\n上記のプログラムを終了してからもう一度お試しください。セキュリティソフトが原因の場合は、{key=VersionUpdate.SecurityWhitelist.Tip} PC を再起動してからもう一度試すこともできます。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonPackageError">更新パッケージまたはその展開ファイルが破損・不完全な可能性があります。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonUnknown">原因は不明です。詳細は debug フォルダーの gui.log を確認してください。</system:String>
     <system:String x:Key="VersionUpdate.FullPackageUpgrade.Tip">完全パッケージをダウンロードし、既存のフォルダーを上書きせずに新しいフォルダーに解凍してください。\n設定とログを保持するには、元の config、data、および debug フォルダーを新しいフォルダーにコピーしてください。</system:String>

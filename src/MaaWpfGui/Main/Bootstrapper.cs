@@ -71,6 +71,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     private static CancellationTokenSource _instanceKeepAwakeListenerCancellation;
     private static MemoryMappedFile _keepAwakeDataFile;
     private static MemoryMappedViewAccessor _keepAwakeDataView;
+    private static string _pendingUpdatePreApplyWarningReason;
 
     private static string KeepAwakeDataName => "MAA_KEEPAWAKEDATA_" + InstanceKey;
 
@@ -764,6 +765,12 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             PendingUpdateApplier.MarkDelegatedUpdateFailure(pendingUpdateResult.FailureReason ?? string.Empty);
             MarkResourceBroken();
         }
+        else if (pendingUpdateResult.Status == PendingUpdateApplyResult.StatusKind.Failed &&
+                 PendingUpdateApplier.HasFileLockDetails(pendingUpdateResult.FailureReason))
+        {
+            // 安装尚未改动但明确因文件被其他进程占用导致本次更新中止：延后至主窗口显示后提示具体占用软件
+            _pendingUpdatePreApplyWarningReason = pendingUpdateResult.FailureReason;
+        }
 
         _logger.Warning("Pending update package could not be applied, continuing with normal startup");
         return true;
@@ -1213,6 +1220,17 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         Instances.InstantiateOnRootViewDisplayed(Container);
         StartInstanceActivationListener();
         StartInstanceKeepAwakeListener();
+
+        if (!string.IsNullOrEmpty(_pendingUpdatePreApplyWarningReason))
+        {
+            string warningReason = _pendingUpdatePreApplyWarningReason;
+            _pendingUpdatePreApplyWarningReason = null;
+            _ = Task.Run(() => MessageBoxHelper.Show(
+                PendingUpdateApplier.GetDelegatedUpdateFailureDescription(warningReason),
+                LocalizationHelper.GetString("Common.Warning"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning));
+        }
 
         // 如果 IsFirstBootAfterUpdate 从 false 变为 true，说明这次启动只是解压更新包，不用执行后续逻辑
         if (!wasFirstBoot && Instances.VersionUpdateDialogViewModel.IsFirstBootAfterUpdate)
@@ -1751,8 +1769,10 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             return;
         }
 
+        // 立即查询占用进程，避免等错误弹窗打开后瞬时占用已释放
+        FileLockHelper.FileLockReport fileLockReport = FileLockHelper.TryInspectException(e.Exception);
         LogUnhandledException(e.Exception);
-        ShowErrorDialog(e.Exception);
+        ShowErrorDialog(e.Exception, fileLockReport);
         e.Handled = true;
     }
 
@@ -1766,7 +1786,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         _logger.Fatal(exception, "Unhandled exception occurred");
     }
 
-    private static void ShowErrorDialog(Exception exception)
+    private static void ShowErrorDialog(Exception exception, FileLockHelper.FileLockReport fileLockReport = null)
     {
         Application.Current.Dispatcher.Invoke(() => {
             // 这些异常虽然会导致崩溃，但不需要退出程序
@@ -1782,7 +1802,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                  details.Contains("Desktop composition is disabled") ||
                  details.Contains("0x80263001"));
 
-            var errorView = new ErrorDialogView(exception, shouldExit: !isDwmCompositionDisabledException);
+            var errorView = new ErrorDialogView(exception, shouldExit: !isDwmCompositionDisabledException, fileLockReport);
             errorView.ShowDialog();
         });
     }

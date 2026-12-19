@@ -68,6 +68,11 @@ public partial class ErrorDialogView : INotifyPropertyChanged
     }
 
     public ErrorDialogView(Exception exc, bool shouldExit)
+        : this(exc, shouldExit, null)
+    {
+    }
+
+    internal ErrorDialogView(Exception exc, bool shouldExit, FileLockHelper.FileLockReport? fileLockReport)
     {
         InitializeComponent();
         var exc0 = exc;
@@ -90,7 +95,7 @@ public partial class ErrorDialogView : INotifyPropertyChanged
         var details = exc0.ToString();
         ExceptionMessage = error;
         ExceptionDetails = details;
-        PossibleSolution = GetSolution(error, details);
+        PossibleSolution = GetSolution(error, details, exc0, fileLockReport);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExceptionMessage)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PossibleSolution)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExceptionDetails)));
@@ -111,7 +116,7 @@ public partial class ErrorDialogView : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private static string GetSolution(string error, string details)
+    private static string GetSolution(string error, string details, Exception exception, FileLockHelper.FileLockReport? fileLockReport)
     {
         _ = error; // To avoid warning
         if (details.Contains("MaaCore.dll not found!") ||
@@ -139,7 +144,17 @@ public partial class ErrorDialogView : INotifyPropertyChanged
             return LocalizationHelper.GetString("Error.Solution.SelectDefaultBrowser");
         }
 
-        if (details.Contains("System.IO.File.InternalMove"))
+        if (fileLockReport is { LockingProcesses.Count: > 0 })
+        {
+            string displayPath = FileLockHelper.FormatDisplayPath(fileLockReport.LockedFile);
+            string processList = FileLockHelper.FormatProcessBulletList(fileLockReport.LockingProcesses);
+            return LocalizationHelper.GetStringFormat(
+                "Error.Solution.FileLockedByProcess",
+                displayPath,
+                processList);
+        }
+
+        if (details.Contains("System.IO.File.InternalMove") || FileLockHelper.IsSharingOrLockViolation(exception))
         {
             return LocalizationHelper.GetString("Error.Solution.FailedToMove");
         }

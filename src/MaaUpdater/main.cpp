@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <restartmanager.h>
 #include <shellapi.h>
 
 #include <cstdarg>
@@ -110,6 +111,27 @@ static bool ForceRemoveDirectoryRecursive(const std::wstring& dir);
 static bool InstallFileAtomic(const std::wstring& sourcePath, const std::wstring& targetPath);
 static void CleanupPendingDeleteFiles(const std::wstring& rootDir);
 
+// Restart Manager helpers for identifying processes holding locked files
+struct LockingProcessInfo
+{
+    DWORD pid = 0;
+    std::wstring appName;
+    std::wstring serviceShortName;
+    std::wstring imagePath;
+    DWORD appType = 0;
+};
+
+static std::wstring TrimWhitespace(const std::wstring& text);
+static std::wstring SanitizeSingleLine(const std::wstring& text);
+static std::wstring ExtractFileName(const std::wstring& path);
+static std::wstring StripExeExtension(const std::wstring& name);
+static std::wstring TryGetProcessImagePath(DWORD pid, const FILETIME& expectedStartTime);
+static std::wstring FormatLockingProcessForUi(const LockingProcessInfo& info);
+static bool QueryAndLogLockingProcesses(const std::wstring& filePath, std::vector<LockingProcessInfo>& outProcesses);
+static std::wstring BuildFileLockFailureReason(
+    const std::wstring& baseReason,
+    const std::vector<std::wstring>& candidateFiles);
+
 struct UpdateProgressUi
 {
     bool enabled = false;
@@ -143,6 +165,8 @@ static bool g_writeConsoleLog = false;
 static bool g_suppressProgressUi = false;
 static UpdateProgressUi g_progressUi;
 static ProgressUiTheme g_progressUiTheme;
+// 最近一次文件操作失败的具体文件路径（用于目录备份/删除失败时辅助 Restart Manager 定位被锁子文件）
+static std::wstring g_lastFailedFilePath;
 
 static constexpr wchar_t PROGRESS_WINDOW_CLASS_NAME[] = L"MaaUpdaterProgressWindow";
 static constexpr int PROGRESS_WINDOW_WIDTH = 540;
@@ -895,6 +919,7 @@ static bool CopyDirectoryRecursive(const std::wstring& sourceDir, const std::wst
 
         EnsureParentDirectory(destinationChild);
         if (!CopyFileW(sourceChild.c_str(), destinationChild.c_str(), FALSE)) {
+            g_lastFailedFilePath = sourceChild;
             FindClose(hFind);
             return false;
         }
@@ -1678,6 +1703,7 @@ static bool ForceDeleteFile(const std::wstring& path)
         return true;
     }
 
+    g_lastFailedFilePath = path;
     WriteLogF(L"All deletion strategies failed for: %ls (error=%u)", path.c_str(), GetLastError());
     return false;
 }
@@ -1822,6 +1848,338 @@ static void CleanupPendingDeleteFiles(const std::wstring& rootDir)
     if (cleanedCount > 0) {
         WriteLogF(L"Cleaned up %d pending-delete file(s).", cleanedCount);
     }
+}
+
+// ---------------------------------------------------------------------------
+// Restart Manager lock-detection helpers
+// ---------------------------------------------------------------------------
+
+using RmStartSessionFn = DWORD(WINAPI*)(DWORD*, DWORD, WCHAR[]);
+using RmRegisterResourcesFn = DWORD(WINAPI*)(DWORD, UINT, LPCWSTR[], UINT, RM_UNIQUE_PROCESS[], UINT, LPCWSTR[]);
+using RmGetListFn = DWORD(WINAPI*)(DWORD, UINT*, UINT*, RM_PROCESS_INFO[], LPDWORD);
+using RmEndSessionFn = DWORD(WINAPI*)(DWORD);
+
+struct RestartManagerApi
+{
+    HMODULE module = nullptr;
+    RmStartSessionFn startSession = nullptr;
+    RmRegisterResourcesFn registerResources = nullptr;
+    RmGetListFn getList = nullptr;
+    RmEndSessionFn endSession = nullptr;
+    bool initialized = false;
+
+    bool EnsureLoaded()
+    {
+        if (initialized) {
+            return startSession != nullptr && registerResources != nullptr &&
+                   getList != nullptr && endSession != nullptr;
+        }
+        initialized = true;
+
+        // 动态加载 rstrtmgr.dll，避免在精简 Wine 等环境下因静态导入表缺失而无法启动
+        module = LoadLibraryW(L"rstrtmgr.dll");
+        if (module == nullptr) {
+            WriteLogF(L"RestartManager: failed to load rstrtmgr.dll (error=%u)", GetLastError());
+            return false;
+        }
+
+        startSession = reinterpret_cast<RmStartSessionFn>(GetProcAddress(module, "RmStartSession"));
+        registerResources = reinterpret_cast<RmRegisterResourcesFn>(GetProcAddress(module, "RmRegisterResources"));
+        getList = reinterpret_cast<RmGetListFn>(GetProcAddress(module, "RmGetList"));
+        endSession = reinterpret_cast<RmEndSessionFn>(GetProcAddress(module, "RmEndSession"));
+
+        if (startSession == nullptr || registerResources == nullptr ||
+            getList == nullptr || endSession == nullptr) {
+            WriteLog(L"RestartManager: required exports not found in rstrtmgr.dll");
+            FreeLibrary(module);
+            module = nullptr;
+            startSession = nullptr;
+            registerResources = nullptr;
+            getList = nullptr;
+            endSession = nullptr;
+            return false;
+        }
+
+        return true;
+    }
+};
+
+static RestartManagerApi g_restartManagerApi;
+
+static std::wstring TrimWhitespace(const std::wstring& text)
+{
+    size_t start = 0;
+    while (start < text.size() && (text[start] == L' ' || text[start] == L'\t' || text[start] == L'\r' || text[start] == L'\n')) {
+        ++start;
+    }
+    size_t end = text.size();
+    while (end > start && (text[end - 1] == L' ' || text[end - 1] == L'\t' || text[end - 1] == L'\r' || text[end - 1] == L'\n')) {
+        --end;
+    }
+    return text.substr(start, end - start);
+}
+
+static std::wstring SanitizeSingleLine(const std::wstring& text)
+{
+    std::wstring sanitized = text;
+    for (wchar_t& ch : sanitized) {
+        if (ch == L'\r' || ch == L'\n') {
+            ch = L' ';
+        }
+    }
+    return TrimWhitespace(sanitized);
+}
+
+static std::wstring ExtractFileName(const std::wstring& path)
+{
+    size_t sep = path.find_last_of(L"\\/");
+    return sep == std::wstring::npos ? path : path.substr(sep + 1);
+}
+
+static std::wstring StripExeExtension(const std::wstring& name)
+{
+    if (name.size() > 4 && _wcsicmp(name.c_str() + name.size() - 4, L".exe") == 0) {
+        return name.substr(0, name.size() - 4);
+    }
+    return name;
+}
+
+static std::wstring TryGetProcessImagePath(DWORD pid, const FILETIME& expectedStartTime)
+{
+    HANDLE hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (hProc == nullptr) {
+        return {};
+    }
+
+    std::wstring imagePath;
+    bool hasExpectedStartTime = expectedStartTime.dwLowDateTime != 0 || expectedStartTime.dwHighDateTime != 0;
+    bool sameInstance = true;
+    if (hasExpectedStartTime) {
+        FILETIME createTime {}, exitTime {}, kernelTime {}, userTime {};
+        sameInstance = GetProcessTimes(hProc, &createTime, &exitTime, &kernelTime, &userTime) != FALSE &&
+                       CompareFileTime(&createTime, &expectedStartTime) == 0;
+    }
+
+    if (sameInstance) {
+        wchar_t buf[MAX_PATH * 4];
+        DWORD size = _countof(buf);
+        if (QueryFullProcessImageNameW(hProc, 0, buf, &size) != FALSE) {
+            imagePath.assign(buf, size);
+        }
+    }
+
+    CloseHandle(hProc);
+    return imagePath;
+}
+
+// 仅在能够得到明确软件/进程名时返回展示串，格式为 ｢Name (ExeName, PID: 1234)｣ 或 ｢Name (PID: 1234)｣ ；
+// 名称全部为空时返回空字符串，仅写日志不展示到 UI
+static std::wstring FormatLockingProcessForUi(const LockingProcessInfo& info)
+{
+    if (info.pid == 0) {
+        return {};
+    }
+
+    std::wstring appName = SanitizeSingleLine(info.appName);
+    std::wstring serviceName = SanitizeSingleLine(info.serviceShortName);
+    std::wstring exeName = SanitizeSingleLine(ExtractFileName(info.imagePath));
+    std::wstring pidText = std::to_wstring(info.pid);
+
+    if (!appName.empty()) {
+        if (!exeName.empty()) {
+            std::wstring exeStem = StripExeExtension(exeName);
+            if (_wcsicmp(appName.c_str(), exeName.c_str()) == 0 ||
+                _wcsicmp(appName.c_str(), exeStem.c_str()) == 0) {
+                return exeName + L" (PID: " + pidText + L")";
+            }
+            return appName + L" (" + exeName + L", PID: " + pidText + L")";
+        }
+
+        if (!serviceName.empty() && _wcsicmp(appName.c_str(), serviceName.c_str()) != 0) {
+            return appName + L" (" + serviceName + L", PID: " + pidText + L")";
+        }
+
+        return appName + L" (PID: " + pidText + L")";
+    }
+
+    if (!exeName.empty()) {
+        return exeName + L" (PID: " + pidText + L")";
+    }
+
+    if (!serviceName.empty()) {
+        return serviceName + L" (PID: " + pidText + L")";
+    }
+
+    return {};
+}
+
+static bool QueryAndLogLockingProcesses(const std::wstring& filePath, std::vector<LockingProcessInfo>& outProcesses)
+{
+    outProcesses.clear();
+
+    if (filePath.empty() || !PathExistsW(filePath) || IsDirectory(filePath)) {
+        return false;
+    }
+
+    if (!g_restartManagerApi.EnsureLoaded()) {
+        return false;
+    }
+
+    DWORD session = 0;
+    WCHAR sessionKey[CCH_RM_SESSION_KEY + 1] = {};
+    DWORD err = g_restartManagerApi.startSession(&session, 0, sessionKey);
+    if (err != ERROR_SUCCESS) {
+        WriteLogF(L"RestartManager: RmStartSession failed for %ls (error=%u)", filePath.c_str(), err);
+        return false;
+    }
+
+    auto endSession = [&]() {
+        g_restartManagerApi.endSession(session);
+    };
+
+    LPCWSTR files[] = { filePath.c_str() };
+    err = g_restartManagerApi.registerResources(session, 1, files, 0, nullptr, 0, nullptr);
+    if (err != ERROR_SUCCESS) {
+        WriteLogF(L"RestartManager: RmRegisterResources failed for %ls (error=%u)", filePath.c_str(), err);
+        endSession();
+        return false;
+    }
+
+    UINT needed = 0;
+    UINT count = 0;
+    DWORD rebootReasons = RmRebootReasonNone;
+    std::vector<RM_PROCESS_INFO> rawInfos;
+
+    for (int retry = 0; retry < 3; ++retry) {
+        err = g_restartManagerApi.getList(
+            session,
+            &needed,
+            &count,
+            count > 0 ? rawInfos.data() : nullptr,
+            &rebootReasons);
+        if (err == ERROR_MORE_DATA && needed > 0) {
+            rawInfos.resize(needed);
+            count = needed;
+            continue;
+        }
+        break;
+    }
+
+    if (err != ERROR_SUCCESS) {
+        WriteLogF(L"RestartManager: RmGetList failed for %ls (error=%u)", filePath.c_str(), err);
+        endSession();
+        return false;
+    }
+
+    DWORD selfPid = GetCurrentProcessId();
+    for (UINT i = 0; i < count; ++i) {
+        const RM_PROCESS_INFO& raw = rawInfos[i];
+        DWORD pid = raw.Process.dwProcessId;
+        if (pid == 0 || pid == selfPid) {
+            continue;
+        }
+
+        bool duplicate = false;
+        for (const auto& existing : outProcesses) {
+            if (existing.pid == pid) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (duplicate) {
+            continue;
+        }
+
+        LockingProcessInfo info;
+        info.pid = pid;
+        info.appName = raw.strAppName;
+        info.serviceShortName = raw.strServiceShortName;
+        info.imagePath = TryGetProcessImagePath(pid, raw.Process.ProcessStartTime);
+        info.appType = static_cast<DWORD>(raw.ApplicationType);
+        outProcesses.push_back(std::move(info));
+    }
+
+    endSession();
+
+    if (outProcesses.empty()) {
+        WriteLogF(L"RestartManager: no user-mode process reported locking %ls", filePath.c_str());
+        return false;
+    }
+
+    WriteLogF(L"RestartManager: %zu process(es) locking %ls:", outProcesses.size(), filePath.c_str());
+    for (const auto& info : outProcesses) {
+        WriteLogF(
+            L"  - PID=%u, App=%ls, Service=%ls, Type=%u, Path=%ls",
+            info.pid,
+            info.appName.c_str(),
+            info.serviceShortName.c_str(),
+            info.appType,
+            info.imagePath.empty() ? L"<unavailable>" : info.imagePath.c_str());
+    }
+
+    return true;
+}
+
+static std::wstring BuildFileLockFailureReason(
+    const std::wstring& baseReason,
+    const std::vector<std::wstring>& candidateFiles)
+{
+    constexpr size_t MAX_UI_LOCKING_PROCESSES = 5;
+
+    std::vector<std::wstring> uniqueCandidates;
+    for (const std::wstring& path : candidateFiles) {
+        if (path.empty() || !PathExistsW(path) || IsDirectory(path)) {
+            continue;
+        }
+        bool seen = false;
+        for (const std::wstring& existing : uniqueCandidates) {
+            if (_wcsicmp(existing.c_str(), path.c_str()) == 0) {
+                seen = true;
+                break;
+            }
+        }
+        if (!seen) {
+            uniqueCandidates.push_back(path);
+        }
+    }
+
+    std::wstring matchedFile;
+    std::vector<std::wstring> uiLockingProcesses;
+
+    for (const std::wstring& filePath : uniqueCandidates) {
+        std::vector<LockingProcessInfo> processes;
+        if (!QueryAndLogLockingProcesses(filePath, processes)) {
+            continue;
+        }
+
+        std::vector<std::wstring> formatted;
+        for (const auto& info : processes) {
+            std::wstring display = FormatLockingProcessForUi(info);
+            if (!display.empty()) {
+                formatted.push_back(std::move(display));
+                if (formatted.size() >= MAX_UI_LOCKING_PROCESSES) {
+                    break;
+                }
+            }
+        }
+
+        if (!formatted.empty()) {
+            matchedFile = filePath;
+            uiLockingProcesses = std::move(formatted);
+            break;
+        }
+    }
+
+    if (uiLockingProcesses.empty()) {
+        return baseReason;
+    }
+
+    std::wstring enriched = baseReason;
+    enriched += L"\nLockedFile: " + SanitizeSingleLine(matchedFile);
+    for (const std::wstring& entry : uiLockingProcesses) {
+        enriched += L"\nLockedBy: " + entry;
+    }
+    return enriched;
 }
 
 // ---------------------------------------------------------------------------
@@ -2052,12 +2410,14 @@ int wmain(int argc, wchar_t* argv[])
 
             WriteLog((L"Removing and backing up: " + targetPath + L" -> " + backupPath).c_str());
             installationModified = true;
+            g_lastFailedFilePath.clear();
             bool backupOk = isFullPackage
                 ? RecycleAndBackupPath(targetPath, backupPath)
                 : MoveExistingPathToBackup(targetPath, backupPath);
             if (!backupOk) {
-                failureReason = L"Failed to move to backup: " + targetPath;
-                WriteLog(failureReason.c_str());
+                std::wstring baseReason = L"Failed to move to backup: " + targetPath;
+                WriteLog(baseReason.c_str());
+                failureReason = BuildFileLockFailureReason(baseReason, { targetPath, g_lastFailedFilePath });
                 goto apply_failed;
             }
 
@@ -2088,12 +2448,14 @@ int wmain(int argc, wchar_t* argv[])
 
                 WriteLog((L"Backing up existing entry: " + targetPath).c_str());
                 installationModified = true;
+                g_lastFailedFilePath.clear();
                 bool backupOk = IsRecycleAndReplaceDirectory(rel)
                     ? RecycleAndBackupDirectory(targetPath, backupPath)
                     : MoveExistingPathToBackup(targetPath, backupPath);
                 if (!backupOk) {
-                    failureReason = L"Failed to back up existing entry: " + targetPath;
-                    WriteLog(failureReason.c_str());
+                    std::wstring baseReason = L"Failed to back up existing entry: " + targetPath;
+                    WriteLog(baseReason.c_str());
+                    failureReason = BuildFileLockFailureReason(baseReason, { targetPath, g_lastFailedFilePath });
                     goto apply_failed;
                 }
             }
@@ -2101,6 +2463,7 @@ int wmain(int argc, wchar_t* argv[])
             WriteLog((L"Installing new file: " + sourcePath + L" -> " + targetPath).c_str());
 
             bool installOk = false;
+            g_lastFailedFilePath.clear();
             DWORD sourceAttr = GetFileAttributesW(sourcePath.c_str());
             bool isSourceFile = (sourceAttr != INVALID_FILE_ATTRIBUTES) &&
                                 !(sourceAttr & FILE_ATTRIBUTE_DIRECTORY);
@@ -2128,8 +2491,9 @@ int wmain(int argc, wchar_t* argv[])
             }
 
             if (!installOk) {
-                failureReason = L"Failed to move file into place: " + sourcePath;
-                WriteLog(failureReason.c_str());
+                std::wstring baseReason = L"Failed to move file into place: " + sourcePath;
+                WriteLog(baseReason.c_str());
+                failureReason = BuildFileLockFailureReason(baseReason, { targetPath, sourcePath, g_lastFailedFilePath });
                 goto apply_failed;
             }
 
@@ -2218,7 +2582,7 @@ int wmain(int argc, wchar_t* argv[])
         }
         if (PathExistsW(successStatusFile))
             DeleteFileW(successStatusFile.c_str());
-        WriteLog((L"Update failed: " + failureReason).c_str());
+        WriteLog((L"Update failed: " + SanitizeSingleLine(failureReason)).c_str());
         ShowProgressUiFailure(failureReason);
     }
 
