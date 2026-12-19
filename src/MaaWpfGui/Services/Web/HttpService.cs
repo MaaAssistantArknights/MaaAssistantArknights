@@ -306,11 +306,11 @@ public class HttpService : IHttpService
                 // 记录初始化
                 long value = 0;
                 int valueInOneSecond = 0;
-                long fileMaximum = response.Content.Headers.ContentLength ?? 1;
+                long? fileMaximum = response.Content.Headers.ContentLength;
                 DateTime beforeDt = DateTime.Now;
 
                 // Dangerous action
-                VersionUpdateDialogViewModel.OutputDownloadProgress();
+                VersionUpdateDialogViewModel.OutputDownloadProgress(maximum: fileMaximum);
 
                 byte[] buffer = new byte[81920];
                 while (true)
