@@ -742,8 +742,12 @@ public class ConfigConverter
                     };
                 }
                 ConfigFactory.CurrentConfig.Gui.RuntimeSettings.DeployWithPause = ConfigurationHelper.GetValue(ConfigurationKeys.RoguelikeDeploymentWithPause, false);
-                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PreRunScript = ConfigurationHelper.GetValue(ConfigurationKeys.StartsWithScript, string.Empty);
-                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PostRunScript = ConfigurationHelper.GetValue(ConfigurationKeys.EndsWithScript, string.Empty);
+                var preRunScript = ConfigurationHelper.GetValue(ConfigurationKeys.StartsWithScript, string.Empty);
+                var postRunScript = ConfigurationHelper.GetValue(ConfigurationKeys.EndsWithScript, string.Empty);
+                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PreRunScript = preRunScript;
+                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PostRunScript = postRunScript;
+                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePreRunScript = !string.IsNullOrWhiteSpace(preRunScript);
+                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePostRunScript = !string.IsNullOrWhiteSpace(postRunScript);
                 ConfigFactory.CurrentConfig.Gui.RuntimeSettings.ExecuteScriptOnCopilot = ConfigurationHelper.GetValue(ConfigurationKeys.CopilotWithScript, false);
                 ConfigFactory.CurrentConfig.Gui.RuntimeSettings.ExecuteScriptOnManualStop = ConfigurationHelper.GetValue(ConfigurationKeys.ManualStopWithScript, false);
                 ConfigFactory.CurrentConfig.Gui.RuntimeSettings.BlockSleep = ConfigurationHelper.GetValue(ConfigurationKeys.BlockSleep, false);

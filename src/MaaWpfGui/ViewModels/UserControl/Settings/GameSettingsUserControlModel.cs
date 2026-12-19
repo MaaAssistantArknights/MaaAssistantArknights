@@ -141,7 +141,7 @@ public class GameSettingsUserControlModel : PropertyChangedBase
             SetAndNotify(ref field, value);
             ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePreRunScript = value;
         }
-    } = ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePreRunScript ?? !string.IsNullOrWhiteSpace(ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PreRunScript);
+    } = ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePreRunScript ?? false;
 
     public string StartsWithScript
     {
@@ -157,7 +157,7 @@ public class GameSettingsUserControlModel : PropertyChangedBase
             SetAndNotify(ref field, value);
             ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePostRunScript = value;
         }
-    } = ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePostRunScript ?? !string.IsNullOrWhiteSpace(ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PostRunScript);
+    } = ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePostRunScript ?? false;
 
     public string EndsWithScript
     {

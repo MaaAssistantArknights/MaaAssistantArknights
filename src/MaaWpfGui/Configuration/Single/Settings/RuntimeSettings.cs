@@ -31,11 +31,16 @@ public partial class RuntimeSettings : NotifyPropertyChangedWithValue, IJsonOnDe
 
     public bool RoguelikeDelayAbortUntilCombatComplete { get; set; }
 
-    // 旧配置没有独立开关，null 表示沿用填写了命令即启用的行为。
+    /// <summary>
+    /// Gets or sets a value indicating whether 启用开始前脚本。null 表示尚未迁移的旧配置，反序列化迁移后不再为 null。
+    /// </summary>
     public bool? EnablePreRunScript { get; set; }
 
     public string PreRunScript { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 启用结束后脚本。null 表示尚未迁移的旧配置，反序列化迁移后不再为 null。
+    /// </summary>
     public bool? EnablePostRunScript { get; set; }
 
     public string PostRunScript { get; set; } = string.Empty;
@@ -62,6 +67,9 @@ public partial class RuntimeSettings : NotifyPropertyChangedWithValue, IJsonOnDe
 
     public void OnDeserialized()
     {
+        // 一次性配置迁移：旧配置缺少开关字段（反序列化后为 null），按是否已有脚本路径决定初始值
+        EnablePreRunScript ??= !string.IsNullOrWhiteSpace(PreRunScript);
+        EnablePostRunScript ??= !string.IsNullOrWhiteSpace(PostRunScript);
         RunDurationLimitMinutes = Math.Clamp(RunDurationLimitMinutes, 1, GameSettingsUserControlModel.TimeoutMaxMinutes);
     }
 }
