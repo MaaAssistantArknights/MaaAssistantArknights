@@ -118,18 +118,20 @@ std::optional<std::string>
     }
 
     const Rect raw_roi = commodity.move(name_task->rect_move);
-    const int left = std::max({ raw_roi.x, name_task->roi.x, 0 });
-    const int top = std::max({ raw_roi.y, name_task->roi.y, 0 });
-    const int right = std::min({ raw_roi.x + raw_roi.width, name_task->roi.x + name_task->roi.width, image.cols });
-    const int bottom = std::min({ raw_roi.y + raw_roi.height, name_task->roi.y + name_task->roi.height, image.rows });
-    if (right <= left || bottom <= top) {
+    if (raw_roi.width <= 0 || raw_roi.height <= 0) {
         LogError << "Event shop product name OCR region is invalid:" << raw_roi;
+        return std::nullopt;
+    }
+
+    // 滑动后商品名可能只剩一部分，不能用残缺的名称判断黑名单。
+    const Rect image_rect { 0, 0, image.cols, image.rows };
+    if (!image_rect.include(raw_roi) || !name_task->roi.include(raw_roi)) {
         return std::nullopt;
     }
 
     OCRer analyzer(image);
     analyzer.set_task_info(name_task);
-    analyzer.set_roi({ left, top, right - left, bottom - top });
+    analyzer.set_roi(raw_roi);
     auto result = analyzer.analyze();
     if (!result || result->empty() || result->front().text.empty()) {
         return std::nullopt;
