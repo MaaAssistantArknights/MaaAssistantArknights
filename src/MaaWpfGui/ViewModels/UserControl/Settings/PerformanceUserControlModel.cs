@@ -15,6 +15,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Helper;
@@ -60,6 +62,12 @@ public class PerformanceUserControlModel : PropertyChangedBase
 
         set
         {
+            // 下拉未展开、容器未生成时，ComboBox 键盘导航会跳过 ComboBoxItem.IsEnabled 直接写入禁用项
+            if (value is { IsEnabled: false })
+            {
+                return;
+            }
+
             if (!SetAndNotify(ref _activeGpuOption, value) || value is null)
             {
                 return;
@@ -68,6 +76,31 @@ public class PerformanceUserControlModel : PropertyChangedBase
             GpuOption.SetCurrent(value.Value);
             NotifyOfPropertyChange(nameof(IsGpuEnabled));
             SettingsViewModel.AskRestartToApplySettings();
+        }
+    }
+
+    /// <summary>
+    /// 在 <see cref="ActiveGpuOption"/> 拒绝禁用项赋值后，将 ComboBox 索引同步回当前选中项，
+    /// 避免 <see cref="Selector.SelectedIndex"/> 与选中框文本停留在被拒的禁用项。
+    /// </summary>
+    /// <param name="sender">触发事件的 ComboBox。</param>
+    /// <param name="e">选择变更事件参数。</param>
+    public static void RevertDisabledGpuSelection(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ComboBox comboBox)
+        {
+            return;
+        }
+
+        if (e.AddedItems.Count > 0
+            && e.AddedItems[0] is GpuOptionItem { IsEnabled: false } added
+            && !ReferenceEquals(added, comboBox.SelectedItem))
+        {
+            var currentIndex = comboBox.Items.IndexOf(comboBox.SelectedItem);
+            if (currentIndex >= 0)
+            {
+                comboBox.SetCurrentValue(Selector.SelectedIndexProperty, currentIndex);
+            }
         }
     }
 
@@ -109,7 +142,12 @@ public class PerformanceUserControlModel : PropertyChangedBase
     /// </summary>
     private void RefreshGpuOptions()
     {
-        foreach (var item in GpuOptions)
+        if (_gpuOptions is null)
+        {
+            return;
+        }
+
+        foreach (var item in _gpuOptions)
         {
             item.RefreshDisplay();
         }
@@ -118,9 +156,22 @@ public class PerformanceUserControlModel : PropertyChangedBase
     public bool AllowDeprecatedGpu
     {
         get => GpuOption.AllowDeprecatedGpu;
-        set {
+        set
+        {
+            if (GpuOption.AllowDeprecatedGpu == value)
+            {
+                return;
+            }
+
             GpuOption.AllowDeprecatedGpu = value;
             NotifyOfPropertyChange();
+            if (_gpuOptions is not null)
+            {
+                foreach (var item in _gpuOptions)
+                {
+                    item.RefreshEnabled();
+                }
+            }
         }
     }
 
