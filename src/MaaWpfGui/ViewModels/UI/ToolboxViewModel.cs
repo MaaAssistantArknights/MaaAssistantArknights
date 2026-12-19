@@ -93,7 +93,7 @@ public class ToolboxViewModel : Screen
             StrongholdProtocolSeasonList.RefreshLocalization();
             StrongholdProtocolModeList.RefreshLocalization();
             StrongholdProtocolTargetList.RefreshLocalization();
-            if (SelectedMiniGameItem?.IsStrongholdProtocol == true && IsStrongholdProtocolParamsVisible)
+            if (SelectedMiniGameItem?.IsStrongholdProtocol == true)
             {
                 MiniGameTip = GetMiniGameTip(MiniGameTaskName);
             }
@@ -2920,9 +2920,11 @@ public class ToolboxViewModel : Screen
 
             case Season.Regulation:
 
-                var tip = IsStrongholdProtocolBadgeMode
-                    ? GetRegulationBadgeTip()
-                    : LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Score");
+                var tip = StrongholdProtocolMode switch {
+                    "badge" => GetRegulationBadgeTip(),
+                    "triple" => LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol.Regulation.Triple.Tip"),
+                    _ => LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Score"),
+                };
                 if (SettingsViewModel.ConnectSettings.IsPCConnectConfig)
                 {
                     tip += Environment.NewLine + Environment.NewLine + LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol.Regulation.PC.Tip");
@@ -3079,12 +3081,13 @@ public class ToolboxViewModel : Screen
 
     /// <summary>角标目标与通关局数仅在刷角标模式且规程期生效（score 速通不传参数，盟约空跑）。</summary>
     [PropertyDependsOn(nameof(StrongholdProtocolSeason), nameof(StrongholdProtocolMode))]
-    public bool IsStrongholdProtocolParamsVisible => IsStrongholdProtocolBadgeMode && !IsStrongholdProtocolAlliance;
+    public bool IsStrongholdProtocolBadgeParamsVisible => StrongholdProtocolMode == "badge" && !IsStrongholdProtocolAlliance;
 
     /// <summary>卫戍协议极速模拟运行模式。</summary>
     public LocalizedObservableList<string> StrongholdProtocolModeList { get; } = new(
         ("badge", "Toolbox.MiniGame.StrongholdProtocol.Mode.Badge"),
-        ("score", "Toolbox.MiniGame.StrongholdProtocol.Mode.Score"));
+        ("score", "Toolbox.MiniGame.StrongholdProtocol.Mode.Score"),
+        ("triple", "Toolbox.MiniGame.StrongholdProtocol.Mode.Triple"));
 
     public string StrongholdProtocolMode
     {
@@ -3119,9 +3122,29 @@ public class ToolboxViewModel : Screen
         }
     } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolRuns;
 
-    /// <summary>刷角标模式才有角标目标选项，放生速通时隐藏。</summary>
+    public int StrongholdProtocolTripleTarget
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolTripleTarget = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolTripleTarget;
+
+    public int StrongholdProtocolMaxUpgradeCost
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolMaxUpgradeCost = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolMaxUpgradeCost;
+
+    [PropertyDependsOn(nameof(StrongholdProtocolSeason), nameof(StrongholdProtocolMode))]
+    public bool IsStrongholdProtocolTripleParamsVisible => StrongholdProtocolMode == "triple" && !IsStrongholdProtocolAlliance;
+
     [PropertyDependsOn(nameof(StrongholdProtocolMode))]
-    public bool IsStrongholdProtocolBadgeMode => StrongholdProtocolMode == "badge";
+    public bool IsStrongholdProtocolThemeVisible => StrongholdProtocolMode != "score";
 
     public LocalizedObservableList<string> EventShopBlackListItems { get; } = new(
         (DataSupplementInstrumentItemId, "Toolbox.MiniGame.EventShop.DataSupplementInstrument"),
@@ -3808,11 +3831,18 @@ public class ToolboxViewModel : Screen
         return Instances.AsstProxy.AsstMiniGame(GetMiniGameTask());
     }
 
-    /// <summary>卫戍协议极速模拟启动：badge 走 StrongholdProtocol 独立任务，score 走 Custom 通道的 SPA 挂机链。</summary>
+    /// <summary>启动卫戍协议极速模拟。</summary>
     /// <returns>任务是否成功提交。</returns>
     private bool StartStrongholdProtocol()
     {
-        return Instances.AsstProxy.AsstStrongholdProtocol(StrongholdProtocolMode, StrongholdProtocolSeason, StrongholdProtocolTarget, StrongholdProtocolRuns);
+        return Instances.AsstProxy.AsstStrongholdProtocol(new AsstStrongholdProtocolTask {
+            Mode = StrongholdProtocolMode,
+            Season = StrongholdProtocolSeason,
+            Target = StrongholdProtocolTarget,
+            Runs = StrongholdProtocolRuns,
+            TripleTarget = StrongholdProtocolTripleTarget,
+            MaxUpgradeCost = StrongholdProtocolMaxUpgradeCost,
+        });
     }
 
     /// <summary>活动商店启动：提交自定义及游戏客户端语言下的预设黑名单关键词。</summary>

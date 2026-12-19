@@ -392,6 +392,15 @@
         "specificRect": [1187, 113, 1, 1],
         "postDelay": 1000
     },
+    "StrongholdProtocol@FreezeClick": {
+        "doc": "刷三连时保留买不起的同名干员。仅匹配未冻结状态，避免再次点击解冻。",
+        "algorithm": "OcrDetect",
+        "text": ["冻结"],
+        "fullMatch": true,
+        "roi": [1020, 432, 91, 56],
+        "action": "ClickSelf",
+        "postDelay": 400
+    },
     "StrongholdProtocol@RefreshClick": {
         "doc": "刷新商店按钮",
         "algorithm": "JustReturn",

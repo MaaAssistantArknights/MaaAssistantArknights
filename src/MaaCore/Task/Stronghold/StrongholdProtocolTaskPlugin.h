@@ -11,8 +11,8 @@
 
 namespace asst
 {
-// 卫戍协议极速模拟刷角标插件：活动主界面经 @Nav 链导航到策略选择页（不复用 MiniGame@SPA 挂机链），
-// 按角标选策略，回合准备（按权重购买、升级商店、固定格位部署）、结算判定与循环，直到目标通关局数。
+// 卫戍协议极速模拟插件：活动主界面经 @Nav 链导航到策略选择页（不复用 MiniGame@SPA 挂机链），
+// 按模式选策略和购买干员，共用部署、战斗和结算流程。
 // 场景识别使用按钮模板和局部文字。
 class StrongholdProtocolTaskPlugin final : public AbstractTaskPlugin
 {
@@ -22,6 +22,13 @@ public:
 
     virtual bool verify(AsstMsg msg, const json::value& details) const override;
 
+    struct TripleOptions
+    {
+        int target = 100;
+        int max_upgrade_cost = 3; // -1 禁止升本，0 仅允许免费升本。
+    };
+
+    StrongholdProtocolTaskPlugin& set_triple(std::optional<TripleOptions> options) noexcept;
     StrongholdProtocolTaskPlugin& set_target(int target) noexcept;
     StrongholdProtocolTaskPlugin& set_runs(int runs) noexcept;
     StrongholdProtocolTaskPlugin& set_attempts(int attempts) noexcept;
@@ -168,11 +175,23 @@ private:
         shop_pick(const std::vector<ShopCard>& cards, const BoardState& board, int gold, int slots);
     static std::optional<ShopCard>
         vacancy_pick(const std::vector<ShopCard>& cards, const BoardState& board, int gold, int slots);
-    static std::optional<ShopCard> promotion_reward(const std::vector<ShopCard>& cards, const BoardState& board);
+    bool farming_finished() const noexcept;
+    bool can_upgrade_for_triples(const ShopInfo& shop) const noexcept;
+    bool upgrade_shop(BoardState& board, ShopInfo& shop, cv::Mat& image);
+    void triple_shop(BoardState& board);
+    static bool should_freeze_shop(const std::vector<ShopCard>& cards, const BoardState& board, int gold);
+    static std::optional<ShopCard> triple_pick(
+        const std::vector<ShopCard>& cards,
+        const BoardState& board,
+        int gold,
+        int bench_size,
+        bool only_complete);
+    std::optional<ShopCard> promotion_reward(const std::vector<ShopCard>& cards, const BoardState& board);
     enum class ShopPhase
     {
         Opening,
         Early,
+        Triple,
         Maxed,
         FillVacancy,
         PromotionReward,
@@ -279,6 +298,9 @@ private:
     // 策略列表滚动位移测量（模板匹配；位移过小视为已到底）
     static std::optional<int> measure_grid_shift(const cv::Mat& before, const cv::Mat& after);
 
+    std::optional<TripleOptions> m_triple;
+    int m_triples = 0;
+    int m_settled_triples = 0;
     int m_target = 3;   // 3 = 金色角标，6 = 彩色角标
     int m_runs = 60;    // 目标通关局数
     int m_attempts = 0; // 总局数上限（胜负都算），0 = 不限
