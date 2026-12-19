@@ -4537,6 +4537,7 @@
     },
     "SkipThePreBattlePlot": {
         "action": "ClickSelf",
+        "templThreshold": 0.75,
         "roi": [1096, 0, 182, 131],
         "next": ["SkipThePreBattlePlotConfirm", "SkipThePreBattlePlot"],
         "maskRange": [100, 255]
