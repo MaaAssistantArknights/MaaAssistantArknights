@@ -38,6 +38,8 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
     /// </summary>
     public InfrastMode Mode { get; set; } = InfrastMode.Normal;
 
+    public bool RotateByFacility { get; set; }
+
     /// <summary>
     /// Gets or sets 基建无人机用法
     /// </summary>

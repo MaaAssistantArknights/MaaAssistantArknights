@@ -555,6 +555,16 @@ Todo
   }
   ```
 
+- `InfrastFacilityRotated`  
+  施設ごとに交代する場合、同じ種類の施設の交代がすべて完了するたびに 1 回通知します。
+
+  ```json
+  // 対応する詳細フィールドの例
+  {
+      "facility": "Mfg"  // 施設名
+  }
+  ```
+
 - `NotEnoughStaff`  
   オペレーター不足
 

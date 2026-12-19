@@ -477,7 +477,13 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 <br>
 `10000` - `Custom`: 사용자 정의 교대 모드, 사용자 설정 로드. [기반시설 스케줄링 프로토콜](./base-scheduling-schema.md) 참고
 <br>
-`20000` - `Rotation`: 원터치 로테이션 모드. 제어 센터, 발전소, 숙소, 사무실, 재활용 시설은 건너뛰고, 나머지 시설은 교대하지 않지만 기본 조작(드론 사용, 응접실 로직 등)은 유지  
+`20000` - `Rotation`: 근무조 교대. 교대 후에도 드론 사용 및 단서 처리를 진행합니다.  
+:::  
+::: field rotation_style  
+@type string  
+@default all  
+@optional  
+`mode = 20000`에서만 적용됩니다. 기본값인 `all`은 게임 내 일괄 교대를 사용합니다. `facility`는 `facility`에 지정한 유형 중 개별 교대 버튼이 있는 모든 시설을 배치 현황 순서대로 교대합니다. 두 설정 모두 MAA가 숙소의 오퍼레이터를 교대합니다.  
 :::  
 ::: field facility  
 @type array<string>  

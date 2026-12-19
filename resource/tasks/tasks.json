@@ -2979,6 +2979,90 @@
         "action": "ClickSelf",
         "next": ["InfrastRotationClick"]
     },
+    "InfrastEnterFacilityRotation": {
+        "baseTask": "InfrastEnterRotation",
+        "template": "InfrastOverviewEnter.png",
+        "next": ["InfrastEnterTrim"]
+    },
+    "InfrastRotationFirstRow": {
+        "Doc": "识别顶部的控制中枢背景图标",
+        "template": "InfrastRotationControl.png",
+        "roi": [458, 162, 108, 48],
+        "templThreshold": 0.8
+    },
+    "InfrastRotationOverlap": {
+        "template": "empty.png",
+        "roi_Doc": "设施名和等级所在列",
+        "roi": [440, 81, 172, 623],
+        "rectMove_Doc": "相对 roi 的上页取样区，取列表下部，保证滑动后仍可见",
+        "rectMove": [0, 329, 172, 290],
+        "templThreshold": 0.95,
+        "specialParams_Doc": "稳定时允许的列表像素位移，判定到底所需的连续未移动次数",
+        "specialParams": [1, 5],
+        "maxTimes_Doc": "每次滑动后最多复查稳定性的次数",
+        "maxTimes": 4
+    },
+    "InfrastRotationSwipe": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 560, 1, 1],
+        "rectMove": [700, 240, 1, 1],
+        "specialParams": [200, 3, 37, 1],
+        "postDelay": 300,
+        "maxTimes": 19
+    },
+    "InfrastRotationArrow": {
+        "roi": [1182, 78, 55, 532],
+        "method": "HSVCount",
+        "colorScales_Doc": "匹配双箭头的蓝色背景，排除只有一个队列时的灰色按钮",
+        "colorScales": [
+            [
+                [86, 120, 65],
+                [106, 255, 255]
+            ]
+        ],
+        "templThreshold": 0.75,
+        "rectMove_Doc": "相对双箭头中心的点击偏移",
+        "rectMove": [3, 0, 0, 0],
+        "postDelay": 800,
+        "specialParams_Doc": "跨页去重的像素允许范围",
+        "specialParams": [40]
+    },
+    "InfrastRotationLevel": {
+        "template": "empty.png",
+        "roi": [440, 81, 172, 529],
+        "rectMove_Doc": "设施名称行相对左边界和双箭头中心纵坐标的偏移及大小，须完整落在 roi 内",
+        "rectMove": [0, -57, 172, 29],
+        "colorScales_Doc": "制造站，贸易站，发电站颜色范围",
+        "colorScales": [
+            [
+                [21, 120, 140],
+                [29, 255, 255]
+            ],
+            [
+                [95, 120, 140],
+                [103, 255, 255]
+            ],
+            [
+                [32, 120, 140],
+                [40, 255, 255]
+            ]
+        ],
+        "specialParams_Doc": "最少匹配像素数",
+        "specialParams": [80]
+    },
+    "InfrastRotationFacility": {
+        "template": [
+            "InfrastRotationControl.png",
+            "InfrastRotationReception.png",
+            "InfrastRotationOffice.png",
+            "InfrastRotationRecycle.png"
+        ],
+        "roi": [458, 0, 108, 48],
+        "specialParams_Doc": "背景图标识别框左上相对双箭头中心的纵向偏移",
+        "specialParams": [-26],
+        "templThreshold": 0.8
+    },
     "InfrastRotationClick": {
         "template": "InfrastQueueRotation.png",
         "roi": [1020, 600, 150, 120],
