@@ -2,12 +2,34 @@
 
 #include "Task/AbstractTask.h"
 
+#include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "Common/AsstTypes.h"
+#include "Config/Miscellaneous/ItemConfig.h"
 
 namespace asst
 {
+enum class MaterialPurchaseSource
+{
+    GreenTickets,
+    ParametricModels,
+    PremiumVoucher,
+    AdvancedVoucher,
+};
+
+struct MaterialPurchaseOptions
+{
+    std::vector<MaterialPurchaseSource> sources;
+
+    bool enabled() const noexcept { return !sources.empty(); }
+
+    bool can_buy(const std::string& item_id) const;
+    bool supports(MaterialPurchaseSource source, const std::string& item_id) const;
+    static std::optional<MaterialPurchaseOptions> parse(const json::value& params);
+};
+
 class CreditShoppingTask final : public AbstractTask
 {
 public:
@@ -23,6 +45,10 @@ public:
     CreditShoppingTask& set_only_buy_discount(bool only_buy_discount) noexcept;
     CreditShoppingTask& set_reserve_max_credit(bool reserve_max_credit) noexcept;
     CreditShoppingTask& set_info_credit_full(bool info_credit_full) noexcept;
+
+    // 返回已确认获得的数量，结果不确定时返回 nullopt，禁止继续兑换。
+    std::optional<std::int64_t>
+        replenish_material(const std::string& item_id, int count, const MaterialPurchaseOptions& options);
 
 protected:
     virtual bool _run() override;
@@ -40,5 +66,18 @@ protected:
 
     std::vector<std::string> m_shopping_list;
     bool m_is_white_list = false;
+
+private:
+    bool run_material_purchase_task(const std::string& name, int retry_times = RetryTimesDefault);
+    std::optional<std::int64_t> buy_material_with_tickets(const std::string& item_id, int count, bool parametric);
+    std::optional<std::int64_t> redeem_material_voucher(const std::string& item_id, int count, bool premium);
+    std::optional<std::int64_t> purchase_selected_material(
+        const std::string& item_id,
+        int count,
+        const ItemConfig::TicketShopItem& limits,
+        MaterialPurchaseSource source);
+    void report_material_purchase(const std::string& item_id, std::int64_t count, int cost, const std::string& what);
+    bool dismiss_material_popup(const std::string& page);
+    static std::optional<int> read_remaining_stock(const cv::Mat& image);
 };
 }
