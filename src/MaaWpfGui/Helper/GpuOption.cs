@@ -106,38 +106,42 @@ public abstract class GpuOption
         "\u13FA\u13FB\u1401\u1402\u1406\u1407\u1427\u1430\u1431\u1436\u1617\u1618\u1619\u161A\u1667\u174D\u174E" +
         "\u179C\u17C2\u17C8\u17F0\u17F1\u17FD");
 
+    private static readonly object _factoryLock = new();
     private static IDXGIFactory4? _factory;
 
     private static IDXGIFactory4? GetDxgiFactory()
     {
-        if (_factory != null)
+        lock (_factoryLock)
         {
-            try
+            if (_factory != null)
             {
-                if (!_factory.IsCurrent())
+                try
                 {
+                    if (!_factory.IsCurrent())
+                    {
+                        _factory = null;
+                    }
+                    else
+                    {
+                        return _factory;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Debug(ex, "Failed to check DXGI factory currency, recreating factory");
                     _factory = null;
                 }
-                else
-                {
-                    return _factory;
-                }
             }
-            catch (Exception ex)
+
+            var hr = PInvoke.CreateDXGIFactory2(0, typeof(IDXGIFactory4).GUID, out var comObj);
+            if (hr.Failed)
             {
-                _logger.Debug(ex, "Failed to check DXGI factory currency, recreating factory");
-                _factory = null;
+                return null;
             }
-        }
 
-        var hr = PInvoke.CreateDXGIFactory2(0, typeof(IDXGIFactory4).GUID, out var comObj);
-        if (hr.Failed)
-        {
-            return null;
+            _factory = (IDXGIFactory4)comObj;
+            return _factory;
         }
-
-        _factory = (IDXGIFactory4)comObj;
-        return _factory;
     }
 
     public static List<GpuOption> GetGpuOptions()
@@ -156,7 +160,7 @@ public abstract class GpuOption
         while (true)
         {
             var hr = factory.EnumAdapters1(i, out var adapter);
-            if (hr == HRESULT.DXGI_ERROR_NOT_FOUND)
+            if (hr.Failed || adapter is null)
             {
                 break;
             }
@@ -509,13 +513,13 @@ public abstract class GpuOption
     /// Gets a value indicating whether the adapter is deprecated, i.e. known to have compatibility issues
     /// with GPU inference; selectable only when <see cref="AllowDeprecatedGpu"/> is set.
     /// </summary>
-    public bool IsDeprecated { get; set; }
+    public bool IsDeprecated { get; internal set; }
 
     /// <summary>
     /// Gets a value indicating whether no inference device can be created on the adapter at all.
     /// Only the system default option carries this state, since every other adapter in this state is not listed.
     /// </summary>
-    public bool IsUnavailable { get; set; }
+    public bool IsUnavailable { get; internal set; }
 
     /// <summary>
     /// Gets a value indicating whether the adapter can be selected for GPU inference.
@@ -600,7 +604,7 @@ public abstract class GpuOption
             return false;
         }
 
-        public override int GetHashCode() => HashCode.Combine(typeof(SpecificGpuOption), _description, _index, _instancePath);
+        public override int GetHashCode() => HashCode.Combine(typeof(SpecificGpuOption), _description.AdapterLuid.AsLong());
 
         public override string ToString() => ShowIndex ? $"{GpuInfo.Description} (GPU {_index})" : GpuInfo.Description;
     }

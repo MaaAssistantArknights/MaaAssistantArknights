@@ -671,7 +671,7 @@ public class AsstProxy
             unavailable ? "Settings.Performance.Gpu.DefaultUnavailableMessage" : "Settings.Performance.Gpu.DefaultDeprecatedMessage",
             description);
         Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
-        _logger.Warning("GPU acceleration disabled: system default GPU {0} is {1}", description, unavailable ? "unavailable" : "deprecated");
+        _logger.Warning("GPU acceleration disabled: system default GPU {Description} is {Reason}", description, unavailable ? "unavailable" : "deprecated");
     }
 
     private void LogGpuStatus(GpuOption.EnableOption x)

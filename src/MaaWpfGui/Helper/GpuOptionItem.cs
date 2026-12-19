@@ -54,6 +54,8 @@ public class GpuOptionItem(GpuOption option) : PropertyChangedBase, ISelectableI
     /// 显示文本由显卡名称与不可用原因的后缀组成；后缀只取决于显卡自身的状态，
     /// 解锁不受推荐的显卡后仍然保留，用户选择时能看到它存在兼容性问题。
     /// </summary>
+    /// <param name="option">底层 GPU 选项。</param>
+    /// <returns>拼接状态后缀后的显示文本。</returns>
     private static string FormatDisplay(GpuOption option) => option switch
     {
         GpuOption.EnableOption x when x.IsUnavailable => $"{x} ({LocalizationHelper.GetString("Settings.Performance.Gpu.UnavailableSuffix")})",
