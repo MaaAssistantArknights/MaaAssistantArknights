@@ -47,16 +47,16 @@
             <CheckBox
                 Margin="0,8"
                 IsChecked="{Binding ExitArknights}"
-                IsEnabled="{c:Binding !ExitEmulator}"
+                IsEnabled="{c:Binding AndroidControlPostActionsEnabled}"
                 MouseRightButtonUp="{s:Action PostActionsAndOnce}"
-                Visibility="{c:Binding !IsPCConnectConfig}">
+                Visibility="{c:Binding IsAdbConnectConfig}">
                 <controls:TextBlock Text="{DynamicResource TaskQueue.PostAction.ExitArknights}" TextWrapping="Wrap" />
             </CheckBox>
             <CheckBox
                 Margin="0,8"
                 IsChecked="{Binding ExitEmulator}"
                 MouseRightButtonUp="{s:Action PostActionsAndOnce}"
-                Visibility="{c:Binding !IsPCConnectConfig}">
+                Visibility="{c:Binding IsAdbConnectConfig}">
                 <controls:TextBlock Text="{DynamicResource TaskQueue.PostAction.ExitEmulator}" TextWrapping="Wrap" />
             </CheckBox>
             <CheckBox

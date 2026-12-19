@@ -242,6 +242,18 @@ For physical devices running Android 12 or later. MAA pushes the [ARPS](https://
 
 ARPS is only implemented on the standard ADB controller and is not compatible with the `MaaFwAdb` touch mode (use `MaaTouch` or another touch mode instead). If ARPS does not take effect, MAA stops the task and shows a message. Check the Android version and the ADB connection, or switch back to `General Mode`.
 
+### Connecting with PlayTools on Windows
+
+The Windows desktop version of MAA (WPF) can connect directly to a PlayTools-compatible client without ADB or an emulator.
+
+1. Start the client and make sure PlayTools is enabled.
+
+2. In `Settings` - `Connection`, set `Connection Preset` to `PlayTools`. If prompted, restart MAA before connecting.
+
+3. Enter the address provided by the client in `Connection address` using the `host:port` format. The default is `127.0.0.1:1717`.
+
+4. Click `Screenshot test` and check that the preview shows the client’s screen.
+
 ## Touch Mode
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch): An Android touch event handler written in C that operates on `evdev` devices and provides a Socket interface for external programs to trigger touch events and gestures. Starting with Android 10, Minitouch is no longer available when SELinux is in `Enforcing` mode.<sup>[source](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup> (Default)

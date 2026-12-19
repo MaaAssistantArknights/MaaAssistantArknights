@@ -46,4 +46,9 @@ public enum TouchMode
     /// ModAVD 宿主侧触控（modavd_extras 库），不可用时 Core 自动降级为 MaaTouch。
     /// </summary>
     ModAvdExtras,
+
+    /// <summary>
+    /// PlayTools 协议使用的控制器，由连接配置指定。
+    /// </summary>
+    MacPlayTools,
 }

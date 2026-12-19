@@ -852,10 +852,12 @@
     <system:String x:Key="Connection.Config.MuMuArm">MuMu 模拟器（Windows ARM）</system:String>
     <system:String x:Key="Connection.Config.Nox">夜神模拟器</system:String>
     <system:String x:Key="Connection.Config.PC">明日方舟 PC 端（社区维护）</system:String>
+    <system:String x:Key="Connection.Config.PlayTools">PlayTools</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">第二分辨率</system:String>
     <system:String x:Key="Connection.Config.WSA">WSA 旧版本</system:String>
     <system:String x:Key="Connection.Config.XYAZ">逍遥模拟器</system:String>
     <system:String x:Key="Connection.ConnectFailed">连接失败</system:String>
+    <system:String x:Key="Connection.ConnectSuccess">连接成功</system:String>
     <system:String x:Key="Connection.Connecting">正在连接模拟器……</system:String>
     <system:String x:Key="Connection.EmulatorException">检测模拟器出错\n请使用管理员权限打开本软件\n或手动设置连接</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">未检测到任何模拟器\n请确认已启动模拟器\n如模拟器是以管理员权限启动，需以管理员权限启动本软件\n如仍无法检测，请手动设置连接</system:String>
@@ -933,6 +935,9 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Connection.MultipleEmulatorsDetected">检测到多个模拟器安装路径，请选择您要使用的路径：</system:String>
     <system:String x:Key="Connection.MultipleEmulatorsDetectedForConnection">检测到多个模拟器，请选择您要连接的模拟器：</system:String>
     <system:String x:Key="Connection.MuteGameWhileRunning">任务运行时游戏静音</system:String>
+    <system:String x:Key="Connection.PlatformChangeRestart">请重启 MAA 以应用新的连接配置。</system:String>
+    <system:String x:Key="Connection.PlayTools.Address.Tip" xml:space="preserve">请先启动兼容 PlayTools 的客户端，无需 ADB 或模拟器。&#10;按 host:port 格式填写客户端提供的地址，默认为 127.0.0.1:1717。</system:String>
+    <system:String x:Key="Connection.PlayTools.CheckSettings">请确认兼容 PlayTools 的客户端已启动，并检查连接地址是否正确。</system:String>
     <system:String x:Key="Connection.PleaseSelectItem">请选择一项</system:String>
     <system:String x:Key="Connection.RestartAdb">正在尝试重启 ADB Server</system:String>
     <system:String x:Key="Connection.RetryOnDisconnected">ADB 连接失败时尝试启动模拟器</system:String>

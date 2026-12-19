@@ -252,6 +252,18 @@ Android 12 이상의 실제 기기용입니다. MAA는 [ARPS](https://github.com
 
 ARPS는 일반 ADB 컨트롤러에서만 구현되어 `MaaFwAdb` 터치 모드와는 호환되지 않습니다(`MaaTouch` 등 다른 터치 모드를 사용하세요). ARPS가 적용되지 않으면 MAA가 작업을 중지하고 알립니다. Android 버전과 ADB 연결을 확인하거나 `일반 모드`로 변경하세요.
 
+### Windows에서 PlayTools로 연결하기
+
+Windows 데스크톱용 MAA(WPF)는 ADB나 에뮬레이터 없이 PlayTools 프로토콜을 지원하는 클라이언트에 직접 연결할 수 있습니다.
+
+1. 클라이언트를 실행하고 PlayTools가 활성화되어 있는지 확인합니다.
+
+2. `설정` - `연결 설정`에서 `연결 프리셋`을 `PlayTools`로 설정합니다. 재시작 안내가 표시되면 MAA를 재시작한 후 연결하세요.
+
+3. `연결 주소`에 클라이언트에서 제공하는 주소를 `host:port` 형식으로 입력합니다. 기본값은 `127.0.0.1:1717`입니다.
+
+4. `스크린샷 테스트`를 클릭하고 미리 보기에 클라이언트 화면이 표시되는지 확인합니다.
+
 ## 터치 모드
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch): C로 작성된 Android 터치 이벤트 핸들러로, 외부 프로그램이 터치 이벤트와 제스처를 트리거할 수 있는 소켓 인터페이스를 제공합니다. Android 10부터는 SELinux가 `Enforcing` 모드일 때 Minitouch가 더 이상 사용되지 않습니다. (기본값)
