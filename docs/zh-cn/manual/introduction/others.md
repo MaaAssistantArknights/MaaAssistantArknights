@@ -13,7 +13,7 @@ icon: icon-park-solid:other
 
 使用 DirectML 调用 GPU 进行识别推理加速<sup>[PR](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9236)</sup>，可通过少量的 GPU 占用降低大量的 CPU 占用，推荐启用。
 
-经测试，部分显卡因缺少功能或性能较低，在使用本功能时会出现识别问题。MAA 已内置了部分 GPU 黑名单<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>，若列表外的显卡在启用本功能后也出现识别问题，请发 Issue。`设置` - `性能设置` 的 GPU 下拉框中，标注“兼容性问题”或“不可用”的 GPU 不可选择；选用系统默认 GPU 时，若它属于这两种情况，不会启用 GPU 加速推理。
+经测试，部分显卡因缺少功能或性能较低，在使用本功能时会出现识别问题。MAA 已内置了部分 GPU 黑名单<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>，若列表外的显卡在启用本功能后也出现识别问题，请发 Issue。`设置` - `性能设置` 的 GPU 下拉框中，标注 ｢兼容性问题｣ 或 ｢不可用｣ 的 GPU 不可选择；新建配置时会优先跳过不可选的系统默认 GPU，改选其他可用 GPU 或 ｢不使用｣，既有配置仍指向不可选的系统默认 GPU 时不会启用 GPU 加速推理。
 
 在 `设置` - `性能设置` 中可选择推理后端：`自动` 与 `DirectML` 沿用上述 DirectML 方案（仅 Windows），`WebGPU` 为实验性选项，在 Windows / macOS / Linux 上均可用；若启用 WebGPU 后出现识别问题，请改回 `自动` 或 `DirectML`。
 
