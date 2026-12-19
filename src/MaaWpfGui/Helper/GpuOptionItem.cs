@@ -12,6 +12,7 @@
 // </copyright>
 
 #nullable enable
+using MaaWpfGui.Utilities.ValueType;
 using Stylet;
 
 namespace MaaWpfGui.Helper;
@@ -22,7 +23,7 @@ namespace MaaWpfGui.Helper;
 /// 这样语言切换时只需刷新 <see cref="Display"/>，选中项引用保持稳定，
 /// 避开 ComboBox 选中框依赖 <see cref="object.Equals(object)"/> 判等导致的刷新陷阱。
 /// </summary>
-public class GpuOptionItem(GpuOption option) : PropertyChangedBase
+public class GpuOptionItem(GpuOption option) : PropertyChangedBase, ISelectableItem
 {
     public GpuOption Value { get; } = option;
 

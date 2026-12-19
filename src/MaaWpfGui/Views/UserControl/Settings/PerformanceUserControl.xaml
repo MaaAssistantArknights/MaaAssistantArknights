@@ -36,9 +36,7 @@
             ItemsSource="{Binding GpuOptions}"
             PreviewMouseWheel="{s:Action DisableComboBoxScrollWhenClosed,
                                          Target={x:Type helper:MouseWheelHelper}}"
-            SelectedItem="{Binding ActiveGpuOption}"
-            SelectionChanged="{s:Action RevertDisabledGpuSelection,
-                                        Target={x:Type settings_vms:PerformanceUserControlModel}}">
+            SelectedItem="{Binding ActiveGpuOption}">
             <hc:ComboBox.ItemContainerStyle>
                 <Style BasedOn="{StaticResource ComboBoxItemBaseStyle}" TargetType="{x:Type ComboBoxItem}">
                     <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
