@@ -35,6 +35,12 @@ public class ArkItem
     [JsonPropertyName("sortId")]
     public int SortId { get; set; }
 
+    /// <summary>
+    /// Gets or sets 稀有度（0 白 / 1 绿 / 2 蓝 / 3 紫 / 4 金）。
+    /// </summary>
+    [JsonPropertyName("rarity")]
+    public int? Rarity { get; set; }
+
     [JsonPropertyName("usage")]
     public string Usage { get; set; } = string.Empty;
 

@@ -2351,6 +2351,7 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Task.SwitchTheme">테마 변경</system:String>
     <system:String x:Key="TaskQueue.Task.UserDataUpdate">사용자 데이터 업데이트</system:String>
     <system:String x:Key="TaskQueue.Task.WakeUp">로그인</system:String>
+    <system:String x:Key="TaskQueue.Task.WorkshopMaintain">가공소 재고 유지</system:String>
     <system:String x:Key="TaskQueue.TaskAppend.Skip">{0}: {1} 작업 스킵</system:String>
     <system:String x:Key="TaskQueue.TaskCopied">작업 복사: {0}</system:String>
     <system:String x:Key="TaskQueue.TaskCopyFailed">작업 복사 실패</system:String>
@@ -2374,6 +2375,21 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.UserDataUpdate.Weekly">매주</system:String>
     <system:String x:Key="TaskQueue.WaitAndStop">대기 &amp; 중지</system:String>
     <system:String x:Key="TaskQueue.Waiting">전투가 끝나기를 기다리며……</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">추가</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">비우기</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">설정된 플랜이 없습니다</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}: 작업 추가 실패</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}: {1} 충분 {2}/{3}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}: {1} 부족 {2}/{3}, 합성 {4}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInvalid">#{0}: 재료 미선택 또는 목표 수량이 0</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Preset">프리셋</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetBlueRock">고원암 ×100</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold">금 재료 ×10</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple">보라 재료 ×20</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">가공소에 들어가 목표 재고까지 합성하며 최적 오퍼레이터를 자동 선택합니다. 기지 교대 작업 뒤에 배치하면 교대에서 오퍼레이터 기분이 회복됩니다.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart">시작 전 재고 데이터 갱신</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip">시작 시 캐시된 재고 데이터로 플랜별 부족분을 판단하며, 부족한 재료만 합성합니다. 체크하면 합성 전에 창고 인식을 실행하여 캐시를 갱신합니다.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateDepotFailed">재고 데이터 갱신에 실패했습니다.</system:String>
     <system:String x:Key="Toast.SystemNotification">중요 알림 팝업</system:String>
     <system:String x:Key="Toast.SystemNotification.Info" xml:space="preserve">MAA는 설치하지 않는 포터블 프로그램입니다. 알림 기능은 Microsoft.Toolkit.Uwp.Notifications 라이브러리를 사용하며, 이 라이브러리는 기본적으로 실행 파일 경로를 등록 식별자로 사용합니다.
 여러 위치에서 MAA를 실행하면 Windows는 각 경로마다 별도의 알림 아이콘(예: 작업 표시줄 알림)을 생성합니다. 이는 라이브러리의 기본 동작이며 MAA가 제어하거나 자동으로 정리할 수 없습니다.

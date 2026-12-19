@@ -3827,6 +3827,9 @@ public class AsstProxy
         /// <summary>仓库维护</summary>
         DepotMaintain,
 
+        /// <summary>加工站库存保持</summary>
+        WorkshopMaintain,
+
         /// <summary>更换主题</summary>
         SwitchTheme,
 

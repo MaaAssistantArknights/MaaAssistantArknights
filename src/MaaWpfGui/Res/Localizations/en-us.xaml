@@ -2350,6 +2350,7 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Task.SwitchTheme">Switch Theme</system:String>
     <system:String x:Key="TaskQueue.Task.UserDataUpdate">Update Doctor Data</system:String>
     <system:String x:Key="TaskQueue.Task.WakeUp">Login</system:String>
+    <system:String x:Key="TaskQueue.Task.WorkshopMaintain">Workshop Maintain</system:String>
     <system:String x:Key="TaskQueue.TaskAppend.Skip">{0}: {1} task skip</system:String>
     <system:String x:Key="TaskQueue.TaskCopied">Task copied: {0}</system:String>
     <system:String x:Key="TaskQueue.TaskCopyFailed">Task copy failed</system:String>
@@ -2373,6 +2374,21 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.UserDataUpdate.Weekly">Weekly</system:String>
     <system:String x:Key="TaskQueue.WaitAndStop">Wait &amp; Stop</system:String>
     <system:String x:Key="TaskQueue.Waiting">Waiting for the mission completion…</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">Add</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">Clear</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">No plan configured</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}: failed to add task</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}: {1} is sufficient {2}/{3}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}: {1} is insufficient {2}/{3}, crafting {4}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInvalid">#{0}: material not selected or target count is 0</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Preset">Preset</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetBlueRock">Orirock Cube ×100</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold">Gold materials ×10</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple">Purple materials ×20</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">Enters the Workshop and synthesizes up to the target stock, picking the best operator automatically. Placing it after the Infrastructure shift task is recommended so the operator mood is restored by the shift.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart">Update depot data before start</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip">The cached depot data is used to decide the deficit of each plan; only insufficient materials are synthesized. When checked, a depot recognition runs before synthesis to refresh the cache.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateDepotFailed">Failed to update depot data.</system:String>
     <system:String x:Key="Toast.SystemNotification">System Notification</system:String>
     <system:String x:Key="Toast.SystemNotification.Info" xml:space="preserve">MAA is a portable (non-installed) application. Its notification feature uses the Microsoft.Toolkit.Uwp.Notifications library, which by default registers notifications using the application's executable path.
 If you have run MAA from multiple locations, Windows will create separate notification icons (e.g., in the taskbar toast) for each path. This is the default behavior of the library and cannot be controlled or cleaned up automatically by MAA.

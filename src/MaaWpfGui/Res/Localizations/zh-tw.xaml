@@ -2350,6 +2350,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Task.SwitchTheme">更換主題</system:String>
     <system:String x:Key="TaskQueue.Task.UserDataUpdate">更新使用者資料</system:String>
     <system:String x:Key="TaskQueue.Task.WakeUp">開始喚醒</system:String>
+    <system:String x:Key="TaskQueue.Task.WorkshopMaintain">加工站庫存保持</system:String>
     <system:String x:Key="TaskQueue.TaskAppend.Skip">{0}: {1} 任務跳過</system:String>
     <system:String x:Key="TaskQueue.TaskCopied">已複製任務：{0}</system:String>
     <system:String x:Key="TaskQueue.TaskCopyFailed">任務複製失敗</system:String>
@@ -2373,6 +2374,21 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.UserDataUpdate.Weekly">每週</system:String>
     <system:String x:Key="TaskQueue.WaitAndStop">等待 &amp; 停止</system:String>
     <system:String x:Key="TaskQueue.Waiting">正在等待目前任務結束……</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">新增</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">清空</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">未設定任何計畫</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}：新增任務失敗</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}：{1} 已充足 {2}/{3}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}：{1} 不足 {2}/{3}，需合成 {4}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInvalid">#{0}：未指定材料或目標數量為 0</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Preset">預設</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetBlueRock">固源岩組 ×100</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold">金材料 ×10</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple">紫材料 ×20</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">會進入加工站合成到目標庫存，並自動選擇最優幹員。建議排在基建換班之後，以便換班順帶恢復加工站幹員心情。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart">任務開始前更新庫存資料</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip">任務開始時會先用快取的庫存資料逐條判定缺口，只有有缺口的材料才會合成。勾選後會在合成前先執行一次倉庫識別，把快取校正為實際庫存。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateDepotFailed">更新庫存資料失敗。</system:String>
     <system:String x:Key="Toast.SystemNotification">重要訊息彈出系統通知</system:String>
     <system:String x:Key="Toast.SystemNotification.Info" xml:space="preserve">MAA 是非安裝型軟體，通知功能使用 Microsoft.Toolkit.Uwp.Notifications 函式庫，該函式庫預設以程式所在路徑作為註冊辨識。
 若從多個路徑啟動過 MAA，Windows 會為每個路徑產生不同的通知來源圖示（如工作列彈出圖示），這是該函式庫的預設行為，MAA 無法控制或自動清除。
