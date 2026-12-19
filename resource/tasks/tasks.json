@@ -277,6 +277,10 @@
         ],
         "specialParams": [0, 0, 160, 180, 30, 255]
     },
+    "11-18@ClickStageName": {
+        "doc": "点击关卡号右下角，避开左上角的 ｢塔楼骑士之书｣",
+        "rectMove": [72, 27, 1, 1]
+    },
     "StageNavigationSlowlySwipeLeft": {
         "baseTask": "ChapterSlowlySwipeToTheLeft",
         "next": ["FullStageNavigation"],
