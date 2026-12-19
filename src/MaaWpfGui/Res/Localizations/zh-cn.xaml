@@ -923,6 +923,9 @@ C:\Program Files\Netease\MuMuPlayer。
 
 注意：
 1. 若当前连接地址端口号为 7555，则需将端口号改为 16384。
+    <!--  SideStory任务  -->
+    <system:String x:Key="SideStoryReopen">活动复刻: ｢{0}｣</system:String>
+    <!--  !SideStory任务  -->
 2. 若正在使用网络桥接，则需勾选 MuMu 网络桥接模式并手动填写序号。</system:String>
     <system:String x:Key="Connection.MuMu.ExtrasNotEnabledMessage">MuMu 截图增强未生效，请在 ｢{key=Settings.Title} - {key=Settings.Connection.Title} - {key=Connection.Config}｣ 检查下方显示的截图增强设置</system:String>
     <system:String x:Key="Connection.MuMu.ExtrasTouchEnabled">启用 MuMu 触控增强（实验性，需 MuMu 模拟器 6.3.2+，支持后台保活）</system:String>
