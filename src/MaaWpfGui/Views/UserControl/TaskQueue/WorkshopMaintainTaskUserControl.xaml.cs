@@ -25,5 +25,4 @@ public partial class WorkshopMaintainTaskUserControl : System.Windows.Controls.U
     {
         InitializeComponent();
     }
-
 }
