@@ -31,7 +31,12 @@ public partial class RuntimeSettings : NotifyPropertyChangedWithValue, IJsonOnDe
 
     public bool RoguelikeDelayAbortUntilCombatComplete { get; set; }
 
+    // 旧配置没有独立开关，null 表示沿用填写了命令即启用的行为。
+    public bool? EnablePreRunScript { get; set; }
+
     public string PreRunScript { get; set; } = string.Empty;
+
+    public bool? EnablePostRunScript { get; set; }
 
     public string PostRunScript { get; set; } = string.Empty;
 

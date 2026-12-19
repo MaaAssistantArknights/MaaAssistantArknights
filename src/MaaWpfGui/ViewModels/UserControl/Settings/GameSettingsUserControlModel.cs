@@ -135,6 +135,14 @@ public class GameSettingsUserControlModel : PropertyChangedBase
         }
     } = ConfigFactory.CurrentConfig.Gui.RuntimeSettings.DeployWithPause;
 
+    public bool EnablePreRunScript
+    {
+        get; set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePreRunScript = value;
+        }
+    } = ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePreRunScript ?? !string.IsNullOrWhiteSpace(ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PreRunScript);
+
     public string StartsWithScript
     {
         get; set {
@@ -142,6 +150,14 @@ public class GameSettingsUserControlModel : PropertyChangedBase
             ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PreRunScript = value;
         }
     } = ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PreRunScript;
+
+    public bool EnablePostRunScript
+    {
+        get; set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePostRunScript = value;
+        }
+    } = ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePostRunScript ?? !string.IsNullOrWhiteSpace(ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PostRunScript);
 
     public string EndsWithScript
     {
@@ -179,15 +195,15 @@ public class GameSettingsUserControlModel : PropertyChangedBase
     /// </summary>
     public const string EndWithScriptKey = "Settings.Game.EndsWithScript";
 
+    public bool CanRunScript(string key) => key switch {
+        StartWithScriptKey => EnablePreRunScript && !string.IsNullOrWhiteSpace(StartsWithScript),
+        EndWithScriptKey => EnablePostRunScript && !string.IsNullOrWhiteSpace(EndsWithScript),
+        _ => false,
+    };
+
     public void RunScript(string str, bool showLog = true)
     {
-        bool enable = str switch {
-            StartWithScriptKey => !string.IsNullOrWhiteSpace(StartsWithScript),
-            EndWithScriptKey => !string.IsNullOrWhiteSpace(EndsWithScript),
-            _ => false,
-        };
-
-        if (!enable)
+        if (!CanRunScript(str))
         {
             return;
         }

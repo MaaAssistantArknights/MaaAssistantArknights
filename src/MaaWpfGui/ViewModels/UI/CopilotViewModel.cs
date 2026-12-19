@@ -2225,7 +2225,7 @@ public partial class CopilotViewModel : Screen
         }
 
         await Task.Run(() => SettingsViewModel.GameSettings.RunScript(GameSettingsUserControlModel.StartWithScriptKey, showLog: false));
-        if (!string.IsNullOrWhiteSpace(SettingsViewModel.GameSettings.StartsWithScript))
+        if (SettingsViewModel.GameSettings.CanRunScript(GameSettingsUserControlModel.StartWithScriptKey))
         {
             AddLog(LocalizationHelper.GetString(GameSettingsUserControlModel.StartWithScriptKey));
         }
