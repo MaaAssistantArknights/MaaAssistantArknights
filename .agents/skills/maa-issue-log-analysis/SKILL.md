@@ -65,7 +65,7 @@ description: 核对 MAA 上游公开工单的日志、截图、诊断或复现�
    - 再用 `asst.log` 还原底层行为。
    - 关卡或任务问题时，优先用 `gui.log` 中的 `Start Task Chain`、`GetFightStage`、`任务出错` 锁定时间窗，再回到 `asst.log` 里的 `taskid`、`SubTaskError`、`TaskChainError`。
    - 连接问题时，优先把 `gui.log` 中的重试流程和 `asst.log` 中的 `adb devices`、`adb connect`、`ConnectionInfo` 串起来。
-   - 如果 `ConnectConfig` 是 `PC`，改走 `AttachWindow` / `Win32Controller` 这条线：
+   - 如果 `config/gui.new.json` 连接设置段（`Configurations.<档案>.Gui.ConnectSettings`）的 `Config` 是 `PC`，改走 `AttachWindow` / `Win32Controller` 这条线：
      - 先在 `gui.log` 确认 `AttachWindow: Found window`
      - 再在 `asst.log` 里看 `Win32Controller::screencap`、`Win32Controller::click`
      - 不要再按 ADB 端口或 `ConnectionInfo.ConnectFailed` 的思路分析
@@ -217,17 +217,17 @@ description: 核对 MAA 上游公开工单的日志、截图、诊断或复现�
    - `adb.exe devices` 里有没有 `offline`
    - `adb.exe connect` 是否报 `10061`
    - `ConnectionInfo.what` / `why`
-   - `config/gui.new.json` 中的：
-     - `ConnectConfig`
-     - `Connect.Address`
-     - `Connect.AllowADBRestart`
-     - `Connect.AllowADBHardRestart`
-     - `Connect.MuMu12Extras.Enabled`
+   - `config/gui.new.json` 中路径为 `Configurations.<档案>.Gui.ConnectSettings` 的一段（下称连接设置段）：
+     - `Config`（连接配置枚举名）
+     - `Address`
+     - `AllowAdbRestart`
+     - `AllowAdbHardRestart`
+     - `Extras.MuMuEmulator12.IsEnabled`
    - 默认 MuMu 12 端口列表是否和日志中的轮询顺序一致
 
 5. 对 PC / AttachWindow 问题，重点看：
 
-   - `config/gui.new.json` 中 `Connect.ConnectConfig == "PC"`
+   - 连接设置段 `Config == "PC"`
    - `gui.log` 中：
      - `连接明日方舟 PC 端（社区维护）`
      - `AttachWindow: Found window`
@@ -359,7 +359,7 @@ description: 核对 MAA 上游公开工单的日志、截图、诊断或复现�
 
 如果 issue 像 `#16014` 一样是 MuMu ADB 连接随机失败，并且同时出现：
 
-- `config/gui.new.json` 里 `ConnectConfig` 是 `MuMuEmulator12`
+- `config/gui.new.json` 连接设置段的 `Config` 是 `MuMuEmulator12`
 - 地址是 `127.0.0.1:16384`
 - `gui.log` 在复现时段从 `16384` 轮询到 `16576`
 - `asst.log` 里 `adb devices` 返回 `127.0.0.1:16384 offline`
@@ -387,16 +387,8 @@ description: 核对 MAA 上游公开工单的日志、截图、诊断或复现�
 
 ## Reminders
 
-- 无有效证据时直接指出缺项，简短、具体地请用户补充。
-- 不要只看 `gui.log` 下结论。
-- 不要把 issue 评论或机器人提示当成唯一证据。
-- 不要把当前分支资源直接当成 issue 当时的真实环境；先看报告包里的 `cache/resource`。
+- 无有效证据时直接指出缺项，简短、具体地请用户补充；证据未复现时明确写“证据未复现”，不硬凑结论。
 - 日志和截图冲突时，优先相信现场图，再回头解释 OCR / 模板为何误判。
-- 如果问题本身没有在当前日志中复现，要明确写“证据未复现”，不要硬凑结论。
-- 如果 issue 版本很旧或用户日志与当前代码不一致，先按用户版本 tag 复核，再判断是否已修复（详见 `KNOWLEDGE.md` 的 `版本差异` 节）。
-- 回答中出现任务名、设置项、按钮名、提示文案时，优先使用 `zh-cn.xaml` 的中文文案（详见 Localized Copy）。
-- 引用具体代码行时给远端 GitHub `blob` 行号链接，不给本地路径加行号（详见 Linking Code Evidence）。
 - 如果证据表明问题已在新版本修复，明确建议用户升级；如果怀疑安装包、资源文件或配置损坏，明确建议重新下载或重建；如果判断为真实代码缺陷且暂无 workaround，明确建议等待开发者修复。
-- 涉及明日方舟 PC 端连接的分析，输出中要带上 ｢PC 端由社区维护、非 MAA Team 提供支持，不保证可用性｣ 的定位说明，避免用户误当成 MAA Team 官方维护的功能。
-- 对用户诉求做独立评估，不要因为有 issue 就默认认同；判断前先搜同类 issue 看维护者一贯态度；不合理、不必要或低优先级的诉求要诚实写明理由，只有通过三筛的才给修复方案。
-- 评估诉求时按证据过滤第 9 项选择需要的核查，不把所有检查机械套到每个工单。
+- 涉及明日方舟 PC 端连接的分析，输出中带上 ｢PC 端由社区维护、非 MAA Team 提供支持，不保证可用性｣ 的定位说明。
+- 对用户诉求做独立评估（三筛与核查项按需取用 How To Filter Evidence 第 9 项），不因有 issue 就默认认同；只有通过三筛的才给修复方案。

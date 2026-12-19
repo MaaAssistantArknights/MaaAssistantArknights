@@ -43,12 +43,6 @@
 - 如需使用 PC 端自动关闭公告，请使用前台的截图方式，但该方法会要求窗口必须在前台且无遮挡
 - 如不是用前台模式，请手动关闭公告，或更推荐使用 adb 连接模拟器
 
-## Guardrails For Future Analysis
-
-- 不要把维护者评论、机器人评论、或单张截图当成最终结论；必须回到日志和代码确认状态是怎么变化的。
-- 对状态型 UI，先回答“日志里的行为是否符合设计”，再回答“这个设计是否符合用户预期”。
-- 不要只看最终现象；要结合配置、`gui.log`、`asst.log`、资源任务和当前代码一起判断。
-
 ## Common Pitfalls
 
 > 从 SKILL.md 迁入：分析时容易踩的误判陷阱。
@@ -98,7 +92,7 @@
 
 ### PC / Win32 输入
 
-- 在 `ConnectConfig=PC` 的 issue 里，`Win32Controller::click` 正常返回不代表点击真的生效；要看点击后的下一帧中，按钮状态、数量 OCR、场景识别有没有变化。
+- 在连接设置为 `Config=PC`（`gui.new.json` 的 `Configurations.<档案>.Gui.ConnectSettings` 段）的 issue 里，`Win32Controller::click` 正常返回不代表点击真的生效；要看点击后的下一帧中，按钮状态、数量 OCR、场景识别有没有变化。
 
 ### 理智药 / 临期药
 
@@ -106,12 +100,11 @@
 
 ## MAA multi-opening and multi-account management
 
-- MAA 在设计上仅针对单账号使用。若你需要同时管理多个游戏账号（多开），官方并未提供内置支持，但可以通过复制多份 MAA 程序到不同文件夹的方式实现变通
-- 不考虑多开相关实现
+- 多开/多账号诉求：MAA 设计上仅针对单账号，不收相关实现（变通方式：复制多份 MAA 程序到不同文件夹）；评估诉求时按三筛直接归为超出范围。
 
 ## Connect.TouchMode
 
-- MAA 触控模式现五种：`minitouch`（默认）、`maatouch`（实验性）、`adb input`（不推荐使用）、`MaaFwAdb`（GUI 显示为 ｢MaaFwAdb（实验功能）｣ ）和 `MumuExtras`（仅 MuMu 截图增强启用时可选）。
+- MAA 触控模式现六种：`minitouch`（默认）、`maatouch`（实验性）、`adb input`（不推荐使用）、`MaaFwAdb`（GUI 显示为 ｢MaaFwAdb（实验功能）｣）、`ModAvdExtras`（GUI 显示为 ｢ModAVD 触控（实验功能）｣，常驻可选，非 ModAVD 连接或库不可用时 Core 自动降级为 MaaTouch）和 `MumuExtras`（仅 MuMu 截图增强启用时可选）。
 - `maatouch` 是 `minitouch` 的 Java 实现，并额外支持按键输入，可避免 minitouch 走 adb 命令传输按钮带来的较高延迟。
 - `adb input` 仅用于兼容部分系统版本过低、无法运行 `minitouch` 或 `maatouch` 的实体机设备。
 - 能用其他模式时，绝不推荐 `adb input`。
