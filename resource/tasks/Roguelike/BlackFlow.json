@@ -942,7 +942,11 @@
         ],
         "roi": [82, 145, 1116, 310],
         "postDelay": 1500,
-        "next": ["BlackFlow@Roguelike@LastReward-EnterPoint"],
+        "next": [
+            "BlackFlow@Roguelike@LastReward-EnterPoint",
+            "BlackFlow@Roguelike@RolesDefault",
+            "BlackFlow@Roguelike@RecruitMain"
+        ],
         "reduceOtherTimes": ["BlackFlow@Roguelike@LastReward-EnterPoint*4"]
     },
     "BlackFlow@Roguelike@LastRewardSelectObserve": {
