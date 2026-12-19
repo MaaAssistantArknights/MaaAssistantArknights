@@ -116,6 +116,20 @@ public static class LocalizationHelper
     }
 
     /// <summary>
+    /// 确保本地化字典已加载；用于启动早期（<see cref="Load"/> 尚未执行前）弹出错误对话框时避免文案键裸露。
+    /// </summary>
+    public static void EnsureLoaded()
+    {
+        if (Application.Current is null ||
+            Application.Current.Resources.MergedDictionaries.Any(IsLocalizationDictionary))
+        {
+            return;
+        }
+
+        Load();
+    }
+
+    /// <summary>
     /// 运行时切换语言，热替换 ResourceDictionary 并通知订阅者刷新。
     /// </summary>
     /// <param name="newCulture">新语言代码，如 "en-us"。</param>

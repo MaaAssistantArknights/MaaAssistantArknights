@@ -125,25 +125,7 @@ public partial class ErrorDialogView : INotifyPropertyChanged
             return LocalizationHelper.GetString("Error.Solution.MoveMaaExeOutOfFolder");
         }
 
-        if (details.Contains("AsstGetVersion()") ||
-            details.Contains("DllNotFoundException") ||
-            details.Contains("lambda_method") ||
-            details.Contains("HandyControl") ||
-            (details.Contains("System.Net.Http") && details.Contains("Version")))
-        {
-            return LocalizationHelper.GetString("Error.Solution.Crash");
-        }
-
-        if (details.Contains("CheckAndUpdateNow()") && (details.Contains("MoveFile") || details.Contains("DeleteFile")))
-        {
-            return LocalizationHelper.GetString("Error.Solution.UpdatePackageExtractionFailed");
-        }
-
-        if (details.Contains("Hyperlink_Click") && details.Contains("StartWithShellExecuteEx"))
-        {
-            return LocalizationHelper.GetString("Error.Solution.SelectDefaultBrowser");
-        }
-
+        // 文件占用判定须先于 lambda_method 等宽泛关键词，启动期经 StyletIoC 触发的异常栈必然包含 lambda_method
         if (fileLockReport is { LockingProcesses.Count: > 0 })
         {
             string displayPath = FileLockHelper.FormatDisplayPath(fileLockReport.LockedFile);
@@ -154,9 +136,28 @@ public partial class ErrorDialogView : INotifyPropertyChanged
                 processList);
         }
 
+        if (details.Contains("CheckAndUpdateNow()") && (details.Contains("MoveFile") || details.Contains("DeleteFile")))
+        {
+            return LocalizationHelper.GetString("Error.Solution.UpdatePackageExtractionFailed");
+        }
+
         if (details.Contains("System.IO.File.InternalMove") || FileLockHelper.IsSharingOrLockViolation(exception))
         {
             return LocalizationHelper.GetString("Error.Solution.FailedToMove");
+        }
+
+        if (details.Contains("AsstGetVersion()") ||
+            details.Contains("DllNotFoundException") ||
+            details.Contains("lambda_method") ||
+            details.Contains("HandyControl") ||
+            (details.Contains("System.Net.Http") && details.Contains("Version")))
+        {
+            return LocalizationHelper.GetString("Error.Solution.Crash");
+        }
+
+        if (details.Contains("Hyperlink_Click") && details.Contains("StartWithShellExecuteEx"))
+        {
+            return LocalizationHelper.GetString("Error.Solution.SelectDefaultBrowser");
         }
 
         // DWM 桌面组合被禁用（0x80263001），通常是瞬时的显卡驱动问题

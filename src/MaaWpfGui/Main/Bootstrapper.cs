@@ -1789,6 +1789,15 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     private static void ShowErrorDialog(Exception exception, FileLockHelper.FileLockReport fileLockReport = null)
     {
         Application.Current.Dispatcher.Invoke(() => {
+            try
+            {
+                LocalizationHelper.EnsureLoaded();
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Failed to ensure localization is loaded before showing ErrorDialogView");
+            }
+
             // 这些异常虽然会导致崩溃，但不需要退出程序
             // 这是一坨屎，但是没办法，只能这样了
             var comEx = exception as COMException;
