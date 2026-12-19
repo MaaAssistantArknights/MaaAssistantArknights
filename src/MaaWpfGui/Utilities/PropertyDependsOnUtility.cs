@@ -327,8 +327,9 @@ public static class PropertyDependsOnUtility
                 {
                     foundType = asm.GetTypes().FirstOrDefault(t => t.Name == typeName || t.FullName == typeName);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Debug(ex, "Failed to scan types in assembly {Assembly} while resolving {TypeName}", asm.FullName, typeName);
                     continue;
                 }
 

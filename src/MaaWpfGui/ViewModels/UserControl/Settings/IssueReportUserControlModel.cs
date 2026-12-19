@@ -366,11 +366,11 @@ public class IssueReportUserControlModel : PropertyChangedBase
             {
                 config = JObject.Parse(File.ReadAllText(file));
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
                 // 损坏的配置无法可靠移除凭据，不将其收入反馈包；仅删除临时副本。
                 File.Delete(file);
-                _logger.Warning("Excluded unreadable configuration from support payload: {File}", Path.GetFileName(file));
+                _logger.Warning(ex, "Excluded unreadable configuration from support payload: {File}", Path.GetFileName(file));
                 continue;
             }
 
@@ -440,13 +440,15 @@ public class IssueReportUserControlModel : PropertyChangedBase
             {
                 File.Copy(file, dest, true);
             }
-            catch (IOException)
+            catch (IOException ex)
             {
                 // 某些文件可能被占用，忽略复制失败
+                _logger.Warning(ex, "Skipped locked or unreadable file {File} while collecting issue report", file);
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException ex)
             {
                 // 也忽略权限问题
+                _logger.Warning(ex, "Skipped inaccessible file {File} while collecting issue report", file);
             }
         }
     }

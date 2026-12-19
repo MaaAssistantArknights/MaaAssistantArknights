@@ -315,7 +315,7 @@ public class RootViewModel : Conductor<Screen>.Collection.OneActive
                 catch (Exception e)
                 {
                     // 不知道会不会有异常，先捕获一下
-                    Logger.Warning("TaskbarManager Exception: " + e.Message);
+                    _logger.Warning(e, "TaskbarManager failed to update progress value");
                 }
             });
         }

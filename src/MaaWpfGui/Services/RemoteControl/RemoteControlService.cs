@@ -776,6 +776,7 @@ public class RemoteControlService
         }
         catch (Exception e)
         {
+            _logger.Warning(e, "Remote control connection test failed");
             var error = e.Message;
             if (e.InnerException != null)
             {

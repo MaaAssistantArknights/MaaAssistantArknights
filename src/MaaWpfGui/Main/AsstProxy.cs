@@ -597,7 +597,7 @@ public class AsstProxy
             }
             catch (Exception ex)
             {
-                _logger.Error("Failed to move tasks.json: {ExMessage}", ex.Message);
+                _logger.Error(ex, "Failed to move tasks.json");
             }
         }
     }
@@ -974,7 +974,7 @@ public class AsstProxy
                 }
                 catch (Exception ex)
                 {
-                    _logger.Error("Failed to parse SubTaskMsg: {ExMessage}\nSubTaskMsg:{SubTaskMsg}", ex.Message, details);
+                    _logger.Error(ex, "Failed to parse SubTaskMsg: {SubTaskMsg}", details);
                 }
                 break;
 
@@ -3293,8 +3293,9 @@ public class AsstProxy
             client.Close();
             return false;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "ADB TCP probe failed for {Address}", address);
             return false;
         }
     }

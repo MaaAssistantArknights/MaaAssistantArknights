@@ -145,8 +145,9 @@ public static class ItemListHelper
             _imageCache.TryAdd(itemId, processedImage);
             return processedImage;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to load item image for {ItemId} from {ImagePath}", itemId, imagePath);
             _imageCache.TryAdd(itemId, null);
             return null;
         }

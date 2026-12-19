@@ -164,8 +164,9 @@ public class StageManager
                     File.Delete(file);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to delete stage cache file {File}", file);
                 continue;
             }
         }
@@ -428,8 +429,9 @@ public class StageManager
                 {
                     utcStart = ParseDateTime(token, "UtcStartTime");
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to parse mini-game UtcStartTime {Value}", startStr);
                     utcStart = DateTime.MinValue;
                 }
             }
@@ -440,8 +442,9 @@ public class StageManager
                 {
                     utcExpire = ParseDateTime(token, "UtcExpireTime");
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to parse mini-game UtcExpireTime {Value}", expireStr);
                     utcExpire = DateTime.MinValue;
                 }
             }
@@ -460,8 +463,9 @@ public class StageManager
                 UtcExpireTime = utcExpire,
             };
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to parse mini-game entry");
             return null;
         }
     }
@@ -672,8 +676,9 @@ public class StageManager
                 {
                     utcStart = ParseDateTime(activityToken, "UtcStartTime");
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to parse activity UtcStartTime {Value}", startStr);
                     utcStart = DateTime.MinValue;
                 }
             }
@@ -684,8 +689,9 @@ public class StageManager
                 {
                     utcExpire = ParseDateTime(activityToken, "UtcExpireTime");
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to parse activity UtcExpireTime {Value}", expireStr);
                     utcExpire = DateTime.MinValue;
                 }
             }

@@ -1026,7 +1026,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             }
             catch (Exception ex)
             {
-                _logger.Error("An error occurred while deleting directory: {Type}: {ExMessage}", ex.GetType(), ex.Message);
+                _logger.Error(ex, "An error occurred while deleting ADB directory");
                 ToastNotification.ShowDirect(LocalizationHelper.GetString("Connection.AdbDeletionFailed.Message"));
                 return;
             }

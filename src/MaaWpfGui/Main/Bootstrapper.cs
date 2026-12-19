@@ -135,8 +135,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                 .Select(Path.GetFileName)
                 .Where(fileName => !maaDlls.Contains(fileName) && !fileName.Contains("maa", StringComparison.OrdinalIgnoreCase))];
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to scan unknown DLLs in application directory");
             return [];
         }
     }
@@ -147,12 +148,17 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         try
         {
             handle = LoadLibrary("MaaCore.dll");
+            if (handle == IntPtr.Zero)
+            {
+                _logger.Warning("Failed to load MaaCore.dll during VC++ runtime check (Win32Error={Win32Error})", Marshal.GetLastWin32Error());
+            }
 
             // 如果句柄非空，说明 DLL 存在且可加载
             return handle != IntPtr.Zero;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Exception occurred while checking VC++ runtime via LoadLibrary(MaaCore.dll)");
             return false;
         }
         finally
@@ -173,8 +179,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             File.Delete(testFile);
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Directory writability check failed for {Path}", path);
             return false;
         }
     }
@@ -221,8 +228,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
             return false;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to evaluate unsupported install location");
             return false;
         }
     }
@@ -308,8 +316,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         {
             paths.Add(NormalizeDirectoryPath(path));
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to normalize candidate directory path {Path}", path);
         }
     }
 
@@ -438,14 +447,14 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             {
                 File.Delete(crashFile);
             }
-            catch
+            catch (Exception ex)
             {
-                // ignored
+                _logger.Warning(ex, "Failed to delete crash log file {CrashFile}", crashFile);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to parse crash log {CrashFile}", crashFile);
         }
     }
 
@@ -913,16 +922,18 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             MessageBoxHelper.Show(LocalizationHelper.GetString("Boot.MultiInstanceUnderSamePath"), "MAA", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
-        catch (AbandonedMutexException)
+        catch (AbandonedMutexException ex)
         {
             // 上一个程序没有正常释放互斥量
             // 即使捕获到这个异常，此时也已经获得了锁
+            _logger.Warning(ex, "Acquired abandoned instance mutex; previous instance may have exited abnormally");
             EnsureInstanceActivationEvent(activationEventName);
             EnsureInstanceKeepAwakeEvent(keepAwakeEventName);
             return true;
         }
         catch (Exception e)
         {
+            _logger.Error(e, "Failed while checking single-instance mutex");
             MessageBoxHelper.Show(LocalizationHelper.GetString("Boot.MultiInstanceUnderSamePath") + e.Message, "MAA", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
@@ -1164,8 +1175,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to read UAC EnableLUA registry value, assuming enabled");
             return true;
         }
     }
@@ -1266,28 +1278,25 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         {
             Instances.TaskQueueViewModel.ResetAllTemporaryVariable(false);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to reset temporary task variables during exit");
         }
 
         Release();
 
-        _logger.Information("MaaAssistantArknights GUI exited");
-        _logger.Information("{Message}", string.Empty);
-        Log.CloseAndFlush();
-        base.OnExit(e);
-
         if (!_isRestartingAfterUpdate)
-        { // 如果是更新后重启，则不删除 .old
+        {
+            // 如果是更新后重启，则不删除 .old
             if (Directory.Exists(".old"))
             {
                 try
-                { // 退出时移除.old
+                {
                     Directory.Delete(".old", true);
                 }
-                catch (Exception)
-                { // ignored
+                catch (Exception ex)
+                {
+                    _logger.Warning(ex, "Failed to delete residual .old directory on exit");
                 }
             }
 
@@ -1297,8 +1306,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                 {
                     file.Delete();
                 }
-                catch (Exception)
-                { // ignored
+                catch (Exception ex)
+                {
+                    _logger.Warning(ex, "Failed to delete residual .old file {FilePath} on exit", file.FullName);
                 }
             }
 
@@ -1309,11 +1319,17 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                 {
                     file.Delete();
                 }
-                catch (Exception)
-                { // ignored
+                catch (Exception ex)
+                {
+                    _logger.Warning(ex, "Failed to delete residual OTA temp file {FilePath} on exit", file.FullName);
                 }
             }
         }
+
+        _logger.Information("MaaAssistantArknights GUI exited");
+        _logger.Information("{Message}", string.Empty);
+        Log.CloseAndFlush();
+        base.OnExit(e);
 
         if (_restartStartInfo is not null)
         {
@@ -1883,7 +1899,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         }
         catch (Exception ex)
         {
-            _logger.Error("Error updating configuration: {DesiredConfig}, ex: {ExMessage}", desiredConfig, ex.Message);
+            _logger.Error(ex, "Error updating configuration: {DesiredConfig}", desiredConfig);
         }
 
         return false;

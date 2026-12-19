@@ -100,14 +100,12 @@ public class MallTask : BaseTask
                 return CreditFight;
             }
 
-            try
+            if (DateTime.TryParseExact(CreditFightLastTime?.Replace('-', '/'), "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var lastTime))
             {
-                return DateTime.UtcNow.ToYjDate() > DateTime.ParseExact(CreditFightLastTime.Replace('-', '/'), "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture) && CreditFight;
+                return DateTime.UtcNow.ToYjDate() > lastTime && CreditFight;
             }
-            catch
-            {
-                return CreditFight;
-            }
+
+            return CreditFight;
         }
     }
 
@@ -119,14 +117,12 @@ public class MallTask : BaseTask
                 return VisitFriends;
             }
 
-            try
+            if (DateTime.TryParseExact(VisitFriendsLastTime?.Replace('-', '/'), "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var lastTime))
             {
-                return DateTime.UtcNow.ToYjDate() > DateTime.ParseExact(VisitFriendsLastTime.Replace('-', '/'), "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture) && VisitFriends;
+                return DateTime.UtcNow.ToYjDate() > lastTime && VisitFriends;
             }
-            catch
-            {
-                return VisitFriends;
-            }
+
+            return VisitFriends;
         }
     }
 }

@@ -225,7 +225,7 @@ public static class ResourceUpdater
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to extract MaaResourceMirrorchyan.zip: " + e.Message);
+            _logger.Error(e, "Failed to extract MaaResourceMirrorchyan.zip");
             Fail();
             return false;
         }
@@ -236,7 +236,7 @@ public static class ResourceUpdater
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to copy folders: " + e.Message);
+            _logger.Error(e, "Failed to copy folders");
             Fail();
             return false;
         }
@@ -248,7 +248,7 @@ public static class ResourceUpdater
         }
         catch (Exception e)
         {
-            _logger.Error("Cleanup failed: " + e.Message);
+            _logger.Error(e, "Cleanup failed");
         }
 
         SettingsViewModel.VersionUpdateSettings.NewResourceFoundInfo = string.Empty;
@@ -642,7 +642,7 @@ public static class ResourceUpdater
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to delete {FilePath}: {Message}", filePath, e.Message);
+            _logger.Error(e, "Failed to delete {FilePath}", filePath);
         }
     }
 
@@ -657,7 +657,7 @@ public static class ResourceUpdater
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to cleanup directory {DirPath}: {Message}", dirPath, e.Message);
+            _logger.Error(e, "Failed to cleanup directory {DirPath}", dirPath);
         }
     }
 

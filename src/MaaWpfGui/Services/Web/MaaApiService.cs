@@ -13,17 +13,20 @@
 
 #nullable enable
 
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Serilog;
 
 namespace MaaWpfGui.Services.Web;
 
 public class MaaApiService : IMaaApiService
 {
+    private static readonly ILogger _logger = Log.ForContext<MaaApiService>();
     private static readonly string _cacheDir = PathsHelper.CacheDir;
 
     public async Task<(bool Cached, JObject? Response)> RequestMaaApiWithCache(string api, bool allowFallbackToCache = true)
@@ -87,8 +90,9 @@ public class MaaApiService : IMaaApiService
 
             return (false, json);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to request MaaApi {Url}", url);
             return (false, null);
         }
     }
@@ -115,8 +119,9 @@ public class MaaApiService : IMaaApiService
         {
             return (JObject?)JsonConvert.DeserializeObject(File.ReadAllText(cache));
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to load MaaApi cache file {CachePath}", cache);
             return null;
         }
     }

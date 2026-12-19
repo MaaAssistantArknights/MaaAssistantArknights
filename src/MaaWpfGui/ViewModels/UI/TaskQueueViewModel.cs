@@ -272,9 +272,9 @@ public class TaskQueueViewModel : Screen
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to choose overlay target");
         }
     }
 
@@ -417,9 +417,9 @@ public class TaskQueueViewModel : Screen
                 }
             });
         }
-        catch
+        catch (Exception ex)
         {
-            _logger.Warning("Failed to attach thumbnail to log card.");
+            _logger.Warning(ex, "Failed to attach thumbnail to log card");
         }
     }
 
@@ -922,9 +922,9 @@ public class TaskQueueViewModel : Screen
 
             await HandleRunDurationLimit();
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Error(ex, "Timer1_Elapsed failed");
         }
     }
 
@@ -2683,6 +2683,7 @@ public class TaskQueueViewModel : Screen
             }
             catch (Exception ex)
             {
+                _logger.Error(ex, "Failed to serialize task {TaskType} ({TaskName})", item.TaskType, item.NameOrTaskType);
                 serializeFailed = true;
                 AddLog(LocalizationHelper.GetStringFormat("TaskQueue.TaskSerialize.Error", LocalizationHelper.GetString(item.TaskType.LocalizationKey()), item.NameOrTaskType) + "\n" + ex.Message, UiLogColor.Error);
             }

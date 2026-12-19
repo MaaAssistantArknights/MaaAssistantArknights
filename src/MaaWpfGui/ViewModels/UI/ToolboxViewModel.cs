@@ -1742,9 +1742,10 @@ public class ToolboxViewModel : Screen
                 OperBoxParse(details, updateSyncTime: false);
             }
         }
-        catch
+        catch (Exception ex)
         {
             // 兼容老数据或异常时忽略
+            _logger.Warning(ex, "Failed to load saved operator box details");
         }
 
         void LoadOperBoxList(List<OperBoxData.OperData> ownOpers)
@@ -1993,7 +1994,7 @@ public class ToolboxViewModel : Screen
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to load operator box from yituliu open-api: {Message}", e.Message);
+            _logger.Error(e, "Failed to load operator box from yituliu open-api");
             return (YituliuFetchResult.NetworkError, 0);
         }
     }
@@ -2600,9 +2601,9 @@ public class ToolboxViewModel : Screen
         {
             await RefreshPeepImageAsync();
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "PeepImageTimerElapsed failed");
         }
     }
 
@@ -3421,17 +3422,18 @@ public class ToolboxViewModel : Screen
                 return DecodeDibAsBmp(dib);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Debug(ex, "Failed to decode DIB image from clipboard, falling back to Clipboard.GetImage");
         }
 
         try
         {
             return Clipboard.GetImage();
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to read image from clipboard");
             return null;
         }
     }

@@ -291,8 +291,9 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
             bitmap.Freeze();
             return bitmap;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to load background image from {ImagePath}", imagePath);
             return null;
         }
     }
@@ -432,8 +433,9 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         {
             return (Color)ColorConverter.ConvertFromString(hex);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to parse cached Monet color {Hex}", hex);
             return null;
         }
     }

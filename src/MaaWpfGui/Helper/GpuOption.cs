@@ -21,6 +21,7 @@ using System.Runtime.InteropServices;
 using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Extensions;
 using Microsoft.Win32;
+using Serilog;
 using Windows.Win32;
 using Windows.Win32.Devices.DeviceAndDriverInstallation;
 using Windows.Win32.Devices.Display;
@@ -34,6 +35,8 @@ namespace MaaWpfGui.Helper;
 
 public abstract class GpuOption
 {
+    private static readonly ILogger _logger = Log.ForContext<GpuOption>();
+
     public static GpuOption Disable => DisableOption.Instance;
 
     private static readonly List<GpuOption> _unavailableOptions = [Disable];
@@ -119,8 +122,9 @@ public abstract class GpuOption
                     return _factory;
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                _logger.Debug(ex, "Failed to check DXGI factory currency, recreating factory");
                 _factory = null;
             }
         }
@@ -266,8 +270,9 @@ public abstract class GpuOption
 
             return result;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to query display adapter instance path for LUID ({LowPart}, {HighPart})", luid.LowPart, luid.HighPart);
             return null;
         }
     }
@@ -288,9 +293,9 @@ public abstract class GpuOption
                     return sa.Any(s => s.Equals("IndirectKmd", StringComparison.InvariantCultureIgnoreCase));
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore
+            _logger.Debug(ex, "Failed to inspect UpperFilters registry key for display adapter {InstancePath}", instancePath);
         }
 
         return false;

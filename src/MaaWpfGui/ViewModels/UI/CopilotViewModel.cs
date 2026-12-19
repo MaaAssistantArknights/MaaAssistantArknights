@@ -1033,8 +1033,9 @@ public partial class CopilotViewModel : Screen
                     await AddSSSCopilotTaskToList(sss);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to read copilot file {File}", file);
                 AddLog(LocalizationHelper.GetString("Copilot.FileReadError"), UiLogColor.Error, showTime: false);
                 return;
             }
@@ -1098,13 +1099,16 @@ public partial class CopilotViewModel : Screen
         CopilotItemViewModels.Clear();
         SaveCopilotTask();
 
-        try
+        if (Directory.Exists(_copilotJsonDir))
         {
-            Directory.Delete(_copilotJsonDir, true);
-        }
-        catch
-        {
-            // ignored
+            try
+            {
+                Directory.Delete(_copilotJsonDir, true);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Failed to delete copilot cache directory {Dir}", _copilotJsonDir);
+            }
         }
     }
 
@@ -1204,6 +1208,7 @@ public partial class CopilotViewModel : Screen
             }
             catch (Exception e)
             {
+                _logger.Warning(e, "Failed to read copilot file {Filename}", filename);
                 AddLog(LocalizationHelper.GetString("Copilot.FileReadError") + $"\n{e.Message}", UiLogColor.Error, showTime: false);
                 return;
             }
@@ -1456,9 +1461,9 @@ public partial class CopilotViewModel : Screen
             {
                 throw;
             }
-            catch
+            catch (Exception ex)
             {
-                _logger.Error("Could not save copilot task to file: " + _tempCopilotFile);
+                _logger.Error(ex, "Could not save copilot task to file {FilePath}", _tempCopilotFile);
                 return false;
             }
         }
@@ -1514,9 +1519,9 @@ public partial class CopilotViewModel : Screen
             {
                 throw;
             }
-            catch
+            catch (Exception ex)
             {
-                _logger.Error("Could not save copilot task to file: " + _tempCopilotFile);
+                _logger.Error(ex, "Could not save copilot task to file {FilePath}", _tempCopilotFile);
                 return false;
             }
         }
@@ -1742,6 +1747,7 @@ public partial class CopilotViewModel : Screen
         }
         catch (Exception exception)
         {
+            _logger.Warning(exception, "Failed to load copilot file list");
             FileItems.Clear();
             AddLog(exception.Message, UiLogColor.Error, showTime: false);
         }
@@ -1864,8 +1870,9 @@ public partial class CopilotViewModel : Screen
             {
                 Directory.CreateDirectory(_copilotJsonDir);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Error(ex, "Failed to create copilot cache directory {Dir}", _copilotJsonDir);
                 return false;
             }
         }
@@ -1917,8 +1924,9 @@ public partial class CopilotViewModel : Screen
             _semaphore.Release();
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error(ex, "Could not save copilot cache file {CachePath}", cachePath);
             AddLog(LocalizationHelper.GetString("Copilot.CouldNotSaveFile") + cachePath, UiLogColor.Error, showTime: false);
             _semaphore.Release();
             return false;
@@ -1973,8 +1981,9 @@ public partial class CopilotViewModel : Screen
             {
                 Directory.CreateDirectory(_copilotJsonDir);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Error(ex, "Failed to create copilot cache directory {Dir}", _copilotJsonDir);
                 return false;
             }
         }
@@ -2010,8 +2019,9 @@ public partial class CopilotViewModel : Screen
             _semaphore.Release();
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error(ex, "Could not save copilot cache file {CachePath}", cachePath);
             AddLog(LocalizationHelper.GetString("Copilot.CouldNotSaveFile") + cachePath, UiLogColor.Error, showTime: false);
             _semaphore.Release();
             return false;
@@ -2321,8 +2331,9 @@ public partial class CopilotViewModel : Screen
             {
                 await File.WriteAllTextAsync(_tempCopilotFile, JsonConvert.SerializeObject(_copilotCache, Formatting.Indented, new JsonSerializerSettings { DefaultValueHandling = DefaultValueHandling.Ignore, NullValueHandling = NullValueHandling.Ignore, }));
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Error(ex, "Could not save temp copilot file {FilePath}", _tempCopilotFile);
                 AddLog(LocalizationHelper.GetString("Copilot.CouldNotSaveFile") + _tempCopilotFile, UiLogColor.Error, showTime: false);
                 return false;
             }

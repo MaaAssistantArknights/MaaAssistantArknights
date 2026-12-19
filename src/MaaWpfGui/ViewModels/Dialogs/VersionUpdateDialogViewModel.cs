@@ -382,8 +382,9 @@ public partial class VersionUpdateDialogViewModel : Screen
             {
                 return FormatUpdateInfo(_updateInfo);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Debug(ex, "Failed to format update info");
                 return _updateInfo;
             }
         }
@@ -1808,8 +1809,9 @@ public partial class VersionUpdateDialogViewModel : Screen
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to download update package {AssetName} from GitHub", assetsObject["name"]?.ToString());
             return new(false);
         }
     }
@@ -1838,8 +1840,9 @@ public partial class VersionUpdateDialogViewModel : Screen
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to download update package {Filename} from MirrorChyan", filename);
             return new(false);
         }
     }

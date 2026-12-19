@@ -17,6 +17,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Serilog;
 using Stylet;
 using Windows.Win32;
 
@@ -34,6 +35,8 @@ namespace MaaWpfGui.ViewModels.Dialogs
     /// where process or window selection is required.</remarks>
     public partial class ProcessPickerDialogViewModel : Screen
     {
+        private static readonly ILogger _logger = Log.ForContext<ProcessPickerDialogViewModel>();
+
         public class WindowEntry
         {
             public IntPtr Hwnd { get; set; }
@@ -97,8 +100,9 @@ namespace MaaWpfGui.ViewModels.Dialogs
                             var p = Process.GetProcessById((int)pid);
                             name = p.ProcessName;
                         }
-                        catch
+                        catch (Exception ex)
                         {
+                            _logger.Debug(ex, "Failed to resolve process name for PID {Pid}", pid);
                         }
 
                         if (pid == Environment.ProcessId)
@@ -110,8 +114,9 @@ namespace MaaWpfGui.ViewModels.Dialogs
                         return true;
                     }, IntPtr.Zero);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to enumerate windows in ProcessPickerDialogViewModel");
                 }
 
                 Execute.OnUIThread(() =>

@@ -273,8 +273,9 @@ public class GameSettingsUserControlModel : PropertyChangedBase
             process.WaitForExit();
             return true;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to execute script {ScriptPath}", scriptPath);
             return false;
         }
     }
