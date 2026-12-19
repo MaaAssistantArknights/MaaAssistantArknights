@@ -38,7 +38,7 @@ Some characters need to be escaped according to JSON conventions. Example: when 
 
 ## Start/End Scripts
 
-Since v4.13.0, MAA supports setting scripts to run before starting and after finishing tasks. Enter the absolute or relative path to a batch file (`.bat`) in the input field.
+Since v4.13.0, MAA supports setting scripts to run before starting and after finishing tasks. In `Settings` - `Game Settings`, check `Starts with Script` or `Ends with Script` and enter the absolute or relative path to a batch file (`.bat`) in the corresponding input field; unchecking temporarily disables the script while keeping the path.
 
 ## Configuration Migration
 
