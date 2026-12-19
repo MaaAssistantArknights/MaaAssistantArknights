@@ -2379,6 +2379,9 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">追加</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">クリア</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">プランが設定されていません</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorAuto">自動（最適なオペレーター）</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorHint">加工所スキルを持つオペレーターのみ表示されます。合成前に副産物産出率の上昇を確認し、対象素材にボーナスがない場合は最適なオペレーターに切り替えます。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorTip">加工所オペレーターを指定。空欄なら最適なオペレーターを自動選択</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}：タスク追加に失敗</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}：{1} は十分 {2}/{3}</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}：{1} 不足 {2}/{3}、合成数 {4}</system:String>
@@ -2437,12 +2440,14 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.CraftLog">{0} × {1} を合成しています</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DemoVideo">デモ動画</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DoneLog">素材合成が完了しました</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog">副産物産出率の上昇：+{0}%</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.FailedLog">素材合成を停止しました：{0}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientLog">{0} の第 {1} 下位素材が不足しているため、補充します</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientUnavailableLog">{0} の第 {1} 下位素材は合成できません</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.InsufficientResources">素材不足、または処理上限に達しました</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.MaterialLog">現在の素材：{0}、残り {1} 個（第 {2} 階層）</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.NavigationFailed">画面認識または操作に失敗しました</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorFallbackLog">指定オペレーターはこの素材にボーナスがないため最適なオペレーターに切り替えました</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorLog">{0} の加工所オペレーターを選択しています</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorUnavailable">体力が十分な加工所オペレーターがいません</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.ReturnLog">{0} を満たしました。上位のレシピに戻ります</system:String>

@@ -2378,6 +2378,9 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">추가</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">비우기</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">설정된 플랜이 없습니다</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorAuto">자동 (최적 오퍼레이터)</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorHint">가공소 스킬이 있는 오퍼레이터만 표시됩니다. 합성 전에 부산물 산출률 상승을 확인하며, 대상 재료에 보너스가 없으면 최적 오퍼레이터로 자동 전환합니다.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorTip">가공소 오퍼레이터를 지정합니다. 비워 두면 최적 오퍼레이터를 자동 선택합니다</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}: 작업 추가 실패</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}: {1} 충분 {2}/{3}</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}: {1} 부족 {2}/{3}, 합성 {4}</system:String>
@@ -2436,12 +2439,14 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.CraftLog">{0} × {1} 합성 중</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DemoVideo">데모 영상</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DoneLog">재료 합성 완료</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog">부산물 산출률 상승: +{0}%</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.FailedLog">재료 합성 중지: {0}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientLog">{0}의 {1}번째 하위 재료 보충</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientUnavailableLog">{0}의 {1}번째 하위 재료 합성 불가</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.InsufficientResources">재료 부족 또는 처리 한도 도달</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.MaterialLog">현재 재료: {0}, {1}개 더 필요 ({2}단계)</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.NavigationFailed">화면 인식 또는 조작 실패</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorFallbackLog">지정 오퍼레이터는 이 재료에 보너스가 없어 최적 오퍼레이터로 전환했습니다</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorLog">{0} 합성용 가공소 오퍼레이터 선택</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorUnavailable">컨디션이 충분한 가공소 오퍼레이터 없음</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.ReturnLog">{0} 필요량 충족, 상위 제작법으로 복귀</system:String>

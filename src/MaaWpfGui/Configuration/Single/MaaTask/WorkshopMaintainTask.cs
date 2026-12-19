@@ -27,6 +27,11 @@ public class WorkshopMaintainTask : BaseTask
     /// </summary>
     public bool UpdateDepot { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets 指定合成干员 ID（如 char_2014_nian），空串表示自动选择最优干员。
+    /// </summary>
+    public string PreferredOperatorId { get; set; } = string.Empty;
+
     public List<Plan> PlanList { get; set; } = [];
 
     public record class Plan(string MaterialId = "", int TargetCount = 0, [property: JsonIgnore] int TaskId = 0);

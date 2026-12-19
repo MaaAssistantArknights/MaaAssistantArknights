@@ -12,6 +12,7 @@
 // </copyright>
 
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -59,6 +60,20 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
         set => SetTaskConfig<WorkshopMaintainTask>(t => t.UpdateDepot == value, t => t.UpdateDepot = value);
     }
 
+    /// <summary>
+    /// Gets 指定合成干员下拉源：仅列有加工站技能的干员，首项为空串（自动最优）。
+    /// </summary>
+    public ObservableCollection<GenericCombinedData<string>> OperatorList { get; private set => SetAndNotify(ref field, value); } = [];
+
+    /// <summary>
+    /// Gets or sets 指定合成干员 ID，空串表示自动选择最优干员。
+    /// </summary>
+    public string PreferredOperatorId
+    {
+        get => GetTaskConfig<WorkshopMaintainTask>().PreferredOperatorId;
+        set => SetTaskConfig<WorkshopMaintainTask>(t => t.PreferredOperatorId == value, t => t.PreferredOperatorId = value);
+    }
+
     public ObservableCollection<WorkshopPlanItemViewModel> PlanList { get; private set => SetAndNotify(ref field, value); } = [];
 
     /// <summary>
@@ -66,8 +81,76 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
     /// </summary>
     public ObservableCollection<GenericCombinedData<string>> MaterialList { get; private set => SetAndNotify(ref field, value); } = [];
 
+    /// <summary>
+    /// 从 infrast.json 的加工站技能表取有加工站技能的干员，显示名走 battle_data 本地化名。
+    /// </summary>
+    public void RefreshOperatorList()
+    {
+        var list = new List<GenericCombinedData<string>> {
+            new(LocalizationHelper.GetString("TaskQueue.WorkshopMaintain.OperatorAuto"), string.Empty),
+        };
+        foreach (var operId in GetProcessingSkillOperatorIds()
+                     .Where(DataHelper.Characters.ContainsKey)
+                     .Distinct()
+                     .OrderBy(id => DataHelper.GetLocalizedCharacterName(DataHelper.Characters[id]) ?? id))
+        {
+            var name = DataHelper.GetLocalizedCharacterName(DataHelper.Characters[operId]) ?? operId;
+            list.Add(new GenericCombinedData<string>(name, operId));
+        }
+        OperatorList = [.. list];
+    }
+
+    private static readonly ILogger _operatorListLogger = Log.ForContext(typeof(WorkshopMaintainTaskUserControlModel));
+
+    private static readonly Dictionary<string, List<string>> _processingSkillOperIds = LoadProcessingSkillOperators();
+
+    /// <summary>
+    /// 读取 infrast.json 中 Processing.skills 的 operatorIds（加工站技能干员全集）。
+    /// </summary>
+    private static Dictionary<string, List<string>> LoadProcessingSkillOperators()
+    {
+        var result = new Dictionary<string, List<string>>();
+        try
+        {
+            var path = System.IO.Path.Combine(PathsHelper.ResourceDir, "infrast.json");
+            if (!System.IO.File.Exists(path))
+            {
+                return result;
+            }
+            using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path));
+            if (doc.RootElement.TryGetProperty("Processing", out var processing)
+                && processing.TryGetProperty("skills", out var skills))
+            {
+                foreach (var skill in skills.EnumerateObject())
+                {
+                    if (!skill.Value.TryGetProperty("operatorIds", out var ids) || ids.ValueKind != System.Text.Json.JsonValueKind.Array)
+                    {
+                        continue;
+                    }
+                    var list = ids.EnumerateArray().Select(i => i.GetString()).Where(s => !string.IsNullOrEmpty(s)).Select(s => s!).ToList();
+                    if (list.Count > 0)
+                    {
+                        result[skill.Name] = list;
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            _operatorListLogger.Warning(e, "Failed to load infrast.json processing skills");
+        }
+        return result;
+    }
+
+    private static IEnumerable<string> GetProcessingSkillOperatorIds()
+    {
+        return _processingSkillOperIds.Values.SelectMany(v => v).Distinct();
+    }
+
     public void RefreshMaterialList()
     {
+        PresetList.RefreshLocalization();
+        RefreshOperatorList();
         var list = ItemListHelper.ArkItems
             .Where(kv => kv.Value.Formula is { Count: > 0 } && !kv.Value.Formula.ContainsKey("32001"))
             .OrderByDescending(kv => kv.Value.Rarity ?? -1)
@@ -82,6 +165,7 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
                 : LocalizationHelper.GetString("Common.NotSelected");
             plan.RefreshTitle();
         }
+        NotifyOfPropertyChange(nameof(PlanInfo));
     }
 
     /// <summary>
@@ -212,6 +296,12 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
                 return (null, []);
             }
 
+            if (task.PlanList.Count == 0)
+            {
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.WorkshopMaintain.NoPlan"), UiLogColor.Error);
+                return (null, []);
+            }
+
             var taskIds = new List<int>();
             if (task.UpdateDepot)
             {
@@ -222,12 +312,6 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
                     return (false, []);
                 }
                 taskIds.Add(depotTaskId);
-            }
-
-            if (task.PlanList.Count == 0)
-            {
-                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.WorkshopMaintain.NoPlan"), UiLogColor.Error);
-                return (null, []);
             }
 
             var depotList = Instances.ToolboxViewModel?.GetDepotSnapshot() ?? [];
@@ -251,7 +335,11 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
                     continue;
                 }
 
-                var asstTask = new AsstWorkshopMaintainTask { MaterialId = plan.MaterialId, Count = need };
+                var asstTask = new AsstWorkshopMaintainTask {
+                    MaterialId = plan.MaterialId,
+                    Count = need,
+                    PreferredOperatorId = task.PreferredOperatorId,
+                };
                 var (ok, id) = Instances.AsstProxy.AsstAppendTaskWithEncoding(TaskType.WorkshopMaintain, asstTask);
                 if (!ok)
                 {

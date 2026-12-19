@@ -28,6 +28,8 @@ public class AsstWorkshopMaintainTask : AsstBaseTask
 
     public int Count { get; set; }
 
+    public string PreferredOperatorId { get; set; } = string.Empty;
+
     public override (AsstTaskType TaskType, JObject Params) Serialize()
     {
         var taskParams = new JObject
@@ -39,6 +41,7 @@ public class AsstWorkshopMaintainTask : AsstBaseTask
                 {
                     ["material_id"] = MaterialId,
                     ["count"] = Count,
+                    ["preferred_operator"] = PreferredOperatorId,
                 },
             },
         };

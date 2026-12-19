@@ -11,6 +11,9 @@
 #include "Vision/Hasher.h"
 #include "Vision/Infrast/InfrastOperImageAnalyzer.h"
 #include "Vision/Matcher.h"
+#include "Vision/RegionOCRer.h"
+
+#include <charconv>
 
 namespace
 {
@@ -165,7 +168,14 @@ bool asst::InfrastProcessingTask::select_operator(
             continue;
         }
 
-        m_material_synthesis_operator_cache.erase(m_material_synthesis_operator_cache.begin() + *best_index);
+        const auto& chosen = m_material_synthesis_operator_cache.at(*best_index);
+        const bool is_preferred = !m_preferred_operator_id.empty() &&
+                                  (chosen.operator_id == m_preferred_operator_id ||
+                                   chosen.operator_ids.contains(m_preferred_operator_id));
+        if (!is_preferred) {
+            // 自动选人时把用过的干员移出缓存，下一次换不同的；指定干员保留在缓存里复用
+            m_material_synthesis_operator_cache.erase(m_material_synthesis_operator_cache.begin() + *best_index);
+        }
         operator_changed = selection_changed;
         Log.info(
             "MaterialSynthesis | operator selected from cache",
@@ -255,7 +265,12 @@ std::optional<asst::InfrastProcessingTask::MaterialSynthesisScanResult>
             return std::nullopt;
         }
 
-        if (oper.mood_ratio < MaterialSynthesisMoodThreshold) {
+        const bool is_preferred = !m_preferred_operator_id.empty() &&
+                                  (oper.operator_id == m_preferred_operator_id ||
+                                   oper.operator_ids.contains(m_preferred_operator_id));
+        // 满心情才进候选；用户指定的干员放宽心情限制（后续心情处理会限制单批数量），
+        // 避免心情未满时永远轮不到指定干员。
+        if (!is_preferred && oper.mood_ratio < MaterialSynthesisMoodThreshold) {
             continue;
         }
 
@@ -268,8 +283,9 @@ std::optional<asst::InfrastProcessingTask::MaterialSynthesisScanResult>
         }
 
         // 驻扎生产设施（含训练室、回收站）的干员不选，避免拆散已进驻的设施；
-        // 宿舍编号与未进驻不排除，宿舍中回满心情的技能干员仍是候选
-        if (stationed_in_production_facility(oper)) {
+        // 宿舍编号与未进驻不排除，宿舍中回满心情的技能干员仍是候选。
+        // 用户明确指定的干员不受此限（明确要求优先使用）。
+        if (!is_preferred && stationed_in_production_facility(oper)) {
             continue;
         }
 
@@ -279,12 +295,32 @@ std::optional<asst::InfrastProcessingTask::MaterialSynthesisScanResult>
     return result;
 }
 
+void asst::InfrastProcessingTask::set_preferred_operator(std::string operator_id) noexcept
+{
+    m_preferred_operator_id = std::move(operator_id);
+}
+
 std::optional<size_t> asst::InfrastProcessingTask::find_best_material_synthesis_operator(
     const std::string& material_id,
     int material_rarity) const
 {
     if (m_material_synthesis_operator_cache.empty()) {
         return std::nullopt;
+    }
+
+    // 指定干员：优先用它（仅当它在缓存里且满心情）；找不到则回落到自动最优。
+    if (!m_preferred_operator_id.empty()) {
+        for (size_t i = 0; i < m_material_synthesis_operator_cache.size(); ++i) {
+            const auto& oper = m_material_synthesis_operator_cache.at(i);
+            const bool matched = oper.operator_id == m_preferred_operator_id ||
+                                 oper.operator_ids.contains(m_preferred_operator_id);
+            if (matched) {
+                LogInfo << "MaterialSynthesis | preferred operator hit" << m_preferred_operator_id << i;
+                return i;
+            }
+        }
+        LogInfo << "MaterialSynthesis | preferred operator not in cache (not owned or has no workshop skill),"
+                << "fallback to best" << m_preferred_operator_id;
     }
 
     std::vector<infrast::ScoreOper> score_opers;
@@ -349,7 +385,11 @@ bool asst::InfrastProcessingTask::locate_and_select_material_synthesis_operator(
             if (!material_synthesis_avatar_matches(oper, target, face_hash_threshold)) {
                 continue;
             }
-            if (oper.mood_ratio < MaterialSynthesisMoodThreshold) {
+            // 指定干员放宽心情限制（心情不足时插件会按 LowMood 降低单批数量）
+            const bool target_is_preferred = !m_preferred_operator_id.empty() &&
+                                             (target.operator_id == m_preferred_operator_id ||
+                                              target.operator_ids.contains(m_preferred_operator_id));
+            if (!target_is_preferred && oper.mood_ratio < MaterialSynthesisMoodThreshold) {
                 return false;
             }
             Log.info("MaterialSynthesis | cached operator located", page);
@@ -475,6 +515,36 @@ bool asst::InfrastProcessingTask::material_synthesis_avatar_matches(
         return false;
     }
     return Hasher::hamming(lhs.face_hash, rhs.face_hash) < face_hash_threshold;
+}
+
+
+int asst::InfrastProcessingTask::read_output_bonus_percent()
+{
+    LogTraceFunction;
+    const auto task_ptr = Task.get("MiniGame@MaterialSynthesis@OutputBonus");
+    if (!task_ptr) {
+        return -1;
+    }
+    RegionOCRer analyzer(ctrler()->get_image());
+    analyzer.set_task_info(task_ptr);
+    if (!analyzer.analyze()) {
+        return -1;
+    }
+    const std::string& text = analyzer.get_result().text;
+    // 形如 ｢10%+10%｣：前一个为基础产出概率，后一个为干员技能带来的提升量
+    const auto plus = text.find('+');
+    if (plus == std::string::npos) {
+        return -1;
+    }
+    int base = 0;
+    int bonus = 0;
+    const auto [ptr1, ec1] = std::from_chars(text.data(), text.data() + plus, base);
+    const char* rest = text.c_str() + plus + 1;
+    const auto [ptr2, ec2] = std::from_chars(rest, text.c_str() + text.size(), bonus);
+    if (ec1 != std::errc {} || ec2 != std::errc {}) {
+        return -1;
+    }
+    return bonus;
 }
 
 void asst::InfrastProcessingTask::invalidate_material_synthesis_cache()

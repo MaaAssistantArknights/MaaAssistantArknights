@@ -19,6 +19,13 @@ public:
     // 从基建主界面进入加工站（复用 _run 的设施进入逻辑），供合成维护任务调用
     bool enter_workshop();
 
+    // 指定合成干员（operator_id，如 char_2014_nian）；空串表示自动选择最优干员
+    void set_preferred_operator(std::string operator_id) noexcept;
+
+    // 当前加工站干员对当前配方的副产品产出概率提升率（百分比数值，如 100 表示 +10%→+100%）
+    // 返回值 < 0 表示未能识别（页面上没有可读的 ｢x%+y%｣）；无加成返回 0
+    int read_output_bonus_percent();
+
 protected:
     virtual bool _run() override;
 
@@ -46,5 +53,6 @@ private:
 
     std::vector<infrast::Oper> m_material_synthesis_operator_cache;
     bool m_material_synthesis_cache_valid = false;
+    std::string m_preferred_operator_id;
 };
 }

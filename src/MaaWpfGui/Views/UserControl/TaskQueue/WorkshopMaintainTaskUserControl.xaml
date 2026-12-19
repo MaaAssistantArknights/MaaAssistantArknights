@@ -23,6 +23,18 @@
             Content="{DynamicResource TaskQueue.WorkshopMaintain.UpdateBeforeStart}"
             IsChecked="{Binding UpdateDepot}"
             ToolTip="{DynamicResource TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip}" />
+        <ComboBox
+            Margin="0,4"
+            HorizontalContentAlignment="Stretch"
+            DisplayMemberPath="Display"
+            ItemsSource="{Binding OperatorList}"
+            SelectedValue="{Binding PreferredOperatorId, Mode=TwoWay}"
+            SelectedValuePath="Value"
+            ToolTip="{DynamicResource TaskQueue.WorkshopMaintain.OperatorTip}" />
+        <controls:TextBlock
+            Margin="0,0,0,4"
+            Text="{DynamicResource TaskQueue.WorkshopMaintain.OperatorHint}"
+            TextWrapping="Wrap" />
         <WrapPanel Margin="0,4" HorizontalAlignment="Center">
             <Button
                 MinWidth="50"

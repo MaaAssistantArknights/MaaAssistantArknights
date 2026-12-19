@@ -2377,6 +2377,9 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">添加</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">清空</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">未配置任何计划</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorAuto">自动（最优干员）</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorHint">只列出有加工站技能的干员。合成前会检查该干员的副产品产出率提升；若对当前材料没有加成，会自动改用最优干员。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorTip">指定加工站干员，留空则自动选择最优干员</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}：添加任务失败</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}：{1} 已充足 {2}/{3}</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}：{1} 不足 {2}/{3}，需合成 {4}</system:String>
@@ -2435,12 +2438,14 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.CraftLog">正在合成 {0} × {1}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DemoVideo">演示视频</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DoneLog">材料合成完成</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog">副产品产出率提升：+{0}%</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.FailedLog">材料合成停止：{0}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientLog">{0} 的第 {1} 种下级材料不足，正在补充</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientUnavailableLog">{0} 的第 {1} 种下级材料无法合成</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.InsufficientResources">原料不足或已达到处理上限</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.MaterialLog">当前材料：{0}，还需合成 {1} 个（第 {2} 层）</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.NavigationFailed">页面识别或操作失败</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorFallbackLog">指定干员对当前材料没有加成，已改用最优干员</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorLog">正在为 {0} 选择加工站干员</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorUnavailable">没有可用的满心情加工站干员</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.ReturnLog">{0} 已满足，返回上级配方</system:String>

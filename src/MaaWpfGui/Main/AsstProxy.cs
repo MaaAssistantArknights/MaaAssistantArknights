@@ -3111,6 +3111,15 @@ public class AsstProxy
                     UiLogColor.Info);
                 break;
 
+            case "MaterialSynthesisEfficiency":
+                {
+                    var bonus = details?["bonus"]?.ToObject<int>() ?? 0;
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat("Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog", bonus),
+                        UiLogColor.Info);
+                    break;
+                }
+
             case "MaterialSynthesisCraft":
                 Instances.TaskQueueViewModel.AddLog(
                     LocalizationHelper.GetStringFormat(

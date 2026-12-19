@@ -108,6 +108,13 @@
         "preDelay": 1200,
         "postDelay": 1500
     },
+    "MiniGame@MaterialSynthesis@OutputBonus": {
+        "doc": "配方页右上 ｢副产品 产出概率 x%+y%｣ 一行（代码取两者，y 为干员技能带来的提升量）",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [780, 228, 175, 55],
+        "isAscii": false
+    },
     "MiniGame@MaterialSynthesis@Satisfied": {
         "template": "ProcessingSatisfied.png",
         "roi": [1123, 309, 157, 130]

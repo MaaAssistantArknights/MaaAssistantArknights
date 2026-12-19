@@ -21,6 +21,9 @@ public:
     // 库存保持模式：给定目标材料与需要合成的数量，由插件自行进入加工站并合成
     void set_maintain_target(std::string material_id, int count);
 
+    // 指定合成干员（operator_id，如 char_2014_nian）；空串表示自动选择最优干员
+    void set_preferred_operator(std::string operator_id);
+
 protected:
     virtual bool _run() override;
 
@@ -63,5 +66,6 @@ private:
 
     std::string m_maintain_material_id;
     int m_maintain_count = 0;
+    std::string m_preferred_operator_id;
 };
 } // namespace asst

@@ -99,6 +99,7 @@ bool asst::CustomTask::parse_and_register_material_synthesis(const std::string& 
             return false;
         }
         plugin->set_maintain_target(material_id, count);
+        plugin->set_preferred_operator(maintain_opt->get("preferred_operator", std::string()));
     }
     return true;
 }

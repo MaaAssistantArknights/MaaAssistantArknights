@@ -2377,6 +2377,9 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">Add</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">Clear</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">No plan configured</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorAuto">Auto (best operator)</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorHint">Only operators with a Workshop skill are listed. The byproduct rate bonus is checked before crafting; if the selected operator gives no bonus for the material, the best operator is picked instead.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorTip">Workshop operator to use; leave empty to pick the best automatically</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}: failed to add task</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}: {1} is sufficient {2}/{3}</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}: {1} is insufficient {2}/{3}, crafting {4}</system:String>
@@ -2435,12 +2438,14 @@ Then delete the entries corresponding to the paths.</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.CraftLog">Synthesizing {0} × {1}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DemoVideo">Demo Video</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DoneLog">Material synthesis complete</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog">Byproduct rate bonus: +{0}%</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.FailedLog">Material synthesis stopped: {0}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientLog">Synthesizing missing ingredient {1} for {0}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientUnavailableLog">Ingredient {1} for {0} cannot be synthesized</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.InsufficientResources">insufficient ingredients or processing limit reached</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.MaterialLog">Current material: {0}, {1} remaining (depth {2})</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.NavigationFailed">page recognition or operation failed</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorFallbackLog">The selected operator gives no bonus for this material; switched to the best operator</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorLog">Selecting a Workshop operator for {0}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorUnavailable">no Workshop operator with sufficient morale is available</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.ReturnLog">{0} fulfilled; returning to the parent formula</system:String>

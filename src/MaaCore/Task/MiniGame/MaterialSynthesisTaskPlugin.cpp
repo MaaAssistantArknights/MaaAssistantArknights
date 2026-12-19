@@ -45,6 +45,11 @@ void asst::MaterialSynthesisTaskPlugin::set_maintain_target(std::string material
     m_maintain_count = count;
 }
 
+void asst::MaterialSynthesisTaskPlugin::set_preferred_operator(std::string operator_id)
+{
+    m_preferred_operator_id = std::move(operator_id);
+}
+
 bool asst::MaterialSynthesisTaskPlugin::_run()
 {
     LogTraceFunction;
@@ -197,7 +202,7 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                     const auto child_id = recognize_material();
                     const auto& formula = ItemData.get_formula(material_id);
                     if (!child_id || !formula.contains(*child_id)) {
-                        Log.info("MaterialSynthesis | maintain child formula missing", material_id);
+                        LogInfo << "MaterialSynthesis | maintain child formula missing" << material_id;
                         result = Result::Unsupported;
                         break;
                     }
@@ -277,6 +282,34 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                 break;
             }
             operator_selection_initialized = true;
+
+            // 维护模式：合成前检查加工站干员的副产品产出概率提升率；指定干员没有加成时回落到自动选人
+            if (maintain && !m_preferred_operator_id.empty()) {
+                int bonus = processing_task.read_output_bonus_percent();
+                LogInfo << "MaterialSynthesis | preferred operator bonus" << m_preferred_operator_id << bonus;
+                if (bonus <= 0) {
+                    LogInfo << "MaterialSynthesis | preferred operator gives no bonus, fallback to auto"
+                            << m_preferred_operator_id;
+                    processing_task.set_preferred_operator("");
+                    result = select_processing_operator(
+                        material_id,
+                        *material_rarity,
+                        operator_missing,
+                        operator_changed,
+                        processing_task);
+                    if (result != Result::Completed) {
+                        break;
+                    }
+                    bonus = processing_task.read_output_bonus_percent();
+                }
+                report_status(
+                    "MaterialSynthesisEfficiency",
+                    json::object {
+                        { "material", first_material_name },
+                        { "material_id", material_id },
+                        { "bonus", bonus },
+                    });
+            }
         }
 
         // 更换加工站干员后数量会重置为 1，需要为新干员重新逐步加量并及时避开心情不足。
@@ -347,7 +380,7 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
         }
         if (maintain) {
             remaining -= selected_count;
-            Log.info("MaterialSynthesis | maintain batch crafted", material_id, selected_count, remaining);
+            LogInfo << "MaterialSynthesis | maintain batch crafted" << material_id << selected_count << remaining;
             continue;
         }
         if (detect_task("MiniGame@MaterialSynthesis@Satisfied")) {
@@ -392,6 +425,7 @@ bool asst::MaterialSynthesisTaskPlugin::run_maintain()
     // 使用独立任务实例，避免材料合成缓存和页面操作进入常规基建任务对象。
     InfrastProcessingTask processing_task(m_callback, m_inst, m_task_chain);
     processing_task.set_task_id(m_task_id);
+    processing_task.set_preferred_operator(m_preferred_operator_id);
 
     // 1) 回到基建主界面并进入加工站
     if (!run_task("InfrastBegin", 2) || need_exit()) {
@@ -438,7 +472,8 @@ bool asst::MaterialSynthesisTaskPlugin::run_maintain()
     }
 
     std::unordered_set<std::string> material_stack;
-    int operation_budget = MaxMaterialOperations;
+    // 目标数量大（含递归补料）时操作预算按目标放大，避免预算先于目标耗尽
+    int operation_budget = std::max(MaxMaterialOperations, m_maintain_count * 4);
     bool operator_selection_initialized = false;
     const Result result = synthesize_material(
         0,
