@@ -24,7 +24,7 @@ constexpr int MaxMaterialDepth = 8;
 constexpr int MaxMaterialOperations = 64;
 constexpr int MaxMaterialBatch = 24;
 constexpr int MaxMoodProbeIncreaseClicks = 11;
-constexpr int MaxMaintainListPages = 8;
+constexpr int MaxMaintainListPages = 16;
 // 材料列表页的图标比 items/<id>.png 模板大（实测 1280x720 空间下约 1.33 倍）
 constexpr double MaintainListItemScale = 1.33;
 }
@@ -472,6 +472,22 @@ bool asst::MaterialSynthesisTaskPlugin::select_material_from_list(const std::str
     }
     cv::Mat scaled;
     cv::resize(templ, scaled, cv::Size(), MaintainListItemScale, MaintainListItemScale, cv::INTER_LINEAR);
+
+    // 列表按类别分页签，先切到材质所属页签；切换后列表回到顶部
+    std::string tab_task = "MiniGame@MaterialSynthesis@Maintain@TabElite";
+    if (const auto sort_opt = ItemData.get_item_sort_id(material_id); sort_opt) {
+        const int sort_id = *sort_opt;
+        if (sort_id >= 80'000 && sort_id < 90'000) {
+            tab_task = "MiniGame@MaterialSynthesis@Maintain@TabSkill";
+        }
+        else if (sort_id >= 40'000 && sort_id < 50'000) {
+            tab_task = "MiniGame@MaterialSynthesis@Maintain@TabChip";
+        }
+        else if (sort_id >= 200'000) {
+            tab_task = "MiniGame@MaterialSynthesis@Maintain@TabBasement";
+        }
+    }
+    run_task(tab_task, 1);
 
     for (int page = 0; page < MaxMaintainListPages && !need_exit(); ++page) {
         if (!detect_task("MiniGame@MaterialSynthesis@Maintain@RecipeListFlag")) {

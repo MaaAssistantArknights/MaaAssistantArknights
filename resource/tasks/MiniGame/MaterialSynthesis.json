@@ -141,13 +141,45 @@
         "maskRange": [1, 255]
     },
     "MiniGame@MaterialSynthesis@Maintain@RecipeListSwipe": {
-        "doc": "材料选择列表向上滚动一屏",
+        "doc": "材料选择列表向上滚动约一屏（起点/终点落在卡片区，避免点在页签或按钮上）",
         "algorithm": "JustReturn",
         "action": "Swipe",
-        "specificRect": [400, 620, 20, 20],
-        "rectMove": [400, 300, 20, 20],
+        "specificRect": [760, 640, 20, 20],
+        "rectMove": [760, 180, 20, 20],
         "specialParams": [300, 3, 10, 10],
-        "postDelay": 800
+        "postDelay": 900
+    },
+    "MiniGame@MaterialSynthesis@Maintain@TabBasement": {
+        "doc": "材料列表左侧页签：基建材料（碳素/加固建材/家具零件等 sortId 20xxxx）",
+        "roi": [0, 70, 260, 500],
+        "algorithm": "OcrDetect",
+        "text": ["基建材料"],
+        "action": "ClickSelf",
+        "postDelay": 1000
+    },
+    "MiniGame@MaterialSynthesis@Maintain@TabElite": {
+        "doc": "材料列表左侧页签：精英材料（各类合成材料 sortId 1000xx）",
+        "roi": [0, 70, 260, 500],
+        "algorithm": "OcrDetect",
+        "text": ["精英材料"],
+        "action": "ClickSelf",
+        "postDelay": 1000
+    },
+    "MiniGame@MaterialSynthesis@Maintain@TabSkill": {
+        "doc": "材料列表左侧页签：技巧概要（3301/3302/3303，sortId 80xxx）",
+        "roi": [0, 70, 260, 500],
+        "algorithm": "OcrDetect",
+        "text": ["技巧概要"],
+        "action": "ClickSelf",
+        "postDelay": 1000
+    },
+    "MiniGame@MaterialSynthesis@Maintain@TabChip": {
+        "doc": "材料列表左侧页签：芯片（芯片/芯片组/双芯片，sortId 40xxxx）",
+        "roi": [0, 70, 260, 500],
+        "algorithm": "OcrDetect",
+        "text": ["芯片"],
+        "action": "ClickSelf",
+        "postDelay": 1000
     },
     "MiniGame@MaterialSynthesis@Maintain@ListItem": {
         "doc": "材料选择列表的卡片图标识别区（代码运行时 set_templ 换为目标材料图标，按 MaintainListItemScale 缩放后匹配）",
