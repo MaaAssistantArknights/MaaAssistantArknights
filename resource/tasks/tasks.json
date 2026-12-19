@@ -278,8 +278,8 @@
         "specialParams": [0, 0, 160, 180, 30, 255]
     },
     "11-18@ClickStageName": {
-        "doc": "避开左上角的 ｢塔楼骑士之书｣，等关卡滑出该区域再点击",
-        "roi": [200, 0, 1080, 720]
+        "doc": "点击关卡号右下角，避开左上角的 ｢塔楼骑士之书｣",
+        "rectMove": [72, 27, 1, 1]
     },
     "StageNavigationSlowlySwipeLeft": {
         "baseTask": "ChapterSlowlySwipeToTheLeft",
