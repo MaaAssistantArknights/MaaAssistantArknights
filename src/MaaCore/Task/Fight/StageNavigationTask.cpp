@@ -451,7 +451,6 @@ bool asst::StageNavigationTask::_run()
     }
 
     if (m_is_fallback) {
-        const Rect full_screen_roi { 0, 0, WindowWidthDefault, WindowHeightDefault };
         if (m_fallback_use_generic_navigation) {
             if (!m_fallback_wayfinding_tasks.empty()) {
                 const bool wayfinding_ok =
@@ -460,22 +459,11 @@ bool asst::StageNavigationTask::_run()
                     return false;
                 }
             }
-            const std::string finder_task = m_stage_code + "@SideStoryStage";
-            auto finder = Task.get<OcrTaskInfo>(finder_task);
-            if (!finder) {
-                LogError << __FUNCTION__ << "| fallback generic finder task not found" << finder_task;
-                return false;
-            }
-            const std::vector<std::string> old_text = finder->text;
-            const Rect old_roi = finder->roi;
-            finder->text = { m_stage_code };
-            finder->roi = full_screen_roi;
-            const bool ret = ProcessTask(*this, { finder_task }).set_retry_times(RetryTimesDefault).run();
-            finder->roi = old_roi;
-            finder->text = old_text;
-            return ret;
+            // 与正常流程一致：目标关卡存在模板资源时优先模板匹配，否则退回 OCR 找关
+            return swipe_and_find_stage();
         }
 
+        const Rect full_screen_roi { 0, 0, WindowWidthDefault, WindowHeightDefault };
         auto finder = Task.get<OcrTaskInfo>(m_fallback_finder_task);
         if (!finder) {
             LogError << __FUNCTION__ << "| fallback finder task not found" << m_fallback_finder_task;
