@@ -51,7 +51,7 @@ public class TutorialChallengeLevelItem(TutorialChallengeLevel level) : Property
     /// <summary>
     /// Gets 通关奖励牛牛币图标的占位集合，长度即难度值（1-3），仅用于 ItemsControl 平铺渲染 N 个图标。
     /// </summary>
-    public IReadOnlyList<int> CoinRewardIcons => Enumerable.Range(0, (int)level.Difficulty).ToArray();
+    public IReadOnlyList<int> CoinRewardIcons { get; } = [.. Enumerable.Range(0, (int)level.Difficulty)];
 
     /// <summary>
     /// Gets a value indicating whether 本关已通关（进度存档已记录）。

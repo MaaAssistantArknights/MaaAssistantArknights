@@ -25,7 +25,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
-using HandyControl.Controls;
 using HandyControl.Data;
 using HandyControl.Tools.Command;
 using MaaWpfGui.Configuration.Global;
@@ -54,7 +53,6 @@ namespace MaaWpfGui.ViewModels.Dialogs;
 /// <summary>
 /// 教程关卡操作场的视图模型。持有纯内存沙盒任务队列（不进入真实任务队列、不持久化），
 /// 沙盒任何变更即时重算终态判定，达成即记录通关并发放牛牛币。
-/// 条目与面板的形状对齐真实任务队列（TaskItemViewModel / FightTaskUserControlModel），仅数据源隔离。
 /// </summary>
 public class TutorialChallengeLevelViewModel : PropertyChangedBase
 {
@@ -122,17 +120,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     public ICommand AddTaskCommand { get; }
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 备选关卡行拖拽进行中（拖拽期间行内 ComboBox 停用，避免误触）。
-    /// 沙盒 Fight Model 的同名虚属性转发本状态。
-    /// </summary>
-    public bool IsStageItemDragging
-    {
-        get;
-        set => SetAndNotify(ref field, value);
-    }
-
-    /// <summary>
-    /// Gets 沙盒任务条目列表，操作与真实任务队列同构，数据仅存在于本关卡窗口生命周期内。
+    /// Gets 沙盒任务条目列表，数据仅存在于本关卡窗口生命周期内。
     /// </summary>
     public ObservableCollection<TutorialChallengeSandboxItem> SandboxItems { get; } = [];
 
@@ -169,7 +157,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     public SandboxTimerSettingsModel SandboxTimerSettingsModel { get; }
 
     /// <summary>
-    /// Gets 或设置当前通过齿轮选中的沙盒任务条目，右侧设置面板随其切换。
+    /// Gets or sets 当前通过齿轮选中的沙盒任务条目，右侧设置面板随其切换。
     /// </summary>
     public TutorialChallengeSandboxItem? SelectedItem
     {
@@ -213,7 +201,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     public RecruitTask? SelectedRecruitTask => SelectedTask as RecruitTask;
 
     /// <summary>
-    /// Gets 或设置当前选中的页签下标，重置关卡时回到首页。
+    /// Gets or sets 当前选中的页签下标，重置关卡时回到首页。
     /// </summary>
     public int SelectedTab
     {
@@ -222,18 +210,18 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// Gets 窗口级定时设置沙盒状态（形状对齐真实设置页的定时执行区，数据仅存于本关卡窗口生命周期内）。
+    /// Gets 窗口级定时设置沙盒状态，数据仅存于本关卡窗口生命周期内。
     /// </summary>
     public TutorialChallengeSandboxSchedule SandboxSchedule { get; }
 
     /// <summary>
-    /// Gets 沙盒设置页分区导航列表，形状对齐真实设置页的 Settings 导航项。
+    /// Gets 沙盒设置页分区导航列表。
     /// </summary>
     public ObservableCollection<TutorialChallengeSettingSection> SandboxSettingSections { get; } = [];
 
     /// <summary>
-    /// Gets 或设置 设置页搜索框文本。分区过滤归口 <see cref="SearchHighlightBehavior"/>（可视树命中写回
-    /// <see cref="TutorialChallengeSettingSection.IsVisibleInSearch"/>，对齐真实设置页），本属性变化只联动高级分区可见性。
+    /// Gets or sets 设置页搜索框文本。分区过滤由 <see cref="SearchHighlightBehavior"/> 按可视树命中结果写回
+    /// <see cref="TutorialChallengeSettingSection.IsVisibleInSearch"/>，本属性变化负责联动高级分区可见性。
     /// </summary>
     public string SettingsSearchText
     {
@@ -247,7 +235,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     } = string.Empty;
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 沙盒设置页展开高级分区（对齐真实设置页的 ｢显示高级设置｣ 开关）。
+    /// Gets or sets a value indicating whether 沙盒设置页展开高级分区。
     /// </summary>
     public bool ShowAdvancedSettings
     {
@@ -261,7 +249,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// Gets 高级分区分隔条在内容 Grid 中的行号，即普通分区总数（普通分区恒占前段行，分隔条插在两类分区边界，对齐真实设置页）。
+    /// Gets 高级分区分隔条在内容 Grid 中的行号，即普通分区总数（普通分区占前段行，分隔条插在普通与高级分区边界）。
     /// </summary>
     public int AdvancedSettingsDividerRow => SandboxSettingSections.Count(section => !section.IsAdvanced);
 
@@ -276,9 +264,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     public bool HasVisibleAdvancedSettings => SandboxSettingSections.Any(section => section.IsAdvanced && section.IsVisible);
 
     /// <summary>
-    /// 统一回写各分区的高级可见态：搜索框非空时高级分区强制展开（对齐真实设置页
-    /// <c>showAdvanced = ShowAdvancedSettings || !string.IsNullOrEmpty(SearchText)</c>，搜索命中的高级项不得被折叠藏住），
-    /// 不改动用户的显示偏好本身。
+    /// 统一回写各分区的高级可见态：搜索框非空时强制展开高级分区，避免命中的高级项被折叠隐藏，同时不改动用户的显示开关偏好。
     /// </summary>
     private void UpdateAdvancedSettingsVisibility()
     {
@@ -290,11 +276,11 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 切换高级分区显隐，对齐真实设置页底部按钮行为。
+    /// 切换高级分区显隐。
     /// </summary>
     public void ToggleAdvancedSettings() => ShowAdvancedSettings = !ShowAdvancedSettings;
 
-    #region 设置分区导航与滚动视图联动（对齐真实 SettingsViewModel 精简版，无拖拽排序分支）
+    #region 设置分区导航与滚动视图联动
 
     private enum NotifyType
     {
@@ -307,13 +293,29 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
 
     private System.Timers.Timer? _resetNotifyTimer;
 
-    private void ResetNotifySource()
+    private void StopResetNotifyTimer()
     {
         if (_resetNotifyTimer != null)
         {
             _resetNotifyTimer.Stop();
             _resetNotifyTimer.Close();
+            _resetNotifyTimer = null;
         }
+    }
+
+    private void ResetSettingsNavigation()
+    {
+        StopResetNotifyTimer();
+        _notifySource = NotifyType.None;
+        SelectedIndex = -1;
+        DividerVerticalOffsetList = [];
+        ScrollAnimationTarget = double.NaN;
+        SetAndNotify(ref _scrollOffset, 0, nameof(ScrollOffset));
+    }
+
+    private void ResetNotifySource()
+    {
+        StopResetNotifyTimer();
 
         _resetNotifyTimer = new System.Timers.Timer(20);
         _resetNotifyTimer.Elapsed += (_, _) => {
@@ -427,7 +429,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
             }
 
             // 平滑滚动动画落地的回写（ScrollViewerBinding 在动画结束后把目标值路由回绑定源）：
-            // 与动画目标一致说明本次滚动源于导航定位，同步值即可，不反向重算导航高亮——
+            // 与动画目标一致说明本次滚动源于导航定位，同步值即可，不反向重算导航高亮；
             // 目标偏移被 ScrollViewer 钳制时（分节下方内容不足一屏，实际停不到目标），
             // 回写会命中下方“滚到底选最后一项”的分支，高亮跳离所点击的分节
             if (Math.Abs(value - ScrollAnimationTarget) < 1)
@@ -457,7 +459,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
                             break;
                         }
 
-                        // 根据出当前 ScrollOffset 选出最后一个在可视范围的 Divider 索引
+                        // 根据当前 ScrollOffset 选出最后一个在可视范围的 Divider 索引
                         var index = visibleDividers.LastOrDefault(item => value >= item.offset, visibleDividers[0]).index;
                         SelectedIndex = index;
                     }
@@ -504,13 +506,12 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     public void NotifySettingSectionsLayoutChanged() => OnSettingItemValueChanged();
 
     /// <summary>
-    /// 分区布局待刷新入口：可见性/数量变化后延迟到 Loaded 优先级执行，先请 View 重测偏移，
-    /// 再按可见性纠偏选中项并在选中分区 offset 位移超阈值时重发滚动目标。对齐真实
-    /// <c>SettingsViewModel.OnSettingItemValueChanged</c> 去掉拖拽排序（重建选中/布局后恢复）分支的精简版。
+    /// 分区布局待刷新入口：可见性或数量变化后延迟到 Loaded 优先级执行，先请 View 重测偏移，
+    /// 再按可见性纠偏选中项并在选中分区偏移位移超阈值时重发滚动目标。
     /// </summary>
     private void OnSettingItemValueChanged()
     {
-        if (_isSettingsLayoutRefreshPending)
+        if (_isSettingsLayoutRefreshPending || GrowlTarget.IsDetached)
         {
             return;
         }
@@ -522,6 +523,11 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
         _isSettingsLayoutRefreshPending = true;
         Application.Current.Dispatcher.InvokeAsync(() => {
             _isSettingsLayoutRefreshPending = false;
+            if (GrowlTarget.IsDetached)
+            {
+                return;
+            }
+
             RefreshDividerOffsetsRequested?.Invoke(this, EventArgs.Empty);
 
             var isCurrentSelectionInvalid = SelectedIndex < 0 || SelectedIndex >= SandboxSettingSections.Count || !SandboxSettingSections[SelectedIndex].IsVisible;
@@ -575,7 +581,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 重建分区顺序与行号：普通分区在前、高级分区在后（与左导航 CollectionViewSource 分组及真实设置页同序），
+    /// 重建分区顺序与行号：普通分区在前、高级分区在后（与左导航 CollectionViewSource 分组顺序一致），
     /// 普通分区按序占行 0..N-1，高级分区行号再加 1 跳过分隔条所在行。行号不随可见性变化。
     /// </summary>
     private void AssignSectionGridRows()
@@ -616,13 +622,18 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 设置面板切到高级区（沙盒局部态，对齐真实面板的 EnableAdvancedSettings 切换行为）。
+    /// Gets or sets a value indicating whether 设置面板切到高级区（仅在沙盒窗口内生效）。
     /// </summary>
     public bool EnableAdvancedSettings
     {
         get;
         set => SetAndNotify(ref field, value);
     }
+
+    /// <summary>
+    /// Gets 关卡标识。
+    /// </summary>
+    public string LevelId => _level.Id;
 
     /// <summary>
     /// Gets 关卡名。
@@ -743,7 +754,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
         FullPackageIdentified && ResourcePackageIdentified;
 
     /// <summary>
-    /// 投放区拖入事件：仅接受 zip 文件，设置复制拖拽效果。对齐真实 <c>RootViewModel.ManualPackagePreviewDragOver</c>。
+    /// 投放区拖入事件：仅接受 zip 文件，并设置复制拖拽效果。
     /// </summary>
     /// <param name="sender">事件源。</param>
     /// <param name="e">拖拽参数。</param>
@@ -759,8 +770,8 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 投放区拖放事件：取首个 zip 文件按文件名 / zip 内容识别类别（教学仿真不校验版本方向），
-    /// 识别成功置对应标志并弹窗口内 Growl。不真实执行注册 / 解压 / 导入。
+    /// 投放区拖放事件：取首个 zip 文件交由 <see cref="SandboxPackageDropFile"/> 校验版本、架构与包类别，
+    /// 识别成功置对应标志并弹窗口内 Growl，不真实执行注册、解压或导入。
     /// </summary>
     /// <param name="sender">事件源。</param>
     /// <param name="e">拖拽参数。</param>
@@ -812,11 +823,11 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
             return;
         }
 
-        // zip 扫描开销较高（万级 entry），对齐真实 HandleImportedPackageAsync 放后台线程；后续置标志与 Growl 要碰 UI，不摘上下文
+        // zip 条目较多时扫描耗时明显，放后台线程执行；后续更新标志与弹提示需回到 UI 线程，不加 ConfigureAwait(false)
         var resetCount = _resetCount;
         DateTimeOffset dt = DateTimeOffset.MinValue;
         bool isResourcePackage = await Task.Run(() => ResourceUpdater.IsResourcePackage(packagePath, out dt));
-        if (resetCount != _resetCount)
+        if (resetCount != _resetCount || GrowlTarget.IsDetached)
         {
             return;
         }
@@ -833,7 +844,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
 
     private bool MatchesTutorialPackage(string targetVersion, string packageArchitecture)
     {
-        if (!targetVersion.Equals(VersionUpdateSettingsUserControlModel.CoreVersion, StringComparison.OrdinalIgnoreCase))
+        if (!PendingUpdateApplier.VersionsMatch(targetVersion, VersionUpdateSettingsUserControlModel.CoreVersion))
         {
             ShowTutorialGrowl(InfoType.Warning, LocalizationHelper.GetString("Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongVersion"));
             return false;
@@ -868,26 +879,26 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
 
     internal GrowlHelper.WindowTarget GrowlTarget { get; }
 
+    internal bool IsDetached => GrowlTarget.IsDetached;
+
     private void ShowTutorialGrowl(InfoType type, string msg, bool staysOpen = false)
     {
-        var info = new GrowlInfo { Message = msg, Token = GrowlTarget.Token, StaysOpen = staysOpen };
-        GrowlHelper.Show(type, msg, () => {
-            switch (type)
-            {
-                case InfoType.Success:
-                    Growl.Success(info);
-                    break;
-                case InfoType.Warning:
-                    Growl.Warning(info);
-                    break;
-                case InfoType.Error:
-                    Growl.Error(info);
-                    break;
-                default:
-                    Growl.Info(info);
-                    break;
-            }
-        }, GrowlTarget);
+        var info = new GrowlInfo { Message = msg, StaysOpen = staysOpen };
+        switch (type)
+        {
+            case InfoType.Success:
+                GrowlHelper.Success(info, GrowlTarget);
+                break;
+            case InfoType.Warning:
+                GrowlHelper.Warning(info, GrowlTarget);
+                break;
+            case InfoType.Error:
+                GrowlHelper.Error(info, GrowlTarget);
+                break;
+            default:
+                GrowlHelper.Info(info, GrowlTarget);
+                break;
+        }
     }
 
     private static bool TryGetDroppedZipFile(DragEventArgs e, out string packagePath)
@@ -963,7 +974,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 取消全部沙盒任务的勾选（对应真面板的 ｢全不选｣）。
+    /// 取消全部沙盒任务的勾选。
     /// </summary>
     public void ClearAll()
     {
@@ -1009,6 +1020,11 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     /// <param name="item">条目。</param>
     public void CopyTask(TutorialChallengeSandboxItem item)
     {
+        if (!item.CanCopy || (item.Task is StartUpTask && SandboxItems.Any(existing => existing.Task is StartUpTask)))
+        {
+            return;
+        }
+
         var task = item.Task;
         var json = JsonSerializer.Serialize(task, task.GetType());
         if (JsonSerializer.Deserialize(json, task.GetType()) is not BaseTask copy)
@@ -1016,6 +1032,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
             return;
         }
 
+        copy.Name = copy.NameOrTaskType + " (2)";
         SandboxItems.Insert(SandboxItems.IndexOf(item) + 1, new TutorialChallengeSandboxItem(copy));
     }
 
@@ -1057,6 +1074,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
         ResourcePackageIdentified = false;
         SettingsSearchText = string.Empty;
         ShowAdvancedSettings = false;
+        ResetSettingsNavigation();
         SandboxSchedule.Reset();
         SandboxTimerSettingsModel.Refresh();
         SandboxDepotMaintainTaskModel.RegenerateFakeDepot();
@@ -1233,14 +1251,11 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     private char RandomCaseChar(char c) => _random.Next(2) == 0 ? c : char.ToUpperInvariant(c);
 
     /// <summary>
-    /// 搜索文本变化后收敛高级分区可见性：分区过滤本身归口 <see cref="SearchHighlightBehavior"/>
-    /// （行为层按可视树命中写回各分区 <see cref="TutorialChallengeSettingSection.IsVisibleInSearch"/>，
-    /// 搜索清空时亦由行为层全量恢复，对齐真实设置页），VM 不再写该属性，只负责让高级分区
-    /// 在非空搜索下保持展开、空搜索时回到用户开关态。
+    /// 搜索文本变化后更新高级分区可见性：非空搜索时保持高级分区展开，搜索清空时恢复为用户开关态。
     /// </summary>
     private void ApplySettingsSearch()
     {
-        // 搜索非空时高级分区须随搜索态展开（对齐真实语义），否则命中的高级项被折叠看不见
+        // 搜索非空时高级分区须保持展开，否则命中的高级项被折叠看不见
         UpdateAdvancedSettingsVisibility();
         NotifyOfPropertyChange(nameof(HasVisibleAdvancedSettings));
     }
@@ -1274,7 +1289,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     public bool CanExportLogs => !IsExportingLogs;
 
     /// <summary>
-    /// 生成空 report_*.zip 到 reports 目录（对齐真实 GenerateSupportPayload 命名），提示真实文案并追加教学演示说明，完成后打开 reports 文件夹。
+    /// 在 reports 目录生成教学演示用的空 report_*.zip，提示结果并打开 reports 文件夹。
     /// </summary>
     /// <returns>Task</returns>
     public async Task ExportLogs()
@@ -1299,7 +1314,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
         catch (Exception ex)
         {
             _logger.Error(ex, "Failed to create tutorial support payload");
-            if (resetCount == _resetCount)
+            if (resetCount == _resetCount && !GrowlTarget.IsDetached)
             {
                 ShowTutorialGrowl(InfoType.Error, $"{LocalizationHelper.GetString("Error.GenerateSupportPayloadException")}\n{ex.Message}");
             }
@@ -1308,27 +1323,38 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
         }
         finally
         {
-            if (resetCount == _resetCount)
+            if (resetCount == _resetCount && !GrowlTarget.IsDetached)
             {
                 IsExportingLogs = false;
             }
         }
 
-        if (resetCount != _resetCount)
+        if (resetCount != _resetCount || GrowlTarget.IsDetached)
         {
+            TryDeleteOrphanReportZip(fullZipPath);
             return;
         }
 
         var msg = $"{LocalizationHelper.GetString("Error.GenerateSupportPayloadSuccessful")}\n{fullZipPath}\n{LocalizationHelper.GetString("Toolbox.TutorialChallenge.Level.ExportLogs.EmptyPackageNote")}";
         ShowTutorialGrowl(InfoType.Success, msg, staysOpen: true);
-        if (GrowlTarget.IsDetached)
-        {
-            return;
-        }
-
         IssueReportUserControlModel.Instance.OpenReportsFolder();
         ExportLogsClicked = true;
         Evaluate();
+    }
+
+    private static void TryDeleteOrphanReportZip(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Failed to delete cancelled tutorial support payload: {Path}", path);
+        }
     }
 
     /// <summary>
@@ -1425,7 +1451,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 获取共享伪造库存的快照（过滤无效数量，口径同 ToolboxViewModel.GetDepotSnapshot），供 Fight 沙盒面板的目标库存显示。
+    /// 获取共享伪造库存的快照（过滤无效数量），供 Fight 沙盒面板的目标库存显示。
     /// </summary>
     /// <returns>itemId 到数量的映射；集合为空时为 null。</returns>
     internal Dictionary<string, int>? GetFakeDepotSnapshot()
@@ -1435,7 +1461,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 切换选中任务后同步各沙盒 Model 的面板状态（等价真实队列切任务时的 RefreshTaskModel）：
+    /// 切换选中任务后同步各沙盒 Model 的面板状态：
     /// RefreshUI 重建任务派生展示集合，Refresh 全量重发绑定通知使各 GetTaskConfig 属性重读新任务。
     /// </summary>
     private void RefreshSandboxTaskModels()
@@ -1453,7 +1479,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
 
     private void RefreshMoveFlags()
     {
-        // 右键菜单上移/下移可用性与真实队列一致：首项不可上移，末项不可下移
+        // 首项不可上移，末项不可下移
         for (var i = 0; i < SandboxItems.Count; i++)
         {
             SandboxItems[i].CanMoveUp = i > 0;
@@ -1495,7 +1521,15 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     private void OnStageDataChanged(object? sender, EventArgs e)
-        => _ = Execute.OnUIThreadAsync(RefreshSandboxTaskModels);
+        => _ = Execute.OnUIThreadAsync(() => {
+            if (GrowlTarget.IsDetached)
+            {
+                return;
+            }
+
+            SandboxFightTaskModel.OnStageDataChanged();
+            RefreshSandboxTaskModels();
+        });
 
     private void OnIssueReportPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -1506,7 +1540,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 窗口关闭或切换到其他关卡时退订外部事件，否则静态的语言切换事件会一直持有本实例。
+    /// 窗口关闭或切换到其他关卡时释放通知目标、退订外部静态事件、清理沙盒属性依赖表并停止计时器，避免被长期持有。
     /// </summary>
     public void Detach()
     {
@@ -1525,7 +1559,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
             section.PropertyChanged -= OnSettingSectionPropertyChanged;
         }
 
-        // 沙盒 Model 释放对静态实例与本 VM 的订阅，避免关卡窗口关闭后被全局事件持有
+        // 退订沙盒 Model 对本 VM 及内部事件的订阅，并清理跨实例静态属性依赖表注册
         PropertyChanged -= SandboxFightTaskModel.OnOwnerPropertyChanged;
         PropertyChanged -= SandboxRecruitTaskModel.OnOwnerPropertyChanged;
         PropertyChanged -= SandboxDepotMaintainTaskModel.OnOwnerPropertyChanged;
@@ -1534,16 +1568,16 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
         SandboxDepotMaintainTaskModel.Detach();
         SandboxTimerSettingsModel.Detach();
 
-        if (_resetNotifyTimer != null)
-        {
-            _resetNotifyTimer.Stop();
-            _resetNotifyTimer.Close();
-            _resetNotifyTimer = null;
-        }
+        StopResetNotifyTimer();
     }
 
     private void OnLanguageChanged()
     {
+        if (GrowlTarget.IsDetached)
+        {
+            return;
+        }
+
         NotifyOfPropertyChange(nameof(Title));
         NotifyOfPropertyChange(nameof(Goal));
         NotifyOfPropertyChange(nameof(WindowTitle));
@@ -1566,7 +1600,7 @@ public class TutorialChallengeLevelViewModel : PropertyChangedBase
 
 #pragma warning disable SA1402 // 关卡沙盒 UI 态小类集中放本文件
 /// <summary>
-/// 沙盒任务条目。仅承载选中态等 UI 状态，配置字段直接读写所包装的任务实例，形状对齐真实队列的条目视图模型。
+/// 沙盒任务条目。仅承载选中态等 UI 状态，配置字段直接读写所包装的任务实例。
 /// </summary>
 public class TutorialChallengeSandboxItem(BaseTask task) : PropertyChangedBase
 {
@@ -1585,7 +1619,7 @@ public class TutorialChallengeSandboxItem(BaseTask task) : PropertyChangedBase
     public string DisplayName => Task.NameOrTaskType;
 
     /// <summary>
-    /// Gets 或设置 齿轮选中态（左键打开任务设置）。
+    /// Gets or sets 齿轮选中态（左键打开任务设置）。
     /// </summary>
     public bool EnableSetting
     {
@@ -1594,7 +1628,7 @@ public class TutorialChallengeSandboxItem(BaseTask task) : PropertyChangedBase
     }
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 可上移。
+    /// Gets or sets a value indicating whether 可上移。
     /// </summary>
     public bool CanMoveUp
     {
@@ -1603,7 +1637,7 @@ public class TutorialChallengeSandboxItem(BaseTask task) : PropertyChangedBase
     }
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 可下移。
+    /// Gets or sets a value indicating whether 可下移。
     /// </summary>
     public bool CanMoveDown
     {
@@ -1637,12 +1671,12 @@ public class TutorialChallengeSandboxSchedule
     public TimerSettings Settings { get; } = new();
 
     /// <summary>
-    /// Gets 沙盒定时项列表。按关卡预设槽位构造，对齐真实 ｢定时 N｣ 行的交互（三态勾选 + 时/分 + 独立配置）。
+    /// Gets 沙盒定时项列表，按关卡预设槽位构造（支持三态勾选、时分设定与独立配置）。
     /// </summary>
     public ObservableCollection<Timer> TimerList => Settings.List;
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 强制定时启动（关卡判定谓词的读取路径）。
+    /// Gets or sets a value indicating whether 强制定时启动（关卡判定谓词的读取路径）。
     /// </summary>
     public bool ForceScheduledStart
     {
@@ -1715,8 +1749,7 @@ public enum TutorialChallengeSettingSectionKind
 }
 
 /// <summary>
-/// 沙盒设置页分区导航项。形状对齐真实设置页的 SettingItemViewModel（Display/IsAdvanced/搜索折叠），
-/// 同时携带分区种类供右栏内容选择器投放对应面板。
+/// 沙盒设置页分区导航项，承载标题、高级分区标记、搜索可见态及分区种类供右栏面板选择。
 /// </summary>
 public class TutorialChallengeSettingSection(
     TutorialChallengeSettingSectionKind kind,
@@ -1740,13 +1773,12 @@ public class TutorialChallengeSettingSection(
     public IReadOnlyList<TutorialChallengeDecoyItem> Items { get; } = items ?? [];
 
     /// <summary>
-    /// Gets a value indicating whether 本分区属于高级分区（导航分组与折叠行为对齐真实设置页）。
+    /// Gets a value indicating whether 本分区属于高级分区。
     /// </summary>
     public bool IsAdvanced { get; } = isAdvanced;
 
     /// <summary>
-    /// Gets 或设置 本分区在右侧内容 Grid 中的行号（普通分区按序占前段行，高级分区 +1 跳过分隔条行；
-    /// 由宿主 VM 在构建/重排分区时统一赋值，对齐真实 <c>SettingItemViewModel.GridRow</c> 语义）。
+    /// Gets or sets 本分区在右侧内容 Grid 中的行号（普通分区按序占前段行，高级分区 +1 跳过分隔条行，由宿主 VM 在构建与重排分区时统一赋值）。
     /// </summary>
     public int GridRow
     {
@@ -1755,7 +1787,7 @@ public class TutorialChallengeSettingSection(
     }
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 搜索过滤后本分区仍可见。
+    /// Gets or sets a value indicating whether 搜索过滤后本分区仍可见。
     /// </summary>
     public bool IsVisibleInSearch
     {
@@ -1769,7 +1801,7 @@ public class TutorialChallengeSettingSection(
     } = true;
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 高级分区当前展开（由宿主 VM 的 ｢显示高级设置｣ 开关写入）。
+    /// Gets or sets a value indicating whether 高级分区当前展开（由宿主 VM 的 ｢显示高级设置｣ 开关写入）。
     /// </summary>
     public bool AreAdvancedSettingsVisible
     {
@@ -1813,7 +1845,7 @@ public class TutorialChallengeDecoyItem(string text, bool isTarget, Action<Tutor
     public bool IsTarget { get; } = isTarget;
 
     /// <summary>
-    /// Gets 或设置 a value indicating whether 本项已勾选（变化经回调通知宿主 VM）。
+    /// Gets or sets a value indicating whether 本项已勾选（变化经回调通知宿主 VM）。
     /// </summary>
     public bool IsChecked
     {

@@ -28,30 +28,47 @@ namespace MaaWpfGui.Models.TutorialChallenge;
 public static class TutorialChallengeProgress
 {
     private static HashSet<string> _clearedLevels = [];
+    private static bool _loaded;
 
     /// <summary>
-    /// 通关标记变更时触发，用于列表页与关卡窗口同步刷新。
+    /// 通关标记变更时触发，用于通知教程关卡清单页同步刷新进度与牛牛币数。
     /// </summary>
     public static event EventHandler? Changed;
 
     /// <summary>
     /// Gets 牛牛币当前总数，等于已通关关卡的难度值之和。
     /// </summary>
-    public static int CoinCount => TutorialChallengeLevels.All
-        .Where(level => _clearedLevels.Contains(level.Id))
-        .Sum(level => (int)level.Difficulty);
+    public static int CoinCount
+    {
+        get {
+            EnsureLoaded();
+            return TutorialChallengeLevels.All
+                .Where(level => _clearedLevels.Contains(level.Id))
+                .Sum(level => (int)level.Difficulty);
+        }
+    }
 
     /// <summary>
     /// 判断指定关卡是否已通关。
     /// </summary>
     /// <param name="levelId">关卡 Id。</param>
     /// <returns>已通关返回 true。</returns>
-    public static bool IsCleared(string levelId) => _clearedLevels.Contains(levelId);
+    public static bool IsCleared(string levelId)
+    {
+        EnsureLoaded();
+        return _clearedLevels.Contains(levelId);
+    }
 
     /// <summary>
     /// Gets 已通关关卡数（模拟空间奖章成就的进度源）。
     /// </summary>
-    public static int ClearedCount => _clearedLevels.Count;
+    public static int ClearedCount
+    {
+        get {
+            EnsureLoaded();
+            return _clearedLevels.Count;
+        }
+    }
 
     /// <summary>
     /// 加载进度文件；文件缺失或损坏按空进度处理。
@@ -67,6 +84,8 @@ public static class TutorialChallengeProgress
             var registered = TutorialChallengeLevels.All.Select(level => level.Id).ToHashSet();
             _clearedLevels = [.. list.Where(registered.Contains)];
         }
+
+        _loaded = true;
     }
 
     /// <summary>
@@ -75,6 +94,7 @@ public static class TutorialChallengeProgress
     /// <param name="levelId">关卡 Id。</param>
     public static void MarkCleared(string levelId)
     {
+        EnsureLoaded();
         if (!_clearedLevels.Add(levelId))
         {
             return;
@@ -82,6 +102,14 @@ public static class TutorialChallengeProgress
 
         Save();
         Changed?.Invoke(null, EventArgs.Empty);
+    }
+
+    private static void EnsureLoaded()
+    {
+        if (!_loaded)
+        {
+            Load();
+        }
     }
 
     private static void Save()

@@ -104,21 +104,21 @@
                         Focusable="False"
                         IsChecked="{Binding FullPackageIdentified, Mode=OneWay}"
                         IsHitTestVisible="False">
-                        <controls:TextBlock Text="{DynamicResource Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.FullPackage}" />
+                        <TextBlock Text="{DynamicResource Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.FullPackage}" />
                     </CheckBox>
                     <CheckBox
                         Margin="0,2"
                         Focusable="False"
                         IsChecked="{Binding OtaPackageIdentified, Mode=OneWay}"
                         IsHitTestVisible="False">
-                        <controls:TextBlock Text="{DynamicResource Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.OtaPackage}" />
+                        <TextBlock Text="{DynamicResource Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.OtaPackage}" />
                     </CheckBox>
                     <CheckBox
                         Margin="0,2"
                         Focusable="False"
                         IsChecked="{Binding ResourcePackageIdentified, Mode=OneWay}"
                         IsHitTestVisible="False">
-                        <controls:TextBlock Text="{DynamicResource Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.ResourcePackage}" />
+                        <TextBlock Text="{DynamicResource Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.ResourcePackage}" />
                     </CheckBox>
                 </StackPanel>
             </StackPanel>

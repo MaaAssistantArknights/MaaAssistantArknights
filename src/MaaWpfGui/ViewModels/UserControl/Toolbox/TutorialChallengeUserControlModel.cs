@@ -42,7 +42,7 @@ public class TutorialChallengeUserControlModel : PropertyChangedBase
         TutorialChallengeProgress.Load();
         LevelItems = [.. TutorialChallengeLevels.All.Select(level => new TutorialChallengeLevelItem(level))];
         RefreshCompletion();
-        TutorialChallengeProgress.Changed += (_, _) => RefreshCompletion();
+        TutorialChallengeProgress.Changed += (_, _) => Execute.OnUIThread(RefreshCompletion);
         LocalizationHelper.LanguageChanged += OnLanguageChanged;
     }
 
@@ -266,11 +266,19 @@ public class TutorialChallengeUserControlModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 打开关卡操作场窗口；窗口非模态且全局单例，已打开时切换到新关卡。
+    /// 打开关卡操作场窗口；窗口非模态且全局单例，已打开同一关卡时直接前置并保留现场，切到其他关卡时替换视图模型。
     /// </summary>
     /// <param name="item">清单条目。</param>
     public void StartLevel(TutorialChallengeLevelItem item)
     {
+        if (_levelWindow is not null
+            && _levelWindow.DataContext is TutorialChallengeLevelViewModel current
+            && current.LevelId == item.Level.Id)
+        {
+            Helper.WindowManager.ShowWindow(_levelWindow);
+            return;
+        }
+
         if (_levelWindow is null)
         {
             _levelWindow = new TutorialChallengeLevelView();

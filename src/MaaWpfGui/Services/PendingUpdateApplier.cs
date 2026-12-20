@@ -1063,7 +1063,7 @@ internal static partial class PendingUpdateApplier
             : "x64";
     }
 
-    private static bool VersionsMatch(string leftVersion, string rightVersion)
+    internal static bool VersionsMatch(string leftVersion, string rightVersion)
     {
         if (SemVersion.TryParse(leftVersion, SemVersionStyles.AllowLowerV, out var leftSemVersion) &&
             SemVersion.TryParse(rightVersion, SemVersionStyles.AllowLowerV, out var rightSemVersion) &&

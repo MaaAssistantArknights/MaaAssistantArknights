@@ -36,7 +36,12 @@ public partial class TutorialChallengeSettingsUserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
-        Loaded += (_, _) => (DataContext as TutorialChallengeLevelViewModel)?.NotifySettingSectionsLayoutChanged();
+        Loaded += (_, _) => {
+            if (DataContext is TutorialChallengeLevelViewModel { IsDetached: false } level)
+            {
+                level.NotifySettingSectionsLayoutChanged();
+            }
+        };
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -82,7 +87,7 @@ public partial class TutorialChallengeSettingsUserControl
         SandboxSettingsContentGrid.Children.Add(SandboxAdvancedDivider);
         SandboxSettingsContentGrid.RowDefinitions.Clear();
 
-        if (DataContext is not TutorialChallengeLevelViewModel level)
+        if (DataContext is not TutorialChallengeLevelViewModel level || level.IsDetached)
         {
             return;
         }

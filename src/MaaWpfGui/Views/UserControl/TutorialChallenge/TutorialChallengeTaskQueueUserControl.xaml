@@ -27,7 +27,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!--  左列：沙盒任务队列；条目交互对齐真实任务队列（名称/齿轮选中/悬停按钮/右键菜单），数据仅沙盒内  -->
+        <!--  左列：沙盒任务队列（名称、齿轮选中、悬停按钮与右键菜单），数据仅保存在沙盒内  -->
         <Grid Grid.Column="0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
@@ -186,7 +186,7 @@
                                     </controls:TextBlock.Style>
                                 </controls:TextBlock>
 
-                                <!--  悬浮操作按钮：复制/重命名/删除，同真实任务项  -->
+                                <!--  悬浮操作按钮：复制、重命名与删除  -->
                                 <StackPanel
                                     Grid.Column="1"
                                     Margin="0,0,26,0"

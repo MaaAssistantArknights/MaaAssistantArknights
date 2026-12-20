@@ -125,22 +125,34 @@ public class TutorialChallengeLevel
 
     private static IReadOnlyList<Type> DefaultAddableTaskTypes(IReadOnlyList<TutorialChallengePanelKind> panelKinds)
     {
+        List<Type> types = [];
         if (panelKinds.Contains(TutorialChallengePanelKind.Recruit))
         {
-            return [typeof(StartUpTask), typeof(RecruitTask), typeof(FightTask)];
+            types.Add(typeof(RecruitTask));
         }
 
         if (panelKinds.Contains(TutorialChallengePanelKind.DepotMaintain))
         {
-            return [typeof(StartUpTask), typeof(DepotMaintainTask), typeof(FightTask)];
+            types.Add(typeof(DepotMaintainTask));
         }
 
         if (panelKinds.Contains(TutorialChallengePanelKind.Fight))
         {
-            return [typeof(StartUpTask), typeof(FightTask)];
+            types.Add(typeof(FightTask));
         }
 
-        return [typeof(FightTask)];
+        if (types.Count == 0)
+        {
+            return [typeof(FightTask)];
+        }
+
+        types.Insert(0, typeof(StartUpTask));
+        if (!types.Contains(typeof(FightTask)))
+        {
+            types.Add(typeof(FightTask));
+        }
+
+        return types;
     }
 
     /// <summary>

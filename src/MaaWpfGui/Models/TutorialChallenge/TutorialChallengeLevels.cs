@@ -64,7 +64,7 @@ public static class TutorialChallengeLevels
             sandboxFactory: () => [new StartUpTask(), new FightTask { StagePlan = [Stage17], DropCount = 5 }],
             goalPredicate: (tasks, _) => tasks.OfType<FightTask>().Any(fight =>
                 fight.StagePlan is [var first, ..] && first == Stage17
-                && fight.EnableTargetDrop == true
+                && fight.EnableTargetDrop != false
                 && !fight.IsInventoryTarget
                 && fight.DropId == ItemRock
                 && fight.DropCount == 10),
@@ -104,13 +104,14 @@ public static class TutorialChallengeLevels
             id: "DailyReconnect",
             sandboxFactory: () => [new StartUpTask { IsEnable = false }, new RoguelikeTask()],
             goalPredicate: (tasks, vm) => tasks.SkipWhile(t => t is not StartUpTask).Skip(1).OfType<RoguelikeTask>().Any()
-                && vm.SandboxSchedule.TimerList.Count(timer => timer.IsEnabled == true) == 1
-                && vm.SandboxSchedule.TimerList.Any(timer => timer.IsEnabled == true && timer.Hour is >= 4 and < 8)
+                && vm.SandboxSchedule.TimerList.Count(timer => timer.IsEnabled != false) == 1
+                && vm.SandboxSchedule.TimerList.Any(timer => timer.IsEnabled != false && timer.Hour is >= 4 and < 8)
                 && vm.SandboxSchedule.ForceScheduledStart,
             smartSolution: (
-                (_, vm) => vm.SandboxSchedule.TimerList.Any(timer => timer.IsEnabled == true && timer.Hour == 4 && timer.Minute == 10),
+                (_, vm) => vm.SandboxSchedule.TimerList.Any(timer => timer.IsEnabled != false && timer.Hour == 4 && timer.Minute == 10),
                 "Toolbox.TutorialChallenge.Level.DailyReconnect.Tip"),
             panelKinds: [TutorialChallengePanelKind.None, TutorialChallengePanelKind.Settings],
+            addableTaskTypes: [typeof(StartUpTask), typeof(RoguelikeTask)],
             settingSectionKinds: [TutorialChallengeSettingSectionKind.Schedule],
             difficulty: TutorialChallengeDifficulty.Medium),
 
@@ -158,7 +159,7 @@ public static class TutorialChallengeLevels
     ];
 
     /// <summary>
-    /// 芯片全套库存的更优解判定：存在库存保持任务，其计划覆盖 芯片（Chip1）与芯片组（Chip2）两个预设展开的全部目标。
+    /// 芯片全套库存的更优解判定：存在库存保持任务，其计划覆盖芯片（Chip1）与芯片组（Chip2）两个预设展开的全部目标。
     /// </summary>
     /// <param name="tasks">沙盒任务列表。</param>
     /// <returns>覆盖全部芯片目标时返回 true。</returns>
