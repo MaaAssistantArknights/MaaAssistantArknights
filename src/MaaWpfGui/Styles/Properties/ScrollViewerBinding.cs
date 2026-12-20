@@ -193,8 +193,16 @@ public static class ScrollViewerBinding
 
     private static void OnSmoothScrollToChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not ScrollViewer scrollViewer || e.NewValue is not double target || double.IsNaN(target))
+        if (d is not ScrollViewer scrollViewer || e.NewValue is not double target)
         {
+            return;
+        }
+
+        if (double.IsNaN(target))
+        {
+            // 目标置 NaN 时停止未完成的平滑动画并解除回写挂起，避免旧动画覆盖后续偏移复位
+            scrollViewer.BeginAnimation(VerticalOffsetProperty, null);
+            SetIsVerticalOffsetSyncSuspended(scrollViewer, false);
             return;
         }
 

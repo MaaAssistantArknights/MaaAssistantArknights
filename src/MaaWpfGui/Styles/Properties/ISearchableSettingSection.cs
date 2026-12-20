@@ -17,8 +17,7 @@ namespace MaaWpfGui.Styles.Properties;
 
 /// <summary>
 /// 可被 <see cref="SearchHighlightBehavior"/> 搜索过滤的设置分区抽象。
-/// 真实设置页由 <see cref="ViewModels.Items.SettingItemViewModel"/> 实现，教程沙盒设置页由对应分区模型实现，
-/// 行为只依赖这三个成员，不耦合具体分区类型。
+/// 行为仅依赖标题、可见性与网格行号，不耦合具体分区模型。
 /// </summary>
 public interface ISearchableSettingSection
 {

@@ -20,7 +20,6 @@ using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
-using HandyControl.Controls;
 using HandyControl.Data;
 using JetBrains.Annotations;
 using MaaWpfGui.Constants;
@@ -463,10 +462,9 @@ public class IssueReportUserControlModel : PropertyChangedBase
         var growlInfo = new GrowlInfo {
             IsCustom = true,
             Message = message,
-            Token = target?.Token,
             IconKey = "HangoverGeometry",
             IconBrushKey = "PallasBrush",
         };
-        GrowlHelper.Show(InfoType.Info, message, () => Growl.Info(growlInfo), target);
+        GrowlHelper.Info(growlInfo, target);
     }
 }

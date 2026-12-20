@@ -11,6 +11,8 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
+using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using MaaWpfGui.ViewModels.Dialogs;
@@ -31,12 +33,20 @@ public partial class TutorialChallengeLevelView
     {
         InitializeComponent();
         DataContextChanged += OnLevelChanged;
-        Closed += (_, _) => Growl.Unregister(TutorialGrowlPanel);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnClosed(EventArgs e)
+    {
+        // 先执行 Closed 订阅链（由 WindowTarget.Detach 在 token 仍有效时清空通知），再注销容器 token
+        base.OnClosed(e);
+        ClearSandboxTabs();
+        Growl.SetToken(TutorialGrowlPanel, null);
     }
 
     private void OnLevelChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        SandboxTabs.Items.Clear();
+        ClearSandboxTabs();
         if (e.NewValue is not TutorialChallengeLevelViewModel level)
         {
             return;
@@ -55,6 +65,25 @@ public partial class TutorialChallengeLevelView
         if (SandboxTabs.HasItems)
         {
             SandboxTabs.SetCurrentValue(TabControl.SelectedIndexProperty, 0);
+        }
+    }
+
+    private void ClearSandboxTabs()
+    {
+        List<FrameworkElement> pages = [];
+        foreach (var item in SandboxTabs.Items)
+        {
+            if (item is TabItem { Content: FrameworkElement page })
+            {
+                pages.Add(page);
+            }
+        }
+
+        // 先移出逻辑树再清除本地 DataContext，避免旧页在断开瞬间继承窗口的新 DataContext
+        SandboxTabs.Items.Clear();
+        foreach (var page in pages)
+        {
+            page.ClearValue(DataContextProperty);
         }
     }
 

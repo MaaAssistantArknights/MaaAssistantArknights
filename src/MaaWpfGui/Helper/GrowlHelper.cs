@@ -38,15 +38,17 @@ public static class GrowlHelper
     /// 显示信息级 Growl 通知。
     /// </summary>
     /// <param name="message">通知内容。</param>
-    public static void Info(string message)
-        => Show(InfoType.Info, message, () => Growl.Info(message));
+    /// <param name="target">通知所属的窗口。省略时使用主窗口。</param>
+    public static void Info(string message, WindowTarget? target = null)
+        => Show(InfoType.Info, message, () => Growl.Info(message, target?.Token ?? string.Empty), target);
 
     /// <summary>
     /// 显示信息级 Growl 通知。
     /// </summary>
     /// <param name="info">通知内容与样式。</param>
-    public static void Info(GrowlInfo info)
-        => Show(InfoType.Info, info.Message, () => Growl.Info(info));
+    /// <param name="target">通知所属的窗口。省略时使用主窗口。</param>
+    public static void Info(GrowlInfo info, WindowTarget? target = null)
+        => ShowGrowlInfo(InfoType.Info, info, Growl.Info, target);
 
     /// <summary>
     /// 显示警告级 Growl 通知。
@@ -57,25 +59,44 @@ public static class GrowlHelper
         => Show(InfoType.Warning, message, () => Growl.Warning(message, target?.Token ?? string.Empty), target);
 
     /// <summary>
+    /// 显示警告级 Growl 通知。
+    /// </summary>
+    /// <param name="info">通知内容与样式。</param>
+    /// <param name="target">通知所属的窗口。省略时使用主窗口。</param>
+    public static void Warning(GrowlInfo info, WindowTarget? target = null)
+        => ShowGrowlInfo(InfoType.Warning, info, Growl.Warning, target);
+
+    /// <summary>
     /// 显示错误级 Growl 通知。
     /// </summary>
     /// <param name="message">通知内容。</param>
-    public static void Error(string message)
-        => Show(InfoType.Error, message, () => Growl.Error(message));
+    /// <param name="target">通知所属的窗口。省略时使用主窗口。</param>
+    public static void Error(string message, WindowTarget? target = null)
+        => Show(InfoType.Error, message, () => Growl.Error(message, target?.Token ?? string.Empty), target);
+
+    /// <summary>
+    /// 显示错误级 Growl 通知。
+    /// </summary>
+    /// <param name="info">通知内容与样式。</param>
+    /// <param name="target">通知所属的窗口。省略时使用主窗口。</param>
+    public static void Error(GrowlInfo info, WindowTarget? target = null)
+        => ShowGrowlInfo(InfoType.Error, info, Growl.Error, target);
 
     /// <summary>
     /// 显示成功级 Growl 通知。
     /// </summary>
     /// <param name="message">通知内容。</param>
-    public static void Success(string message)
-        => Show(InfoType.Success, message, () => Growl.Success(message));
+    /// <param name="target">通知所属的窗口。省略时使用主窗口。</param>
+    public static void Success(string message, WindowTarget? target = null)
+        => Show(InfoType.Success, message, () => Growl.Success(message, target?.Token ?? string.Empty), target);
 
     /// <summary>
     /// 显示成功级 Growl 通知。
     /// </summary>
     /// <param name="info">通知内容与样式。</param>
-    public static void Success(GrowlInfo info)
-        => Show(InfoType.Success, info.Message, () => Growl.Success(info));
+    /// <param name="target">通知所属的窗口。省略时使用主窗口。</param>
+    public static void Success(GrowlInfo info, WindowTarget? target = null)
+        => ShowGrowlInfo(InfoType.Success, info, Growl.Success, target);
 
     /// <summary>
     /// 在 UI 线程显示通知。窗口隐藏或最小化时暂存通知，待窗口恢复后补发。
@@ -105,6 +126,17 @@ public static class GrowlHelper
 
             Display(typeName, message, showGrowl);
         });
+    }
+
+    private static void ShowGrowlInfo(InfoType type, GrowlInfo info, Action<GrowlInfo> show, WindowTarget? target)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        if (target is not null)
+        {
+            info.Token = target.Token;
+        }
+
+        Show(type, info.Message, () => show(info), target);
     }
 
     private static void Display(string type, string? message, Action showGrowl, bool deferred = false)
@@ -188,6 +220,7 @@ public static class GrowlHelper
         /// <param name="token">窗口内 Growl 容器注册的标识。</param>
         public WindowTarget(Window window, string token)
         {
+            ArgumentNullException.ThrowIfNull(window);
             ArgumentException.ThrowIfNullOrEmpty(token);
             _window = window;
             Token = token;
