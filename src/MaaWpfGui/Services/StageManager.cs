@@ -57,6 +57,8 @@ public class StageManager
 
     private static readonly Regex StagePrefixRegex = new(@"^(.+)-([A-Za-z]*)(\d+)([A-Za-z]?)$", RegexOptions.Compiled);
 
+    private static readonly string[] DifficultySuffixes = ["-HARD", "-NORMAL"];
+
     private static string GetStagePrefix(string stage)
     {
         var match = StagePrefixRegex.Match(stage);
@@ -66,7 +68,22 @@ public class StageManager
     private static bool IsKnownStage(string stage)
     {
         var upper = stage.ToUpperInvariant();
+        foreach (var suffix in DifficultySuffixes)
+        {
+            if (upper.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                upper = upper[..^suffix.Length];
+                break;
+            }
+        }
+
         return StageApCostHelper.ContainsStage(upper) || HasStageTemplate(upper);
+    }
+
+    private static bool IsSpecialStage(string stage)
+    {
+        // 与 Core FightTask 保持一致：SSReopen-XX 走直接任务，不参与关卡存在性校验
+        return stage.StartsWith("SSReopen-", StringComparison.Ordinal) && stage.Length == 11;
     }
 
     private static bool HasStageTemplate(string stage)
@@ -825,6 +842,17 @@ public class StageManager
             };
             var (display, displayKey) = ResolveStageDisplay(stage);
             return new StageInfo(display, stage, null, expiredActivity) { DisplayKey = displayKey };
+        }
+
+        // 目标关卡不存在于 stages.json 且无关卡模板时按未开放关卡处理，避免下发后 Core 报参数错误
+        if (!IsKnownStage(stage) && !IsSpecialStage(stage))
+        {
+            var unavailableActivity = new StageActivityInfo {
+                UtcStartTime = DateTime.MinValue,
+                UtcExpireTime = DateTime.MinValue,
+            };
+            var (display, displayKey) = ResolveStageDisplay(stage);
+            return new StageInfo(display, stage, null, unavailableActivity) { DisplayKey = displayKey };
         }
 
         // Fallback: treat as permanent stage
