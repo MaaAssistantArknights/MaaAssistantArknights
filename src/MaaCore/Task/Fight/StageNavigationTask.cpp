@@ -83,8 +83,8 @@ std::optional<StageCodeParts> parse_stage_code(const std::string& stage_code)
 bool is_stage_available(const std::string& stage_code)
 {
     // 参考 stages.json 校验目标关卡是否存在；stages.json 未收录但仓库提供关卡模板的活动关（如 TD）同样视为有效
-    return StageDrops.get_all_stage_code().contains(stage_code) ||
-           !StageNavigationHelper::get_stage_template_path(stage_code).empty();
+    return asst::StageDrops.get_all_stage_code().contains(stage_code) ||
+           !asst::StageNavigationHelper::get_stage_template_path(stage_code).empty();
 }
 
 bool is_stage_code_like(const std::string& name)
