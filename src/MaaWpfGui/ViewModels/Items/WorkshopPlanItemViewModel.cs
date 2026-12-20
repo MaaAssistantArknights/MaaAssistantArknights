@@ -18,6 +18,7 @@ using MaaWpfGui.ViewModels.UserControl.TaskQueue;
 using Stylet;
 
 [assembly: PropertyChanged.FilterType("MaaWpfGui.ViewModels.Items.WorkshopPlanItemViewModel")]
+[assembly: PropertyChanged.FilterType("MaaWpfGui.ViewModels.Items.WorkshopOperatorToggleViewModel")]
 
 namespace MaaWpfGui.ViewModels.Items;
 

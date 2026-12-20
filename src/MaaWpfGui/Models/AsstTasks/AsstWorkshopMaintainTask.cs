@@ -12,6 +12,8 @@
 // </copyright>
 
 #nullable enable
+using System.Collections.Generic;
+using System.Linq;
 using MaaWpfGui.Services;
 using Newtonsoft.Json.Linq;
 
@@ -28,7 +30,38 @@ public class AsstWorkshopMaintainTask : AsstBaseTask
 
     public int Count { get; set; }
 
-    public string PreferredOperatorId { get; set; } = string.Empty;
+    /// <summary>
+    /// Gets or sets 加工计划列表（材料 id 与其库存缺口）。非空时优先于 MaterialId/Count。
+    /// </summary>
+    public List<PlanItem> Plans { get; set; } = [];
+
+    /// <summary>
+    /// 一条加工计划。
+    /// </summary>
+    /// <param name="MaterialId">材料 id。</param>
+    /// <param name="Count">需要合成的数量（库存缺口）。</param>
+    public record class PlanItem(string MaterialId, int Count);
+
+    /// <summary>
+    /// Gets or sets 合成干员配置（按顺序）：干员、材料 id 范围、稀有度范围、要求提升。
+    /// </summary>
+    public List<AsstOperator> Operators { get; set; } = [];
+
+    /// <summary>
+    /// 下发到 Core 的干员规格。
+    /// </summary>
+    /// <param name="OperatorId">干员 id。</param>
+    /// <param name="MaterialIds">只对这些材料生效；空=不限。</param>
+    /// <param name="Rarities">只对这些稀有度生效；空=不限。</param>
+    /// <param name="MinBonus">要求的提升率（%）。</param>
+    public record class AsstOperator(string OperatorId, IReadOnlyList<string> MaterialIds, IReadOnlyList<int> Rarities, int MinBonus);
+
+    /// <summary>
+    /// Gets or sets 按品质（稀有度）的素材保留量。
+    /// </summary>
+    public Dictionary<int, int> ReserveByRarity { get; set; } = [];
+
+    public bool RearrangeDorm { get; set; }
 
     public override (AsstTaskType TaskType, JObject Params) Serialize()
     {
@@ -41,7 +74,18 @@ public class AsstWorkshopMaintainTask : AsstBaseTask
                 {
                     ["material_id"] = MaterialId,
                     ["count"] = Count,
-                    ["preferred_operator"] = PreferredOperatorId,
+                    ["plans"] = new JArray(Plans.Select(p => new JObject {
+                        ["material_id"] = p.MaterialId,
+                        ["count"] = p.Count,
+                    })),
+                    ["operators"] = new JArray(Operators.Select(o => new JObject {
+                        ["operator_id"] = o.OperatorId,
+                        ["material_ids"] = new JArray(o.MaterialIds),
+                        ["rarities"] = new JArray(o.Rarities),
+                        ["min_bonus"] = o.MinBonus,
+                    })),
+                    ["reserve_by_rarity"] = JObject.FromObject(ReserveByRarity.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value)),
+                    ["rearrange_dorm"] = RearrangeDorm,
                 },
             },
         };

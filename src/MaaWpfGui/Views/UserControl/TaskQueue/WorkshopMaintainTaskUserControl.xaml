@@ -5,58 +5,215 @@
     xmlns:c="clr-namespace:CalcBinding;assembly=CalcBinding"
     xmlns:controls="clr-namespace:MaaWpfGui.Styles.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:behaviors="clr-namespace:MaaWpfGui.Extensions.UIBehaviors"
+    xmlns:dd="urn:gong-wpf-dragdrop"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:s="https://github.com/canton7/Stylet"
     xmlns:taskQueue_vms="clr-namespace:MaaWpfGui.ViewModels.UserControl.TaskQueue"
+    xmlns:ui_vms="clr-namespace:MaaWpfGui.ViewModels.UI"
     d:DataContext="{d:DesignInstance {x:Type taskQueue_vms:WorkshopMaintainTaskUserControlModel}}"
     d:DesignWidth="220"
     mc:Ignorable="d"
     s:View.ActionTarget="{Binding}">
-    <StackPanel>
-        <controls:TextBlock
-            Margin="0,4"
-            Text="{DynamicResource TaskQueue.WorkshopMaintain.Tip}"
-            TextWrapping="Wrap" />
-        <CheckBox
-            Margin="0,4"
-            Content="{DynamicResource TaskQueue.WorkshopMaintain.UpdateBeforeStart}"
-            IsChecked="{Binding UpdateDepot}"
-            ToolTip="{DynamicResource TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip}" />
-        <ComboBox
-            Margin="0,4"
-            HorizontalContentAlignment="Stretch"
-            DisplayMemberPath="Display"
-            ItemsSource="{Binding OperatorList}"
-            SelectedValue="{Binding PreferredOperatorId, Mode=TwoWay}"
-            SelectedValuePath="Value"
-            ToolTip="{DynamicResource TaskQueue.WorkshopMaintain.OperatorTip}" />
-        <controls:TextBlock
-            Margin="0,0,0,4"
-            Text="{DynamicResource TaskQueue.WorkshopMaintain.OperatorHint}"
-            TextWrapping="Wrap" />
-        <WrapPanel Margin="0,4" HorizontalAlignment="Center">
-            <Button
+    <Grid>
+        <!--  常规设置：只放材料计划列表与说明  -->
+        <StackPanel Visibility="{c:Binding !EnableAdvancedSettings, Source={x:Static ui_vms:TaskQueueViewModel.TaskSettingVisibilities}}">
+            <StackPanel Margin="0,4" HorizontalAlignment="Left" Orientation="Horizontal">
+                <controls:TextBlock VerticalAlignment="Center" FontWeight="Bold" Text="{DynamicResource TaskQueue.WorkshopMaintain.GroupPlans}" />
+                <controls:TooltipBlock Margin="3,0,0,0" VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.Tip}" />
+            </StackPanel>
+            <WrapPanel Margin="0,4" HorizontalAlignment="Center">
+                <Button
+                    MinWidth="50"
+                    Margin="0,0,-1,0"
+                    hc:BorderElement.CornerRadius="4,0,0,4"
+                    Command="{s:Action ClearPlans}"
+                    Content="{DynamicResource TaskQueue.WorkshopMaintain.ClearPlans}" />
+                <Button
+                    MinWidth="50"
+                    Margin="0,0,-1,0"
+                    hc:BorderElement.CornerRadius="0"
+                    Command="{s:Action AddPlan}"
+                    Content="{DynamicResource TaskQueue.WorkshopMaintain.AddPlan}" />
+                <hc:SplitButton
+                    hc:BorderElement.CornerRadius="0,4,4,0"
+                    Content="{DynamicResource TaskQueue.WorkshopMaintain.Preset}"
+                    Click="{s:Action OpenPresetDropDown}">
+                    <hc:SplitButton.DropDownContent>
+                        <StackPanel>
+                            <Menu
+                                ItemsSource="{Binding PresetList, Source={x:Static taskQueue_vms:WorkshopMaintainTaskUserControlModel.Instance}}"
+                                MenuItem.Click="{s:Action PresetMenuClick}">
+                                <Menu.ItemContainerStyle>
+                                    <Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="MenuItem">
+                                        <Setter Property="Header" Value="{Binding Display}" />
+                                    </Style>
+                                </Menu.ItemContainerStyle>
+                                <Menu.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Vertical" />
+                                    </ItemsPanelTemplate>
+                                </Menu.ItemsPanel>
+                            </Menu>
+                        </StackPanel>
+                    </hc:SplitButton.DropDownContent>
+                </hc:SplitButton>
+            </WrapPanel>
+            <ListBox
+                Padding="0"
+                HorizontalContentAlignment="Stretch"
+                ItemsSource="{Binding PlanList}">
+                <ListBox.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource NoSelectedHighlightListBoxItemStyle}" TargetType="{x:Type ListBoxItem}">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Margin" Value="1" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox
+                                Grid.Column="0"
+                                ScrollViewer.CanContentScroll="False"
+                                ItemsSource="{Binding MaterialList, Source={x:Static taskQueue_vms:WorkshopMaintainTaskUserControlModel.Instance}}"
+                                SelectedValue="{Binding MaterialId, Mode=TwoWay}"
+                                SelectedValuePath="Value">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border
+                                            Padding="4,1"
+                                            behaviors:ResourceReferenceHelper.BackgroundResourceKey="{Binding BrushKey}"
+                                            CornerRadius="3">
+                                            <TextBlock Text="{Binding Display}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <hc:NumericUpDown
+                                Grid.Column="1"
+                                Margin="4,0"
+                                Maximum="9999"
+                                Minimum="0"
+                                Value="{Binding TargetCount, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button
+                                Grid.Column="2"
+                                Width="25"
+                                Height="25"
+                                Padding="0"
+                                hc:IconElement.Geometry="{StaticResource DeleteTaskGeometry}"
+                                hc:IconElement.Height="15"
+                                hc:IconElement.Width="15"
+                                Command="{s:Action RemovePlan}"
+                                CommandParameter="{Binding}"
+                                ToolTip="{DynamicResource Common.Delete}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <controls:TextBlock
+                Margin="0,4"
+                Text="{Binding PlanInfo}"
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!--  高级设置：合成干员、按品质保留量、任务行为  -->
+        <StackPanel
+            HorizontalAlignment="Left"
+            d:Visibility="Collapsed"
+            Visibility="{c:Binding EnableAdvancedSettings, Source={x:Static ui_vms:TaskQueueViewModel.TaskSettingVisibilities}}">
+            <StackPanel Margin="0,4" HorizontalAlignment="Left" Orientation="Horizontal">
+                <controls:TextBlock VerticalAlignment="Center" FontWeight="Bold" Text="{DynamicResource TaskQueue.WorkshopMaintain.GroupOperator}" />
+                <controls:TooltipBlock Margin="3,0,0,0" VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.OperatorHint}" />
+            </StackPanel>
+            <ListBox
+                Padding="0"
+                HorizontalContentAlignment="Stretch"
+                dd:DragDrop.DropHandler="{Binding OperatorDropHandler}"
+                dd:DragDrop.IsDragSource="True"
+                dd:DragDrop.IsDropTarget="True"
+                ItemsSource="{Binding OperatorRules}">
+                <ListBox.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource NoSelectedHighlightListBoxItemStyle}" TargetType="{x:Type ListBoxItem}">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Margin" Value="1" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <controls:TextBlock
+                                Grid.Column="0"
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Center"
+                                Cursor="SizeAll"
+                                Text="⋮⋮"
+                                ToolTip="{DynamicResource TaskQueue.WorkshopMaintain.OperatorDragTip}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <controls:TextBlock FontWeight="Bold" Text="{Binding Display}" />
+                                <controls:TextBlock Text="{Binding SkillText}" />
+                            </StackPanel>
+                            <ComboBox
+                                Grid.Column="2"
+                                Width="90"
+                                Margin="4,0"
+                                DisplayMemberPath="Display"
+                                ItemsSource="{Binding MaterialScopeList, Source={x:Static taskQueue_vms:WorkshopMaintainTaskUserControlModel.Instance}}"
+                                SelectedValue="{Binding MaterialScope, Mode=TwoWay}"
+                                SelectedValuePath="Value"
+                                Visibility="{c:Binding CanSelectScope, FalseToVisibility=Collapsed}" />
+                            <controls:TextBlock
+                                Grid.Column="2"
+                                Margin="4,0"
+                                VerticalAlignment="Center"
+                                Text="{Binding ScopeText}"
+                                Visibility="{c:Binding !CanSelectScope, FalseToVisibility=Collapsed}" />
+                            <Button
+                                Grid.Column="3"
+                                Width="25"
+                                Height="25"
+                                Padding="0"
+                                hc:IconElement.Geometry="{StaticResource DeleteTaskGeometry}"
+                                hc:IconElement.Height="15"
+                                hc:IconElement.Width="15"
+                                Command="{s:Action RemoveOperatorRule}"
+                                CommandParameter="{Binding}"
+                                ToolTip="{DynamicResource Common.Delete}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <controls:MenuButton
                 MinWidth="50"
-                Margin="0,0,-1,0"
-                hc:BorderElement.CornerRadius="4,0,0,4"
-                Command="{s:Action ClearPlans}"
-                Content="{DynamicResource TaskQueue.WorkshopMaintain.ClearPlans}" />
-            <Button
-                MinWidth="50"
-                Margin="0,0,-1,0"
-                hc:BorderElement.CornerRadius="0"
-                Command="{s:Action AddPlan}"
-                Content="{DynamicResource TaskQueue.WorkshopMaintain.AddPlan}" />
-            <hc:SplitButton
-                hc:BorderElement.CornerRadius="0,4,4,0"
-                Content="{DynamicResource TaskQueue.WorkshopMaintain.Preset}"
-                Click="{s:Action OpenPresetDropDown}">
-                <hc:SplitButton.DropDownContent>
-                    <StackPanel>
+                Margin="0,4"
+                HorizontalAlignment="Center"
+                Content="{DynamicResource TaskQueue.WorkshopMaintain.AddOperator}">
+                <controls:MenuButton.PopupContent>
+                    <Border
+                        MaxWidth="320"
+                        Margin="8"
+                        Padding="2,2,2,0"
+                        Background="{DynamicResource RegionBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Effect="{DynamicResource EffectShadow2}">
                         <Menu
-                            ItemsSource="{Binding PresetList, Source={x:Static taskQueue_vms:WorkshopMaintainTaskUserControlModel.Instance}}"
-                            MenuItem.Click="{s:Action PresetMenuClick}">
+                            ItemsSource="{Binding AvailableOperators}"
+                            MenuItem.Click="{s:Action AddOperatorRule}">
                             <Menu.ItemContainerStyle>
                                 <Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="MenuItem">
                                     <Setter Property="Header" Value="{Binding Display}" />
@@ -68,60 +225,39 @@
                                 </ItemsPanelTemplate>
                             </Menu.ItemsPanel>
                         </Menu>
-                    </StackPanel>
-                </hc:SplitButton.DropDownContent>
-            </hc:SplitButton>
-        </WrapPanel>
-        <ListBox
-            Padding="0"
-            HorizontalContentAlignment="Stretch"
-            ItemsSource="{Binding PlanList}">
-            <ListBox.ItemContainerStyle>
-                <Style BasedOn="{StaticResource NoSelectedHighlightListBoxItemStyle}" TargetType="{x:Type ListBoxItem}">
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                    <Setter Property="Padding" Value="0" />
-                    <Setter Property="Margin" Value="1" />
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid Margin="0,2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ComboBox
-                            Grid.Column="0"
-                            ScrollViewer.CanContentScroll="False"
-                            DisplayMemberPath="Display"
-                            ItemsSource="{Binding MaterialList, Source={x:Static taskQueue_vms:WorkshopMaintainTaskUserControlModel.Instance}}"
-                            SelectedValue="{Binding MaterialId, Mode=TwoWay}"
-                            SelectedValuePath="Value" />
-                        <hc:NumericUpDown
-                            Grid.Column="1"
-                            Margin="4,0"
-                            Maximum="9999"
-                            Minimum="0"
-                            Value="{Binding TargetCount, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button
-                            Grid.Column="2"
-                            Width="25"
-                            Height="25"
-                            Padding="0"
-                            hc:IconElement.Geometry="{StaticResource DeleteTaskGeometry}"
-                            hc:IconElement.Height="15"
-                            hc:IconElement.Width="15"
-                            Command="{s:Action RemovePlan}"
-                            CommandParameter="{Binding}"
-                            ToolTip="{DynamicResource Common.Delete}" />
-                    </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-        <controls:TextBlock
-            Margin="0,4"
-            Text="{Binding PlanInfo}"
-            TextWrapping="Wrap" />
-    </StackPanel>
+                    </Border>
+                </controls:MenuButton.PopupContent>
+            </controls:MenuButton>
+            <controls:TextBlock
+                Margin="0,2,0,4"
+                Text="{DynamicResource TaskQueue.WorkshopMaintain.OperatorHint2}"
+                TextWrapping="Wrap" />
+
+
+            <hc:Divider Margin="0,10,0,0" Content="{DynamicResource TaskQueue.WorkshopMaintain.GroupReserve}" />
+            <StackPanel Margin="0,4" Orientation="Horizontal">
+                <controls:TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{DynamicResource TaskQueue.WorkshopMaintain.ReserveRarity2}" />
+                <hc:NumericUpDown Width="100" Increment="10" Maximum="9999" Minimum="0" Value="{Binding ReserveRarity2, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,4" Orientation="Horizontal">
+                <controls:TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{DynamicResource TaskQueue.WorkshopMaintain.ReserveRarity3}" />
+                <hc:NumericUpDown Width="100" Increment="10" Maximum="9999" Minimum="0" Value="{Binding ReserveRarity3, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,4" Orientation="Horizontal">
+                <controls:TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{DynamicResource TaskQueue.WorkshopMaintain.ReserveRarity4}" />
+                <hc:NumericUpDown Width="100" Increment="10" Maximum="9999" Minimum="0" Value="{Binding ReserveRarity4, Mode=TwoWay}" />
+                <controls:TooltipBlock Margin="3,0,0,0" VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.ReserveCount.Tip}" />
+            </StackPanel>
+
+            <hc:Divider Margin="0,10,0,0" Content="{DynamicResource TaskQueue.WorkshopMaintain.GroupBehavior}" />
+            <StackPanel Margin="0,4" Orientation="Horizontal">
+                <CheckBox MaxWidth="200" Content="{DynamicResource TaskQueue.WorkshopMaintain.RearrangeDorm}" IsChecked="{Binding RearrangeDorm}" />
+                <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.RearrangeDorm.Tip}" />
+            </StackPanel>
+            <StackPanel Margin="0,4" Orientation="Horizontal">
+                <CheckBox MaxWidth="200" Content="{DynamicResource TaskQueue.WorkshopMaintain.UpdateBeforeStart}" IsChecked="{Binding UpdateDepot}" />
+                <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip}" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -3111,11 +3111,58 @@ public class AsstProxy
                     UiLogColor.Info);
                 break;
 
+            case "MaterialSynthesisReserveReached":
+                {
+                    string reserveMaterial = details?["material"]?.ToString() ?? string.Empty;
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat("Toolbox.MiniGame.MaterialSynthesis.ReserveReachedLog", reserveMaterial),
+                        UiLogColor.Info);
+                    break;
+                }
+
+            case "MaterialSynthesisOperatorMoodExhausted":
+                {
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat(
+                            "Toolbox.MiniGame.MaterialSynthesis.OperatorMoodExhaustedLog",
+                            details?["operator_id"]?.ToString() ?? string.Empty,
+                            details?["material"]?.ToString() ?? string.Empty,
+                            details?["crafts"]?.ToObject<int>() ?? 0),
+                        UiLogColor.Info);
+                    break;
+                }
+
+            case "MaterialSynthesisOperatorsExhausted":
+                {
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat(
+                            "Toolbox.MiniGame.MaterialSynthesis.OperatorsExhaustedLog",
+                            details?["material"]?.ToString() ?? string.Empty,
+                            details?["crafts"]?.ToObject<int>() ?? 0),
+                        UiLogColor.Info);
+                    break;
+                }
+
+            case "MaterialSynthesisOperatorRejected":
+                {
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat(
+                            "Toolbox.MiniGame.MaterialSynthesis.OperatorRejectedLog",
+                            details?["operator_id"]?.ToString() ?? string.Empty,
+                            details?["material"]?.ToString() ?? string.Empty,
+                            details?["bonus"]?.ToObject<int>() ?? 0,
+                            details?["required"]?.ToObject<int>() ?? 0),
+                        UiLogColor.Info);
+                    break;
+                }
+
             case "MaterialSynthesisEfficiency":
                 {
+                    var baseRate = details?["base"]?.ToObject<int>() ?? 0;
+                    var added = details?["added"]?.ToObject<int>() ?? 0;
                     var bonus = details?["bonus"]?.ToObject<int>() ?? 0;
                     Instances.TaskQueueViewModel.AddLog(
-                        LocalizationHelper.GetStringFormat("Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog", bonus),
+                        LocalizationHelper.GetStringFormat("Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog", baseRate, added, bonus),
                         UiLogColor.Info);
                     break;
                 }

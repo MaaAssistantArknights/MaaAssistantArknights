@@ -14,8 +14,10 @@
 #nullable enable
 using System;
 using System.Globalization;
+using System.Text.Json.Serialization;
 using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
+using PropertyChanged;
 using static MaaWpfGui.Main.AsstProxy;
 
 namespace MaaWpfGui.Configuration.Single.MaaTask;
@@ -92,6 +94,9 @@ public class MallTask : BaseTask
     /// </summary>
     public bool ReserveMaxCredit { get; set; }
 
+    // 计算属性在 getter 中调用 ToYjDate() -> ConfigFactory.Root，反序列化阶段若被 Fody 织入到 setter 通知会导致 Lazy<Root> 重入异常
+    [DoNotNotify]
+    [JsonIgnore]
     public bool IsCreditFightAvailable
     {
         get {
@@ -109,6 +114,8 @@ public class MallTask : BaseTask
         }
     }
 
+    [DoNotNotify]
+    [JsonIgnore]
     public bool IsVisitFriendsAvailable
     {
         get {
