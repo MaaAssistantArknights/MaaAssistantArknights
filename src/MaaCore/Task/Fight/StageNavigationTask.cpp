@@ -8,6 +8,7 @@
 #include <ranges>
 #include <unordered_set>
 
+#include "Common/AsstTypes.h"
 #include "Config/TaskData.h"
 #include "Task/ProcessTask.h"
 #include "Task/StageNavigationHelper.h"
@@ -51,14 +52,31 @@ std::string to_upper(std::string value)
     return value;
 }
 
-std::optional<std::string> extract_stage_prefix(const std::string& stage_code)
+struct StageCodeParts
 {
-    static const boost::regex prefix_regex(R"(^(.+)-([A-Za-z]*\d+[A-Za-z]?)$)");
+    std::string prefix;
+    std::string series;
+    long long number = 0;
+};
+
+std::optional<StageCodeParts> parse_stage_code(const std::string& stage_code)
+{
+    static const boost::regex code_regex(R"(^(.+)-([A-Za-z]*)(\d+)([A-Za-z]?)$)");
     boost::smatch match;
-    if (!boost::regex_match(stage_code, match, prefix_regex)) {
+    if (!boost::regex_match(stage_code, match, code_regex)) {
         return std::nullopt;
     }
-    return match[1].str();
+
+    StageCodeParts parts;
+    parts.prefix = match[1].str();
+    parts.series = to_upper(parts.prefix) + "-" + to_upper(match[2].str());
+    try {
+        parts.number = std::stoll(match[3].str());
+    }
+    catch (...) {
+        return std::nullopt;
+    }
+    return parts;
 }
 
 bool is_stage_code_like(const std::string& name)
@@ -67,19 +85,24 @@ bool is_stage_code_like(const std::string& name)
     return boost::regex_match(name, stage_code_regex);
 }
 
-long long get_stage_number(const std::string& stage_code)
+std::optional<std::string> find_stage_code_in_text(const std::string& text)
 {
-    static const boost::regex number_regex(R"((\d+)[A-Za-z]?$)");
-    boost::smatch match;
-    if (!boost::regex_search(stage_code, match, number_regex)) {
-        return 0;
+    static const boost::regex token_regex(R"([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)");
+    boost::sregex_iterator it(text.begin(), text.end(), token_regex);
+    const boost::sregex_iterator end;
+    for (; it != end; ++it) {
+        const std::string token = it->str();
+        const auto parts = parse_stage_code(token);
+        if (!parts) {
+            continue;
+        }
+        const bool has_letter =
+            std::ranges::any_of(parts->prefix, [](const unsigned char ch) { return std::isalpha(ch) != 0; });
+        if (has_letter) {
+            return token;
+        }
     }
-    try {
-        return std::stoll(match[1].str());
-    }
-    catch (...) {
-        return 0;
-    }
+    return std::nullopt;
 }
 
 bool contains_stage_code_ci(const std::string& text, const std::string& stage_code)
@@ -180,11 +203,15 @@ std::optional<StageFinderResult> find_stage_finder(const std::string& reference_
             continue;
         }
 
+        bool is_other_stage_finder = false;
         if (task->algorithm == asst::AlgorithmType::OcrDetect) {
             if (auto ocr = std::dynamic_pointer_cast<asst::OcrTaskInfo>(task)) {
                 for (const std::string& text : ocr->text) {
                     if (contains_stage_code_ci(text, reference_task)) {
                         return StageFinderResult { StageFinderKind::Ocr, name };
+                    }
+                    if (!is_other_stage_finder && find_stage_code_in_text(text)) {
+                        is_other_stage_finder = true;
                     }
                 }
             }
@@ -195,8 +222,16 @@ std::optional<StageFinderResult> find_stage_finder(const std::string& reference_
                     if (contains_stage_code_ci(templ, reference_task)) {
                         return StageFinderResult { StageFinderKind::Template, name };
                     }
+                    if (!is_other_stage_finder && find_stage_code_in_text(templ)) {
+                        is_other_stage_finder = true;
+                    }
                 }
             }
+        }
+
+        // 已到达其他关卡的选关任务，其 next 是选关后的后续处理，不再继续向下寻找
+        if (is_other_stage_finder) {
+            continue;
         }
 
         auto enqueue = [&](const std::vector<std::string>& task_list) {
@@ -222,11 +257,10 @@ bool asst::StageNavigationTask::init_fallback_navigation(const std::string& stag
     LogTraceFunction;
 
     const std::string target_code = to_upper(stage_name);
-    const auto target_prefix = extract_stage_prefix(target_code);
-    if (!target_prefix) {
+    const auto target_parts = parse_stage_code(target_code);
+    if (!target_parts) {
         return false;
     }
-    const long long target_number = get_stage_number(target_code);
 
     struct Candidate
     {
@@ -239,11 +273,11 @@ bool asst::StageNavigationTask::init_fallback_navigation(const std::string& stag
         if (!is_stage_code_like(name) || to_upper(name) == target_code) {
             continue;
         }
-        const auto prefix = extract_stage_prefix(name);
-        if (!prefix || to_upper(*prefix) != *target_prefix) {
+        const auto parts = parse_stage_code(to_upper(name));
+        if (!parts || parts->series != target_parts->series) {
             continue;
         }
-        long long distance = get_stage_number(name) - target_number;
+        long long distance = parts->number - target_parts->number;
         if (distance < 0) {
             distance = -distance;
         }
@@ -286,7 +320,7 @@ bool asst::StageNavigationTask::init_fallback_navigation(const std::string& stag
         return true;
     }
 
-    LogWarn << __FUNCTION__ << "| no supported stage found for prefix" << *target_prefix << "stage" << stage_name;
+    LogWarn << __FUNCTION__ << "| no supported stage found for prefix" << target_parts->prefix << "stage" << stage_name;
     return false;
 }
 
@@ -417,13 +451,29 @@ bool asst::StageNavigationTask::_run()
     }
 
     if (m_is_fallback) {
+        const Rect full_screen_roi { 0, 0, WindowWidthDefault, WindowHeightDefault };
         if (m_fallback_use_generic_navigation) {
-            bool wayfinding_ok = true;
             if (!m_fallback_wayfinding_tasks.empty()) {
-                wayfinding_ok =
+                const bool wayfinding_ok =
                     ProcessTask(*this, m_fallback_wayfinding_tasks).set_retry_times(RetryTimesDefault).run();
+                if (!wayfinding_ok) {
+                    return false;
+                }
             }
-            return wayfinding_ok && swipe_and_find_stage();
+            const std::string finder_task = m_stage_code + "@SideStoryStage";
+            auto finder = Task.get<OcrTaskInfo>(finder_task);
+            if (!finder) {
+                LogError << __FUNCTION__ << "| fallback generic finder task not found" << finder_task;
+                return false;
+            }
+            const std::vector<std::string> old_text = finder->text;
+            const Rect old_roi = finder->roi;
+            finder->text = { m_stage_code };
+            finder->roi = full_screen_roi;
+            const bool ret = ProcessTask(*this, { finder_task }).set_retry_times(RetryTimesDefault).run();
+            finder->roi = old_roi;
+            finder->text = old_text;
+            return ret;
         }
 
         auto finder = Task.get<OcrTaskInfo>(m_fallback_finder_task);
@@ -432,8 +482,12 @@ bool asst::StageNavigationTask::_run()
             return false;
         }
         const std::vector<std::string> old_text = finder->text;
+        const Rect old_roi = finder->roi;
         finder->text = build_patched_stage_texts(old_text, m_fallback_reference_task, m_stage_code);
+        // 参考关卡的 ROI 只覆盖该关节点，目标关节点可能位于屏幕其他位置，临时扩大到全屏
+        finder->roi = full_screen_roi;
         const bool ret = ProcessTask(*this, { m_fallback_reference_task }).set_retry_times(RetryTimesDefault).run();
+        finder->roi = old_roi;
         finder->text = old_text;
         return ret;
     }

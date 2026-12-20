@@ -55,12 +55,12 @@ public class StageManager
     /// </summary>
     private static readonly Regex TipPlaceholderRegex = new(@"(\{\d+\})", RegexOptions.Compiled);
 
-    private static readonly Regex StagePrefixRegex = new(@"^(.+)-([A-Za-z]*\d+[A-Za-z]?)$", RegexOptions.Compiled);
+    private static readonly Regex StagePrefixRegex = new(@"^(.+)-([A-Za-z]*)(\d+)([A-Za-z]?)$", RegexOptions.Compiled);
 
     private static string GetStagePrefix(string stage)
     {
         var match = StagePrefixRegex.Match(stage);
-        return match.Success ? match.Groups[1].Value : string.Empty;
+        return match.Success ? match.Groups[1].Value + "-" + match.Groups[2].Value.ToUpperInvariant() : string.Empty;
     }
 
     /// <summary>
