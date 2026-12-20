@@ -13,23 +13,57 @@
 
 #nullable enable
 
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using JetBrains.Annotations;
 using MaaWpfGui.Utilities.ValueType;
 
 namespace MaaWpfGui.Extensions.UIBehaviors;
 
 /// <summary>
-/// 补齐 WPF <see cref="ComboBox"/> 在下拉框闭合、容器未生成时对禁用项的键盘处理：
-/// 方向键与首尾导航自动跳过不可选项，并在 ViewModel setter 拒绝禁用项赋值后同步恢复选中索引。
+/// 补齐 WPF <see cref="ComboBox"/> 在容器未生成或前缀搜索场景下对禁用项的输入处理：
+/// 方向键、首尾键、聚焦滚轮与文本前缀搜索均跳过不可选项，并在 ViewModel setter 拒绝禁用项赋值后同步恢复选中索引。
 /// </summary>
 public static class ComboBoxDisabledItemBehavior
 {
+    private const long TextSearchTimeoutMs = 1000;
+
+    private static readonly Type? _itemNavigateArgsType =
+        typeof(ItemsControl).GetNestedType("ItemNavigateArgs", BindingFlags.NonPublic);
+
+    private static readonly ConstructorInfo? _itemNavigateArgsCtor =
+        _itemNavigateArgsType?.GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
+            binder: null,
+            types: [typeof(InputDevice), typeof(ModifierKeys)],
+            modifiers: null);
+
+    private static readonly MethodInfo? _navigateToItemMethod =
+        _itemNavigateArgsType is null
+            ? null
+            : typeof(ItemsControl).GetMethod(
+                "NavigateToItem",
+                BindingFlags.Instance | BindingFlags.NonPublic,
+                binder: null,
+                types: [typeof(object), typeof(int), _itemNavigateArgsType],
+                modifiers: null);
+
+    private static readonly PropertyInfo? _highlightedElementProperty =
+        typeof(ComboBox).GetProperty("HighlightedElement", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    private static readonly HashSet<ComboBox> _revertingComboBoxes = [];
+    private static readonly ConditionalWeakTable<ComboBox, TextSearchState> _textSearchStates = [];
+
     /// <summary>
-    /// 附加到 <see cref="ComboBox"/>，启用闭合态禁用项跳过与索引同步。
+    /// 附加到 <see cref="ComboBox"/>，启用禁用项跳过与索引同步。
     /// </summary>
     public static readonly DependencyProperty SkipDisabledItemsProperty =
         DependencyProperty.RegisterAttached(
@@ -63,48 +97,64 @@ public static class ComboBoxDisabledItemBehavior
         }
 
         comboBox.PreviewKeyDown -= OnPreviewKeyDown;
+        comboBox.PreviewTextInput -= OnPreviewTextInput;
         comboBox.SelectionChanged -= OnSelectionChanged;
+        comboBox.Loaded -= OnComboBoxLoaded;
+        comboBox.PreviewMouseWheel -= OnPreviewMouseWheel;
 
         if ((bool)e.NewValue)
         {
             comboBox.PreviewKeyDown += OnPreviewKeyDown;
+            comboBox.PreviewTextInput += OnPreviewTextInput;
             comboBox.SelectionChanged += OnSelectionChanged;
+
+            // 延迟到 Loaded 挂载滚轮处理，保证晚于 XAML 中显式声明的 PreviewMouseWheel（如 DisableComboBoxScrollWhenClosed）
+            if (comboBox.IsLoaded)
+            {
+                comboBox.PreviewMouseWheel += OnPreviewMouseWheel;
+            }
+            else
+            {
+                comboBox.Loaded += OnComboBoxLoaded;
+            }
+        }
+    }
+
+    private static void OnComboBoxLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is ComboBox comboBox)
+        {
+            comboBox.PreviewMouseWheel -= OnPreviewMouseWheel;
+            comboBox.PreviewMouseWheel += OnPreviewMouseWheel;
         }
     }
 
     private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (sender is not ComboBox { IsDropDownOpen: false, IsEditable: false } comboBox
-            || Keyboard.Modifiers != ModifierKeys.None
+        if (e.Key is not (Key.Down or Key.Right or Key.Up or Key.Left or Key.Home or Key.End))
+        {
+            return;
+        }
+
+        // 与 WPF ComboBox.KeyDownHandler 一致：仅放行 Alt 组合键（开关下拉框），拦截 Ctrl/Shift 导航；
+        // Left/Right/Home/End 在可编辑状态下留给内部文本框移动光标，Up/Down 仍会切换选项
+        if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0
+            || sender is not ComboBox { IsDropDownOpen: false } comboBox
+            || (comboBox.IsEditable && e.Key is not (Key.Up or Key.Down))
             || comboBox.Items.Count == 0
             || !HasDisabledItems(comboBox))
         {
             return;
         }
 
-        int targetIndex;
-        switch (e.Key)
+        var targetIndex = e.Key switch
         {
-            case Key.Down:
-            case Key.Right:
-            case Key.PageDown:
-                targetIndex = FindSelectableIndex(comboBox, comboBox.SelectedIndex + 1, step: 1);
-                break;
-            case Key.Up:
-            case Key.Left:
-            case Key.PageUp:
-                var start = comboBox.SelectedIndex < 0 ? comboBox.Items.Count - 1 : comboBox.SelectedIndex - 1;
-                targetIndex = FindSelectableIndex(comboBox, start, step: -1);
-                break;
-            case Key.Home:
-                targetIndex = FindSelectableIndex(comboBox, 0, step: 1);
-                break;
-            case Key.End:
-                targetIndex = FindSelectableIndex(comboBox, comboBox.Items.Count - 1, step: -1);
-                break;
-            default:
-                return;
-        }
+            Key.Down or Key.Right => FindSelectableIndex(comboBox, comboBox.SelectedIndex + 1, step: 1),
+            Key.Up or Key.Left => FindPreviousSelectableIndex(comboBox),
+            Key.Home => FindSelectableIndex(comboBox, 0, step: 1),
+            Key.End => FindSelectableIndex(comboBox, comboBox.Items.Count - 1, step: -1),
+            _ => -1,
+        };
 
         if (targetIndex >= 0 && targetIndex != comboBox.SelectedIndex)
         {
@@ -114,25 +164,320 @@ public static class ComboBoxDisabledItemBehavior
         e.Handled = true;
     }
 
-    private static void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private static void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (sender is not ComboBox comboBox)
+        if (e.Handled
+            || e.Delta == 0
+            || sender is not ComboBox { IsDropDownOpen: false, IsKeyboardFocusWithin: true } comboBox
+            || comboBox.Items.Count == 0
+            || !HasDisabledItems(comboBox))
         {
             return;
         }
 
-        // 若 ViewModel setter 拒绝了禁用项（如闭合态前缀搜索命中），SelectedItem 已保持原值，
-        // 但 Selector 内部索引与选中框文本已指向被拒项，此处将索引同步回实际选中项
-        if (e.AddedItems.Count > 0
-            && !IsItemSelectable(e.AddedItems[0])
-            && !ReferenceEquals(e.AddedItems[0], comboBox.SelectedItem))
+        var targetIndex = e.Delta > 0
+            ? FindPreviousSelectableIndex(comboBox)
+            : FindSelectableIndex(comboBox, comboBox.SelectedIndex + 1, step: 1);
+
+        if (targetIndex >= 0 && targetIndex != comboBox.SelectedIndex)
         {
-            var currentIndex = comboBox.Items.IndexOf(comboBox.SelectedItem);
-            if (currentIndex >= 0)
+            comboBox.SetCurrentValue(Selector.SelectedIndexProperty, targetIndex);
+        }
+
+        e.Handled = true;
+    }
+
+    private static void OnPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (e.Handled
+            || string.IsNullOrEmpty(e.Text)
+            || e.Text.All(char.IsControl)
+            || sender is not ComboBox { IsEditable: false, IsTextSearchEnabled: true } comboBox
+            || comboBox.Items.Count == 0
+            || !HasDisabledItems(comboBox))
+        {
+            return;
+        }
+
+        var now = Environment.TickCount64;
+        var state = _textSearchStates.GetOrCreateValue(comboBox);
+        if (now - state.LastInputTickMs > TextSearchTimeoutMs)
+        {
+            state.Prefix = string.Empty;
+        }
+
+        state.LastInputTickMs = now;
+
+        var comparison = comboBox.IsTextSearchCaseSensitive
+            ? StringComparison.CurrentCulture
+            : StringComparison.CurrentCultureIgnoreCase;
+
+        var anchorIndex = GetSearchAnchorIndex(comboBox);
+        int matchIndex;
+        if (state.Prefix.Length > 0)
+        {
+            var extendedPrefix = state.Prefix + e.Text;
+            var startFromCurrent = Math.Max(0, anchorIndex);
+            matchIndex = FindSelectableByPrefix(comboBox, extendedPrefix, startFromCurrent, comparison);
+            if (matchIndex >= 0)
             {
-                comboBox.SetCurrentValue(Selector.SelectedIndexProperty, currentIndex);
+                state.Prefix = extendedPrefix;
+            }
+            else
+            {
+                // 延续前缀未命中时按单字从下一项循环查找（支持连续按同首字母在可用项间切换）
+                var startFromNext = (anchorIndex + 1) % comboBox.Items.Count;
+                matchIndex = FindSelectableByPrefix(comboBox, e.Text, startFromNext, comparison);
+                state.Prefix = matchIndex >= 0 ? e.Text : string.Empty;
             }
         }
+        else
+        {
+            var startFromNext = (anchorIndex + 1) % comboBox.Items.Count;
+            matchIndex = FindSelectableByPrefix(comboBox, e.Text, startFromNext, comparison);
+            state.Prefix = matchIndex >= 0 ? e.Text : string.Empty;
+        }
+
+        if (matchIndex >= 0)
+        {
+            if (comboBox.IsDropDownOpen)
+            {
+                FocusDropDownItem(comboBox, matchIndex);
+            }
+            else if (matchIndex != comboBox.SelectedIndex)
+            {
+                comboBox.SetCurrentValue(Selector.SelectedIndexProperty, matchIndex);
+            }
+        }
+
+        // 无论是否命中可用项均吞掉事件，防止 WPF 内置 TextSearch 在后续 TextInput 阶段选中或高亮禁用项
+        e.Handled = true;
+    }
+
+    private static void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ComboBox comboBox || _revertingComboBoxes.Contains(comboBox) || e.AddedItems.Count == 0)
+        {
+            return;
+        }
+
+        var added = e.AddedItems[0];
+        if (IsItemSelectable(comboBox, added))
+        {
+            return;
+        }
+
+        // 仅在 ViewModel setter 明确拒绝禁用项赋值（SelectedItem 已拉回原值、但内部索引仍停留在被拒项）时恢复索引，
+        // 避免误回滚档案切换或程序化加载的历史禁用配置
+        if (ReferenceEquals(added, comboBox.SelectedItem))
+        {
+            return;
+        }
+
+        var restoreIndex = comboBox.SelectedItem is null ? -1 : comboBox.Items.IndexOf(comboBox.SelectedItem);
+        if (restoreIndex == comboBox.SelectedIndex)
+        {
+            return;
+        }
+
+        _revertingComboBoxes.Add(comboBox);
+        try
+        {
+            comboBox.SetCurrentValue(Selector.SelectedIndexProperty, restoreIndex);
+        }
+        finally
+        {
+            _revertingComboBoxes.Remove(comboBox);
+        }
+    }
+
+    private static int GetSearchAnchorIndex(ComboBox comboBox)
+    {
+        if (comboBox.IsDropDownOpen)
+        {
+            if (TryGetHighlightedElement(comboBox) is { } highlighted)
+            {
+                var highlightedIndex = comboBox.ItemContainerGenerator.IndexFromContainer(highlighted);
+                if (highlightedIndex >= 0)
+                {
+                    return highlightedIndex;
+                }
+            }
+
+            if (Keyboard.FocusedElement is DependencyObject focused)
+            {
+                var container = ItemsControl.ContainerFromElement(comboBox, focused);
+                if (container is not null)
+                {
+                    var focusedIndex = comboBox.ItemContainerGenerator.IndexFromContainer(container);
+                    if (focusedIndex >= 0)
+                    {
+                        return focusedIndex;
+                    }
+                }
+            }
+        }
+
+        return comboBox.SelectedIndex;
+    }
+
+    private static ComboBoxItem? TryGetHighlightedElement(ComboBox comboBox)
+    {
+        if (_highlightedElementProperty is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return _highlightedElementProperty.GetValue(comboBox) as ComboBoxItem;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void FocusDropDownItem(ComboBox comboBox, int index)
+    {
+        // 优先走 WPF 内部 ItemsControl.NavigateToItem（与原生 TextSearch 同路径），
+        // 一次性完成虚拟化滚动、容器聚焦与 ComboBox.HighlightedInfo 同步，避免按 Enter 或方向键时仍使用旧高亮项
+        if (_navigateToItemMethod is not null && _itemNavigateArgsCtor is not null)
+        {
+            try
+            {
+                var navArgs = _itemNavigateArgsCtor.Invoke([Keyboard.PrimaryDevice, Keyboard.Modifiers]);
+                _navigateToItemMethod.Invoke(comboBox, [comboBox.Items[index], index, navArgs]);
+                return;
+            }
+            catch
+            {
+                // 反射降级到公开 API
+            }
+        }
+
+        var cbi = comboBox.ItemContainerGenerator.ContainerFromIndex(index) as ComboBoxItem;
+        if (cbi is null && FindVirtualizingPanel(comboBox) is { } panel)
+        {
+            try
+            {
+                panel.BringIndexIntoViewPublic(index);
+                panel.UpdateLayout();
+                cbi = comboBox.ItemContainerGenerator.ContainerFromIndex(index) as ComboBoxItem;
+            }
+            catch
+            {
+                // 虚拟化面板未就绪时跳过聚焦
+            }
+        }
+
+        if (cbi is not null)
+        {
+            cbi.BringIntoView();
+            cbi.Focus();
+        }
+    }
+
+    private static VirtualizingPanel? FindVirtualizingPanel(ComboBox comboBox)
+    {
+        if (comboBox.Template?.FindName("PART_Popup", comboBox) is Popup { Child: { } popupChild })
+        {
+            if (FindItemsHostVirtualizingPanel(popupChild, comboBox) is { } popupPanel)
+            {
+                return popupPanel;
+            }
+        }
+
+        return FindItemsHostVirtualizingPanel(comboBox, comboBox);
+    }
+
+    private static VirtualizingPanel? FindItemsHostVirtualizingPanel(DependencyObject root, ComboBox owner)
+    {
+        if (root is VirtualizingPanel { IsItemsHost: true } panel
+            && ReferenceEquals(ItemsControl.GetItemsOwner(panel), owner))
+        {
+            return panel;
+        }
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            if (FindItemsHostVirtualizingPanel(VisualTreeHelper.GetChild(root, i), owner) is { } child)
+            {
+                return child;
+            }
+        }
+
+        return null;
+    }
+
+    private static int FindSelectableByPrefix(ComboBox comboBox, string prefix, int startIndex, StringComparison comparison)
+    {
+        var count = comboBox.Items.Count;
+        for (var offset = 0; offset < count; offset++)
+        {
+            var index = (startIndex + offset) % count;
+            if (!IsItemSelectable(comboBox, index))
+            {
+                continue;
+            }
+
+            if (GetItemText(comboBox, comboBox.Items[index]).StartsWith(prefix, comparison))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    private static string GetItemText(ComboBox comboBox, object? item)
+    {
+        if (item is null)
+        {
+            return string.Empty;
+        }
+
+        if (item is DependencyObject dependencyObject)
+        {
+            var attachedText = TextSearch.GetText(dependencyObject);
+            if (!string.IsNullOrEmpty(attachedText))
+            {
+                return attachedText;
+            }
+        }
+
+        var textPath = TextSearch.GetTextPath(comboBox);
+        if (string.IsNullOrEmpty(textPath))
+        {
+            textPath = comboBox.DisplayMemberPath;
+        }
+
+        if (!string.IsNullOrEmpty(textPath))
+        {
+            var current = item;
+            foreach (var segment in textPath.Split('.'))
+            {
+                if (current is null)
+                {
+                    break;
+                }
+
+                current = current.GetType().GetProperty(segment)?.GetValue(current);
+            }
+
+            if (current is not null)
+            {
+                return current.ToString() ?? string.Empty;
+            }
+        }
+
+        if (item is ContentControl contentControl)
+        {
+            return contentControl.Content?.ToString() ?? string.Empty;
+        }
+
+        return item.ToString() ?? string.Empty;
     }
 
     private static bool HasDisabledItems(ComboBox comboBox)
@@ -147,6 +492,9 @@ public static class ComboBoxDisabledItemBehavior
 
         return false;
     }
+
+    private static int FindPreviousSelectableIndex(ComboBox comboBox) =>
+        comboBox.SelectedIndex > 0 ? FindSelectableIndex(comboBox, comboBox.SelectedIndex - 1, step: -1) : -1;
 
     private static int FindSelectableIndex(ComboBox comboBox, int startIndex, int step)
     {
@@ -176,10 +524,27 @@ public static class ComboBoxDisabledItemBehavior
         return IsItemSelectable(comboBox.Items[index]);
     }
 
+    private static bool IsItemSelectable(ComboBox comboBox, object? item)
+    {
+        if (item is not null && comboBox.ItemContainerGenerator.ContainerFromItem(item) is UIElement container)
+        {
+            return container.IsEnabled;
+        }
+
+        return IsItemSelectable(item);
+    }
+
     private static bool IsItemSelectable(object? item) => item switch
     {
         UIElement element => element.IsEnabled,
         ISelectableItem selectable => selectable.IsEnabled,
         _ => true,
     };
+
+    private sealed class TextSearchState
+    {
+        public string Prefix { get; set; } = string.Empty;
+
+        public long LastInputTickMs { get; set; }
+    }
 }
