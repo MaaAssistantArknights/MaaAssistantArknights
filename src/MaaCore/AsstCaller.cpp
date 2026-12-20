@@ -17,28 +17,20 @@ static constexpr AsstId InvalidId = 0;
 static constexpr AsstBool AsstTrue = 1;
 static constexpr AsstBool AsstFalse = 0;
 
-#if 0
-#if _MSC_VER
-// Win32平台下Dll的入口
-BOOL APIENTRY DllMain(HINSTANCE hModule,
-    DWORD  ul_reason_for_call,
-    LPVOID lpReserved
-)
+#ifdef _WIN32
+#include "Config/OpenVinoPlugin.h"
+#include "MaaUtils/SafeWindows.hpp"
+
+// Called before the CRT destroys the OCR singletons. At process exit the
+// dynamically loaded NPU driver may already have detached. Do no work here
+// beyond setting the flag. Explicit FreeLibrary still releases live sessions.
+BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID reserved)
 {
-    UNREFERENCED_PARAMETER(hModule);
-    UNREFERENCED_PARAMETER(lpReserved);
-    switch (ul_reason_for_call) {
-    case DLL_PROCESS_ATTACH:
-    case DLL_THREAD_ATTACH:
-    case DLL_THREAD_DETACH:
-    case DLL_PROCESS_DETACH:
-        break;
+    if (reason == DLL_PROCESS_DETACH && reserved != nullptr) {
+        asst::OpenVinoPlugin::notify_process_exit();
     }
     return TRUE;
 }
-#elif VA_GNUC
-
-#endif
 #endif
 
 AsstBool inited()

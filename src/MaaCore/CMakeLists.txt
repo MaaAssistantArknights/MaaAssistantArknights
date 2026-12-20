@@ -44,13 +44,17 @@ if(ANDROID)
     find_package(polyclipping CONFIG REQUIRED)
     target_link_libraries(MaaCore
         HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS}
+        MaaBackendApi
         ncnn
         polyclipping::polyclipping
         ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
     set_property(TARGET MaaCore PROPERTY NO_SYSTEM_FROM_IMPORTED TRUE)
     target_compile_options(MaaCore PRIVATE -Wno-c11-extensions)
 else()
-    target_link_libraries(MaaCore HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS} fastdeploy_ppocr ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
+    target_link_libraries(MaaCore
+        HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS}
+        MaaBackendApi
+        fastdeploy_ppocr ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
 endif()
 target_sources(MaaCore PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/lz4/lz4.c")
 
@@ -69,6 +73,9 @@ if(WIN32 OR APPLE OR LINUX)
         message(WARNING "Dawn not found, the WebGPU inference backend will be unavailable")
     endif()
 endif()
+
+# Intel OpenVINO runtime lives in the standalone MaaOpenVino plugin under
+# extensions/openvino so base MaaCore stays independent of OpenVINO DLLs.
 
 if(LINUX)
     target_link_libraries(MaaCore pthread dl)
@@ -152,7 +159,22 @@ elseif(UNIX)
     set_target_properties(MaaCore PROPERTIES INSTALL_RPATH "$ORIGIN/")
 endif()
 
-maadeps_install(.)
+# Filter the dependency source. The install prefix may already contain user-owned runtimes.
+if(MAADEPS_TRIPLET MATCHES "^maa-x64-(windows|linux)$")
+    set(_maa_runtime "${MAADEPS_DIR}/runtime/${MAADEPS_TRIPLET}/")
+    if(MSVC)
+        string(APPEND _maa_runtime "$<$<CONFIG:Debug>:msvc-debug/>")
+    endif()
+    install(DIRECTORY "${_maa_runtime}" DESTINATION . USE_SOURCE_PERMISSIONS
+        PATTERN "openvino*.dll" EXCLUDE
+        PATTERN "onnxruntime_providers_openvino*.dll" EXCLUDE
+        PATTERN "tbb*.dll" EXCLUDE
+        PATTERN "libopenvino*.so*" EXCLUDE
+        PATTERN "libonnxruntime_providers_openvino*.so*" EXCLUDE
+        PATTERN "libtbb*.so*" EXCLUDE)
+else()
+    maadeps_install(.)
+endif()
 install(TARGETS MaaUtils ${MaaCore_install_flatten_args})
 install(TARGETS MaaCore ${MaaCore_install_flatten_args})
 
