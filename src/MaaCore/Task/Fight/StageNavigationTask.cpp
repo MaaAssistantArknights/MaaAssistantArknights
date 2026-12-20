@@ -304,6 +304,9 @@ bool asst::StageNavigationTask::init_fallback_navigation(const std::string& stag
         return lhs.name < rhs.name;
     });
 
+    // 目标关卡存在模板资源时，无论参考关卡用模板还是 OCR 找关，都优先走通用导航 + 目标模板匹配
+    const bool target_has_template = !StageNavigationHelper::get_stage_template_path(target_code).empty();
+
     for (const Candidate& candidate : candidates) {
         auto finder = find_stage_finder(candidate.name);
         if (!finder) {
@@ -313,7 +316,7 @@ bool asst::StageNavigationTask::init_fallback_navigation(const std::string& stag
         m_is_fallback = true;
         m_stage_code = target_code;
         m_fallback_reference_task = candidate.name;
-        if (finder->kind == StageFinderKind::Ocr) {
+        if (finder->kind == StageFinderKind::Ocr && !target_has_template) {
             m_fallback_use_generic_navigation = false;
             m_fallback_finder_task = finder->task_name;
         }
