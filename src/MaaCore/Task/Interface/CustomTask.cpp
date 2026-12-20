@@ -10,6 +10,9 @@
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
 
+#include <algorithm>
+#include <charconv>
+
 asst::CustomTask::CustomTask(const AsstCallback& callback, Assistant* inst) :
     InterfaceTask(callback, inst, TaskType),
     m_custom_task_ptr(std::make_shared<ProcessTask>(callback, inst, TaskType))
@@ -62,7 +65,11 @@ bool asst::CustomTask::set_params(const json::value& params)
         tasks.emplace_back(std::move(resolved_task));
     }
     m_custom_task_ptr->set_tasks(std::move(tasks));
-    m_subtasks.emplace_back(m_custom_task_ptr);
+    // set_params 会被重复调用（GUI 在仓库识别完成后重算缺口、用 AsstSetTaskParams 覆盖参数），
+    // 每次调用只应更新任务内容，不能重复挂载同一个子任务，否则同一条任务会执行多遍。
+    if (std::ranges::find(m_subtasks, m_custom_task_ptr) == m_subtasks.end()) {
+        m_subtasks.emplace_back(m_custom_task_ptr);
+    }
     return true;
 }
 
@@ -94,12 +101,81 @@ bool asst::CustomTask::parse_and_register_material_synthesis(const std::string& 
         }
         const std::string material_id = maintain_opt->get("material_id", std::string());
         const int count = maintain_opt->get("count", 0);
-        if (material_id.empty() || count <= 0) {
+        std::vector<MaterialSynthesisTaskPlugin::MaintainPlan> plans;
+        if (const auto plans_opt = maintain_opt->find<json::array>("plans"); plans_opt) {
+            for (const auto& plan : *plans_opt) {
+                if (!plan.is_object()) {
+                    continue;
+                }
+                const std::string plan_material = plan.get("material_id", std::string());
+                const int plan_count = plan.get("count", 0);
+                if (!plan_material.empty() && plan_count > 0) {
+                    plans.push_back(MaterialSynthesisTaskPlugin::MaintainPlan {
+                        .material_id = plan_material,
+                        .count = plan_count,
+                    });
+                }
+            }
+        }
+        if (plans.empty() && (material_id.empty() || count <= 0)) {
             LogError << __FUNCTION__ << "| invalid material_synthesis_maintain params" << material_id << count;
             return false;
         }
-        plugin->set_maintain_target(material_id, count);
-        plugin->set_preferred_operator(maintain_opt->get("preferred_operator", std::string()));
+        if (!plans.empty()) {
+            plugin->set_maintain_plans(std::move(plans));
+        }
+        else {
+            plugin->set_maintain_target(material_id, count);
+        }
+
+        std::vector<MaterialSynthesisTaskPlugin::OperatorSpec> operators;
+        if (const auto ops = maintain_opt->find<json::array>("operators"); ops) {
+            for (const auto& op : *ops) {
+                if (!op.is_object()) {
+                    continue;
+                }
+                const std::string operator_id = op.get("operator_id", std::string());
+                if (operator_id.empty()) {
+                    continue;
+                }
+                MaterialSynthesisTaskPlugin::OperatorSpec spec {
+                    .operator_id = operator_id,
+                };
+                if (const auto ids = op.find<json::array>("material_ids"); ids) {
+                    for (const auto& id : *ids) {
+                        if (id.is_string()) {
+                            spec.material_ids.emplace_back(id.as_string());
+                        }
+                        else if (id.is_number()) {
+                            spec.material_ids.emplace_back(std::to_string(id.as_integer()));
+                        }
+                    }
+                }
+                if (const auto rarities = op.find<json::array>("rarities"); rarities) {
+                    for (const auto& rarity : *rarities) {
+                        if (rarity.is_number()) {
+                            spec.rarities.emplace_back(rarity.as_integer());
+                        }
+                    }
+                }
+                spec.min_bonus = op.get("min_bonus", 0);
+                operators.emplace_back(std::move(spec));
+            }
+        }
+        plugin->set_operators(std::move(operators));
+
+        std::unordered_map<int, int> reserve;
+        if (const auto reserves = maintain_opt->find<json::object>("reserve_by_rarity"); reserves) {
+            for (const auto& [key, value] : *reserves) {
+                int rarity = 0;
+                const auto [ptr, ec] = std::from_chars(key.data(), key.data() + key.size(), rarity);
+                if (ec == std::errc {} && value.is_number()) {
+                    reserve.emplace(rarity, value.as_integer());
+                }
+            }
+        }
+        plugin->set_reserve_by_rarity(std::move(reserve));
+        plugin->set_rearrange_dorm(maintain_opt->get("rearrange_dorm", false));
     }
     return true;
 }

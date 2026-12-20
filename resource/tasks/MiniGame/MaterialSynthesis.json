@@ -109,7 +109,7 @@
         "postDelay": 1500
     },
     "MiniGame@MaterialSynthesis@OutputBonus": {
-        "doc": "配方页右上 ｢副产品 产出概率 x%+y%｣ 一行（代码取两者，y 为干员技能带来的提升量）",
+        "doc": "配方页右上 ｢副产品 产出概率 x%+y%｣ 一行（x 为基础概率，y 为干员带来的加点，如 ｢10%+10%｣ 对应技能提升 100%）",
         "algorithm": "OcrDetect",
         "text": [],
         "roi": [780, 228, 175, 55],
@@ -187,6 +187,20 @@
         "text": ["芯片"],
         "action": "ClickSelf",
         "postDelay": 1000
+    },
+    "MiniGame@MaterialSynthesis@Maintain@Ingredient1Have": {
+        "doc": "配方页上方材料节点的 ｢拥有/需要｣ 数字（如 24/1），取前者用于素材保留量判断",
+        "baseTask": "NumberOcrReplace",
+        "text": [],
+        "roi": [596, 290, 70, 32]
+    },
+    "MiniGame@MaterialSynthesis@Maintain@Ingredient2Have": {
+        "baseTask": "MiniGame@MaterialSynthesis@Maintain@Ingredient1Have",
+        "roi": [418, 600, 70, 32]
+    },
+    "MiniGame@MaterialSynthesis@Maintain@Ingredient3Have": {
+        "baseTask": "MiniGame@MaterialSynthesis@Maintain@Ingredient1Have",
+        "roi": [782, 600, 70, 32]
     },
     "MiniGame@MaterialSynthesis@Maintain@ListItem": {
         "doc": "材料选择列表的卡片图标识别区（代码运行时 set_templ 换为目标材料图标，按 MaintainListItemScale 缩放后匹配）",

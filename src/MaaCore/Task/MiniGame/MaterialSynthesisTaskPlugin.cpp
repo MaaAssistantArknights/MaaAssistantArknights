@@ -11,6 +11,7 @@
 #include "Config/TaskData.h"
 #include "Config/TemplResource.h"
 #include "Controller/Controller.h"
+#include "Task/Infrast/InfrastDormTask.h"
 #include "Task/Infrast/InfrastProcessingTask.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
@@ -23,6 +24,8 @@ namespace
 constexpr int MaxMaterialDepth = 8;
 constexpr int MaxMaterialOperations = 64;
 constexpr int MaxMaterialBatch = 24;
+// 心情优先模式的安全阀：单层最多合成这么多批（正常情况下由干员心情先耗尽）
+constexpr int MaxMaintainMoodCrafts = 500;
 constexpr int MaxMoodProbeIncreaseClicks = 11;
 constexpr int MaxMaintainListPages = 16;
 // 材料列表页的图标比 items/<id>.png 模板大（实测 1280x720 空间下约 1.33 倍）
@@ -45,9 +48,52 @@ void asst::MaterialSynthesisTaskPlugin::set_maintain_target(std::string material
     m_maintain_count = count;
 }
 
-void asst::MaterialSynthesisTaskPlugin::set_preferred_operator(std::string operator_id)
+void asst::MaterialSynthesisTaskPlugin::set_maintain_plans(std::vector<MaintainPlan> plans)
 {
-    m_preferred_operator_id = std::move(operator_id);
+    m_maintain_plans = std::move(plans);
+}
+
+void asst::MaterialSynthesisTaskPlugin::set_operators(std::vector<OperatorSpec> operators)
+{
+    m_operators = std::move(operators);
+}
+
+// 取配置里该干员对该材料要求的最低提升率；干员没配在列表里（不该发生）时返回 0
+int asst::MaterialSynthesisTaskPlugin::spec_min_bonus_for(
+    const std::string& operator_id,
+    const std::string& material_id,
+    int material_rarity) const noexcept
+{
+    // 身份识别有歧义时 operator_id 可能是别人/认不出来：此时按“覆盖该材料的规格里最高要求”判，
+    // 宁可严格也不让不达标的干员混过去（用户自己添加干员时已负责其练度达标）。
+    int best = 0;
+    bool matched = false;
+    for (const auto& op : m_operators) {
+        const bool material_ok = op.material_ids.empty() || std::ranges::find(op.material_ids, material_id) != op.material_ids.end();
+        const bool rarity_ok = op.rarities.empty() || std::ranges::find(op.rarities, material_rarity) != op.rarities.end();
+        if (!material_ok || !rarity_ok) {
+            continue;
+        }
+        if (op.operator_id == operator_id) {
+            return op.min_bonus;
+        }
+        best = std::max(best, op.min_bonus);
+        matched = true;
+    }
+    return matched ? best : 0;
+}
+
+void asst::MaterialSynthesisTaskPlugin::set_reserve_by_rarity(std::unordered_map<int, int> reserve)
+{
+    for (auto& [rarity, count] : reserve) {
+        count = std::max(0, count);
+    }
+    m_reserve_by_rarity = std::move(reserve);
+}
+
+void asst::MaterialSynthesisTaskPlugin::set_rearrange_dorm(bool rearrange_dorm) noexcept
+{
+    m_rearrange_dorm = rearrange_dorm;
 }
 
 bool asst::MaterialSynthesisTaskPlugin::_run()
@@ -58,7 +104,7 @@ bool asst::MaterialSynthesisTaskPlugin::_run()
     }
     report_status("MaterialSynthesisStart");
 
-    if (!m_maintain_material_id.empty()) {
+    if (!m_maintain_material_id.empty() || !m_maintain_plans.empty()) {
         return run_maintain();
     }
 
@@ -79,7 +125,7 @@ bool asst::MaterialSynthesisTaskPlugin::_run()
     int operation_budget = MaxMaterialOperations;
     bool operator_selection_initialized = false;
     const Result result = synthesize_material(
-        0, material_stack, operation_budget, processing_task, operator_selection_initialized, std::nullopt);
+        0, material_stack, operation_budget, processing_task, operator_selection_initialized, nullptr);
     Log.info("MaterialSynthesis | finished", result_name(result), "remaining operations", operation_budget);
     if (result != Result::Cancelled && !need_exit()) {
         if (result != Result::Completed) {
@@ -96,7 +142,7 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
     int& operation_budget,
     InfrastProcessingTask& processing_task,
     bool& operator_selection_initialized,
-    std::optional<int> target_count)
+    int* target_count)
 {
     if (need_exit()) {
         return Result::Cancelled;
@@ -126,8 +172,10 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
     }
 
     // 维护模式：按调用方给定的数量合成（页面上的 RequiredCount 是干员培养跳转预填的缺口，维护模式不可用）
-    const bool maintain = target_count.has_value();
-    int remaining = target_count.value_or(0);
+    // 目标数量 = 库存缺口；干员心情不够就换下一位，全都用完就收尾。
+    const bool maintain = target_count != nullptr;
+    int remaining = target_count ? *target_count : 0;
+    int mood_crafts = 0;
 
     // 根配方由用户手动打开；递归进入的材料必然有父配方，只在完成时识别并点击返回。
     const bool has_parent = depth > 0;
@@ -182,7 +230,25 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                 { "count", target },
             });
 
-        const int batch_count = std::min(target, MaxMaterialBatch);
+        int batch_count = std::min(target, MaxMaterialBatch);
+        if (maintain && !m_reserve_by_rarity.empty()) {
+            batch_count = clamp_batch_by_reserve(material_id, *material_rarity, batch_count);
+            if (batch_count <= 0) {
+                const int reserve = m_reserve_by_rarity.contains(*material_rarity - 1)
+                                        ? m_reserve_by_rarity.at(*material_rarity - 1)
+                                        : 0;
+                LogInfo << "MaterialSynthesis | maintain reserve reached" << material_id << reserve;
+                report_status(
+                    "MaterialSynthesisReserveReached",
+                    json::object {
+                        { "material", first_material_name },
+                        { "material_id", material_id },
+                        { "reserve", reserve },
+                    });
+                result = Result::InsufficientResources;
+                break;
+            }
+        }
 
         // 三个下级材料都需要独立检查并补足，再加工当前配方。
         for (int ingredient = 1; ingredient <= 3; ++ingredient) {
@@ -197,7 +263,7 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                         { "depth", depth },
                         { "ingredient", ingredient },
                     });
-                std::optional<int> child_target;
+                int child_target = 0;
                 if (maintain) {
                     const auto child_id = recognize_material();
                     const auto& formula = ItemData.get_formula(material_id);
@@ -214,7 +280,7 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                     operation_budget,
                     processing_task,
                     operator_selection_initialized,
-                    child_target);
+                    maintain ? &child_target : nullptr);
                 if (result != Result::Completed) {
                     break;
                 }
@@ -278,37 +344,132 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                 operator_missing,
                 operator_changed,
                 processing_task);
+            if (result == Result::OperatorUnavailable && maintain) {
+                LogInfo << "MaterialSynthesis | no eligible operator left" << material_id;
+                report_status(
+                    "MaterialSynthesisOperatorsExhausted",
+                    json::object {
+                        { "material", first_material_name },
+                        { "material_id", material_id },
+                        { "crafts", mood_crafts },
+                    });
+                result = Result::OperatorsExhausted;
+                break;
+            }
             if (result != Result::Completed) {
                 break;
             }
             operator_selection_initialized = true;
 
-            // 维护模式：合成前检查加工站干员的副产品产出概率提升率；指定干员没有加成时回落到自动选人
-            if (maintain && !m_preferred_operator_id.empty()) {
-                int bonus = processing_task.read_output_bonus_percent();
-                LogInfo << "MaterialSynthesis | preferred operator bonus" << m_preferred_operator_id << bonus;
-                if (bonus <= 0) {
-                    LogInfo << "MaterialSynthesis | preferred operator gives no bonus, fallback to auto"
-                            << m_preferred_operator_id;
-                    processing_task.set_preferred_operator("");
-                    result = select_processing_operator(
-                        material_id,
-                        *material_rarity,
-                        operator_missing,
-                        operator_changed,
-                        processing_task);
-                    if (result != Result::Completed) {
-                        break;
-                    }
-                    bonus = processing_task.read_output_bonus_percent();
+            // 维护模式：合成前检查加工站干员的副产品产出概率提升率。
+            // 这是｢省干员心情｣的任务：不达标的干员跳过（记入 rejected，本次任务不再用），
+            // 不回落到自动最优干员；全部都不达标就停止。
+            while (maintain && !m_operators.empty() && !need_exit()) {
+                // 身份识别有歧义时（技能交集多人）operator_id 可能是别人，所以拒绝时按脸记录。
+                const std::string current_face = processing_task.last_selected_operator_face();
+                if (current_face.empty()) {
+                    // 选中了但读不到脸：不能可靠排除（可能只是识别抖动），直接收尾避免死循环
+                    LogInfo << "MaterialSynthesis | selected operator face missing" << material_id;
+                    result = Result::OperatorsExhausted;
+                    break;
                 }
+                const auto bonus_opt = processing_task.read_output_bonus();
+                // 游戏显示的是 ｢基础概率 + 干员加点｣（如 10%+10%）；技能文案里的
+                // ｢提升100%｣ 是相对基础概率的百分比，换算回技能百分比再判断。
+                const int base = bonus_opt ? bonus_opt->first : 0;
+                const int added = bonus_opt ? bonus_opt->second : -1;
+                const int skill_percent = (added < 0 || base <= 0) ? -1 : (added * 100 + base / 2) / base;
+                const std::string chosen_id = processing_task.last_selected_operator_id();
+                // 该材料在配置里要求的提升率（多个干员覆盖同一材料时取最高要求）
+                const int required = spec_min_bonus_for(chosen_id, material_id, *material_rarity);
+                LogInfo << "MaterialSynthesis | operator bonus check" << chosen_id << material_id << "base"
+                        << base << "added" << added << "skill_percent" << skill_percent << "required"
+                        << required;
+                // 心情为 0 的干员，游戏把副产品概率显示成 ｢0%｣（读不出 ｢x%+y%｣）。
+                // 这种是｢心情用完了｣，不能按“效率不达标”处理。
+                const bool mood_dead =
+                    skill_percent < 0 && detect_task("MiniGame@MaterialSynthesis@LowMood");
+                // 效率达标才用：干员的练度/精英化由用户自己负责，程序只认配方页实际显示的概率。
+                if (skill_percent >= required && !mood_dead) {
+                    report_status(
+                        "MaterialSynthesisEfficiency",
+                        json::object {
+                            { "material", first_material_name },
+                            { "material_id", material_id },
+                            { "operator_id", chosen_id },
+                            { "base", base },
+                            { "added", added },
+                            { "bonus", skill_percent },
+                        });
+                    break;
+                }
+                if (mood_dead) {
+                    LogInfo << "MaterialSynthesis | operator mood exhausted" << chosen_id << material_id
+                            << "crafts" << mood_crafts;
+                    report_status(
+                        "MaterialSynthesisOperatorMoodExhausted",
+                        json::object {
+                            { "material", first_material_name },
+                            { "material_id", material_id },
+                            { "operator_id", chosen_id },
+                            { "crafts", mood_crafts },
+                        });
+                }
+                else {
+                    LogInfo << "MaterialSynthesis | operator below requirement, rejecting" << chosen_id
+                            << skill_percent << required;
+                }
+                processing_task.reject_face(current_face);
                 report_status(
-                    "MaterialSynthesisEfficiency",
+                    "MaterialSynthesisOperatorRejected",
                     json::object {
                         { "material", first_material_name },
                         { "material_id", material_id },
-                        { "bonus", bonus },
+                        { "operator_id", chosen_id },
+                        { "base", base },
+                        { "added", added },
+                        { "bonus", skill_percent },
+                        { "required", required },
                     });
+                processing_task.clear_last_selected();
+                result = select_processing_operator(
+                    material_id,
+                    *material_rarity,
+                    false,
+                    operator_changed,
+                    processing_task);
+                if (result == Result::OperatorUnavailable) {
+                    LogInfo << "MaterialSynthesis | no eligible operator left" << material_id;
+                    report_status(
+                        "MaterialSynthesisOperatorsExhausted",
+                        json::object {
+                            { "material", first_material_name },
+                            { "material_id", material_id },
+                            { "crafts", mood_crafts },
+                        });
+                    result = Result::OperatorsExhausted;
+                    break;
+                }
+                if (result != Result::Completed) {
+                    break;
+                }
+                const std::string next_face = processing_task.last_selected_operator_face();
+                // select_operator 找不到人时会原样留着上一位（已被排除）→ 名单里的干员都用完了
+                if (next_face.empty() || next_face == current_face) {
+                    LogInfo << "MaterialSynthesis | no eligible operator left" << material_id;
+                    report_status(
+                        "MaterialSynthesisOperatorsExhausted",
+                        json::object {
+                            { "material", first_material_name },
+                            { "material_id", material_id },
+                            { "crafts", mood_crafts },
+                        });
+                    result = Result::OperatorsExhausted;
+                    break;
+                }
+            }
+            if (result != Result::Completed) {
+                break;
             }
         }
 
@@ -363,6 +524,24 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
             break;
         }
         if (detect_task("MiniGame@MaterialSynthesis@LowMood")) {
+            if (maintain) {
+                // 心情用完了（连 1 份都做不了）→ 按脸排除这位，回循环顶部重新选人
+                const std::string tired_id = processing_task.last_selected_operator_id();
+                const std::string tired_face = processing_task.last_selected_operator_face();
+                LogInfo << "MaterialSynthesis | operator mood exhausted" << tired_id << material_id << "crafts"
+                        << mood_crafts;
+                report_status(
+                    "MaterialSynthesisOperatorMoodExhausted",
+                    json::object {
+                        { "material", first_material_name },
+                        { "material_id", material_id },
+                        { "operator_id", tired_id },
+                        { "crafts", mood_crafts },
+                    });
+                processing_task.reject_face(tired_face);
+                processing_task.clear_last_selected();
+                continue;
+            }
             result = Result::OperatorUnavailable;
             break;
         }
@@ -380,6 +559,7 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
         }
         if (maintain) {
             remaining -= selected_count;
+            ++mood_crafts;
             LogInfo << "MaterialSynthesis | maintain batch crafted" << material_id << selected_count << remaining;
             continue;
         }
@@ -392,6 +572,10 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
     }
 
     material_stack.erase(material_id);
+    // 把剩余缺口写回调用方（根配方用于跨干员接力时统计进度）
+    if (target_count) {
+        *target_count = remaining;
+    }
     if (need_exit()) {
         return Result::Cancelled;
     }
@@ -415,6 +599,111 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
 }
 
 
+
+// 读取当前配方第 ingredient 个材料节点的 ｢拥有/需要｣：OCR 取 ｢have/need｣ 两个数字
+std::optional<std::pair<int, int>> asst::MaterialSynthesisTaskPlugin::read_ingredient_counts(int ingredient)
+{
+    const std::string task_name =
+        "MiniGame@MaterialSynthesis@Maintain@Ingredient" + std::to_string(ingredient) + "Have";
+    RegionOCRer analyzer(ctrler()->get_image());
+    analyzer.set_task_info(task_name);
+    analyzer.set_use_raw(true);
+    if (!analyzer.analyze()) {
+        return std::nullopt;
+    }
+    const std::string& text = analyzer.get_result().text;
+    const auto slash = text.find('/');
+    if (slash == std::string::npos) {
+        return std::nullopt;
+    }
+    int have = 0;
+    int need = 0;
+    const auto [ptr1, ec1] = std::from_chars(text.data(), text.data() + slash, have);
+    const char* rest = text.c_str() + slash + 1;
+    const auto [ptr2, ec2] = std::from_chars(rest, text.c_str() + text.size(), need);
+    if (ec1 != std::errc {} || ec2 != std::errc {}) {
+        return std::nullopt;
+    }
+    return std::pair { have, need };
+}
+
+// 按｢素材品质｣的保留量收紧本批数量：配料时保证各下级素材在加工后仍不低于该品质的保留量。
+// 精英材料的配方里所有下级素材都比目标低一个稀有度，故用目标稀有度 - 1 查表。
+int asst::MaterialSynthesisTaskPlugin::clamp_batch_by_reserve(const std::string& material_id, int material_rarity, int batch_count)
+{
+    const auto& formula = ItemData.get_formula(material_id);
+    if (formula.empty()) {
+        return batch_count;
+    }
+    const int ingredient_rarity = material_rarity - 1;
+    if (!m_reserve_by_rarity.contains(ingredient_rarity)) {
+        return batch_count;
+    }
+    const int reserve = m_reserve_by_rarity.at(ingredient_rarity);
+    if (reserve <= 0) {
+        return batch_count;
+    }
+    int limit = batch_count;
+    for (int ingredient = 1; ingredient <= 3; ++ingredient) {
+        const auto counts = read_ingredient_counts(ingredient);
+        if (!counts || counts->second <= 0) {
+            continue;
+        }
+        const int have = counts->first;
+        const int need = counts->second;
+        const int allowed = have <= reserve ? 0 : (have - reserve) / need;
+        LogInfo << "MaterialSynthesis | maintain reserve check" << material_id << ingredient << have << need
+                << "reserve" << reserve << "allowed" << allowed;
+        limit = std::min(limit, allowed);
+        if (limit <= 0) {
+            break;
+        }
+    }
+    return limit;
+}
+
+
+bool asst::MaterialSynthesisTaskPlugin::release_operator_and_rearrange_dorm()
+{
+    LogTraceFunction;
+    if (need_exit()) {
+        return false;
+    }
+
+    // 1) 撤下加工站干员：打开干员列表 → 取消选中当前干员 → 确认 → 回配方页
+    if (!run_task("MiniGame@MaterialSynthesis@OpenOperatorList", 2) || need_exit()) {
+        LogInfo << "MaterialSynthesis | release operator: open operator list failed";
+        return false;
+    }
+    {
+        InfrastProcessingTask processing_task(m_callback, m_inst, m_task_chain);
+        processing_task.set_task_id(m_task_id);
+        if (!processing_task.release_operator() || need_exit()) {
+            LogInfo << "MaterialSynthesis | release operator: release failed";
+            return false;
+        }
+    }
+    report_status("MaterialSynthesisOperatorReleased");
+
+    // 2) 回基建主界面，按 MAA 基建换班的宿舍轮（清空休整位 → 按心情补入低心情干员）重排宿舍
+    if (!run_task("InfrastBegin", 2) || need_exit()) {
+        LogInfo << "MaterialSynthesis | release operator: return to infrast main failed";
+        return false;
+    }
+    InfrastDormTask dorm_task(m_callback, m_inst, m_task_chain);
+    dorm_task.set_task_id(m_task_id);
+    dorm_task.set_default_mode(true);
+    dorm_task.set_prepare_phase(false);
+    dorm_task.set_mood_threshold(0.3);
+    dorm_task.set_ignore_error(true);
+    if (!dorm_task.run()) {
+        LogInfo << "MaterialSynthesis | dorm rearrange failed";
+        return false;
+    }
+    report_status("MaterialSynthesisDormRearranged");
+    return true;
+}
+
 bool asst::MaterialSynthesisTaskPlugin::run_maintain()
 {
     LogTraceFunction;
@@ -422,10 +711,33 @@ bool asst::MaterialSynthesisTaskPlugin::run_maintain()
         return false;
     }
 
+    // 计划列表：GUI 传整份计划；旧调用只给单个 material_id + count 时也兼容。
+    std::vector<MaintainPlan> plans = m_maintain_plans;
+    if (plans.empty() && !m_maintain_material_id.empty() && m_maintain_count > 0) {
+        plans.push_back(MaintainPlan { .material_id = m_maintain_material_id, .count = m_maintain_count });
+    }
+    if (plans.empty()) {
+        LogInfo << "MaterialSynthesis | maintain has no plan";
+        report_result(Result::Completed);
+        return true;
+    }
+
     // 使用独立任务实例，避免材料合成缓存和页面操作进入常规基建任务对象。
     InfrastProcessingTask processing_task(m_callback, m_inst, m_task_chain);
     processing_task.set_task_id(m_task_id);
-    processing_task.set_preferred_operator(m_preferred_operator_id);
+    {
+        std::vector<InfrastProcessingTask::OperatorSpec> specs;
+        specs.reserve(m_operators.size());
+        for (const auto& op : m_operators) {
+            specs.emplace_back(InfrastProcessingTask::OperatorSpec {
+                .operator_id = op.operator_id,
+                .material_ids = op.material_ids,
+                .rarities = op.rarities,
+                .min_bonus = op.min_bonus,
+            });
+        }
+        processing_task.set_operator_specs(std::move(specs));
+    }
 
     // 1) 回到基建主界面并进入加工站
     if (!run_task("InfrastBegin", 2) || need_exit()) {
@@ -446,51 +758,95 @@ bool asst::MaterialSynthesisTaskPlugin::run_maintain()
             return false;
         }
     }
-    // 3) 当前配方不是目标材料时，打开材料列表并选择目标材料
-    const auto current = recognize_material();
-    if (!current || *current != m_maintain_material_id) {
-        if (!run_task("MiniGame@MaterialSynthesis@Maintain@OpenMaterialList", 1) ||
-            !detect_task("MiniGame@MaterialSynthesis@Maintain@RecipeListFlag") ||
-            !select_material_from_list(m_maintain_material_id) || need_exit()) {
-            LogInfo << "MaterialSynthesis | maintain navigation failed" << m_maintain_material_id;
-            save_img(utils::path("debug") / utils::path("material_synthesis"), false);
-            report_result(Result::NavigationFailed);
-            return false;
-        }
-    }
-    if (!detect_task("MiniGame@MaterialSynthesis@Workshop")) {
-        report_result(Result::NavigationFailed);
-        return false;
-    }
-    const auto selected = recognize_material();
-    if (!selected || *selected != m_maintain_material_id) {
-        LogInfo << "MaterialSynthesis | maintain material mismatch" << m_maintain_material_id
-                << selected.value_or("<none>");
-        save_img(utils::path("debug") / utils::path("material_synthesis"), false);
-        report_result(Result::NavigationFailed);
-        return false;
-    }
 
     std::unordered_set<std::string> material_stack;
     // 目标数量大（含递归补料）时操作预算按目标放大，避免预算先于目标耗尽
-    int operation_budget = std::max(MaxMaterialOperations, m_maintain_count * 4);
-    bool operator_selection_initialized = false;
-    const Result result = synthesize_material(
-        0,
-        material_stack,
-        operation_budget,
-        processing_task,
-        operator_selection_initialized,
-        m_maintain_count);
+    int operation_budget = std::max({ MaxMaterialOperations, MaxMaintainMoodCrafts * 4 });
+
+    // 计划材料逐条处理：每条都按当前的缺口合成，干员心情不够时 Core 会换名单里下一位；
+    // 名单里的干员都用完了（OperatorsExhausted）就收尾，这是正常结束。
+    Result result = Result::Completed;
+    for (const auto& plan : plans) {
+        if (need_exit()) {
+            result = Result::Cancelled;
+            break;
+        }
+        if (plan.count <= 0) {
+            continue;
+        }
+        if (!ensure_maintain_recipe(plan.material_id) || need_exit()) {
+            if (need_exit()) {
+                result = Result::Cancelled;
+                break;
+            }
+            LogInfo << "MaterialSynthesis | maintain navigation failed" << plan.material_id;
+            save_img(utils::path("debug") / utils::path("material_synthesis"), false);
+            result = Result::NavigationFailed;
+            break;
+        }
+        // 换材料后必须重新确认干员：每位干员的可用材料范围不同，不能让上一位硬套
+        bool operator_selection_initialized = false;
+        int target = plan.count;
+        result = synthesize_material(
+            0,
+            material_stack,
+            operation_budget,
+            processing_task,
+            operator_selection_initialized,
+            &target);
+        if (result == Result::OperatorsExhausted) {
+            // 配置里的干员心情都用完了：整个任务正常结束，不再处理后面的计划
+            LogInfo << "MaterialSynthesis | maintain operators exhausted" << plan.material_id
+                    << "remaining operations" << operation_budget;
+            break;
+        }
+        if (result != Result::Completed) {
+            break;
+        }
+    }
+
     LogInfo << "MaterialSynthesis | maintain finished" << result_name(result) << "remaining operations"
             << operation_budget;
+    const bool success = result == Result::Completed || result == Result::OperatorsExhausted;
+    if (success && m_rearrange_dorm && !need_exit()) {
+        if (!release_operator_and_rearrange_dorm()) {
+            LogInfo << "MaterialSynthesis | maintain finished but release operator / rearrange dorm failed";
+        }
+    }
     if (result != Result::Cancelled && !need_exit()) {
-        if (result != Result::Completed) {
+        if (!success) {
             save_img(utils::path("debug") / utils::path("material_synthesis"), false);
         }
-        report_result(result);
+        report_result(success ? Result::Completed : result);
     }
-    return result == Result::Completed;
+    return success;
+}
+
+bool asst::MaterialSynthesisTaskPlugin::ensure_maintain_recipe(const std::string& material_id)
+{
+    LogTraceFunction;
+    if (!detect_task("MiniGame@MaterialSynthesis@Workshop")) {
+        return false;
+    }
+    // 当前配方不是目标材料时，打开材料列表并选择目标材料
+    const auto current = recognize_material();
+    if (current && *current == material_id) {
+        return true;
+    }
+    if (!run_task("MiniGame@MaterialSynthesis@Maintain@OpenMaterialList", 1) ||
+        !detect_task("MiniGame@MaterialSynthesis@Maintain@RecipeListFlag") ||
+        !select_material_from_list(material_id) || need_exit()) {
+        return false;
+    }
+    if (!detect_task("MiniGame@MaterialSynthesis@Workshop")) {
+        return false;
+    }
+    const auto selected = recognize_material();
+    if (!selected || *selected != material_id) {
+        LogInfo << "MaterialSynthesis | maintain material mismatch" << material_id << selected.value_or("<none>");
+        return false;
+    }
+    return true;
 }
 
 bool asst::MaterialSynthesisTaskPlugin::select_material_from_list(const std::string& material_id)
@@ -567,10 +923,12 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::sel
     if (need_exit()) {
         return Result::Cancelled;
     }
+    // 选人失败（名单里没有可用干员 / 都已被排除）必须如实报 OperatorUnavailable，
+    // 不能再当 Completed 返回，否则调用方拿不到“没人了”的信号。
     if (!return_to_workshop()) {
         return Result::NavigationFailed;
     }
-    return operator_missing ? Result::OperatorUnavailable : Result::Completed;
+    return Result::OperatorUnavailable;
 }
 
 bool asst::MaterialSynthesisTaskPlugin::run_task(const std::string& task_name, int retry_times)
@@ -666,6 +1024,8 @@ std::string_view asst::MaterialSynthesisTaskPlugin::result_name(Result result)
         return "insufficient_resources";
     case Result::OperatorUnavailable:
         return "operator_unavailable";
+    case Result::OperatorsExhausted:
+        return "operators_exhausted";
     case Result::Unsupported:
         return "unsupported";
     case Result::NavigationFailed:
