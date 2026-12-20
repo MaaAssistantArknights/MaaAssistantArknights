@@ -8,6 +8,26 @@ if(NOT OpenVINO_FOUND)
     return()
 endif()
 
+# The Linux SDK uses libstdc++, whereas the MaaDeps toolchain uses libc++.
+# Only the C ABI crosses this boundary. Build the optional plugin separately
+# so no C++ types from the SDK are compiled against the host's standard library.
+if(LINUX AND MAADEPS_TRIPLET STREQUAL "maa-x64-linux")
+    if(NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
+        message(STATUS "MaaOpenVino: the Linux x64 SDK requires a native x64 build")
+        return()
+    endif()
+    set(_ov_build "${CMAKE_CURRENT_BINARY_DIR}/native/$<CONFIG>")
+    add_custom_target(MaaOpenVino
+        COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_CURRENT_SOURCE_DIR}/linux" -B "${_ov_build}"
+            -G Ninja -DCMAKE_CXX_COMPILER=g++ "-DCMAKE_BUILD_TYPE=$<CONFIG>"
+            "-DOpenVINO_DIR=${OpenVINO_DIR}"
+            "-DMAA_OV_OUTPUT=$<TARGET_FILE_DIR:MaaCore>/extensions/openvino"
+        COMMAND "${CMAKE_COMMAND}" --build "${_ov_build}" --target MaaOpenVino
+        VERBATIM
+    )
+    return()
+endif()
+
 add_library(MaaOpenVino SHARED EXCLUDE_FROM_ALL
     MaaOpenVino.cpp
     MaaBackendAdapter.cpp
@@ -46,6 +66,8 @@ if(MSVC)
         $<$<CONFIG:Debug>:NDEBUG>
     )
 else()
+    # Fail during linking if the SDK and the extension disagree on the C++ ABI.
+    target_link_options(MaaOpenVino PRIVATE "LINKER:-z,defs")
     set_target_properties(MaaOpenVino PROPERTIES
         INSTALL_RPATH "$ORIGIN"
         BUILD_WITH_INSTALL_RPATH TRUE
@@ -54,7 +76,11 @@ else()
     )
 endif()
 
-set(_maa_ov_out_dir "$<TARGET_FILE_DIR:MaaCore>/extensions/openvino")
+if(TARGET MaaCore)
+    set(_maa_ov_out_dir "$<TARGET_FILE_DIR:MaaCore>/extensions/openvino")
+else()
+    set(_maa_ov_out_dir "${MAA_OV_OUTPUT}")
+endif()
 set_target_properties(MaaOpenVino PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${_maa_ov_out_dir}"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${_maa_ov_out_dir}"
