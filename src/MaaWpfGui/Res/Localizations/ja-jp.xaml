@@ -267,13 +267,13 @@
     <system:String x:Key="Achievement.ScheduleMaster2.Description">PRTSの自動化デプロイを熟知しました。</system:String>
     <system:String x:Key="Achievement.ScheduleMaster2.Title">汎用型自動化解決策0.3.2.9f2</system:String>
     <system:String x:Key="Achievement.SimulationSpaceMedal.Description">｢多くの模擬空間をクリアしました。工業知識への情熱に感謝します。｣</system:String>
-    <system:String x:Key="Achievement.SimulationSpaceMedal1.Conditions">{key=Toolbox.TutorialChallenge.Title}を 5 ステージクリアする</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal1.Conditions">｢{key=Toolbox.TutorialChallenge.Title}｣ を 5 ステージクリアする</system:String>
     <system:String x:Key="Achievement.SimulationSpaceMedal1.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
     <system:String x:Key="Achievement.SimulationSpaceMedal1.Title">模擬空間メダル I</system:String>
-    <system:String x:Key="Achievement.SimulationSpaceMedal2.Conditions">{key=Toolbox.TutorialChallenge.Title}を 10 ステージクリアする</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal2.Conditions">｢{key=Toolbox.TutorialChallenge.Title}｣ を 10 ステージクリアする</system:String>
     <system:String x:Key="Achievement.SimulationSpaceMedal2.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
     <system:String x:Key="Achievement.SimulationSpaceMedal2.Title">模擬空間メダル II</system:String>
-    <system:String x:Key="Achievement.SimulationSpaceMedal3.Conditions">{key=Toolbox.TutorialChallenge.Title}を 20 ステージクリアする</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal3.Conditions">｢{key=Toolbox.TutorialChallenge.Title}｣ を 20 ステージクリアする</system:String>
     <system:String x:Key="Achievement.SimulationSpaceMedal3.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
     <system:String x:Key="Achievement.SimulationSpaceMedal3.Title">模擬空間メダル III</system:String>
     <system:String x:Key="Achievement.SlackingOff.Conditions">{key=Toolbox.MiniGame.Title}を1回起動する</system:String>
@@ -2692,11 +2692,11 @@ MAA はカスタム編成から各ランク 2 人ずつ★6 オペレーター�
     <system:String x:Key="Toolbox.TutorialChallenge.Filter.All">すべて</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Filter.Completed">{key=Toolbox.TutorialChallenge.Completed}</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Filter.Uncompleted">未クリア</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Goal">理性を消費するタスクがほしい。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Goal">理性を消費するタスクがほしいです。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Title">{key=TaskQueue.Task.Fight}</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Goal">全職業の初級SoCを各 {0} 個、中級SoCを各 {1} 個まで補充してください。最少でいくつのタスクで達成できるでしょうか？</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Tip">もっと楽な解き方もあります。｢{key=TaskQueue.Task.DepotMaintain}｣ タスクを 1 つ使い、｢{key=TaskQueue.DepotMaintain.PresetChip1}｣ と ｢{key=TaskQueue.DepotMaintain.PresetChip2}｣ のプリセットをインポートするだけで、すべての目標を満たせます。</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Title">チップフルセット</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Title">SoCフルセット</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Goal">夜通しローグライクを周回する（例：23:00 から翌 8:00 まで）と、午前 4:00 を跨ぐ際に瞬断で落ちます。キューがその時刻にゲームを自動で再起動し、ローグライクを続きから完了させるようにします。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Tip">ゲームの告知に 4:00-4:10 の瞬断メンテとありました。念のため 4:10 を推奨します。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Title">日またぎ再接続</system:String>
@@ -2723,18 +2723,18 @@ MAA のメインウィンドウにもパッケージをドロップして更新�
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Generating">生成中…</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Goal">バグを報告したい？エラーレポートを 1 件生成しましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Title">ログのエクスポート</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Goal">合成玉用に 1-7 で初級源岩の在庫を 100 個まで補充したい。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Goal">合成玉用に 1-7 で初級源岩の在庫を 100 個まで補充したいです。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Title">{key=TaskQueue.Fight.TargetInventory}</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Goal">公開求人で ｢ロボット｣ タグが出たらロボット用に取っておきたい。｢{key=TaskQueue.Task.Recruiting}｣ タスクに ｢ロボット｣ タグを残させましょう。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Goal">公開求人で ｢ロボット｣ タグが出たらロボット用に取っておきたいです。｢{key=TaskQueue.Task.Recruiting}｣ タスクに ｢ロボット｣ タグを残させましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Title">ロボット</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Goal">毎日午後 5 時に自動でプレイを開始したい。17:00 のタイマー起動を設定しましょう。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Goal">毎日午後 5 時に自動でプレイを開始したいです。17:00 のタイマー起動を設定しましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Title">タイマー起動</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Goal">設定項目が多すぎて見つからない？検索ボックスで ｢maa｣ を含む設定項目をすべて絞り込み、対象をすべてチェックしましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Title">設定検索</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.WrongPick">これは MAA 関連の設定ではありません。もう一度探してみましょう。</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">AP-5 を優先して周回したい。AP-5 が未開放の時は CE-6、両方とも未開放なら 1-7 にしたい。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">AP-5 を優先して周回したいです。AP-5 が未開放の時は CE-6、両方とも未開放なら 1-7 にしたいです。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Title">代替ステージの優先度</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Goal">初級源岩が 10 個ほしい。1-7 で 10 個集めてくる。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Goal">初級源岩が 10 個ほしいです。1-7 で 10 個集めましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Title">{key=TaskQueue.Fight.AssignedMaterial}</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TimerOnce.Goal">ゲームが 10 時から 16 時までメンテナンスに入り、12:00 のタイマーは実行できないとします。16:00 のタイマーを追加しましょう。チェックボックスにはほかの状態もあるかもしれません。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TimerOnce.Title">単発タイマー</system:String>
@@ -2743,7 +2743,7 @@ MAA のメインウィンドウにもパッケージをドロップして更新�
     <system:String x:Key="Toolbox.TutorialChallenge.SelectTaskHint">タスクの歯車ボタンをオンにすると設定を確認できます</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Placeholder">何を置くかはまだ未定</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Title">{key=Toolbox.TutorialChallenge.Coin}ショップ</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Title">チュートリアルチャレンジ</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Title">チュートリアル</system:String>
     <system:String x:Key="Tray.Exit">終了</system:String>
     <system:String x:Key="Tray.ForceShow">MAAの強制表示</system:String>
     <system:String x:Key="Tray.Hide">トレイアイコンを隠す</system:String>
