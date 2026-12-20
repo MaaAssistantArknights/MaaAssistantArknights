@@ -329,6 +329,16 @@ void asst::TaskData::set_task_base(const std::string& task_name, std::string bas
     clear_tasks();
 }
 
+std::vector<std::string> asst::TaskData::get_all_task_names() const
+{
+    std::vector<std::string> names;
+    names.reserve(m_json_all_tasks_info.size());
+    for (const std::string& name : m_json_all_tasks_info | std::views::keys) {
+        names.emplace_back(name);
+    }
+    return names;
+}
+
 bool asst::TaskData::generate_raw_task_info(
     const std::string& name,
     const std::string& raw_prefix,

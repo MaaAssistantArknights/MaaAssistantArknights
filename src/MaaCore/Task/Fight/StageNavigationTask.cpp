@@ -1,8 +1,12 @@
 #include "StageNavigationTask.h"
 
+#include <algorithm>
 #include <boost/regex.hpp>
+#include <cctype>
 #include <optional>
+#include <queue>
 #include <ranges>
+#include <unordered_set>
 
 #include "Config/TaskData.h"
 #include "Task/ProcessTask.h"
@@ -38,6 +42,252 @@ ChapterDifficultyMode get_chapter_difficulty_mode(int chapter_num)
     }
     return ChapterDifficultyMode::Unsupported;
 }
+
+std::string to_upper(std::string value)
+{
+    std::ranges::transform(value, value.begin(), [](const char ch) -> char {
+        return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
+    });
+    return value;
+}
+
+std::optional<std::string> extract_stage_prefix(const std::string& stage_code)
+{
+    static const boost::regex prefix_regex(R"(^(.+)-([A-Za-z]*\d+[A-Za-z]?)$)");
+    boost::smatch match;
+    if (!boost::regex_match(stage_code, match, prefix_regex)) {
+        return std::nullopt;
+    }
+    return match[1].str();
+}
+
+bool is_stage_code_like(const std::string& name)
+{
+    static const boost::regex stage_code_regex(R"(^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$)");
+    return boost::regex_match(name, stage_code_regex);
+}
+
+long long get_stage_number(const std::string& stage_code)
+{
+    static const boost::regex number_regex(R"((\d+)[A-Za-z]?$)");
+    boost::smatch match;
+    if (!boost::regex_search(stage_code, match, number_regex)) {
+        return 0;
+    }
+    try {
+        return std::stoll(match[1].str());
+    }
+    catch (...) {
+        return 0;
+    }
+}
+
+bool contains_stage_code_ci(const std::string& text, const std::string& stage_code)
+{
+    const std::string upper_text = to_upper(text);
+    const std::string upper_code = to_upper(stage_code);
+    size_t pos = 0;
+    while ((pos = upper_text.find(upper_code, pos)) != std::string::npos) {
+        const bool left_ok = pos == 0 || !std::isalnum(static_cast<unsigned char>(upper_text[pos - 1]));
+        const size_t end = pos + upper_code.size();
+        const bool right_ok = end >= upper_text.size() || !std::isalnum(static_cast<unsigned char>(upper_text[end]));
+        if (left_ok && right_ok) {
+            return true;
+        }
+        pos = end;
+    }
+    return false;
+}
+
+std::string replace_ci(std::string text, const std::string& from, const std::string& to)
+{
+    const std::string upper_from = to_upper(from);
+    const std::string upper_text = to_upper(text);
+    size_t pos = 0;
+    while ((pos = upper_text.find(upper_from, pos)) != std::string::npos) {
+        text.replace(pos, from.size(), to);
+        pos += to.size();
+    }
+    return text;
+}
+
+std::vector<std::string> build_patched_stage_texts(
+    const std::vector<std::string>& old_texts,
+    const std::string& reference_code,
+    const std::string& target_code)
+{
+    const std::string upper_reference = to_upper(reference_code);
+    std::string zero_reference = upper_reference;
+    std::ranges::replace(zero_reference, 'O', '0');
+    std::string zero_target = target_code;
+    std::ranges::replace(zero_target, 'O', '0');
+
+    std::vector<std::string> result;
+    for (const std::string& old_text : old_texts) {
+        std::string patched = old_text;
+        if (to_upper(patched).find(upper_reference) != std::string::npos) {
+            patched = replace_ci(patched, upper_reference, target_code);
+        }
+        else if (zero_reference != upper_reference && to_upper(patched).find(zero_reference) != std::string::npos) {
+            patched = replace_ci(patched, zero_reference, zero_target);
+        }
+        else {
+            continue;
+        }
+        if (std::ranges::find(result, patched) == result.end()) {
+            result.push_back(std::move(patched));
+        }
+    }
+    if (result.empty()) {
+        result.push_back(target_code);
+    }
+    return result;
+}
+
+enum class StageFinderKind
+{
+    Ocr,
+    Template,
+};
+
+struct StageFinderResult
+{
+    StageFinderKind kind = StageFinderKind::Ocr;
+    std::string task_name;
+};
+
+bool should_visit_for_finder(const std::string& name)
+{
+    if (name.empty() || name.front() == '#') {
+        return false;
+    }
+    return name.find('@') != std::string::npos || is_stage_code_like(name);
+}
+
+std::optional<StageFinderResult> find_stage_finder(const std::string& reference_task)
+{
+    std::queue<std::string> pending;
+    std::unordered_set<std::string> visited;
+    pending.push(reference_task);
+    visited.insert(reference_task);
+
+    while (!pending.empty()) {
+        const std::string name = std::move(pending.front());
+        pending.pop();
+
+        auto task = asst::Task.get(name);
+        if (!task) {
+            continue;
+        }
+
+        if (task->algorithm == asst::AlgorithmType::OcrDetect) {
+            if (auto ocr = std::dynamic_pointer_cast<asst::OcrTaskInfo>(task)) {
+                for (const std::string& text : ocr->text) {
+                    if (contains_stage_code_ci(text, reference_task)) {
+                        return StageFinderResult { StageFinderKind::Ocr, name };
+                    }
+                }
+            }
+        }
+        else if (task->algorithm == asst::AlgorithmType::MatchTemplate) {
+            if (auto match = std::dynamic_pointer_cast<asst::MatchTaskInfo>(task)) {
+                for (const std::string& templ : match->templ_names) {
+                    if (contains_stage_code_ci(templ, reference_task)) {
+                        return StageFinderResult { StageFinderKind::Template, name };
+                    }
+                }
+            }
+        }
+
+        auto enqueue = [&](const std::vector<std::string>& task_list) {
+            for (const std::string& next : task_list) {
+                if (!should_visit_for_finder(next)) {
+                    continue;
+                }
+                if (visited.insert(next).second) {
+                    pending.push(next);
+                }
+            }
+        };
+        enqueue(task->sub);
+        enqueue(task->next);
+        enqueue(task->exceeded_next);
+    }
+    return std::nullopt;
+}
+}
+
+bool asst::StageNavigationTask::init_fallback_navigation(const std::string& stage_name)
+{
+    LogTraceFunction;
+
+    const std::string target_code = to_upper(stage_name);
+    const auto target_prefix = extract_stage_prefix(target_code);
+    if (!target_prefix) {
+        return false;
+    }
+    const long long target_number = get_stage_number(target_code);
+
+    struct Candidate
+    {
+        std::string name;
+        long long distance = 0;
+    };
+
+    std::vector<Candidate> candidates;
+    for (const std::string& name : Task.get_all_task_names()) {
+        if (!is_stage_code_like(name) || to_upper(name) == target_code) {
+            continue;
+        }
+        const auto prefix = extract_stage_prefix(name);
+        if (!prefix || to_upper(*prefix) != *target_prefix) {
+            continue;
+        }
+        long long distance = get_stage_number(name) - target_number;
+        if (distance < 0) {
+            distance = -distance;
+        }
+        candidates.push_back(Candidate { name, distance });
+    }
+    std::ranges::sort(candidates, [](const Candidate& lhs, const Candidate& rhs) {
+        if (lhs.distance != rhs.distance) {
+            return lhs.distance < rhs.distance;
+        }
+        return lhs.name < rhs.name;
+    });
+
+    for (const Candidate& candidate : candidates) {
+        auto finder = find_stage_finder(candidate.name);
+        if (!finder) {
+            continue;
+        }
+
+        m_is_fallback = true;
+        m_stage_code = target_code;
+        m_fallback_reference_task = candidate.name;
+        if (finder->kind == StageFinderKind::Ocr) {
+            m_fallback_use_generic_navigation = false;
+            m_fallback_finder_task = finder->task_name;
+        }
+        else {
+            m_fallback_use_generic_navigation = true;
+            m_fallback_wayfinding_tasks.clear();
+            if (auto reference_task = Task.get(candidate.name)) {
+                for (const std::string& sub : reference_task->sub) {
+                    if (sub == finder->task_name || sub.empty() || sub.front() == '#') {
+                        continue;
+                    }
+                    m_fallback_wayfinding_tasks.push_back(sub);
+                }
+            }
+        }
+        LogInfo << __FUNCTION__ << "| using fallback navigation for" << target_code << "with reference"
+                << candidate.name << "finder" << finder->task_name << "generic" << m_fallback_use_generic_navigation;
+        return true;
+    }
+
+    LogWarn << __FUNCTION__ << "| no supported stage found for prefix" << *target_prefix << "stage" << stage_name;
+    return false;
 }
 
 bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
@@ -47,10 +297,21 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
     clear();
 
     // 已有关卡优先使用 tasks.json 中的逻辑
-    if (Task.get(stage_name)) {
+    auto direct_task = Task.get(stage_name);
+    std::string direct_task_name = stage_name;
+    if (!direct_task) {
+        const std::string upper_name = to_upper(stage_name);
+        if (upper_name != stage_name) {
+            direct_task = Task.get(upper_name);
+            if (direct_task) {
+                direct_task_name = upper_name;
+            }
+        }
+    }
+    if (direct_task) {
         m_is_directly = true;
-        m_directly_task = stage_name;
-        m_stage_code = stage_name;
+        m_directly_task = direct_task_name;
+        m_stage_code = direct_task_name;
         Log.info("directly task", m_directly_task);
         return true;
     }
@@ -59,6 +320,9 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
     static const boost::regex stage_regex(R"(^([A-Za-z]{0,3})(\d{1,2})-(\d{1,2})(?:-?(\w+))*$)");
     boost::smatch stage_sm;
     if (!boost::regex_match(stage_name, stage_sm, stage_regex)) {
+        if (init_fallback_navigation(stage_name)) {
+            return true;
+        }
         Log.error("The stage name is not in invalid, or is not main line stage", stage_name);
         return false;
     }
@@ -75,6 +339,9 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
     m_chapter_task = episode_task_prefix + chapter;
     Log.info("chapter task", m_chapter_task);
     if (!Task.get(m_chapter_task)) {
+        if (init_fallback_navigation(stage_name)) {
+            return true;
+        }
         Log.error("chapter task not exists", m_chapter_task);
         return false;
     }
@@ -149,6 +416,28 @@ bool asst::StageNavigationTask::_run()
         return true;
     }
 
+    if (m_is_fallback) {
+        if (m_fallback_use_generic_navigation) {
+            bool wayfinding_ok = true;
+            if (!m_fallback_wayfinding_tasks.empty()) {
+                wayfinding_ok =
+                    ProcessTask(*this, m_fallback_wayfinding_tasks).set_retry_times(RetryTimesDefault).run();
+            }
+            return wayfinding_ok && swipe_and_find_stage();
+        }
+
+        auto finder = Task.get<OcrTaskInfo>(m_fallback_finder_task);
+        if (!finder) {
+            LogError << __FUNCTION__ << "| fallback finder task not found" << m_fallback_finder_task;
+            return false;
+        }
+        const std::vector<std::string> old_text = finder->text;
+        finder->text = build_patched_stage_texts(old_text, m_fallback_reference_task, m_stage_code);
+        const bool ret = ProcessTask(*this, { m_fallback_reference_task }).set_retry_times(RetryTimesDefault).run();
+        finder->text = old_text;
+        return ret;
+    }
+
     if (m_is_directly) {
         ProcessTask task(*this, { m_directly_task });
         task.set_retry_times(RetryTimesDefault);
@@ -204,6 +493,11 @@ void asst::StageNavigationTask::clear() noexcept
     m_stage_code.clear();
     m_switch_difficulty_after_stage_selection = false;
     m_last_battle_checked = false;
+    m_is_fallback = false;
+    m_fallback_use_generic_navigation = false;
+    m_fallback_reference_task.clear();
+    m_fallback_finder_task.clear();
+    m_fallback_wayfinding_tasks.clear();
 }
 
 bool asst::StageNavigationTask::chapter_wayfinding()

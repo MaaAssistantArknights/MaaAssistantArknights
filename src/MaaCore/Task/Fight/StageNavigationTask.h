@@ -41,6 +41,13 @@ protected:
 
 private:
     bool try_last_battle();
+    bool init_fallback_navigation(const std::string& stage_name);
+
     bool m_last_battle_checked = false;
+    bool m_is_fallback = false;
+    bool m_fallback_use_generic_navigation = false;
+    std::string m_fallback_reference_task;
+    std::string m_fallback_finder_task;
+    std::vector<std::string> m_fallback_wayfinding_tasks;
 };
 }

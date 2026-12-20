@@ -2038,7 +2038,8 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Custom.Name">タスク名</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">ステージ名を入力する</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">(テスト機能)ステージ名と番号（例: 4-10、AP-5、H10-1-Hardなど）
-の両方がサポートされています。ステージの最後に ｢Normal/Hard｣ を入力すると難易度を切り替えできます（10〜14章は標準/厄難、15章以降は通常/険地）</system:String>
+の両方がサポートされています。ステージの最後に ｢Normal/Hard｣ を入力すると難易度を切り替えできます（10〜14章は標準/厄難、15章以降は通常/険地）
+元のリストのステージと同じ接頭辞のステージ名にも対応しており、MAAが最も近いステージを自動で照合してそのナビゲーションを再利用します</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">棒グラフ</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Collapse.Tip">グラフを折りたたむ/展開する</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Heatmap">ヒートマップ</system:String>

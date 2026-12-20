@@ -109,6 +109,7 @@ public:
     void clear_tasks();
     void set_task_base(const std::string& task_name, std::string base_task_name);
     bool lazy_parse(const json::value& json);
+    std::vector<std::string> get_all_task_names() const;
 
     TaskPtr get(std::string_view name);
 

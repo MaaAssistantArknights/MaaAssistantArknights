@@ -55,6 +55,14 @@ public class StageManager
     /// </summary>
     private static readonly Regex TipPlaceholderRegex = new(@"(\{\d+\})", RegexOptions.Compiled);
 
+    private static readonly Regex StagePrefixRegex = new(@"^(.+)-([A-Za-z]*\d+[A-Za-z]?)$", RegexOptions.Compiled);
+
+    private static string GetStagePrefix(string stage)
+    {
+        var match = StagePrefixRegex.Match(stage);
+        return match.Success ? match.Groups[1].Value : string.Empty;
+    }
+
     /// <summary>
     /// 刷新关卡列表的本地化文本。
     /// </summary>
@@ -759,6 +767,27 @@ public class StageManager
         if (_stages.TryGetValue(stage, out var stageInfo))
         {
             return stageInfo;
+        }
+
+        // 同前缀关卡（如输入 AP-4 时参考 AP-5）沿用其开放状态，避免被误判为过期活动关卡而跳过
+        var prefix = GetStagePrefix(stage);
+        if (!string.IsNullOrEmpty(prefix))
+        {
+            var reference = _stages.Values.FirstOrDefault(s =>
+                !string.IsNullOrEmpty(s.Value) &&
+                !string.Equals(s.Value, stage, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(GetStagePrefix(s.Value), prefix, StringComparison.OrdinalIgnoreCase));
+            if (reference != null)
+            {
+                var (display, displayKey) = ResolveStageDisplay(stage);
+                return new StageInfo {
+                    Display = display,
+                    DisplayKey = displayKey,
+                    Value = stage,
+                    Activity = reference.Activity,
+                    OpenDaysOfWeek = reference.OpenDaysOfWeek,
+                };
+            }
         }
 
         // If stage matches pattern of two letters + '-' + 1-2 digits (e.g. "UR-5", "AD-10"),
