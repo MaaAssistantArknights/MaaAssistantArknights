@@ -29,23 +29,16 @@ namespace MaaWpfGui.ViewModels;
 
 public abstract class TaskSettingsViewModel : PropertyChangedBase
 {
-    protected TaskSettingsViewModel()
+    protected TaskSettingsViewModel(bool attachGlobalEvents = true)
     {
         PropertyDependsOnUtility.InitializePropertyDependencies(this);
 
-        // 默认子类均为与应用同生命周期的 Instance 单例，转发订阅后无需取消订阅；
-        // 短生命周期子类（如教程沙盒 Model）丢弃前须调用 DetachGlobalStateForwarding 退订
-        TaskSettingVisibilityInfo.Instance.PropertyChanged += ForwardTaskSettingVisibilityChanged;
-        RunControlState.Instance.PropertyChanged += ForwardQueueRunStateChanged;
-    }
-
-    /// <summary>
-    /// 退订全局任务设置可见性与队列运行态的转发订阅，供短生命周期子类在丢弃前释放对静态实例的引用。
-    /// </summary>
-    protected void DetachGlobalStateForwarding()
-    {
-        TaskSettingVisibilityInfo.Instance.PropertyChanged -= ForwardTaskSettingVisibilityChanged;
-        RunControlState.Instance.PropertyChanged -= ForwardQueueRunStateChanged;
+        if (attachGlobalEvents)
+        {
+            // 单例任务模型与应用同生命周期，转发订阅后无需退订；短生命周期派生类传 false 以隔离全局静态事件
+            TaskSettingVisibilityInfo.Instance.PropertyChanged += ForwardTaskSettingVisibilityChanged;
+            RunControlState.Instance.PropertyChanged += ForwardQueueRunStateChanged;
+        }
     }
 
     protected bool IsRefreshingUI { get; set; } = false; // 需手动赋值

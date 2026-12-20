@@ -73,6 +73,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     /// <param name="attachGlobalEvents">是否订阅全局事件（core 任务回调、仓库识别、语言切换）。
     /// 默认单例构造传 true；短生命周期派生 Model（如教程沙盒）传 false 以隔离真实任务事件与静态引用。</param>
     protected FightTaskUserControlModel(bool attachGlobalEvents)
+        : base(attachGlobalEvents)
     {
         _runningState = RunningState.Instance;
 
@@ -226,9 +227,9 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     public static FightTaskUserControlModel Instance { get; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether 关卡规划项正在被拖拽。子类可覆写为自有数据源。
+    /// Gets or sets a value indicating whether 关卡规划项正在被拖拽。
     /// </summary>
-    public virtual bool IsStageItemDragging { get => field; set => SetAndNotify(ref field, value); }
+    public bool IsStageItemDragging { get => field; set => SetAndNotify(ref field, value); }
 
     /// <summary>
     /// Gets or private sets a value indicating whether 关卡列表。
@@ -576,6 +577,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
     }
 
+    [PropertyDependsOn(nameof(IsQueueIdle))]
     public bool IsSpecifiedInventoryLocked => UseInventoryTarget && !IsQueueIdle;
 
     public bool UseDropQuantityMode

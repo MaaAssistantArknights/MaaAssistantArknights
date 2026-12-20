@@ -72,6 +72,7 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
     /// 默认单例构造传 true；短生命周期派生 Model（如教程沙盒）传 false 以隔离真实任务事件与静态引用。</param>
     /// <param name="growlTarget">显示任务提示的窗口。省略时使用主窗口。</param>
     protected DepotMaintainTaskUserControlModel(bool attachGlobalEvents, GrowlHelper.WindowTarget? growlTarget = null)
+        : base(attachGlobalEvents)
     {
         _growlTarget = growlTarget;
         PlanList.CollectionChanged += PlanList_CollectionChanged;
@@ -91,9 +92,25 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
 
             // 关卡数据（本地缓存或 OTA）重载后刷新活动预设列表；触发可能在非 UI 线程，异步投递回 UI 线程
             Instances.StageManager.StageDataChanged += (_, _) => _ = Execute.OnUIThreadAsync(RefreshActivityPresetList);
+
+            // 转发理智作战的活动剩余时间提示；本类型为单例，订阅后无需退订
+            FightTaskUserControlModel.Instance.PropertyChanged += ForwardFightActivityChanged;
         }
 
         RefreshActivityPresetList();
+    }
+
+    private void ForwardFightActivityChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(FightTaskUserControlModel.ActivityExpireIn2Days):
+                NotifyOfPropertyChange(nameof(ActivityExpireIn2Days));
+                break;
+            case nameof(FightTaskUserControlModel.ActivityInfo):
+                NotifyOfPropertyChange(nameof(ActivityInfo));
+                break;
+        }
     }
 
     public void OnLanguageChanged()
@@ -349,6 +366,10 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
     }
 
     public virtual ObservableCollection<CombinedData> DropsList => FightTaskUserControlModel.Instance.DropsList;
+
+    public virtual bool ActivityExpireIn2Days => FightTaskUserControlModel.Instance.ActivityExpireIn2Days;
+
+    public virtual string ActivityInfo => FightTaskUserControlModel.Instance.ActivityInfo;
 
     public ObservableCollection<DepotPlanItemViewModel> PlanList { get; private set => SetAndNotify(ref field, value); } = [];
 

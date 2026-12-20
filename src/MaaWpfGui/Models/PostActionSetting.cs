@@ -586,7 +586,7 @@ public class PostActionSetting : PropertyChangedBase
     {
         // 本类型为 Instance 单例，构造仅执行一次，转发订阅后无需取消订阅
         TaskSettingVisibilityInfo.Instance.PropertyChanged += (_, e) => {
-            if (e.PropertyName == nameof(EnableAdvancedSettings))
+            if (e.PropertyName == nameof(TaskSettingVisibilityInfo.EnableAdvancedSettings))
             {
                 NotifyOfPropertyChange(nameof(EnableAdvancedSettings));
             }
