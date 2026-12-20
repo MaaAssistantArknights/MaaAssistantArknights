@@ -914,7 +914,7 @@ public class TaskQueueViewModel : Screen
 
             VersionUpdateSettingsUserControlModel.Instance.RefreshUpdateCredentials();
             HandleDatePromptUpdate();
-            HandleCheckForUpdates(now);
+            HandleCheckForUpdates(new DateTimeOffset(currentTime, now.Offset));
 
             InfrastTask.RefreshInfrastTimeRotationDisplay();
 
@@ -1046,7 +1046,7 @@ public class TaskQueueViewModel : Screen
 
     private int _isCheckingForUpdates;
 
-    private void HandleCheckForUpdates(DateTimeOffset now)
+    private void HandleCheckForUpdates(DateTimeOffset scheduledMinute)
     {
         if (Bootstrapper.IsCoreInitSkipped)
         {
@@ -1055,7 +1055,7 @@ public class TaskQueueViewModel : Screen
         }
 
         var settings = SettingsViewModel.VersionUpdateSettings;
-        var timing = GetUpdateCheckTiming(now, settings);
+        var timing = GetUpdateCheckTiming(scheduledMinute, settings);
         if (timing == UpdateCheckTiming.None)
         {
             return;
@@ -1064,13 +1064,13 @@ public class TaskQueueViewModel : Screen
         _ = Task.Run(async () => {
             if (timing == UpdateCheckTiming.RandomDelay)
             {
-                var delayTime = CalculateRandomDelay();
-                _logger.Information("Waiting for scheduled update check: {DelayTime} ms", delayTime);
-                await Task.Delay(delayTime).ConfigureAwait(false);
-                if (GetUpdateCheckTiming(now, settings) != UpdateCheckTiming.RandomDelay)
+                if (GetRandomUpdateDelay(scheduledMinute, DateTimeOffset.Now) is not { } delayTime)
                 {
                     return;
                 }
+
+                _logger.Information("Waiting for scheduled update check: {DelayTime} ms", delayTime);
+                await Task.Delay(delayTime).ConfigureAwait(false);
             }
 
             // 默认时间的随机等待不能挡住期间到点的自定义检查。
@@ -1081,6 +1081,11 @@ public class TaskQueueViewModel : Screen
 
             try
             {
+                if (!CanRunUpdateCheck(scheduledMinute, DateTimeOffset.Now, timing, settings))
+                {
+                    return;
+                }
+
                 await Instances.VersionUpdateDialogViewModel.VersionUpdateAndAskToRestartAsync().ConfigureAwait(false);
                 await ResourceUpdater.ResourceUpdateAndReloadAsync().ConfigureAwait(false);
             }
@@ -1547,6 +1552,41 @@ public class TaskQueueViewModel : Screen
         return settings.UpdateCheckTimes.Any(time => !time.IsCustom && time.DefaultTime == serverTime)
             ? UpdateCheckTiming.RandomDelay
             : UpdateCheckTiming.None;
+    }
+
+    private static int? GetRandomUpdateDelay(DateTimeOffset scheduledMinute, DateTimeOffset now)
+    {
+        // 从服务器的计划整点起算一小时，扣除轮询和排队已经用掉的时间。
+        var remaining = scheduledMinute.AddHours(1) - now;
+        if (now < scheduledMinute || remaining <= TimeSpan.Zero)
+        {
+            return null;
+        }
+
+        return Random.Shared.Next((int)remaining.TotalMilliseconds);
+    }
+
+    private static bool CanRunUpdateCheck(
+        DateTimeOffset scheduledMinute,
+        DateTimeOffset now,
+        UpdateCheckTiming timing,
+        VersionUpdateSettingsUserControlModel settings)
+    {
+        if (now < scheduledMinute)
+        {
+            return false;
+        }
+
+        // 自定义检查仅在原定的电脑时间这一分钟内有效。
+        if (timing == UpdateCheckTiming.Immediate)
+        {
+            return now < scheduledMinute.AddMinutes(1) && now.Offset == scheduledMinute.Offset &&
+                   GetUpdateCheckTiming(now, settings) == UpdateCheckTiming.Immediate;
+        }
+
+        // 默认检查用当前时间判断是否超时，再用最新设置确认原定的整点仍启用。
+        return timing == UpdateCheckTiming.RandomDelay && now < scheduledMinute.AddHours(1) &&
+               GetUpdateCheckTiming(scheduledMinute, settings) == UpdateCheckTiming.RandomDelay;
     }
 
     /// <summary>
