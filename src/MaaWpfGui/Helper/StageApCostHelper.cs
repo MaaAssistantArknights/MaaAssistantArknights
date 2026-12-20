@@ -43,6 +43,8 @@ public static class StageApCostHelper
 
     private static Dictionary<string, int>? _apCosts;
 
+    private static HashSet<string>? _stageCodes;
+
     /// <summary>
     /// 已加载数据对应的资源版本（version.json 的 last_updated），读取失败为 null。
     /// </summary>
@@ -62,12 +64,7 @@ public static class StageApCostHelper
 
         lock (_lock)
         {
-            var version = ReadResourceVersion();
-            if (_apCosts == null || version != _version)
-            {
-                _version = version;
-                _apCosts = Load(Path.Combine(PathsHelper.ResourceDir, "stages.json"));
-            }
+            EnsureLoaded();
 
             foreach (var suffix in _difficultySuffixes)
             {
@@ -77,8 +74,39 @@ public static class StageApCostHelper
                 }
             }
 
-            return _apCosts.TryGetValue(stage, out var cost) ? cost : null;
+            return _apCosts!.TryGetValue(stage, out var cost) ? cost : null;
         }
+    }
+
+    /// <summary>
+    /// 检查关卡代号是否存在于 stages.json。
+    /// </summary>
+    /// <param name="stage">关卡编号。</param>
+    /// <returns>是否存在。</returns>
+    public static bool ContainsStage(string stage)
+    {
+        if (string.IsNullOrEmpty(stage))
+        {
+            return false;
+        }
+
+        lock (_lock)
+        {
+            EnsureLoaded();
+            return _stageCodes!.Contains(stage);
+        }
+    }
+
+    private static void EnsureLoaded()
+    {
+        var version = ReadResourceVersion();
+        if (_apCosts != null && _stageCodes != null && version == _version)
+        {
+            return;
+        }
+
+        _version = version;
+        (_apCosts, _stageCodes) = Load(Path.Combine(PathsHelper.ResourceDir, "stages.json"));
     }
 
     /// <summary>
@@ -99,34 +127,41 @@ public static class StageApCostHelper
         }
     }
 
-    private static Dictionary<string, int> Load(string path)
+    private static (Dictionary<string, int> ApCosts, HashSet<string> StageCodes) Load(string path)
     {
         var result = new Dictionary<string, int>();
+        var stageCodes = new HashSet<string>();
         try
         {
             if (!File.Exists(path))
             {
                 _logger.Warning("StageApCostHelper: stages.json not found at {Path}", path);
-                return result;
+                return (result, stageCodes);
             }
 
             foreach (var item in JArray.Parse(File.ReadAllText(path)))
             {
                 var code = item["code"]?.ToString();
                 var apCost = item["apCost"]?.ToObject<int>();
-                if (!string.IsNullOrEmpty(code) && apCost is > 0)
+                if (string.IsNullOrEmpty(code))
+                {
+                    continue;
+                }
+
+                stageCodes.Add(code);
+                if (apCost is > 0)
                 {
                     result[code] = apCost.Value;
                 }
             }
 
-            _logger.Information("StageApCostHelper: loaded apCost of {Count} stages", result.Count);
+            _logger.Information("StageApCostHelper: loaded apCost of {Count} stages, {Total} stage codes", result.Count, stageCodes.Count);
         }
         catch (Exception e)
         {
             _logger.Error(e, "StageApCostHelper: failed to load stages.json");
         }
 
-        return result;
+        return (result, stageCodes);
     }
 }

@@ -2035,7 +2035,7 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAA가 작업을 진행 중입니다</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">작업 이름</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">스테이지 코드 수동 입력</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">대부분의 기본 스테이지 이름과 원래 스테이지 이름 목록 지원 (예: 4-10, AP-5, H10-1-Hard)
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">대부분의 기본 스테이지 이름과 원래 스테이지 이름 목록 지원 (예: 4-10, AP-5, 10-2-Hard)
 스테이지 이름 끝에 ｢Normal/Hard｣ 를 입력해 난이도를 전환할 수 있습니다 (10-14장은 표준/재앙, 15장 이후는 일반/험지)
 ｢SSReopen-XX｣ 일회성 프록시 SS 포크의 일반 수준을 입력할 수 있습니다
 원래 목록의 스테이지와 동일한 접두사의 스테이지 이름도 지원하며, MAA가 가장 가까운 스테이지를 자동으로 매칭해 해당 내비게이션을 재사용합니다</system:String>

@@ -9,6 +9,7 @@
 #include <unordered_set>
 
 #include "Common/AsstTypes.h"
+#include "Config/Miscellaneous/StageDropsConfig.h"
 #include "Config/TaskData.h"
 #include "Task/ProcessTask.h"
 #include "Task/StageNavigationHelper.h"
@@ -77,6 +78,13 @@ std::optional<StageCodeParts> parse_stage_code(const std::string& stage_code)
         return std::nullopt;
     }
     return parts;
+}
+
+bool is_stage_available(const std::string& stage_code)
+{
+    // 参考 stages.json 校验目标关卡是否存在；stages.json 未收录但仓库提供关卡模板的活动关（如 TD）同样视为有效
+    return StageDrops.get_all_stage_code().contains(stage_code) ||
+           !StageNavigationHelper::get_stage_template_path(stage_code).empty();
 }
 
 bool is_stage_code_like(const std::string& name)
@@ -262,6 +270,12 @@ bool asst::StageNavigationTask::init_fallback_navigation(const std::string& stag
         return false;
     }
 
+    // 参考 stages.json 校验目标关卡是否存在
+    if (!is_stage_available(target_code)) {
+        LogWarn << __FUNCTION__ << "| stage not found in stage data" << stage_name;
+        return false;
+    }
+
     struct Candidate
     {
         std::string name;
@@ -435,6 +449,12 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
     });
     m_stage_code = upper_prefix + chapter + "-" + stage_index;
     Log.info("stage code", m_stage_code);
+
+    // 参考 stages.json 校验目标关卡是否存在，不存在的关卡（如剧情关）按不支持处理
+    if (!is_stage_available(m_stage_code)) {
+        LogWarn << __FUNCTION__ << "| stage not found in stage data" << stage_name;
+        return false;
+    }
 
     return true;
 }

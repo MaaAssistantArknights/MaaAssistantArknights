@@ -63,6 +63,30 @@ public class StageManager
         return match.Success ? match.Groups[1].Value + "-" + match.Groups[2].Value.ToUpperInvariant() : string.Empty;
     }
 
+    private static bool IsKnownStage(string stage)
+    {
+        var upper = stage.ToUpperInvariant();
+        return StageApCostHelper.ContainsStage(upper) || HasStageTemplate(upper);
+    }
+
+    private static bool HasStageTemplate(string stage)
+    {
+        var dashPos = stage.IndexOf('-');
+        if (dashPos < 2 || dashPos > 3)
+        {
+            return false;
+        }
+
+        var prefix = stage[..dashPos];
+        if (!prefix.All(char.IsAsciiLetter))
+        {
+            return false;
+        }
+
+        var path = Path.Combine(PathsHelper.ResourceDir, "template", "StageNavigation", "SideStory", prefix, stage + ".png");
+        return File.Exists(path);
+    }
+
     /// <summary>
     /// 刷新关卡列表的本地化文本。
     /// </summary>
@@ -769,9 +793,10 @@ public class StageManager
             return stageInfo;
         }
 
-        // 同前缀关卡（如输入 AP-4 时参考 AP-5）沿用其开放状态，避免被误判为过期活动关卡而跳过
+        // 同前缀关卡（如输入 AP-4 时参考 AP-5）沿用其开放状态，避免被误判为过期活动关卡而跳过；
+        // 目标关卡需存在于 stages.json 或提供关卡模板，避免不存在的后缀被当成支持关卡
         var prefix = GetStagePrefix(stage);
-        if (!string.IsNullOrEmpty(prefix))
+        if (!string.IsNullOrEmpty(prefix) && IsKnownStage(stage))
         {
             var reference = _stages.Values.FirstOrDefault(s =>
                 !string.IsNullOrEmpty(s.Value) &&
