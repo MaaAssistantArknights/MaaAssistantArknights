@@ -69,11 +69,11 @@ jobs:
         include:
           - os: win
             arch: x64
-            filename: "*MAA-*-win-x64.zip"
+            filename: "MAA-v*-win-x64.zip"
             extra_zip: false
           - os: win
             arch: arm64
-            filename: "*MAA-*-win-arm64.zip"
+            filename: "MAA-v*-win-arm64.zip"
             extra_zip: false
           - os: macos
             arch: arm64
@@ -138,8 +138,8 @@ jobs:
             -Uri "https://api.github.com/repos/MaaAssistantArknights/MaaAssistantArknights/releases/tags/$RELEASE_TAG" `
             -Headers $headers
 
-          $URL_x64 = $release.assets | Where-Object { $_.name -match "-win-x64.zip$" } | Select-Object -First 1 -ExpandProperty browser_download_url
-          $URL_arm64 = $release.assets | Where-Object { $_.name -match "-win-arm64.zip$" } | Select-Object -First 1 -ExpandProperty browser_download_url
+          $URL_x64 = $release.assets | Where-Object { $_.name -match "^MAA-.*-win-x64\.zip$" -and $_.name -notmatch "^MAA-OpenVINO-" } | Select-Object -First 1 -ExpandProperty browser_download_url
+          $URL_arm64 = $release.assets | Where-Object { $_.name -match "^MAA-.*-win-arm64\.zip$" -and $_.name -notmatch "^MAA-OpenVINO-" } | Select-Object -First 1 -ExpandProperty browser_download_url
 
           if (-not $URL_x64 -or -not $URL_arm64) {
             Write-Error "Failed to resolve release assets from GitHub API for tag '$RELEASE_TAG'."
