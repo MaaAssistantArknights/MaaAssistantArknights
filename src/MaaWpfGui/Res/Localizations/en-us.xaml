@@ -2689,7 +2689,7 @@ Leaves the run alone and quickly clears rounds for level rewards</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Difficulty.Medium">Medium</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Enter">Enter</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Filter.All">All</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Filter.Completed">Completed</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Filter.Completed">{key=Toolbox.TutorialChallenge.Completed}</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Filter.Uncompleted">Incomplete</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Goal">Need a task to burn my Sanity.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Title">{key=TaskQueue.Task.Fight}</system:String>
@@ -2706,7 +2706,7 @@ Leaves the run alone and quickly clears rounds for level rewards</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.ResourcePackage">Resource update package</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.Tip">Drag update packages anywhere into this window</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Goal" xml:space="preserve">Drop a full update package and a resource update package to complete the challenge. The OTA delta package is optional.
-For a full package named MAA-vX.Y.Z-win-{arch}.zip, the target version X.Y.Z must match your installed MAA version.
+For a full package named MAA-vX.Y.Z-win-{arch}.zip, the target version vX.Y.Z must match your installed MAA version.
 The resource package can have any filename. The resource version inside the archive must match your installed resource version.
 When importing an OTA delta package named MAAComponent-OTA-vA_vB-win-{arch}.zip for an actual update, the starting version vA must match your installed MAA version. This challenge checks that the target version vB matches your installed version so you can practice even if MAA is already up to date.
 In both the full and OTA package filenames, {arch} must match your system architecture.
@@ -2717,14 +2717,14 @@ You can also drop update packages into the main MAA window to install updates. W
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Title">Drag &amp; Drop Update</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Unknown">Not a recognizable update package.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongArchitecture">This package is for a different architecture. Use a package built for {0}.</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongVersion">The package's target version does not match the installed version.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongVersion">The package version does not match the installed version.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.EmptyPackageNote">(Tutorial demo: the archive is empty)</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Generating">Generating…</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Goal">Hit a bug and want to report it? Generate an error report.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Title">Export Logs</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Goal">Getting ready to craft Orundum. Head to 1-7 and stock Orirock Cubes up to 100.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Title">Inventory Target</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Goal">Spotted the Robot tag in recruitment and want to save it for a Robot? Have the recruit task keep Robot tags.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Goal">Spotted the Robot tag in recruitment and want to save it for a Robot? Have the {key=TaskQueue.Task.Recruiting} task keep Robot tags.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Title">Robot Tag</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Goal">Want the game to start automatically every day at 5 PM. Set up a 17:00 scheduled start.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Title">Scheduled Start</system:String>

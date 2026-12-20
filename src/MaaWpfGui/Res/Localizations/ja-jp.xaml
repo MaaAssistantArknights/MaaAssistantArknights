@@ -2690,7 +2690,7 @@ MAA はカスタム編成から各ランク 2 人ずつ★6 オペレーター�
     <system:String x:Key="Toolbox.TutorialChallenge.Difficulty.Medium">中級</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Enter">進む</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Filter.All">すべて</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Filter.Completed">クリア済み</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Filter.Completed">{key=Toolbox.TutorialChallenge.Completed}</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Filter.Uncompleted">未クリア</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Goal">理性を消費するタスクがほしい。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Title">{key=TaskQueue.Task.Fight}</system:String>
@@ -2707,7 +2707,7 @@ MAA はカスタム編成から各ランク 2 人ずつ★6 オペレーター�
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.ResourcePackage">リソースアップデートパッケージ</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.Tip">このウィンドウの任意の場所にアップデートパッケージをドラッグ</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Goal" xml:space="preserve">完全アップデートパッケージとリソースアップデートパッケージをドロップするとクリアです。OTA 差分パッケージは任意です。
-完全パッケージ ｢MAA-vX.Y.Z-win-{arch}.zip｣ の更新先バージョン X.Y.Z は、現在の MAA のバージョンと一致する必要があります。
+完全パッケージ ｢MAA-vX.Y.Z-win-{arch}.zip｣ の更新先バージョン vX.Y.Z は、現在の MAA のバージョンと一致する必要があります。
 リソースパッケージのファイル名は任意です。パッケージ内のリソースバージョンが現在のリソースバージョンと一致するものを選んでください。
 OTA 差分パッケージ ｢MAAComponent-OTA-vA_vB-win-{arch}.zip｣ で実際に更新する場合は、更新元の vA が現在の MAA のバージョンと一致する必要があります。このチャレンジでは、最新版をお使いの方も練習できるよう、更新先の vB が現在のバージョンと一致するものを使います。
 完全パッケージと OTA 差分パッケージのファイル名に含まれる {arch} は、お使いの PC のアーキテクチャと一致する必要があります。
@@ -2718,14 +2718,14 @@ MAA のメインウィンドウにもパッケージをドロップして更新�
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Title">ドラッグ更新</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Unknown">認識できるアップデートパッケージではありません。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongArchitecture">パッケージのアーキテクチャが一致しません。{0} 用のパッケージを使ってください。</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongVersion">パッケージの更新先バージョンが現在のバージョンと一致しません。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongVersion">パッケージのバージョンが現在のバージョンと一致しません。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.EmptyPackageNote">（チュートリアルのため、中身は空です）</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Generating">生成中…</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Goal">バグを報告したい？エラーレポートを 1 件生成しましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Title">ログのエクスポート</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Goal">合成玉用に 1-7 で初級源岩の在庫を 100 個まで補充したい。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Title">{key=TaskQueue.Fight.TargetInventory}</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Goal">公開求人で ｢ロボット｣ タグが出たらロボット用に取っておきたい。公開求人タスクに ｢ロボット｣ タグを残させましょう。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Goal">公開求人で ｢ロボット｣ タグが出たらロボット用に取っておきたい。｢{key=TaskQueue.Task.Recruiting}｣ タスクに ｢ロボット｣ タグを残させましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Title">ロボット</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Goal">毎日午後 5 時に自動でプレイを開始したい。17:00 のタイマー起動を設定しましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Title">タイマー起動</system:String>
