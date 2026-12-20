@@ -435,6 +435,12 @@ public class VersionUpdateSettingsUserControlModel : PropertyChangedBase
         }
     } = ConfigFactory.Root.Update.CheckOnSchedule;
 
+    public IReadOnlyList<UpdateCheckTimeModel> UpdateCheckTimes { get; } =
+    [
+        new(1, new TimeOnly(4, 0), ConfigFactory.Root.Update.FirstUpdateCheckTime, time => ConfigFactory.Root.Update.FirstUpdateCheckTime = time),
+        new(2, new TimeOnly(22, 0), ConfigFactory.Root.Update.SecondUpdateCheckTime, time => ConfigFactory.Root.Update.SecondUpdateCheckTime = time),
+    ];
+
     /// <summary>
     /// Gets or sets the proxy settings.
     /// </summary>

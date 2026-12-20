@@ -51,6 +51,10 @@ public partial class Update : NotifyPropertyChangedWithValue
 
     public bool CheckOnSchedule { get; set; }
 
+    public TimeOnly? FirstUpdateCheckTime { get; set; }
+
+    public TimeOnly? SecondUpdateCheckTime { get; set; }
+
     public string Proxy { get; set; } = string.Empty;
 
     public string ProxyType { get; set; } = "Http";

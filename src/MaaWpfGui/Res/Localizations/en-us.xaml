@@ -1928,7 +1928,8 @@ If you choose ｢{key=Common.ManualRestart}｣ and start MAA manually later, ｢
     <system:String x:Key="Settings.Ui.Title">GUI</system:String>
     <system:String x:Key="Settings.Update.AlreadyLatest">The latest version has already been installed</system:String>
     <system:String x:Key="Settings.Update.AutoCheck">Scheduled Update Check</system:String>
-    <system:String x:Key="Settings.Update.AutoCheck.Tip">In-game 00:00 / 18:00 (Server local time 04:00 / 22:00)</system:String>
+    <system:String x:Key="Settings.Update.AutoCheck.Custom">Custom</system:String>
+    <system:String x:Key="Settings.Update.AutoCheck.Tip" xml:space="preserve">Select {key=Settings.Update.AutoCheck.Custom} to check at the specified time on your computer’s clock.&#10;Unchecked rows use the game server’s time zone and default to 04:00 and 22:00 respectively.</system:String>
     <system:String x:Key="Settings.Update.AutoDownload">Auto Download Update</system:String>
     <system:String x:Key="Settings.Update.AutoDownload.Tip" xml:space="preserve">When disabled, detected updates (including manually triggered ｢{key=Settings.Update.CheckNow}｣) will no longer download automatically. Instead, a system notification with a download link will be shown, allowing you to download the package and drag it into MAA manually.
 If system notifications are turned off, an in-app notification will be used instead, though it does not provide an interactive download button.</system:String>

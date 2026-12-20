@@ -1931,7 +1931,8 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="Settings.Ui.Title">UI設定</system:String>
     <system:String x:Key="Settings.Update.AlreadyLatest">最新版をインストール済みです~</system:String>
     <system:String x:Key="Settings.Update.AutoCheck">定期的な更新チェック</system:String>
-    <system:String x:Key="Settings.Update.AutoCheck.Tip">ゲーム内 00:00 / 18:00（サーバー現地時間 04:00 / 22:00）</system:String>
+    <system:String x:Key="Settings.Update.AutoCheck.Custom">カスタム</system:String>
+    <system:String x:Key="Settings.Update.AutoCheck.Tip" xml:space="preserve">｢{key=Settings.Update.AutoCheck.Custom}｣ をオンにすると、PC の指定時刻に更新を確認します。&#10;オフの項目にはサーバーの現地時間でそれぞれ 04:00、22:00 が適用されます。</system:String>
     <system:String x:Key="Settings.Update.AutoDownload">自動アップデート</system:String>
     <system:String x:Key="Settings.Update.AutoDownload.Tip" xml:space="preserve">オフの場合、更新の検出時（手動で ｢{key=Settings.Update.CheckNow}｣ を実行した場合を含む）に自動ダウンロードは行われず、ダウンロードリンク付きのシステム通知のみが表示されます。リンク先から更新パッケージをダウンロードし、MAA にドラッグして手動更新できます。
 システム通知が無効な場合はアプリ内通知に切り替わりますが、アプリ内通知には操作可能なダウンロードボタンは提供されません。</system:String>

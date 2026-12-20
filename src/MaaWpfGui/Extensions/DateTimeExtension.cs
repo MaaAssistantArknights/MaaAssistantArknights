@@ -47,9 +47,14 @@ public static class DateTimeExtension
         return dt.ToYjDateTime().Date;
     }
 
+    public static DateTimeOffset ToServerDateTime(this DateTimeOffset dt)
+    {
+        return dt.ToOffset(TimeSpan.FromHours(_clientTypeTimezone[ClientType]));
+    }
+
     public static DateTimeOffset ToYjDateTime(this DateTimeOffset dt)
     {
-        return dt.ToOffset(TimeSpan.FromHours(_clientTypeTimezone[ClientType])).AddHours(-YjDayStartHour);
+        return dt.ToServerDateTime().AddHours(-YjDayStartHour);
     }
 
     public static string ToFormattedString(this DateTimeOffset dt)

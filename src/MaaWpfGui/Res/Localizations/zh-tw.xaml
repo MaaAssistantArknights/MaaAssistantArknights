@@ -1928,7 +1928,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="Settings.Ui.Title">介面設定</system:String>
     <system:String x:Key="Settings.Update.AlreadyLatest">已是最新版本 ~</system:String>
     <system:String x:Key="Settings.Update.AutoCheck">定時檢查更新</system:String>
-    <system:String x:Key="Settings.Update.AutoCheck.Tip">遊戲內 00:00 / 18:00（對應伺服器當地時間 04:00 / 22:00）</system:String>
+    <system:String x:Key="Settings.Update.AutoCheck.Custom">自訂</system:String>
+    <system:String x:Key="Settings.Update.AutoCheck.Tip" xml:space="preserve">勾選 ｢{key=Settings.Update.AutoCheck.Custom}｣ 後，會依電腦時間在指定時刻檢查更新。&#10;未勾選的項目仍依伺服器當地時間檢查，預設時間分別為 04:00 和 22:00。</system:String>
     <system:String x:Key="Settings.Update.AutoDownload">自動下載更新檔案</system:String>
     <system:String x:Key="Settings.Update.AutoDownload.Tip" xml:space="preserve">取消勾選後，偵測到新版本時（包含手動觸發 ｢{key=Settings.Update.CheckNow}｣）將不再自動下載，僅透過系統通知提示並附上下載連結，可自行下載更新檔案後拖入 MAA 完成更新。
 若系統通知已關閉，則改為軟體內通知，但軟體內通知不提供可互動的下載按鈕。</system:String>

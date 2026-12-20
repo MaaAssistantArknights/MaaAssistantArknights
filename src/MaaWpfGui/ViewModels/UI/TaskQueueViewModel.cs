@@ -897,8 +897,8 @@ public class TaskQueueViewModel : Screen
         try
         {
             // 提前记录时间，避免等待超过定时时间
-            DateTime currentTime = DateTime.Now;
-            currentTime = new(currentTime.Year, currentTime.Month, currentTime.Day, currentTime.Hour, currentTime.Minute, 0);
+            var now = DateTimeOffset.Now;
+            DateTime currentTime = new(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
 
             if (currentTime <= _lastTimerElapsed)
             {
@@ -914,7 +914,7 @@ public class TaskQueueViewModel : Screen
 
             VersionUpdateSettingsUserControlModel.Instance.RefreshUpdateCredentials();
             HandleDatePromptUpdate();
-            HandleCheckForUpdates();
+            HandleCheckForUpdates(now);
 
             InfrastTask.RefreshInfrastTimeRotationDisplay();
 
@@ -1044,9 +1044,9 @@ public class TaskQueueViewModel : Screen
         });
     }
 
-    private bool _isCheckingForUpdates;
+    private int _isCheckingForUpdates;
 
-    private void HandleCheckForUpdates()
+    private void HandleCheckForUpdates(DateTimeOffset now)
     {
         if (Bootstrapper.IsCoreInitSkipped)
         {
@@ -1054,25 +1054,44 @@ public class TaskQueueViewModel : Screen
             return;
         }
 
-        if (!SettingsViewModel.VersionUpdateSettings.UpdateAutoCheck)
+        var settings = SettingsViewModel.VersionUpdateSettings;
+        var timing = GetUpdateCheckTiming(now, settings);
+        if (timing == UpdateCheckTiming.None)
         {
             return;
         }
 
-        if (!NeedToCheckForUpdates() || _isCheckingForUpdates)
-        {
-            return;
-        }
-
-        _isCheckingForUpdates = true;
-        var delayTime = CalculateRandomDelay();
         _ = Task.Run(async () => {
-            _logger.Information("waiting for update check: {DelayTime}", delayTime);
-            await Task.Delay(delayTime);
-            await Instances.VersionUpdateDialogViewModel.VersionUpdateAndAskToRestartAsync();
-            await ResourceUpdater.ResourceUpdateAndReloadAsync();
+            if (timing == UpdateCheckTiming.RandomDelay)
+            {
+                var delayTime = CalculateRandomDelay();
+                _logger.Information("Waiting for scheduled update check: {DelayTime} ms", delayTime);
+                await Task.Delay(delayTime).ConfigureAwait(false);
+                if (GetUpdateCheckTiming(now, settings) != UpdateCheckTiming.RandomDelay)
+                {
+                    return;
+                }
+            }
 
-            _isCheckingForUpdates = false;
+            // 默认时间的随机等待不能挡住期间到点的自定义检查。
+            if (Interlocked.CompareExchange(ref _isCheckingForUpdates, 1, 0) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await Instances.VersionUpdateDialogViewModel.VersionUpdateAndAskToRestartAsync().ConfigureAwait(false);
+                await ResourceUpdater.ResourceUpdateAndReloadAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Scheduled update check failed");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _isCheckingForUpdates, 0);
+            }
         });
     }
 
@@ -1502,12 +1521,32 @@ public class TaskQueueViewModel : Screen
         return true;
     }
 
-    private static bool NeedToCheckForUpdates()
+    private enum UpdateCheckTiming
     {
-        var now = DateTime.UtcNow.ToYjDateTime();
+        None,
+        Immediate,
+        RandomDelay,
+    }
 
-        // yj历的 4/22 点
-        return now is { Minute: 0, Hour: 0 or 18 };
+    private static UpdateCheckTiming GetUpdateCheckTiming(DateTimeOffset now, VersionUpdateSettingsUserControlModel settings)
+    {
+        if (!settings.UpdateAutoCheck)
+        {
+            return UpdateCheckTiming.None;
+        }
+
+        // 自定义时间按电脑当地时间执行，与默认时间重合时只立即检查一次。
+        var localTime = new TimeOnly(now.Hour, now.Minute);
+        if (settings.UpdateCheckTimes.Any(time => time.CustomTime == localTime))
+        {
+            return UpdateCheckTiming.Immediate;
+        }
+
+        var serverNow = now.ToServerDateTime();
+        var serverTime = new TimeOnly(serverNow.Hour, serverNow.Minute);
+        return settings.UpdateCheckTimes.Any(time => !time.IsCustom && time.DefaultTime == serverTime)
+            ? UpdateCheckTiming.RandomDelay
+            : UpdateCheckTiming.None;
     }
 
     /// <summary>

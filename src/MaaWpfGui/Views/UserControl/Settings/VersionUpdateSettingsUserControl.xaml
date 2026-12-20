@@ -51,6 +51,43 @@
                         IsChecked="{Binding UpdateAutoCheck}" />
                     <controls:TooltipBlock TooltipText="{DynamicResource Settings.Update.AutoCheck.Tip}" />
                 </StackPanel>
+                <ItemsControl
+                    Margin="26,0,0,3"
+                    d:ItemsSource="{d:SampleData ItemCount=2}"
+                    ItemsSource="{Binding UpdateCheckTimes}"
+                    Visibility="{c:Binding UpdateAutoCheck}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox
+                                    Margin="0,5,5,5"
+                                    IsChecked="{Binding IsCustom}"
+                                    ToolTip="{DynamicResource Settings.Update.AutoCheck.Tip}">
+                                    <TextBlock><Run Text="{DynamicResource Settings.Update.AutoCheck.Custom}" /><Run xml:space="preserve" Text=" " /><Run Text="{Binding Number, Mode=OneWay}" /></TextBlock>
+                                </CheckBox>
+                                <hc:NumericUpDown
+                                    Width="55"
+                                    Margin="10,5"
+                                    InputMethod.IsInputMethodEnabled="False"
+                                    IsEnabled="{Binding IsCustom}"
+                                    Maximum="23"
+                                    Minimum="0"
+                                    ValueFormat="00"
+                                    Value="{Binding Hour}" />
+                                <controls:TextBlock Text=":" />
+                                <hc:NumericUpDown
+                                    Width="55"
+                                    Margin="10,5"
+                                    InputMethod.IsInputMethodEnabled="False"
+                                    IsEnabled="{Binding IsCustom}"
+                                    Maximum="59"
+                                    Minimum="0"
+                                    ValueFormat="00"
+                                    Value="{Binding Minute}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <StackPanel Margin="8" Orientation="Horizontal">
                     <CheckBox
                         HorizontalAlignment="Left"

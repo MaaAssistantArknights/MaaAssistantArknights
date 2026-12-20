@@ -96,7 +96,7 @@ In `Settings` - `Update Settings`, you can choose the update source:
 You can toggle the following options in update settings:
 
 - `Check for updates on startup`
-- `Scheduled update check` (server local time 04:00 / 22:00, corresponding to daily reset and full sanity recovery times)
+- Enable `Scheduled Update Check` to set two daily check times independently. Select `Custom 1` or `Custom 2` and set the hour and minute using your computer’s clock. MAA checks at the time you set. Each unchecked row keeps its default and checks at a random time during the hour starting at 04:00 for the first row or 22:00 for the second, in the game server’s time zone.
 - `Auto-download update packages`: When disabled, only notifications are shown; you can download the package yourself and drag it into MAA (see Manual Update below).
 - `Auto-install update packages`
 
