@@ -7,9 +7,7 @@
 <meta name="supported-color-schemes" content="light" />
 <title>{pageTitle}</title>
 <style>
-  /* 与上面的 light only 声明配套：Gmail 读 meta 后保持浅色原设计、不再强制反色；
-     这行 :root 重置让 Apple Mail 等客户端仍按双方案处理，下面的深色规则照常生效 */
-  :root { color-scheme: light dark; }
+  /* 保留浅色方案声明，避免 :root 的双方案声明在 QQ 邮箱移动端等客户端造成外围白边。 */
   /* 渐进增强：支持的客户端（Apple Mail、部分 Gmail）启用深色模式；其余客户端只读内联样式 */
   @media (prefers-color-scheme: dark) {
     .page-bg { background-color: #0d0f12 !important; }
