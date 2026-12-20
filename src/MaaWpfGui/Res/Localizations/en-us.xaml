@@ -989,8 +989,8 @@ Right click to add challenge difficulty</system:String>
     <system:String x:Key="Copilot.AddUserAdditional">Add custom {key=Game.Operator}s</system:String>
     <system:String x:Key="Copilot.AddUserAdditional.Tip">Click the settings button next to it to open the editing window, then click ｢{key=Copilot.UserAdditional.Add}｣ to add entries one by one, and fill in the {key=Game.Operator} name, skill, and action in each column</system:String>
     <system:String x:Key="Copilot.AutoRestart">Auto Restart</system:String>
+    <system:String x:Key="Copilot.AutoRestart.Tip" xml:space="preserve">Some event stages may rely on deliberate leaking.&#10;A leaked battle is abandoned before settlement to avoid a non-3-star result.&#10;Max restarts can be set from 1 to 999 per run.</system:String>
     <system:String x:Key="Copilot.AutoRestartTimes">Max</system:String>
-    <system:String x:Key="Copilot.AutoRestartTip" xml:space="preserve">Some event stages may rely on deliberate leaking.&#10;A leaked battle is abandoned before settlement to avoid a non-3-star result.&#10;Max restarts can be set from 1 to 999 per run.</system:String>
     <system:String x:Key="Copilot.AutoSquad">Auto Squad</system:String>
     <system:String x:Key="Copilot.AutoSquad.Tip">｢Favourite｣ marked {key=Game.Operator}s may not be recognized</system:String>
     <system:String x:Key="Copilot.ClearTask" xml:space="preserve">Left-click to clear all jobs

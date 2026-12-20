@@ -990,8 +990,8 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Copilot.AddUserAdditional">커스텀 {key=Game.Operator} 추가</system:String>
     <system:String x:Key="Copilot.AddUserAdditional.Tip">옆의 설정 버튼을 클릭해 편집 창을 연 후 ｢{key=Copilot.UserAdditional.Add}｣를 클릭해 한 항목씩 추가하고, 각 열에 {key=Game.Operator} 이름, 스킬, 작업을 입력합니다</system:String>
     <system:String x:Key="Copilot.AutoRestart">자동 재시작</system:String>
+    <system:String x:Key="Copilot.AutoRestart.Tip" xml:space="preserve">일부 이벤트 스테이지는 고의로 적을 놓치는 것에 의존할 수 있습니다.&#10;적을 놓친 경우 3성 미만 결과를 피하도록 정산 전에 전투를 포기합니다.&#10;실행별 최대 재시작 횟수는 1~999회로 설정할 수 있습니다.</system:String>
     <system:String x:Key="Copilot.AutoRestartTimes">최대 횟수</system:String>
-    <system:String x:Key="Copilot.AutoRestartTip" xml:space="preserve">일부 이벤트 스테이지는 고의로 적을 놓치는 것에 의존할 수 있습니다.&#10;적을 놓친 경우 3성 미만 결과를 피하도록 정산 전에 전투를 포기합니다.&#10;실행별 최대 재시작 횟수는 1~999회로 설정할 수 있습니다.</system:String>
     <system:String x:Key="Copilot.AutoSquad">자동 편성</system:String>
     <system:String x:Key="Copilot.AutoSquad.Tip">자동 편성은 ｢선호｣ 설정 된 {key=Game.Operator}를 인식할 수 없습니다</system:String>
     <system:String x:Key="Copilot.ClearTask" xml:space="preserve">좌클릭으로 모든 작업 지우기

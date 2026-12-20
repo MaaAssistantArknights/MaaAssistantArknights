@@ -989,8 +989,8 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Copilot.AddUserAdditional">追加自訂{key=Game.Operator}</system:String>
     <system:String x:Key="Copilot.AddUserAdditional.Tip">點擊旁邊的設定按鈕開啟編輯視窗，點擊 ｢{key=Copilot.UserAdditional.Add}｣ 逐條新增，按欄位填寫{key=Game.Operator}名稱、技能與操作</system:String>
     <system:String x:Key="Copilot.AutoRestart">自動重開</system:String>
+    <system:String x:Key="Copilot.AutoRestart.Tip" xml:space="preserve">部分活動作業可能依賴放生。&#10;漏怪後會在結算前退出，避免以非三星結果結算。&#10;每次執行最多可重開 1 至 999 次。</system:String>
     <system:String x:Key="Copilot.AutoRestartTimes">最大次數</system:String>
-    <system:String x:Key="Copilot.AutoRestartTip" xml:space="preserve">部分活動作業可能依賴放生。&#10;漏怪後會在結算前退出，避免以非三星結果結算。&#10;每次執行最多可重開 1 至 999 次。</system:String>
     <system:String x:Key="Copilot.AutoSquad">自動編隊</system:String>
     <system:String x:Key="Copilot.AutoSquad.Tip">自動編隊可能無法辨識 ｢特別關注｣ 的{key=Game.Operator}</system:String>
     <system:String x:Key="Copilot.ClearTask" xml:space="preserve">左鍵清除所有任務

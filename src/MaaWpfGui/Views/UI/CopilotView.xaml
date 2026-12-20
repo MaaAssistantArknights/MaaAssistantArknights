@@ -238,7 +238,7 @@
                                 <StackPanel Visibility="{c:Binding 'UseCopilotList and Form and CopilotTabIndex == 0'}">
                                     <StackPanel Margin="0,5" Orientation="Horizontal">
                                         <CheckBox Content="{DynamicResource Copilot.AutoRestart}" IsChecked="{Binding AutoRestart}" />
-                                        <controls:TooltipBlock TooltipText="{DynamicResource Copilot.AutoRestartTip}" />
+                                        <controls:TooltipBlock TooltipText="{DynamicResource Copilot.AutoRestart.Tip}" />
                                     </StackPanel>
                                     <StackPanel
                                         Margin="20,0,0,5"
