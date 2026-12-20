@@ -381,7 +381,7 @@ Todo
   }
   ```
 
-- `CopilotAutoRestart`
+- `CopilotAutoRestart`  
   マルチジョブ自動戦闘の自動再開状態が変化したことを示します。`details` フィールドの構造は次のとおりです：
   - `state` (string, required)：現在の状態。次の値があります：
     - `Enabled`：自動再開が有効になりました。
