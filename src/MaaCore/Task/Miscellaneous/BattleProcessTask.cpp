@@ -70,6 +70,7 @@ void asst::BattleProcessTask::clear()
 
     m_oper_in_group.clear();
     m_in_bullet_time = false;
+    m_in_speedup = false;
     m_leak_detected = false;
     m_leak_abandoned = false;
 }

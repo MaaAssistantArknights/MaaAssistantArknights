@@ -100,11 +100,13 @@ bool asst::BattleHelper::abandon()
 
 bool asst::BattleHelper::abandon(int max_clicks_per_step)
 {
-    ProcessTask task(this_task(), { "RoguelikeBattleExitBegin" });
+    // 上一次点击后确认框可能延迟出现，重试时允许从确认框继续。
+    ProcessTask task(this_task(), { "NormalBattleAbandon", "RoguelikeBattleExitBegin" });
     const bool result = task.set_times_limit("RoguelikeBattleExitBegin", max_clicks_per_step)
                             .set_times_limit("RoguelikeBattleAbandon", max_clicks_per_step)
                             .set_times_limit("RoguelikeBattleAbandonConfirm", max_clicks_per_step)
                             .set_times_limit("NormalBattleAbandon", max_clicks_per_step)
+                            .set_retry_times(3)
                             .run();
 
     // ProcessTask 将 exceededNext 为空视为正常结束，须额外确认流程确实执行到了 Stop。

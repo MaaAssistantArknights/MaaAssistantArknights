@@ -5539,6 +5539,7 @@
             "Copilot@EndOfAction",
             "Copilot@EndOfAction-Sandbox",
             "Copilot@FightMissionFailed-AutoRestart",
+            "Copilot@CheckLevelUp",
             "Copilot@WaitUntilEndOfAction-AutoRestart"
         ]
     },
