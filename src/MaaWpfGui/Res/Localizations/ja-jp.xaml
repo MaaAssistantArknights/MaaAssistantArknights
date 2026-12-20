@@ -765,10 +765,11 @@ MAA を新しい独立したフォルダーに解凍するか、MAA に属さな
     <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">接続前の状態に戻す</system:String>
     <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">消灯</system:String>
     <system:String x:Key="Connection.ARPS.KeepScreenOn">画面を常に点灯</system:String>
-    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS スクリーンショットバックエンドが有効になっていません。Android 12 以降の実機であること、および USB デバッグ接続を確認してください</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS スクリーンショットバックエンドが有効になっていません。Android 12 以降の実機であること、タッチモードに MaaFwAdb が選択されていないこと、および USB デバッグ接続を確認してください</system:String>
     <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">画面消灯時に点灯</system:String>
     <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">Android 12 以降の実機向けです。
-USB デバッグでの接続を推奨します。</system:String>
+USB デバッグでの接続を推奨します。
+MaaFwAdb タッチモードとは併用できません。</system:String>
     <system:String x:Key="Connection.AccountSwitch">アカウントの切り替え</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">今すぐ切り替える</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">切り替える必要があるアカウントを入力し、空白のままにしてアカウントの切り替えを停止します。
@@ -950,15 +951,12 @@ C:\Program Files\Netease\MuMuPlayer を入力してください。
     <system:String x:Key="Connection.SelectItem">項目を選択</system:String>
     <system:String x:Key="Connection.TouchMode">タッチモード</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (非推奨)</system:String>
-    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;それでも ADB Input に切り替えますか？</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;それでも MaaTouch に切り替えますか？</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;タッチモードを標準の Minitouch に戻しますか？</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">LDPlayer エミュレータと MaaTouch タッチモードの組み合わせでは、スワイプ操作が異常に遅くなることが知られています（実際のスワイプ時間が設定値を大幅に超過）。スワイプが終了する前に次の操作が実行され、各種異常が発生する可能性があります。</system:String>
+    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb (実験機能)</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (実験機能)</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch (標準)</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD タッチ (実験機能)</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu タッチ (実験機能)</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">他のタッチモードがいずれも利用できない場合を除き、ADB Input の選択は推奨されません（OS バージョンが古い物理デバイス向けの互換モードです）。&#10;ADB Input のスワイプはズレやすいため、スワイプ速度が非常に遅く設定され、スワイプ距離も他のモードと異なります。正確な座標制御が必要な場面では使用できません。</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input は、OS バージョンが古い物理デバイスのみに使用します。他のモードが使える場合は、ADB Input を選択しないでください。&#10;ADB Input のスワイプはズレやすいため、スワイプ速度が非常に遅く設定され、スワイプ距離も他のモードと異なります。正確な座標制御が必要な場面では使用できません。&#10;&#10;MaaFwAdb は追加スワイプに非対応のため、追加スワイプでドラッグの暴走を防いでいるページはこのモードで暴走します。&#10;追加スワイプとは、メインスワイプの終了後に垂直方向へ少し追加分の ｢ブレーキ｣ スワイプを行うもので（軌跡は 90° に曲がる L 字型）、リストの慣性を打ち消すために使用します。</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">再接続を試みています</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">エミュレータを起動しようとしています</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">PC クライアントを起動しようとしています</system:String>
@@ -1334,9 +1332,18 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Guide.User">使用ガイド</system:String>
     <system:String x:Key="Guide.ViewLog">｢{key=Settings.Title} - {key=Settings.IssueReport.Title} - {key=Error.OpenDebugFolder}｣ にアクセスしてログを確認し、エラーの具体的な原因を把握できます。</system:String>
     <system:String x:Key="InferenceBackend">推論バックエンド</system:String>
+    <system:String x:Key="InferenceBackend.OpenVino">OpenVINO（実験的）</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice">OpenVINO デバイス</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Cpu">CPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Hybrid">Hybrid（CPU+NPU）</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Npu">NPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoExtensionMissing.Warning">OpenVINO 拡張パック（extensions/openvino/）が見つかりません。使用するには対応する拡張パックを MAA ディレクトリに展開し、再起動してください。</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoHybrid.Warning">OpenVINO Hybrid は実験的機能です。OCR は OpenVINO CPU で実行し、NPU は ONNX セッションのみを加速します（全パイプラインの NPU 加速ではありません）。動作する Intel NPU ドライバーが必要で、モデルやドライバーのバージョンによっては非互換となり、クラッシュまたは CPU への自動フォールバックが発生する可能性があります。まず小規模なタスクで検証してください。</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoNpu.Warning">OpenVINO NPU は実験的機能です。動作する Intel NPU ドライバーが必要で、モデルやドライバーのバージョンによっては非互換となり、クラッシュまたは CPU への自動フォールバックが発生する可能性があります。まず小規模なタスクで検証してください。</system:String>
+    <system:String x:Key="InferenceBackend.Unavailable.Warning">選択した OpenVINO バックエンドはこのビルドまたはデバイスでは利用できないため、利用可能な推論バックエンドにフォールバックしました。</system:String>
     <system:String x:Key="InferenceBackendAuto">自動 (推奨)</system:String>
     <system:String x:Key="InferenceBackendDirectML">DirectML</system:String>
-    <system:String x:Key="InferenceBackendTip" xml:space="preserve">モデル推論の実行バックエンドを選択します。&#10;自動モードでは最も安定したバックエンド（DirectML）が選択されます。WebGPU は現在実験的機能です。</system:String>
+    <system:String x:Key="InferenceBackendTip" xml:space="preserve">モデル推論の実行バックエンドを選択します。&#10;自動モードでは最も安定したバックエンド（DirectML）が選択されます。WebGPU は現在実験的機能です。OpenVINO は Intel CPU/NPU 向けで、対応するドライバーとランタイムが必要です。</system:String>
     <system:String x:Key="InferenceBackendWebGpu">WebGPU (実験的)</system:String>
     <system:String x:Key="Infrast.ContinueTraining">訓練完了後に現在スキルの継続特化を試みます</system:String>
     <system:String x:Key="Infrast.Custom.File">基地構成ファイルの指定</system:String>
@@ -1843,16 +1850,15 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Settings.Language.SwitchNow">切替</system:String>
     <system:String x:Key="Settings.Language.Title">言語</system:String>
     <system:String x:Key="Settings.Notification.Title">通知設定</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DefaultDeprecatedMessage">システムデフォルトGPU（{0}）には互換性の問題があるため、GPU による推論加速を無効にし、CPU 推論を使用しています。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DefaultUnavailableMessage">システムデフォルトGPU（{0}）は利用できないため、GPU による推論加速を無効にし、CPU 推論を使用しています。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">現在選択されている推論加速 GPU（{0}）には互換性の問題があり、認識ミスやずれ、その他の予期しない不具合が発生する可能性があります。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedSuffix">互換性の問題</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">現在選択されている推論加速 GPU（{0}）には互換性の問題があり、認識ミスやずれ、その他の予期しない不具合が発生する可能性があります。\n ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別の GPU に変更することをおすすめします。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">使用しない</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">現在選択されている推論加速 GPU（{0}）のドライバー情報を読み取れません。ドライバーが正しくインストールされていないか異常な状態である可能性があり、互換性の問題が発生する可能性があります。\nグラフィックスドライバーを更新または再インストールするか、{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">現在選択されている推論加速 GPU（{0}）のドライバーバージョン（{1}、リリース日：{2}）は{3}年以上経過しており、互換性の問題が発生する可能性があります。\nグラフィックスドライバーを更新するか、{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別の GPU に変更することをおすすめします。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">現在選択されている推論加速 GPU（{0}）のドライバー情報を読み取れません。ドライバーが正しくインストールされていないか異常な状態である可能性があり、互換性の問題が発生する可能性があります。\nグラフィックスドライバーを更新または再インストールするか、｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別の GPU に変更することをおすすめします。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">現在選択されている推論加速 GPU（{0}）のドライバーバージョン（{1}、リリース日：{2}）は{3}年以上経過しており、互換性の問題が発生する可能性があります。\nグラフィックスドライバーを更新するか、｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別の GPU に変更することをおすすめします。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">システムデフォルトGPU</system:String>
     <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">利用不可</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverInfoUnavailableMessage">選択された Intel NPU（{0}）のドライバー情報を読み取れません。ドライバーが正しくインストールされていないか異常な状態である可能性があります。\nIntel NPU ドライバーを更新または再インストールするか、｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で OpenVINO CPU などの別バックエンドに切り替えることをおすすめします。</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverOutdatedMessage">選択された Intel NPU（{0}）のドライバーバージョン（{1}、リリース日：{2}）は {3} 年以上経過しており、互換性の問題が発生する可能性があります。\nIntel NPU ドライバーを更新するか、｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別のバックエンドに切り替えることをおすすめします。</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverVersionTooOldMessage">選択された Intel NPU（{0}）のドライバーバージョン（{1}）は OpenVINO 2026.1 の推奨最小バージョン（{2}）未満であり、モデルコンパイルの失敗・ハング・CPU への自動フォールバックが発生する可能性があります。\nIntel NPU ドライバーの更新をおすすめします。</system:String>
     <system:String x:Key="Settings.Performance.Title">パフォーマンス設定</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">推論加速のためにGPUを使用する</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">GPU 推論を利用することで、ごくわずかな GPU 使用率で CPU の負荷を大幅に軽減できます</system:String>
@@ -2060,9 +2066,8 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAAがタスクを実行しています</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">タスク名</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">ステージ名を入力する</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">(テスト機能)メインステージ、すべての物資調達ステージ、当期 SS イベントのすべての通常ステージに対応しています（例: 4-10、CE-5、AP-4、H10-1-Hard など）
-物資調達ステージは接頭辞のみ（CE/LS/CA/AP/SK）を入力すると、開放済みかつ自動指揮可能な最高ステージを自動で選択します
-ステージの最後に ｢Normal/Hard｣ を入力すると難易度を切り替えできます（10〜14章は標準/厄難、15章以降は通常/険地）</system:String>
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">(テスト機能)ステージ名と番号（例: 4-10、AP-5、H10-1-Hardなど）
+の両方がサポートされています。ステージの最後に ｢Normal/Hard｣ を入力すると難易度を切り替えできます（10〜14章は標準/厄難、15章以降は通常/険地）</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">棒グラフ</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Collapse.Tip">グラフを折りたたむ/展開する</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Heatmap">ヒートマップ</system:String>
@@ -2304,12 +2309,12 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">起動時刻の2分前にMAAを再起動して設定を切り替えます</system:String>
     <system:String x:Key="TaskQueue.SelectAll">全て選択</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP">購買資格証(AP)</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP：購買資格証</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA">アーツ学(CA)</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA：アーツ学</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE">龍門幣(CE)</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE：龍門幣</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP-5">購買資格証-5(AP-5)</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP-5：購買資格証</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA-5">アーツ学-5(CA-5)</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA-5：アーツ学</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE-6">龍門幣-6(CE-6)</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE-6：龍門幣</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Caster">術師</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Defender">重装</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Guard">前衛</system:String>
@@ -2318,8 +2323,8 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Stage.ChipShort.Specialist">特殊</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Supporter">補助</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Vanguard">先鋒</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS">作戦記録(LS)</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS：作戦記録</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS-6">作戦記録-6(LS-6)</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS-6：作戦記録</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.DaysLeftOpen" xml:space="preserve">公開日まで: </system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Default">現在/前回</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">在庫</system:String>
@@ -2338,8 +2343,8 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Stage.PR-D-1">前衛/特殊SoC・初</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D-2">前衛/特殊SoC・中</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D.Tip">PR-D-1/2：{0}&amp;{1}SoC</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK">炭素材(SK)</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK：炭素材</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK-5">炭素材-5(SK-5)</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK-5：炭素材</system:String>
     <system:String x:Key="TaskQueue.Stage.TodaysStage.Tip" xml:space="preserve">今日のステージのヒント: </system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutEnabled">ログ更新の停滞検出を有効にする</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutMinutes">ログ出力停滞タイムアウト（分）</system:String>

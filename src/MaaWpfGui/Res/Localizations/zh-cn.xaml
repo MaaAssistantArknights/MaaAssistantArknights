@@ -766,9 +766,10 @@
     <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">恢复连接前状态</system:String>
     <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">熄屏</system:String>
     <system:String x:Key="Connection.ARPS.KeepScreenOn">保持屏幕常亮</system:String>
-    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截图后端未生效，请确认设备为 Android 12 及以上的实体机，并检查 USB 调试连接</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截图后端未生效，请确认设备为 Android 12 及以上的实体机、未使用 MaaFwAdb 触控模式，并检查 USB 调试连接</system:String>
     <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">熄屏时点亮屏幕</system:String>
-    <system:String x:Key="Connection.ARPS.Tip">适用于 Android 12 及以上的实体机，推荐使用 USB 调试连接。</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">适用于 Android 12 及以上的实体机，推荐使用 USB 调试连接。
+不支持 MaaFwAdb 触控模式。</system:String>
     <system:String x:Key="Connection.AccountSwitch">账号切换</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">立即切换</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">需要切换至的账号，留空以禁用。
@@ -947,15 +948,12 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Connection.SelectItem">选择项目</system:String>
     <system:String x:Key="Connection.TouchMode">触控模式</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input（不推荐使用）</system:String>
-    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;是否仍要切换到 ADB Input？</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否仍要切换到 MaaTouch？</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否将触控模式切换回默认的 Minitouch？</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">已知雷电模拟器搭配 MaaTouch 触控模式时滑动操作会异常缓慢（滑动实际持续时间远大于设定值），可能导致后续操作在滑动尚未结束时提前执行，从而引发各种异常。</system:String>
+    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch（默认）</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD 触控（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu 触控增强（实验功能）</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">除非其他触控模式均无法使用，否则不建议选择 ADB Input（仅用于兼容系统版本过低的实体机设备）。&#10;ADB Input 的滑动容易拖飞，为此滑动速度会设置得非常慢，且滑动距离与其他模式不同，需要精确控制坐标的场景下无法使用。</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input 仅用于兼容系统版本过低的实体机设备，能用其他模式时不要选择。&#10;ADB Input 的滑动容易拖飞，为此滑动速度会设置得非常慢，且滑动距离与其他模式不同，需要精确控制坐标的场景下无法使用。&#10;&#10;MaaFwAdb 不支持额外滑动，依赖额外滑动防止拖飞的页面在该模式下会拖飞。&#10;额外滑动是主滑动结束后沿垂直方向追加一小段的 ｢刹车｣ 滑动（轨迹类似拐 90° 的 L 形），用于抵消列表惯性。</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">正在尝试重连</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">正在尝试启动模拟器</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">正在尝试启动 PC 客户端</system:String>
@@ -1331,9 +1329,18 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Guide.User">使用指引</system:String>
     <system:String x:Key="Guide.ViewLog">您可以前往 ｢{key=Settings.Title} - {key=Settings.IssueReport.Title} - {key=Error.OpenDebugFolder}｣ 查看日志，了解错误发生的具体原因。</system:String>
     <system:String x:Key="InferenceBackend">推理后端</system:String>
+    <system:String x:Key="InferenceBackend.OpenVino">OpenVINO（实验性）</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice">OpenVINO 设备</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Cpu">CPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Hybrid">Hybrid（CPU+NPU）</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Npu">NPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoExtensionMissing.Warning">未检测到 OpenVINO 扩展包（extensions/openvino/）。如需使用 OpenVINO，请下载并解压对应扩展包到 MAA 目录后重启。</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoHybrid.Warning">OpenVINO Hybrid 为实验性后端：OCR 使用 OpenVINO CPU，NPU 仅加速 ONNX 会话（Only ONNX），并非全链路 NPU 加速。需要可用的 Intel NPU 驱动；部分模型或驱动版本可能不兼容，可能崩溃或自动回退到 CPU。建议先小规模验证任务。</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoNpu.Warning">OpenVINO NPU 为实验性后端：需要可用的 Intel NPU 驱动；部分模型或驱动版本可能不兼容，可能崩溃或自动回退到 CPU。建议先小规模验证任务。</system:String>
+    <system:String x:Key="InferenceBackend.Unavailable.Warning">所选的 OpenVINO 后端在当前构建或设备上不可用，已回退到可用的推理后端。</system:String>
     <system:String x:Key="InferenceBackendAuto">自动 (推荐)</system:String>
     <system:String x:Key="InferenceBackendDirectML">DirectML</system:String>
-    <system:String x:Key="InferenceBackendTip" xml:space="preserve">选择模型推理计算后端。&#10;自动模式会选择最成熟稳定的后端（DirectML）；WebGPU 仍处于实验阶段。</system:String>
+    <system:String x:Key="InferenceBackendTip" xml:space="preserve">选择模型推理计算后端。&#10;自动模式会选择最成熟稳定的后端（DirectML）；WebGPU 仍处于实验阶段。OpenVINO 使用 Intel CPU/NPU，需要对应的驱动与运行时。</system:String>
     <system:String x:Key="InferenceBackendWebGpu">WebGPU (实验性)</system:String>
     <system:String x:Key="Infrast.ContinueTraining">训练完成后继续尝试专精当前技能</system:String>
     <system:String x:Key="Infrast.Custom.File">自定义基建配置文件</system:String>
@@ -1840,16 +1847,15 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Settings.Language.SwitchNow">切换</system:String>
     <system:String x:Key="Settings.Language.Title">语言</system:String>
     <system:String x:Key="Settings.Notification.Title">通知设置</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DefaultDeprecatedMessage">默认推理加速 GPU（{0}）存在兼容性问题，已改用 CPU 推理。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DefaultUnavailableMessage">默认推理加速 GPU（{0}）不可用，已改用 CPU 推理。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">当前选择的推理加速 GPU（{0}）存在兼容性问题，可能导致识别错误、错位或其他异常结果。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedSuffix">兼容性问题</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">当前选择的推理加速 GPU（{0}）存在兼容性问题，可能导致识别错误、错位或其他异常结果。\n建议前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">不使用</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">当前选择的推理加速 GPU（{0}）的驱动信息无法读取，驱动可能未正确安装或状态异常，可能存在兼容性问题。\n建议更新或重新安装显卡驱动，或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">当前选择的推理加速 GPU（{0}）的驱动版本（{1}，发布日期：{2}）距今已超过约 {3} 年，可能存在兼容性问题。\n建议更新显卡驱动或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">建议前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">系统默认 GPU</system:String>
     <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">不可用</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverInfoUnavailableMessage">当前选择的 Intel NPU（{0}）的驱动信息无法读取，驱动可能未正确安装或状态异常。\n建议更新或重新安装 Intel NPU 驱动，或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 切换至 OpenVINO CPU 或其他后端。</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverOutdatedMessage">当前选择的 Intel NPU（{0}）的驱动版本（{1}，发布日期：{2}）距今已超过约 {3} 年，可能存在兼容性问题。\n建议更新 Intel NPU 驱动或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 切换其他后端。</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverVersionTooOldMessage">当前选择的 Intel NPU（{0}）的驱动版本（{1}）低于 OpenVINO 2026.1 推荐的最低版本（{2}），可能出现模型编译失败、卡死或自动回退 CPU。\n建议前往 Intel 官网或电脑厂商更新 Intel NPU 驱动。</system:String>
     <system:String x:Key="Settings.Performance.Title">性能设置</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">使用 GPU 加速推理</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">使用 GPU 推理能够以极低的 GPU 占用显著降低 CPU 的负担</system:String>
@@ -2057,8 +2063,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAA 正在运行任务</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">任务名</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">手动输入关卡名</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">支持大部分主线关卡、全部资源收集关卡与当期 SS 活动的全部普通关（如 4-10、CE-5、AP-4、H10-1-Hard）
-资源关仅输入前缀（CE/LS/CA/AP/SK）将自动寻找开放且可代理的最高关卡
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">支持大部分主线关卡名与原列表的关卡名（如 4-10、AP-5、H10-1-Hard）
 可在关卡结尾输入 ｢Normal/Hard｣ 切换难度：10-14 章对应标准/磨难，15 章及以后对应常规/险地
 可输入 ｢SSReopen-XX｣ 一次性代理 SS 复刻的普通关</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">柱状图</system:String>
@@ -2302,12 +2307,12 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">定时启动前两分钟重启 MAA 并切换配置</system:String>
     <system:String x:Key="TaskQueue.SelectAll">全选</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP">红票</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP: 红票</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA">技能</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA: 技能</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE">龙门币</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE: 龙门币</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP-5">红票-5</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP-5: 红票</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA-5">技能-5</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA-5: 技能</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE-6">龙门币-6/5</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE-6: 龙门币</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Caster">术</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Defender">盾</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Guard">近</system:String>
@@ -2316,8 +2321,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Stage.ChipShort.Specialist">特</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Supporter">辅</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Vanguard">先</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS">经验</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS: 经验</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS-6">经验-6/5</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS-6: 经验</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.DaysLeftOpen" xml:space="preserve">剩余天数: </system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Default">当前/上次</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">库存</system:String>
@@ -2336,8 +2341,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Stage.PR-D-1">近/特芯片</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D-2">近/特芯片组</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D.Tip">PR-D-1/2: {0}&amp;{1}芯片</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK">碳</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK: 碳</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK-5">碳-5</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK-5: 碳</system:String>
     <system:String x:Key="TaskQueue.Stage.TodaysStage.Tip" xml:space="preserve">今日关卡小提示: </system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutEnabled">启用日志更新停滞检测</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutMinutes">日志输出停滞超时时间（分钟）</system:String>

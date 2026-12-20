@@ -765,10 +765,11 @@ Click "{key=Common.Confirm}" to attempt installing/updating VC++ runtime and exi
     <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">Restore previous state</system:String>
     <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">Turn off</system:String>
     <system:String x:Key="Connection.ARPS.KeepScreenOn">Keep screen on</system:String>
-    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS screenshot backend is not active. Make sure the device is a physical device running Android 12 or later and check the USB debugging connection</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS screenshot backend is not active. Make sure the device is a physical device running Android 12 or later, Touch Mode is not set to MaaFwAdb, and check the USB debugging connection</system:String>
     <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">Wake screen if off</system:String>
     <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">For physical devices running Android 12 or later.
-A USB debugging connection is recommended.</system:String>
+A USB debugging connection is recommended.
+Not compatible with MaaFwAdb touch mode.</system:String>
     <system:String x:Key="Connection.AccountSwitch">Account Switch</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">Switch now</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">Fill in the account that needs to be switched to, leave blank to close the account switching.
@@ -947,15 +948,12 @@ Note:
     <system:String x:Key="Connection.SelectItem">Select Item</system:String>
     <system:String x:Key="Connection.TouchMode">Touch Mode</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (Deprecated)</system:String>
-    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;Switch to ADB Input anyway?</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch to MaaTouch anyway?</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch touch mode back to the default Minitouch?</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">Using LDPlayer with MaaTouch touch mode is known to cause abnormally slow swipe operations (the actual swipe duration far exceeds the configured value), which may cause subsequent actions to execute before a swipe finishes, leading to various issues.</system:String>
+    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch (Default)</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD Touch (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu Touch (Experimental)</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">Unless no other touch mode works, ADB Input is not recommended (it is only for physical devices running an older OS version).&#10;ADB Input swipes tend to drift, so swipe speed is set very slow and swipe distances differ from other modes; it cannot be used in scenarios requiring precise coordinate control.</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input is only for physical devices running an older OS version. Do not use it if other modes work.&#10;ADB Input swipes tend to drift, so swipe speed is set very slow and swipe distances differ from other modes; it cannot be used in scenarios requiring precise coordinate control.&#10;&#10;MaaFwAdb does not support extra swipe, so pages that rely on extra swipe to prevent overshooting will overshoot in this mode.&#10;An extra swipe is a short "brake" swipe appended perpendicular to the end of the main swipe (tracing an L-shaped 90° turn) to counteract list inertia.</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">Attempting to reconnect</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">Trying to start the emulator</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">Trying to start the PC client</system:String>
@@ -1331,9 +1329,18 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="Guide.User">User Guide</system:String>
     <system:String x:Key="Guide.ViewLog">You can go to "{key=Settings.Title} - {key=Settings.IssueReport.Title} - {key=Error.OpenDebugFolder}" to view logs and understand the specific cause of the error.</system:String>
     <system:String x:Key="InferenceBackend">Inference Backend</system:String>
+    <system:String x:Key="InferenceBackend.OpenVino">OpenVINO (Experimental)</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice">OpenVINO device</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Cpu">CPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Hybrid">Hybrid (CPU+NPU)</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoDevice.Npu">NPU</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoExtensionMissing.Warning">OpenVINO extension pack (extensions/openvino/) not found. Download and extract the extension pack into the MAA directory and restart to enable OpenVINO.</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoHybrid.Warning">OpenVINO Hybrid is experimental: OCR runs on OpenVINO CPU, while NPU only accelerates ONNX sessions — it is not full-pipeline NPU acceleration. It requires a working Intel NPU driver; some models or driver versions may be incompatible and cause crashes or an automatic fallback to CPU. Validate tasks on a small scale first.</system:String>
+    <system:String x:Key="InferenceBackend.OpenVinoNpu.Warning">OpenVINO NPU is experimental: it requires a working Intel NPU driver. Some models or driver versions may be incompatible and cause crashes or an automatic fallback to CPU. Validate tasks on a small scale first.</system:String>
+    <system:String x:Key="InferenceBackend.Unavailable.Warning">The selected OpenVINO backend is unavailable in this build or on this device; falling back to an available inference backend.</system:String>
     <system:String x:Key="InferenceBackendAuto">Auto (Recommended)</system:String>
     <system:String x:Key="InferenceBackendDirectML">DirectML</system:String>
-    <system:String x:Key="InferenceBackendTip" xml:space="preserve">Select the execution provider for model inference.&#10;Auto mode selects the most stable provider (DirectML); WebGPU is still experimental.</system:String>
+    <system:String x:Key="InferenceBackendTip" xml:space="preserve">Select the execution provider for model inference.&#10;Auto mode selects the most stable provider (DirectML); WebGPU is still experimental. OpenVINO targets Intel CPU/NPU and requires the matching driver and runtime.</system:String>
     <system:String x:Key="InferenceBackendWebGpu">WebGPU (Experimental)</system:String>
     <system:String x:Key="Infrast.ContinueTraining">After training is complete, try to continue mastering the current Skill</system:String>
     <system:String x:Key="Infrast.Custom.File">Base Configuration</system:String>
@@ -1840,16 +1847,15 @@ When difficulty ≥ N6, 6★ Hope cost +1; some squads may be unable to recruit 
     <system:String x:Key="Settings.Language.SwitchNow">Switch</system:String>
     <system:String x:Key="Settings.Language.Title">Language</system:String>
     <system:String x:Key="Settings.Notification.Title">Notifications</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DefaultDeprecatedMessage">The system default GPU ({0}) for inference acceleration has known compatibility issues, so GPU acceleration is turned off and CPU inference is used instead.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DefaultUnavailableMessage">The system default GPU ({0}) for inference acceleration is unavailable, so GPU acceleration is turned off and CPU inference is used instead.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">The selected GPU ({0}) for inference acceleration has known compatibility issues, which may cause recognition errors, misalignment, or other unexpected results.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedSuffix">Compatibility issues</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">The selected GPU ({0}) for inference acceleration has known compatibility issues, which may cause recognition errors, misalignment, or other unexpected results.\nIt is recommended to switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">Don’t use</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">The driver information of the selected GPU ({0}) for inference acceleration cannot be read. The driver may not be installed correctly or may be in an abnormal state, which may cause compatibility issues.\nIt is recommended to update or reinstall the graphics driver, or switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">The driver version ({1}, release date: {2}) of the selected GPU ({0}) for inference acceleration is over {3} years old, which may cause compatibility issues.\nIt is recommended to update the graphics driver or switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">It is recommended to switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">System default GPU</system:String>
     <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">Unavailable</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverInfoUnavailableMessage">The driver information of the selected Intel NPU ({0}) cannot be read. The driver may not be installed correctly or may be in an abnormal state.\nIt is recommended to update or reinstall the Intel NPU driver, or switch to OpenVINO CPU or another backend in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverOutdatedMessage">The driver version ({1}, release date: {2}) of the selected Intel NPU ({0}) is over {3} years old, which may cause compatibility issues.\nIt is recommended to update the Intel NPU driver or switch to another backend in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
+    <system:String x:Key="Settings.Performance.Npu.DriverVersionTooOldMessage">The driver version ({1}) of the selected Intel NPU ({0}) is below the minimum version ({2}) recommended for OpenVINO 2026.1, which may cause model compilation failures, hangs, or automatic fallback to CPU.\nIt is recommended to update the Intel NPU driver.</system:String>
     <system:String x:Key="Settings.Performance.Title">Performance</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">Use GPU for inference acceleration</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">Using GPU inference can significantly reduce CPU load with minimal GPU usage</system:String>
@@ -2057,8 +2063,7 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAA is running tasks</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">Task Name(s)</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">Manual entry of stage names</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">Supports most mainline stages, all resource stages, and all normal stages of current SS events (e.g. 4-10, CE-5, AP-4, H10-1-Hard)
-Enter a resource stage prefix alone (CE/LS/CA/AP/SK) to automatically select the highest open auto-deployable stage
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">Support most main stage names + stage names from the original list (e.g. 4-10, AP-5, H10-1-Hard, etc.)
 At the end of the stage, enter ｢Normal/Hard｣ to switch difficulty: Chapters 10-14 use Standard/Adverse, Chapters 15+ use Normal/Raid
 Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS rerun events</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">Bars</system:String>
@@ -2302,12 +2307,12 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">Restart MAA and switch the configuration two minutes before the scheduled start</system:String>
     <system:String x:Key="TaskQueue.SelectAll">Select All</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP">AP</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP: Purchase Certificate</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA">CA</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA: Skill Summary</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE">CE</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE: LMD</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP-5">AP-5</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP-5: Purchase Certificate</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA-5">CA-5</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA-5: Skill Summary</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE-6">CE-6</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE-6: LMD</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Caster">Cst</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Defender">Def</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Guard">Grd</system:String>
@@ -2316,8 +2321,8 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Stage.ChipShort.Specialist">Spc</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Supporter">Sup</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Vanguard">Pio</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS">LS</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS: Battle Record</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS-6">LS-6</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS-6: Battle Record</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.DaysLeftOpen" xml:space="preserve">Days left open:&#160;</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Default">Cur/Last</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">Inv:</system:String>
@@ -2336,8 +2341,8 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Stage.PR-D-1">Grd/Spc Ⅰ</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D-2">Grd/Spc Ⅱ</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D.Tip">PR-D-1/2: {0}&amp;{1} Chip</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK">SK</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK: Carbon</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK-5">SK-5</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK-5: Carbon</system:String>
     <system:String x:Key="TaskQueue.Stage.TodaysStage.Tip" xml:space="preserve">Today's open stages:&#160;</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutEnabled">Detect stalled log updates</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutMinutes">Log output stall timeout (min)</system:String>
