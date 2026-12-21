@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <mutex>
 #include <ranges>
 
 #include "MaaUtils/NoWarningCV.hpp"
@@ -26,6 +27,7 @@ struct OcrPack::Impl
     std::filesystem::path det_model_path;
     std::filesystem::path rec_model_path;
     std::filesystem::path rec_label_path;
+    std::once_flag class_type_once;
     std::string class_type;
 };
 
@@ -88,9 +90,7 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
 
     auto costs =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count();
-    if (m_impl->class_type.empty()) {
-        m_impl->class_type = utils::demangle(typeid(*this).name());
-    }
+    std::call_once(m_impl->class_type_once, [this] { m_impl->class_type = utils::demangle(typeid(*this).name()); });
     const std::string& class_type = m_impl->class_type;
     if (!base_roi) {
         Log.trace(class_type, raw_results, without_det ? "by OCR Rec" : "by OCR Pipeline", ", cost", costs, "ms");
@@ -146,12 +146,10 @@ bool OcrPack::check_and_load()
 
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <cmath>
 #include <format>
 #include <fstream>
 #include <map>
-#include <mutex>
 #include <numeric>
 #include <utility>
 
@@ -176,7 +174,6 @@ constexpr int kDetMaxCandidates = 3000;
 
 constexpr int kRecImgH = 48;
 constexpr int kRecImgW = 320;
-// ncnn 逐行（batch=1）推理无需跨 6 框拉齐补边，每框按自身宽高比（下限 320）即可
 constexpr float kRecMean[3] = { 127.5f, 127.5f, 127.5f };
 constexpr float kRecNorm[3] = { 1.f / 127.5f, 1.f / 127.5f, 1.f / 127.5f };
 
@@ -656,21 +653,21 @@ cv::Mat asst::OcrPackNcnn::crop_rotated(const cv::Mat& image, const DetBox& box)
     return crop;
 }
 
-std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(
+bool asst::OcrPackNcnn::recognize_line(
     const cv::Mat& line_in,
-    float max_wh_ratio,
+    Result& result,
     ncnn::Allocator* blob_alloc,
     ncnn::Allocator* workspace_alloc) const
 {
     cv::Mat line = ensure_continuous_bgr(line_in);
     if (line.empty()) {
-        return { std::string(), 0.f };
+        LogError << __FUNCTION__ << "empty input line";
+        return false;
     }
 
-    // fastdeploy RecognizerPreprocessor::OcrRecognizerResizeImage：画布宽度按同批最大宽高比加宽，保持行内比例。
-    // 静态宽度的 rec 模型（pnnx 无法动态转换时）只能固定 320，长行横向压缩
-    const int img_w = m_rec_dynamic_width ? static_cast<int>(kRecImgH * max_wh_ratio) : kRecImgW;
+    // 动态模型按每行自身的宽高比确定画布宽度，最小为 320。静态模型固定为 320，长行横向压缩。
     const float ratio = static_cast<float>(line.cols) / static_cast<float>(line.rows);
+    const int img_w = m_rec_dynamic_width ? std::max(kRecImgW, static_cast<int>(kRecImgH * ratio)) : kRecImgW;
     const int resize_w = ceilf(kRecImgH * ratio) > img_w ? img_w : static_cast<int>(ceilf(kRecImgH * ratio));
     cv::Mat resized;
     cv::resize(line, resized, cv::Size(resize_w, kRecImgH), 0, 0, cv::INTER_LINEAR);
@@ -679,6 +676,10 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(
 
     // 同 det，用 PIXEL_BGR 不转 RGB，对齐 fastdeploy rec_preprocessor.cc
     ncnn::Mat in = ncnn::Mat::from_pixels(canvas.data, ncnn::Mat::PIXEL_BGR, img_w, kRecImgH);
+    if (in.empty()) {
+        LogError << __FUNCTION__ << "failed to create rec input";
+        return false;
+    }
     in.substract_mean_normalize(kRecMean, kRecNorm);
 
     ncnn::Mat out;
@@ -690,10 +691,9 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(
         if (workspace_alloc) {
             ex.set_workspace_allocator(workspace_alloc);
         }
-        ex.input("in0", in);
-        if (ex.extract("out0", out) != 0) {
-            LogError << __FUNCTION__ << "rec extract failed";
-            return { std::string(), 0.f };
+        if (ex.input("in0", in) != 0 || ex.extract("out0", out) != 0 || out.empty()) {
+            LogError << __FUNCTION__ << "rec inference failed";
+            return false;
         }
     }
     const int T = out.h;
@@ -710,9 +710,10 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(
         int best = 0;
         float best_v = row[0];
         if (nc >= 4) {
-            float v0 = row[0], v1 = row[1], v2 = row[2], v3 = row[3];
-            int i0 = 0, i1 = 1, i2 = 2, i3 = 3;
-            int c = 4;
+            // 各路与标量循环共用初值，避免首组的 NaN 使后续有限值无法参与比较。
+            float v0 = row[0], v1 = row[0], v2 = row[0], v3 = row[0];
+            int i0 = 0, i1 = 0, i2 = 0, i3 = 0;
+            int c = 0;
             for (; c + 3 < nc; c += 4) {
                 const float r0 = row[c], r1 = row[c + 1], r2 = row[c + 2], r3 = row[c + 3];
                 if (r0 > v0) {
@@ -783,7 +784,9 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(
     if (count == 0 || std::isnan(score)) {
         score = 0.f;
     }
-    return { std::move(text), score };
+    result.text = std::move(text);
+    result.score = score;
+    return true;
 }
 
 asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_in, bool without_det)
@@ -793,27 +796,22 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
     }
     cv::Mat image = ensure_continuous_bgr(image_in);
 
-    const float base_ratio = static_cast<float>(kRecImgW * 1.0 / kRecImgH);
-    auto line_ratio = [](const cv::Mat& m) {
-        return static_cast<float>(m.cols * 1.0 / m.rows);
-    };
-
-    ResultsVec results;
-    if (without_det) {
-        auto [text, score] = recognize_line(image, std::max(base_ratio, line_ratio(image)));
-        results.emplace_back(Rect(0, 0, image.cols, image.rows), score, std::move(text));
-        return results;
+    std::vector<DetBox> boxes;
+    if (!without_det) {
+        boxes = detect(image);
+        // 全图 det 的特征图缓存超过 200 MB，用完即释放；下次 det 重新分配，耗时约多 15%
+        // ncnn::PoolAllocator 内部带锁，clear 只释放空闲块，不影响共享同一 det 的并发识别
+        m_det->blob_pool.clear();
+        m_det->workspace_pool.clear();
     }
 
-    const std::vector<DetBox> boxes = detect(image);
-    // 全图 det 的特征图缓存超过 200 MB，用完即释放；下次 det 重新分配，耗时约多 15%
-    // ncnn::PoolAllocator 内部带锁，clear 只释放空闲块，不影响共享同一 det 的并发识别
-    m_det->blob_pool.clear();
-    m_det->workspace_pool.clear();
     if (boxes.empty()) {
-        // 对齐 fastdeploy PPOCRv2::BatchPredict：det 无框时整图当一行送 rec
-        auto [text, score] = recognize_line(image, std::max(base_ratio, line_ratio(image)));
-        results.emplace_back(Rect(0, 0, image.cols, image.rows), score, std::move(text));
+        // 跳过检测或未检测到文本框时，整图作为一行识别。
+        ResultsVec results(1);
+        if (!recognize_line(image, results.front())) {
+            return {};
+        }
+        results.front().rect = Rect(0, 0, image.cols, image.rows);
         return results;
     }
 
@@ -823,32 +821,33 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
         crops.emplace_back(crop_rotated(image, box));
     }
 
-    // ncnn 逐行推理：每框按自身宽高比（下限 base_ratio = 320/48）独立计算宽度；
-    // 多框时在外层按宽度降序（LPT）做 OpenMP 跨框并行，内层自动单线程，消除逐层 OpenMP barrier 开销
+    // 宽行优先分配给 OpenMP 工作线程，按检测顺序写入结果。
     std::vector<float> ratios;
     ratios.reserve(crops.size());
     for (const auto& c : crops) {
-        ratios.emplace_back(line_ratio(c));
+        ratios.emplace_back(c.empty() ? 0.f : static_cast<float>(c.cols) / c.rows);
     }
     std::vector<size_t> order(crops.size());
     std::iota(order.begin(), order.end(), 0);
     std::ranges::stable_sort(order, [&](size_t a, size_t b) { return ratios[a] > ratios[b]; });
 
-    std::vector<std::pair<std::string, float>> rec(crops.size());
-    ncnn_helper::parallel_for_with_pools(
+    ResultsVec results(boxes.size());
+    const bool ok = ncnn_helper::parallel_for_with_pools(
         order.size(),
         m_cpu_threads,
         [&](size_t k, ncnn::Allocator* blob_alloc, ncnn::Allocator* ws_alloc) {
             const size_t idx = order[k];
-            rec[idx] = recognize_line(crops[idx], std::max(base_ratio, ratios[idx]), blob_alloc, ws_alloc);
-            return true;
+            return recognize_line(crops[idx], results[idx], blob_alloc, ws_alloc);
         });
+    if (!ok) {
+        return {};
+    }
 
     for (size_t i = 0; i < boxes.size(); ++i) {
         const auto& pts = boxes[i].pts;
         const auto [left, right] = std::minmax({ pts[0].x, pts[1].x, pts[2].x, pts[3].x });
         const auto [top, bottom] = std::minmax({ pts[0].y, pts[1].y, pts[2].y, pts[3].y });
-        results.emplace_back(Rect(left, top, right - left, bottom - top), rec[i].second, std::move(rec[i].first));
+        results[i].rect = Rect(left, top, right - left, bottom - top);
     }
     return results;
 }
