@@ -1331,8 +1331,7 @@
                 <Grid
                     Grid.Column="1"
                     Margin="10"
-                    VerticalAlignment="Top"
-                    IsEnabled="{Binding Run.Idle}">
+                    VerticalAlignment="Top">
                     <!--  列表选择变化时，设置区按选中项在列表中的位置上下切换  -->
                     <controls:TransitioningContentControl
                         TransitionFade="True"
@@ -1360,135 +1359,139 @@
                                 <toolbox:ReclamationUserControl DataContext="{x:Static toolbox_vms:ReclamationUserControlModel.Instance}" />
                             </Grid>
 
-                            <!--  隐秘战线  -->
-                            <Grid Grid.Row="0" Visibility="{c:Binding 'SelectedMiniGameItem.IsSecretFront'}">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition />
-                                    <RowDefinition />
-                                </Grid.RowDefinitions>
-                                <ComboBox
-                                    Margin="0"
-                                    hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.SecretFront.Ending}"
-                                    ItemsSource="{Binding SecretFrontEndingList}"
-                                    SelectedValue="{Binding SecretFrontEnding}" />
-                                <ComboBox
-                                    Grid.Row="1"
-                                    Margin="0,10"
-                                    hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.SecretFront.Event}"
-                                    DisplayMemberPath="Display"
-                                    ItemsSource="{Binding SecretFrontEventList}"
-                                    SelectedValue="{Binding SecretFrontEvent}"
-                                    SelectedValuePath="Value" />
-                            </Grid>
+                            <!--  控件区：运行中整体禁用，提示区不门控  -->
+                            <Grid Grid.Row="0" IsEnabled="{Binding Run.Idle}">
+                                <!--  隐秘战线  -->
+                                <Grid Grid.Row="0" Visibility="{c:Binding 'SelectedMiniGameItem.IsSecretFront'}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <ComboBox
+                                        Margin="0"
+                                        hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.SecretFront.Ending}"
+                                        ItemsSource="{Binding SecretFrontEndingList}"
+                                        SelectedValue="{Binding SecretFrontEnding}" />
+                                    <ComboBox
+                                        Grid.Row="1"
+                                        Margin="0,10"
+                                        hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.SecretFront.Event}"
+                                        DisplayMemberPath="Display"
+                                        ItemsSource="{Binding SecretFrontEventList}"
+                                        SelectedValue="{Binding SecretFrontEvent}"
+                                        SelectedValuePath="Value" />
+                                </Grid>
 
-                            <!--  自动提升潜能  -->
-                            <Grid Grid.Row="0" Visibility="{c:Binding 'SelectedMiniGameItem.IsAutoRaisePotential'}">
-                                <CheckBox Margin="0,10,0,0" IsChecked="{Binding MiniGameUseNormalToken}">
-                                    <TextBlock Text="{DynamicResource Toolbox.MiniGame.AutoRaisePotential.UseNormalToken}" TextWrapping="Wrap" />
-                                </CheckBox>
-                            </Grid>
+                                <!--  自动提升潜能  -->
+                                <Grid Grid.Row="0" Visibility="{c:Binding 'SelectedMiniGameItem.IsAutoRaisePotential'}">
+                                    <CheckBox Margin="0,10,0,0" IsChecked="{Binding MiniGameUseNormalToken}">
+                                        <TextBlock Text="{DynamicResource Toolbox.MiniGame.AutoRaisePotential.UseNormalToken}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </Grid>
 
-                            <!--  缺口材料合成  -->
-                            <Grid Grid.Row="0" Visibility="{c:Binding 'SelectedMiniGameItem.IsMaterialSynthesis'}">
+                                <!--  缺口材料合成  -->
+                                <Grid Grid.Row="0" Visibility="{c:Binding 'SelectedMiniGameItem.IsMaterialSynthesis'}">
+                                    <StackPanel
+                                        Margin="0,10,0,0"
+                                        HorizontalAlignment="Left"
+                                        Orientation="Horizontal">
+                                        <controls:TextBlock Text="{DynamicResource Toolbox.MiniGame.MaterialSynthesis.DemoVideo}" />
+                                        <controls:TooltipBlock>
+                                            <controls:TooltipBlock.CustomToolTip>
+                                                <MediaElement
+                                                    Width="592"
+                                                    Height="194"
+                                                    IsMuted="True"
+                                                    LoadedBehavior="Play"
+                                                    Source="{Binding Source={x:Static ui_vms:ToolboxViewModel.MaterialSynthesisVideoPath}}" />
+                                            </controls:TooltipBlock.CustomToolTip>
+                                        </controls:TooltipBlock>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!--  活动商店  -->
                                 <StackPanel
-                                    Margin="0,10,0,0"
-                                    HorizontalAlignment="Left"
-                                    Orientation="Horizontal">
-                                    <controls:TextBlock Text="{DynamicResource Toolbox.MiniGame.MaterialSynthesis.DemoVideo}" />
-                                    <controls:TooltipBlock>
-                                        <controls:TooltipBlock.CustomToolTip>
-                                            <MediaElement
-                                                Width="592"
-                                                Height="194"
-                                                IsMuted="True"
-                                                LoadedBehavior="Play"
-                                                Source="{Binding Source={x:Static ui_vms:ToolboxViewModel.MaterialSynthesisVideoPath}}" />
-                                        </controls:TooltipBlock.CustomToolTip>
-                                    </controls:TooltipBlock>
+                                    Grid.Row="0"
+                                    Margin="0"
+                                    Visibility="{c:Binding 'SelectedMiniGameItem.IsEventShop'}">
+                                    <controls:TextBlock
+                                        Margin="8,0,0,5"
+                                        HorizontalAlignment="Left"
+                                        Text="{DynamicResource Toolbox.MiniGame.EventShop.Blacklist.Tip}"
+                                        TextWrapping="Wrap" />
+                                    <hc:CheckComboBox
+                                        MinWidth="180"
+                                        HorizontalAlignment="Stretch"
+                                        hc:InfoElement.Placeholder="{DynamicResource Toolbox.MiniGame.EventShop.CommonItems.Tip}"
+                                        hc:ListBoxAttach.SelectedItems="{Binding EventShopBlackListSelectedItems}"
+                                        ItemsSource="{Binding EventShopBlackListItems}"
+                                        SelectionMode="Multiple">
+                                        <hc:CheckComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Image
+                                                        Width="18"
+                                                        Height="18"
+                                                        VerticalAlignment="Center"
+                                                        Source="{Binding Value, Converter={StaticResource ItemImageConverter}}" />
+                                                    <TextBlock
+                                                        Margin="4,0,0,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="{Binding Display}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </hc:CheckComboBox.ItemTemplate>
+                                    </hc:CheckComboBox>
+                                    <CheckBox
+                                        Margin="0,8,0,0"
+                                        Content="{DynamicResource Toolbox.MiniGame.EventShop.Other}"
+                                        IsChecked="{Binding EventShopBlackListOther}" />
+                                    <TextBox
+                                        Margin="0,8,0,0"
+                                        hc:InfoElement.Title="{DynamicResource Mall.Blacklist}"
+                                        Style="{StaticResource TextBoxExtend}"
+                                        Text="{Binding EventShopBlackList, UpdateSourceTrigger=PropertyChanged}"
+                                        Visibility="{c:Binding EventShopBlackListOther}" />
                                 </StackPanel>
+
+                                <!--  卫戍协议极速模拟  -->
+                                <StackPanel
+                                    Grid.Row="0"
+                                    Margin="0,10,0,0"
+                                    Visibility="{c:Binding 'SelectedMiniGameItem.IsStrongholdProtocol'}">
+                                    <ComboBox
+                                        hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Theme}"
+                                        DisplayMemberPath="Display"
+                                        ItemsSource="{Binding StrongholdProtocolSeasonList}"
+                                        SelectedValue="{Binding StrongholdProtocolSeason}"
+                                        SelectedValuePath="Value"
+                                        Visibility="{c:Binding IsStrongholdProtocolBadgeMode}" />
+                                    <ComboBox
+                                        Margin="0,10,0,0"
+                                        hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Mode}"
+                                        DisplayMemberPath="Display"
+                                        ItemsSource="{Binding StrongholdProtocolModeList}"
+                                        SelectedValue="{Binding StrongholdProtocolMode}"
+                                        SelectedValuePath="Value"
+                                        Visibility="{c:Binding '!IsStrongholdProtocolAlliance'}" />
+                                    <ComboBox
+                                        Margin="0,10,0,0"
+                                        hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Target}"
+                                        DisplayMemberPath="Display"
+                                        ItemsSource="{Binding StrongholdProtocolTargetList}"
+                                        SelectedValue="{Binding StrongholdProtocolTarget}"
+                                        SelectedValuePath="Value"
+                                        Visibility="{c:Binding IsStrongholdProtocolParamsVisible}" />
+                                    <hc:NumericUpDown
+                                        Margin="0,10,0,0"
+                                        hc:InfoElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Runs}"
+                                        Maximum="999"
+                                        Minimum="1"
+                                        Visibility="{c:Binding IsStrongholdProtocolParamsVisible}"
+                                        Value="{Binding StrongholdProtocolRuns}" />
+                                </StackPanel>
+
                             </Grid>
-
-                            <!--  活动商店  -->
-                            <StackPanel
-                                Grid.Row="0"
-                                Margin="0"
-                                Visibility="{c:Binding 'SelectedMiniGameItem.IsEventShop'}">
-                                <controls:TextBlock
-                                    Margin="8,0,0,5"
-                                    HorizontalAlignment="Left"
-                                    Text="{DynamicResource Toolbox.MiniGame.EventShop.Blacklist.Tip}"
-                                    TextWrapping="Wrap" />
-                                <hc:CheckComboBox
-                                    MinWidth="180"
-                                    HorizontalAlignment="Stretch"
-                                    hc:InfoElement.Placeholder="{DynamicResource Toolbox.MiniGame.EventShop.CommonItems.Tip}"
-                                    hc:ListBoxAttach.SelectedItems="{Binding EventShopBlackListSelectedItems}"
-                                    ItemsSource="{Binding EventShopBlackListItems}"
-                                    SelectionMode="Multiple">
-                                    <hc:CheckComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal">
-                                                <Image
-                                                    Width="18"
-                                                    Height="18"
-                                                    VerticalAlignment="Center"
-                                                    Source="{Binding Value, Converter={StaticResource ItemImageConverter}}" />
-                                                <TextBlock
-                                                    Margin="4,0,0,0"
-                                                    VerticalAlignment="Center"
-                                                    Text="{Binding Display}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </hc:CheckComboBox.ItemTemplate>
-                                </hc:CheckComboBox>
-                                <CheckBox
-                                    Margin="0,8,0,0"
-                                    Content="{DynamicResource Toolbox.MiniGame.EventShop.Other}"
-                                    IsChecked="{Binding EventShopBlackListOther}" />
-                                <TextBox
-                                    Margin="0,8,0,0"
-                                    hc:InfoElement.Title="{DynamicResource Mall.Blacklist}"
-                                    Style="{StaticResource TextBoxExtend}"
-                                    Text="{Binding EventShopBlackList, UpdateSourceTrigger=PropertyChanged}"
-                                    Visibility="{c:Binding EventShopBlackListOther}" />
-                            </StackPanel>
-
-                            <!--  卫戍协议极速模拟  -->
-                            <StackPanel
-                                Grid.Row="0"
-                                Margin="0,10,0,0"
-                                Visibility="{c:Binding 'SelectedMiniGameItem.IsStrongholdProtocol'}">
-                                <ComboBox
-                                    hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Theme}"
-                                    DisplayMemberPath="Display"
-                                    ItemsSource="{Binding StrongholdProtocolSeasonList}"
-                                    SelectedValue="{Binding StrongholdProtocolSeason}"
-                                    SelectedValuePath="Value"
-                                    Visibility="{c:Binding IsStrongholdProtocolBadgeMode}" />
-                                <ComboBox
-                                    Margin="0,10,0,0"
-                                    hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Mode}"
-                                    DisplayMemberPath="Display"
-                                    ItemsSource="{Binding StrongholdProtocolModeList}"
-                                    SelectedValue="{Binding StrongholdProtocolMode}"
-                                    SelectedValuePath="Value"
-                                    Visibility="{c:Binding '!IsStrongholdProtocolAlliance'}" />
-                                <ComboBox
-                                    Margin="0,10,0,0"
-                                    hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Target}"
-                                    DisplayMemberPath="Display"
-                                    ItemsSource="{Binding StrongholdProtocolTargetList}"
-                                    SelectedValue="{Binding StrongholdProtocolTarget}"
-                                    SelectedValuePath="Value"
-                                    Visibility="{c:Binding IsStrongholdProtocolParamsVisible}" />
-                                <hc:NumericUpDown
-                                    Margin="0,10,0,0"
-                                    hc:InfoElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Runs}"
-                                    Maximum="999"
-                                    Minimum="1"
-                                    Visibility="{c:Binding IsStrongholdProtocolParamsVisible}"
-                                    Value="{Binding StrongholdProtocolRuns}" />
-                            </StackPanel>
 
                             <Viewbox
                                 Grid.Row="1"
