@@ -93,6 +93,7 @@ public class ToolboxViewModel : Screen
             StrongholdProtocolSeasonList.RefreshLocalization();
             StrongholdProtocolModeList.RefreshLocalization();
             StrongholdProtocolTargetList.RefreshLocalization();
+            UpdateMiniGameTaskList();
             if (SelectedMiniGameItem?.IsStrongholdProtocol == true && IsStrongholdProtocolParamsVisible)
             {
                 MiniGameTip = GetMiniGameTip(MiniGameTaskName);
@@ -2775,6 +2776,8 @@ public class ToolboxViewModel : Screen
 
         public string Category { get; set; } = string.Empty;
 
+        public bool IsEnabled { get; set; } = true;
+
         public bool IsSecretFront => Value == "MiniGame@SecretFront";
 
         public bool IsPixelPaint => Value is "MiniGame@PixelPaint" or "MiniGame@PixelPaint@Begin";
@@ -2788,6 +2791,8 @@ public class ToolboxViewModel : Screen
         public bool IsReclamation => Value == "Reclamation";
 
         public bool IsStrongholdProtocol => Value == "StrongholdProtocol@Farm@Begin";
+
+        public bool IsOriginiteHunter => Value == "OriginiteHunter";
     }
 
     public static string MaterialSynthesisVideoPath => Path.Combine(PathsHelper.BaseDir, "Res", "Video", "MaterialSynthesis.mp4");
@@ -2825,6 +2830,11 @@ public class ToolboxViewModel : Screen
 
     public bool IsReclamationSelected => SelectedMiniGameItem?.IsReclamation == true;
 
+    public bool IsOriginiteHunterSelected => SelectedMiniGameItem?.IsOriginiteHunter == true;
+
+    [PropertyDependsOn(nameof(SelectedMiniGameItem))]
+    public bool IsSelectedMiniGameEnabled => SelectedMiniGameItem?.IsEnabled ?? false;
+
     public static void UpdateMiniGameTaskList()
     {
         var categorizedItems = Instances.StageManager.MiniGameEntries
@@ -2840,12 +2850,19 @@ public class ToolboxViewModel : Screen
                     category = LocalizationHelper.GetString(defaultCategoryKey);
                 }
 
+                var primaryDisplay = string.IsNullOrEmpty(t.DisplayKey)
+                    ? t.Display
+                    : (LocalizationHelper.TryGetString(t.DisplayKey, out var loc) ? loc : t.Display);
+                bool isAdapted = t.IsAdapted;
+                var display = isAdapted
+                    ? primaryDisplay
+                    : $"{primaryDisplay} ({LocalizationHelper.GetString("Common.NotAdapted")})";
+
                 return new MiniGameCategoryItem {
-                    Display = string.IsNullOrEmpty(t.DisplayKey)
-                        ? t.Display
-                        : (LocalizationHelper.TryGetString(t.DisplayKey, out var loc) ? loc : t.Display),
+                    Display = display,
                     Value = t.Value,
                     Category = category,
+                    IsEnabled = isAdapted,
                 };
             })
             .ToList();
@@ -2866,7 +2883,8 @@ public class ToolboxViewModel : Screen
             }
 
             toolbox.SelectedMiniGameItem = toolbox.MiniGameCategoryItems
-                .FirstOrDefault(i => i.Value == prevSelected)
+                .FirstOrDefault(i => i.Value == prevSelected && i.IsEnabled)
+                ?? toolbox.MiniGameCategoryItems.FirstOrDefault(i => i.IsEnabled)
                 ?? toolbox.MiniGameCategoryItems.FirstOrDefault();
         });
     }
@@ -3705,6 +3723,12 @@ public class ToolboxViewModel : Screen
 
     private async Task StartMiniGameAsync()
     {
+        if (IsOriginiteHunterSelected)
+        {
+            await OriginiteHunterUserControlModel.Instance.StartHunterAsync();
+            return;
+        }
+
         if (!CheckSelectedMiniGameReady())
         {
             return;

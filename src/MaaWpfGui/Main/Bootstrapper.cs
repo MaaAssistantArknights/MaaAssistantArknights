@@ -1208,6 +1208,8 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         builder.Bind<IMaaApiService>().To<MaaApiService>().InSingletonScope();
 
         builder.Bind<NotificationService>().ToSelf().InSingletonScope();
+        builder.Bind<OriginiteStageCatalog>().ToSelf().InSingletonScope();
+        builder.Bind<OriginiteHunterService>().ToSelf().InSingletonScope();
 
         builder.Bind<OverlayViewModel>().ToSelf().InSingletonScope();
     }
