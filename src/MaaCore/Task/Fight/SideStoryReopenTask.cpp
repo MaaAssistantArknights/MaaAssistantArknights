@@ -1,5 +1,8 @@
 #include "SideStoryReopenTask.h"
 
+#include <algorithm>
+#include <cctype>
+
 #include "Config/GeneralConfig.h"
 #include "Config/Miscellaneous/TilePack.h"
 #include "Config/TaskData.h"
@@ -9,14 +12,15 @@
 #include "Task/ProcessTask.h"
 #include "Task/StageNavigationHelper.h"
 #include "Utils/Logger.hpp"
+#include "Utils/StringMisc.hpp"
 
 void asst::SideStoryReopenTask::set_sidestory_name(std::string sidestory_name)
 {
     std::string upper_prefix = std::move(sidestory_name);
-    std::ranges::transform(upper_prefix, upper_prefix.begin(), [](char ch) -> char {
-        return static_cast<char>(::toupper(ch));
+    std::ranges::transform(upper_prefix, upper_prefix.begin(), [](const char ch) -> char {
+        return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
     });
-    m_sidestory_name = upper_prefix;
+    m_sidestory_name = std::move(upper_prefix);
 }
 
 void asst::SideStoryReopenTask::set_medicine(int medicine)
@@ -212,6 +216,8 @@ asst::SideStoryReopenTask::SelectStageResult asst::SideStoryReopenTask::select_s
     LogTraceFunction;
 
     const auto m_stage_code = m_sidestory_name + "-" + std::to_string(stage_index);
+    std::string replace_m_stage_code = m_stage_code;
+    utils::string_replace_all_in_place(replace_m_stage_code, { { "-", "" } });
     const auto expected_last_task = m_stage_code + "@ClickedCorrectStage";
 
     auto run_nav = [&](const std::string& entry_task) -> SelectStageResult {
@@ -228,13 +234,25 @@ asst::SideStoryReopenTask::SelectStageResult asst::SideStoryReopenTask::select_s
     if (!templ_path.empty()) {
         LogInfo << __FUNCTION__ << "| stage template found, using template matching for" << m_stage_code
                 << "templ:" << templ_path;
-        Task.get<MatchTaskInfo>(m_stage_code + "@ClickStageByTemplate")->templ_names = { templ_path + ".png" };
-        Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage")->text = { m_stage_code };
+        auto click_by_templ = Task.get<MatchTaskInfo>(m_stage_code + "@ClickStageByTemplate");
+        auto clicked_correct = Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage");
+        if (!click_by_templ || !clicked_correct) {
+            LogError << __FUNCTION__ << "| stage template navigation task not found for" << m_stage_code;
+            return SelectStageResult::Failed;
+        }
+        click_by_templ->templ_names = { templ_path + ".png" };
+        clicked_correct->text = { m_stage_code, replace_m_stage_code };
         return run_nav(m_stage_code + "@StageNavigationByTemplateMatchBegin");
     }
 
-    Task.get<OcrTaskInfo>(m_stage_code + "@ClickStageName")->text = { m_stage_code };
-    Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage")->text = { m_stage_code };
+    auto click_stage_name = Task.get<OcrTaskInfo>(m_stage_code + "@ClickStageName");
+    auto clicked_correct = Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage");
+    if (!click_stage_name || !clicked_correct) {
+        LogError << __FUNCTION__ << "| stage ocr navigation task not found for" << m_stage_code;
+        return SelectStageResult::Failed;
+    }
+    click_stage_name->text = { m_stage_code };
+    clicked_correct->text = { m_stage_code, replace_m_stage_code };
     return run_nav(m_stage_code + "@StageNavigationBegin");
 }
 

@@ -4,12 +4,12 @@
 #include <boost/regex.hpp>
 #include <cctype>
 #include <optional>
-#include <ranges>
 
 #include "Config/TaskData.h"
 #include "Task/ProcessTask.h"
 #include "Task/StageNavigationHelper.h"
 #include "Utils/Logger.hpp"
+#include "Utils/StringMisc.hpp"
 
 namespace
 {
@@ -46,9 +46,9 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
 {
     LogTraceFunction;
 
-    clear();
+    // 校验通过后再一次性写入成员变量，避免无效参数破坏已入队任务的原导航状态
 
-    // 已有关卡优先使用 tasks.json 中的逻辑（忽略大小写兜底）
+    // 已有关卡优先使用 tasks.json 中的逻辑（全大写兜底）
     std::string direct_task = stage_name;
     if (!Task.get(direct_task)) {
         std::string upper_name = stage_name;
@@ -63,13 +63,13 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
         }
     }
     if (!direct_task.empty()) {
+        clear();
         m_is_directly = true;
         m_directly_task = direct_task;
-        m_stage_code = direct_task;
+        m_stage_code = std::move(direct_task);
         LogInfo << __FUNCTION__ << "| directly task:" << m_directly_task;
         return true;
     }
-    m_is_directly = false;
 
     // SideStory 第一期普通关通用导航：入口固定为 <XX>-OpenOpt，进图后复用通用扫图找关
     static const boost::regex sidestory_regex(R"(^([A-Za-z]{2})-(\d{1,2})$)");
@@ -81,6 +81,7 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
         });
         const std::string open_task = upper_prefix + "-OpenOpt";
         if (Task.get(open_task)) {
+            clear();
             m_chapter_task = open_task;
             m_stage_code = upper_prefix + "-" + sidestory_sm[2].str();
             LogInfo << __FUNCTION__ << "| sidestory task:" << m_chapter_task << "stage code:" << m_stage_code;
@@ -106,18 +107,20 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
     const std::string& difficulty = stage_sm[4].str();
 
     static const std::string episode_task_prefix = "Episode";
-    m_chapter_task = episode_task_prefix + chapter;
-    Log.info("chapter task", m_chapter_task);
-    if (!Task.get(m_chapter_task)) {
-        Log.error("chapter task not exists", m_chapter_task);
+    std::string next_chapter_task = episode_task_prefix + chapter;
+    Log.info("chapter task", next_chapter_task);
+    if (!Task.get(next_chapter_task)) {
+        Log.error("chapter task not exists", next_chapter_task);
         return false;
     }
 
+    std::vector<std::string> next_difficulty_tasks;
+    bool next_switch_difficulty_after_stage_selection = false;
     if (!difficulty.empty()) {
         std::string upper_difficulty = difficulty;
-        upper_difficulty[0] = static_cast<char>(::toupper(upper_difficulty[0]));
+        upper_difficulty[0] = static_cast<char>(::toupper(static_cast<unsigned char>(upper_difficulty[0])));
         for (size_t i = 1; i < upper_difficulty.size(); ++i) {
-            upper_difficulty[i] = static_cast<char>(::tolower(upper_difficulty[i]));
+            upper_difficulty[i] = static_cast<char>(::tolower(static_cast<unsigned char>(upper_difficulty[i])));
         }
 
         const auto chapter_num = parse_chapter_number(chapter);
@@ -127,21 +130,21 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
         }
 
         const auto mode = get_chapter_difficulty_mode(*chapter_num);
-        m_switch_difficulty_after_stage_selection = mode == ChapterDifficultyMode::PostStageNormalHard;
+        next_switch_difficulty_after_stage_selection = mode == ChapterDifficultyMode::PostStageNormalHard;
         if (mode == ChapterDifficultyMode::PreStageNormalHard) {
             if (upper_difficulty != "Hard" && upper_difficulty != "Normal") {
                 Log.error("only Normal/Hard is supported for chapter 10-14", upper_difficulty);
                 return false;
             }
             static const std::string difficulty_task_prefix = "ChapterDifficulty";
-            m_difficulty_tasks = { difficulty_task_prefix + upper_difficulty };
+            next_difficulty_tasks = { difficulty_task_prefix + upper_difficulty };
         }
         else if (mode == ChapterDifficultyMode::PostStageNormalHard) {
             if (upper_difficulty == "Hard") {
-                m_difficulty_tasks = { "ChangeToRaidDifficulty", "RaidConfirm" };
+                next_difficulty_tasks = { "ChangeToRaidDifficulty", "RaidConfirm" };
             }
             else if (upper_difficulty == "Normal") {
-                m_difficulty_tasks = { "ChangeToNormalDifficulty", "NormalConfirm" };
+                next_difficulty_tasks = { "ChangeToNormalDifficulty", "NormalConfirm" };
             }
             else {
                 Log.error("only Normal/Hard is supported for chapter 15+", upper_difficulty);
@@ -153,7 +156,7 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
             return false;
         }
 
-        for (const auto& difficulty_task : m_difficulty_tasks) {
+        for (const auto& difficulty_task : next_difficulty_tasks) {
             Log.info("difficulty task", difficulty_task);
             if (!Task.get(difficulty_task)) {
                 Log.error("difficulty task not exists", difficulty_task);
@@ -164,8 +167,12 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
 
     std::string upper_prefix = stage_prefix;
     std::ranges::transform(upper_prefix, upper_prefix.begin(), [](const char ch) -> char {
-        return static_cast<char>(::toupper(ch));
+        return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
     });
+    clear();
+    m_chapter_task = std::move(next_chapter_task);
+    m_difficulty_tasks = std::move(next_difficulty_tasks);
+    m_switch_difficulty_after_stage_selection = next_switch_difficulty_after_stage_selection;
     m_stage_code = upper_prefix + chapter + "-" + stage_index;
     Log.info("stage code", m_stage_code);
 
@@ -223,8 +230,13 @@ bool asst::StageNavigationTask::try_last_battle()
         return false;
     }
 
-    Task.get<OcrTaskInfo>("LastBattleStageName")->text = { m_stage_code };
-    Log.info("Try last battle shortcut for", m_stage_code);
+    auto last_battle_task = Task.get<OcrTaskInfo>("LastBattleStageName");
+    if (!last_battle_task) {
+        LogError << __FUNCTION__ << "| task not found: LastBattleStageName";
+        return false;
+    }
+    last_battle_task->text = { m_stage_code };
+    LogInfo << __FUNCTION__ << "| try last battle shortcut for" << m_stage_code;
     // 快路径需要快速失败以回退到完整导航，不用默认重试次数
     return ProcessTask(*this, { "LastBattleStageName" }).set_retry_times(3).run();
 }
@@ -267,16 +279,28 @@ bool asst::StageNavigationTask::swipe_and_find_stage()
     if (!templ_path.empty()) {
         LogInfo << __FUNCTION__ << "| stage template found, using template matching for" << m_stage_code
                 << "templ:" << templ_path;
-        Task.get<MatchTaskInfo>(m_stage_code + "@ClickStageByTemplate")->templ_names = { templ_path + ".png" };
-        Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage")->text = { m_stage_code, replace_m_stage_code };
+        auto click_by_templ = Task.get<MatchTaskInfo>(m_stage_code + "@ClickStageByTemplate");
+        auto clicked_correct = Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage");
+        if (!click_by_templ || !clicked_correct) {
+            LogError << __FUNCTION__ << "| stage template navigation task not found for" << m_stage_code;
+            return false;
+        }
+        click_by_templ->templ_names = { templ_path + ".png" };
+        clicked_correct->text = { m_stage_code, replace_m_stage_code };
         return ProcessTask(*this, { m_stage_code + "@StageNavigationByTemplateMatchBegin" })
             .set_retry_times(RetryTimesDefault)
             .run();
     }
 
     // 无模板，使用 OCR 匹配
-    Task.get<OcrTaskInfo>(m_stage_code + "@ClickStageName")->text = { m_stage_code };
-    Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage")->text = { m_stage_code, replace_m_stage_code };
+    auto click_stage_name = Task.get<OcrTaskInfo>(m_stage_code + "@ClickStageName");
+    auto clicked_correct = Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage");
+    if (!click_stage_name || !clicked_correct) {
+        LogError << __FUNCTION__ << "| stage ocr navigation task not found for" << m_stage_code;
+        return false;
+    }
+    click_stage_name->text = { m_stage_code };
+    clicked_correct->text = { m_stage_code, replace_m_stage_code };
 
     return ProcessTask(*this, { m_stage_code + "@ClickStageName", m_stage_code + "@StageNavigationBegin" })
         .set_retry_times(RetryTimesDefault)
