@@ -792,7 +792,7 @@ Buy Module Data Blocks in the Red Ticket Store (Purchase Certificate area) of th
 :::  
 ::::
 
-Each run visits the enabled stores in green, yellow, then red ticket order. Callers can track completion separately for the green and red ticket stores and skip each for the rest of the month once complete. The yellow ticket store checks stock on every run and currently does not report when items sell out. Do not treat the end of the task as confirmation that the monthly yellow ticket exchange is complete. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
+Each run visits the enabled stores in green, yellow, then red ticket order. Callers can track completion separately for each store and skip it for the rest of the month once complete. `MonthlyYellowTicketCompleted` signals that Module Data Blocks are sold out in the yellow ticket store. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
 
 <details>
 <summary>Example</summary>

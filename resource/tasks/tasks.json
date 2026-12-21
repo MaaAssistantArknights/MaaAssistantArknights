@@ -6371,14 +6371,22 @@
         "postDelay": 1000
     },
     "Monthly@YellowTicket@Store@ChooseTicketType": {
+        "roi": [108, 184, 124, 130],
         "next": ["Monthly@YellowTicket@Store@EnterTicketStore@LoadingIcon", "MonthlyYellowTicketSelected"],
         "onErrorNext": ["Stop"]
     },
     "MonthlyYellowTicketSelected": {
         "doc": "确认高级凭证区已选中，再检查本页的模组数据块",
         "template": "YellowTicket@Store@Selected.png",
-        "roi": [55, 254, 72, 75],
-        "next": ["MonthlyYellowTicketClickModuleDataBlock", "MonthlyYellowTicketSwipe"]
+        "roi": [55, 171, 72, 158],
+        "templThreshold": 0.9,
+        "next": ["MonthlyYellowTicketClickModuleDataBlock", "MonthlyYellowTicketCompleted", "MonthlyYellowTicketSwipe"]
+    },
+    "MonthlyYellowTicketCompleted": {
+        "doc": "模组数据块图标与售罄斜条同时出现时，GUI 记录黄票商店本月兑换完成",
+        "template": "YellowTicket@Store@ModuleDataBlockSoldOut.png",
+        "templThreshold": 0.93,
+        "roi": [250, 139, 1030, 500]
     },
     "MonthlyYellowTicketSwipe": {
         "baseTask": "RedTicket@Store@Swipe",
