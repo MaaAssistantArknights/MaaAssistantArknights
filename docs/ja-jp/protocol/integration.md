@@ -1855,7 +1855,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw（`MaaFwAdb` は廃止済みで、指定時は自動的に `maatouch` にフォールバックします）。MaaFw の場合は対応する `AsstSetConnectionExtras` の呼び出しが必須です。MumuExtras でタッチ強化を有効にする場合も `AsstSetConnectionExtras` を呼び出す必要があり、未設定時は自動的に `minitouch` にフォールバックします。デフォルト minitouch。列挙値：2。  
+タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw（`MaaFwAdb` は廃止済みで、指定時は自動的に `maatouch` にフォールバックします）。MaaFw の場合は対応する `AsstSetConnectionExtras` の呼び出しが必須です。MumuExtras または ModAvdExtras で拡張タッチを有効にする場合も `AsstSetConnectionExtras` を呼び出す必要があり、未設定または利用不可時はそれぞれ `minitouch` / `maatouch` にフォールバックします。デフォルト minitouch。列挙値：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1921,6 +1921,16 @@ JSON 値
   LDPlayer スクリーンショット強化パラメータ
 
   [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) を参照してください
+
+- `ModAVD`  
+  ModAVD スクリーンショット強化およびタッチパラメータ
+
+  [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) を参照してください
+
+- `ARPS`  
+  ARPS スクリーンショットパラメータ
+
+  [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs) を参照してください
 
 - `MaaFw`  
   MaaFw タッチモードパラメータ

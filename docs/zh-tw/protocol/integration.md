@@ -1856,7 +1856,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw（`MaaFwAdb` 已棄用，傳入時自動回退至 `maatouch`）。選擇 MaaFw 時必須相應呼叫 `AsstSetConnectionExtras`；選擇 MumuExtras 時啟用觸控增強需呼叫 `AsstSetConnectionExtras`，未設定時自動降級為 `minitouch`。預設為 minitouch。列舉值：2。  
+觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw（`MaaFwAdb` 已棄用，傳入時自動回退至 `maatouch`）。選擇 MaaFw 時必須相應呼叫 `AsstSetConnectionExtras`；選擇 MumuExtras 或 ModAvdExtras 時啟用增強觸控需呼叫 `AsstSetConnectionExtras`，未設定或不可用時分別自動降級為 `minitouch` / `maatouch`。預設為 minitouch。列舉值：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1922,6 +1922,16 @@ JSON 值
   雷電模擬器截圖增強參數
 
   請參考 [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
+
+- `ModAVD`  
+  ModAVD 截圖增強與觸控參數
+
+  請參考 [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
+
+- `ARPS`  
+  ARPS 截圖參數
+
+  請參考 [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs)
 
 - `MaaFw`  
   MaaFw 觸控模式參數
