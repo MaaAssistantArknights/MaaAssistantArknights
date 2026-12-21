@@ -22,18 +22,11 @@ public:
     bool set_enable_yituliu(bool enable);
 
 private:
-    enum class SelectStageResult
-    {
-        Selected,
-        NotFound,
-        Failed,
-    };
-
     virtual bool _run() override;
     // 判断如果处于普通关页面，直接短路导航
     bool at_normal_page();
     bool navigate_to_normal_page();
-    SelectStageResult select_stage(int stage_index);
+    bool select_stage(int stage_index);
     bool activate_prts();
     bool fight(bool use_medicine, bool use_stone);
     void clear();

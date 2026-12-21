@@ -148,6 +148,11 @@ public class TaskQueueViewModel : Screen
     /// </summary>
     public static CustomTaskUserControlModel CustomTask => CustomTaskUserControlModel.Instance;
 
+    /// <summary>
+    /// Gets SideStory任务Model
+    /// </summary>
+    public static SideStorySettingsUserControlModel SideStoryTask => SideStorySettingsUserControlModel.Instance;
+
     #endregion 长草任务Model
 
     private static readonly IEnumerable<TaskSettingsViewModel> _taskViewModelTypes = InitTaskViewModelList();
@@ -1793,6 +1798,7 @@ public class TaskQueueViewModel : Screen
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.UserDataUpdate"), typeof(UserDataUpdateTask)),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.DepotMaintain"), typeof(DepotMaintainTask)),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.SwitchTheme"), typeof(SwitchThemeTask), introducedVersion: "6.19.0-beta.2"),
+            new GenericCombinedData<Type> { Display = LocalizationHelper.GetString("SideStoryTask"), Value = typeof(SideStoryTask) },
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.Custom"), typeof(CustomTask), isDebugOnly: true),
         ]);
 
