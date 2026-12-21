@@ -2,6 +2,8 @@
 
 #include "AbstractConfigWithTempl.h"
 
+#include <mutex>
+#include <shared_mutex>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -42,9 +44,7 @@ private:
         return task_list;
     }
 
-    static inline std::unordered_set<std::string> m_task_names {};
-
-    static const std::string& task_name_view(const std::string& name) { return *m_task_names.emplace(name).first; }
+    const std::string& task_name_view(const std::string& name) { return *m_task_names.emplace(name).first; }
 
     struct RawCompileResult
     {
@@ -59,6 +59,9 @@ private:
         bool allow_duplicate);
 
 private:
+    TaskPtr get_locked(const std::string& name);
+    bool lazy_parse_locked(const json::value& json);
+    void clear_tasks_locked();
     TaskPtr generate_task_info(const std::string& name);
     TaskPtr generate_match_task_info(
         const std::string& name,
@@ -139,11 +142,13 @@ protected:
 
     virtual bool parse(const json::value& json) override;
 
+    std::unordered_set<std::string> m_task_names;
     std::unordered_set<std::string> m_templ_required;
     std::unordered_map<std::string, TaskStatus> m_task_status;
     std::unordered_map<std::string, json::object> m_json_all_tasks_info;  // 原始的 json 信息
     std::unordered_map<std::string, TaskDerivedPtr> m_raw_all_tasks_info; // 未展开虚任务的任务信息
     std::unordered_map<std::string, TaskPtr> m_all_tasks_info;            // 已展开虚任务的任务信息
+    mutable std::shared_mutex m_mutex;
 };
 
 inline static auto& Task = TaskData::get_instance();
