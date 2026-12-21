@@ -8,6 +8,8 @@
 
 bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
 {
+    m_task_bases.clear();
+
     // ------------------ 肉鸽主题设置 ------------------
     std::string theme = params.get("theme", std::string(RoguelikeTheme::Phantom));
     if (!RoguelikeConfig::is_valid_theme(theme)) {
@@ -130,46 +132,42 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
 
     // 设置层数选点策略，相关逻辑在 RoguelikeStrategyChangeTaskPlugin
     {
-        Task.set_task_base(m_theme + "@Roguelike@Stages", m_theme + "@Roguelike@Stages_default");
+        add_task_base(m_theme + "@Roguelike@Stages", m_theme + "@Roguelike@Stages_default");
         std::string strategy_task = m_theme + "@Roguelike@StrategyChange";
         std::string strategy_task_with_mode = strategy_task + "_mode" + std::to_string(static_cast<int>(mode));
         if (Task.get(strategy_task_with_mode) == nullptr) {
             strategy_task_with_mode = "#none"; // 没有对应的层数选点策略，使用默认策略（避战）
             Log.warn(__FUNCTION__, "No strategy for mode", static_cast<int>(mode));
         }
-        Task.set_task_base(strategy_task, strategy_task_with_mode);
+        add_task_base(strategy_task, strategy_task_with_mode);
 
         // 萨卡兹点刺成锭分队特殊策略
         if (m_theme == "Sarkaz") {
             if (m_mode == RoguelikeMode::Investment && params.get("squad", "") == "点刺成锭分队") {
                 // 启用特殊策略，联动 RoguelikeRoutingTaskPlugin
-                Task.set_task_base(strategy_task, "Sarkaz@Roguelike@StrategyChange-FastInvestment");
+                add_task_base(strategy_task, "Sarkaz@Roguelike@StrategyChange-FastInvestment");
                 // 禁用前 2 层的 <思维负荷干员编队> 功能
-                Task.set_task_base(
-                    "Sarkaz@Roguelike@StageBurdenOperation",
-                    "Sarkaz@Roguelike@StageBurdenOperation-None");
+                add_task_base("Sarkaz@Roguelike@StageBurdenOperation", "Sarkaz@Roguelike@StageBurdenOperation-None");
             }
             else {
                 // 启用前 2 层的 <思维负荷干员编队> 功能
-                Task.set_task_base(
-                    "Sarkaz@Roguelike@StageBurdenOperation",
-                    "Sarkaz@Roguelike@StageBurdenOperation-Start");
+                add_task_base("Sarkaz@Roguelike@StageBurdenOperation", "Sarkaz@Roguelike@StageBurdenOperation-Start");
             }
         }
         // 界园指挥分队特殊策略
         if (m_theme == "JieGarden") {
             if (m_mode == RoguelikeMode::Investment && params.get("squad", "") == "指挥分队" && m_difficulty >= 3) {
                 // 启用特殊策略，联动 RoguelikeRoutingTaskPlugin
-                Task.set_task_base(strategy_task, "JieGarden@Roguelike@StrategyChange_mode1-FastPass");
+                add_task_base(strategy_task, "JieGarden@Roguelike@StrategyChange_mode1-FastPass");
             }
             if (m_mode == RoguelikeMode::Collectible &&
                 params.get("collectible_mode_squad", params.get("squad", "")) == "指挥分队" && m_difficulty >= 3) {
                 // 启用特殊策略，联动 RoguelikeRoutingTaskPlugin
-                Task.set_task_base(strategy_task, "JieGarden@Roguelike@StrategyChange_mode4-FastPass");
+                add_task_base(strategy_task, "JieGarden@Roguelike@StrategyChange_mode4-FastPass");
             }
             if (m_mode == RoguelikeMode::FindPlaytime) {
                 // 启用刷常乐节点策略，联动 RoguelikeRoutingTaskPlugin
-                Task.set_task_base(strategy_task, "JieGarden@Roguelike@StrategyChange_mode20001");
+                add_task_base(strategy_task, "JieGarden@Roguelike@StrategyChange_mode20001");
             }
         }
     }
@@ -250,6 +248,18 @@ std::optional<asst::MonthlySquadTask>
         return std::nullopt;
     }
     return m_monthly_squad_task;
+}
+
+void asst::RoguelikeConfig::add_task_base(std::string task_name, std::string base_task_name)
+{
+    m_task_bases.emplace_back(std::move(task_name), std::move(base_task_name));
+}
+
+void asst::RoguelikeConfig::apply_task_bases() const
+{
+    for (const auto& [task_name, base_task_name] : m_task_bases) {
+        Task.set_task_base(task_name, base_task_name);
+    }
 }
 
 void asst::RoguelikeConfig::clear()

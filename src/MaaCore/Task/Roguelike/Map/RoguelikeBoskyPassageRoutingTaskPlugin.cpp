@@ -20,9 +20,7 @@ bool asst::RoguelikeBoskyPassageRoutingTaskPlugin::load_params([[maybe_unused]] 
         // ———————— 选择导航策略 ————————
         if (m_config->get_mode() == RoguelikeMode::FindPlaytime) {
             m_bosky_routing_strategy = RoutingStrategy::FindPlaytime_JieGarden;
-            int target = m_config->get_find_playTime_target();
-            RoguelikeBoskyPassageMap::get_instance().set_target_subtype(static_cast<RoguelikeBoskySubNodeType>(target));
-            Log.info(__FUNCTION__, "| FindPlaytime mode enabled with target:", target);
+            Log.info(__FUNCTION__, "| FindPlaytime mode enabled with target:", m_config->get_find_playTime_target());
             return true;
         }
 
@@ -81,7 +79,7 @@ bool asst::RoguelikeBoskyPassageRoutingTaskPlugin::_run()
         Log.info(
             __FUNCTION__,
             "| Looking for playtime subtype:",
-            subtype2name(RoguelikeBoskyPassageMap::get_instance().get_target_subtype()));
+            subtype2name(static_cast<RoguelikeBoskySubNodeType>(m_config->get_find_playTime_target())));
 
         // 尝试找到目标节点，使用常乐节点优先的策略
         bosky_decide_and_click(priority_order);

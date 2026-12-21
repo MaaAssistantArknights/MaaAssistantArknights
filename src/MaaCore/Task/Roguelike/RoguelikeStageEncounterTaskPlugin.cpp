@@ -186,12 +186,13 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
             bosky_map.set_node_subtype(bosky_map.get_curr_pos(), RoguelikeBoskySubNodeType::Nian);
         }
 
-        if (bosky_map.get_target_subtype() != RoguelikeBoskySubNodeType::Unknown) {
-            if (bosky_map.get_node_subtype(bosky_map.get_curr_pos()) == bosky_map.get_target_subtype()) {
+        if (m_config->get_mode() == RoguelikeMode::FindPlaytime) {
+            const auto target = static_cast<RoguelikeBoskySubNodeType>(m_config->get_find_playTime_target());
+            if (bosky_map.get_node_subtype(bosky_map.get_curr_pos()) == target) {
                 Log.info(__FUNCTION__, "| Found target playtime node, completing task and exiting");
 
                 auto target_info = basic_info_with_what("RoguelikeJieGardenTargetFound");
-                target_info["details"]["target_subtype"] = subtype2name(bosky_map.get_target_subtype());
+                target_info["details"]["target_subtype"] = subtype2name(target);
                 callback(AsstMsg::SubTaskExtraInfo, target_info);
 
                 // 完成任务，退出
