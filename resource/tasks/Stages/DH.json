@@ -1,8 +1,7 @@
 {
-    "DH-9": {
+    "DH-OpenOpt": {
         "algorithm": "JustReturn",
-        "sub": ["DH-Open"],
-        "next": ["DH-9@SideStoryStage", "DH-9@SwipeToStage"]
+        "next": ["DH-Open"]
     },
     "DH-Open": {
         "action": "ClickSelf",
@@ -18,9 +17,6 @@
         "text": ["极限", "铁人", "大奖"],
         "roi": [934, 280, 234, 124],
         "postDelay": 2000,
-        "next": ["DHChapterToDH", "ChapterSwipeToTheRight"]
-    },
-    "DH-9@SideStoryStage": {
-        "text": ["DH-9"]
+        "next": ["#self", "Stop"]
     }
 }

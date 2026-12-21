@@ -1,18 +1,12 @@
 {
-    "ZT-9": {
+    "ZT-OpenOpt": {
         "algorithm": "JustReturn",
-        "sub": ["ZT-OpenOcr"],
-        "next": ["ZT-9@SideStoryStage", "ZT-9@SwipeToStage"]
+        "next": ["ZT-OpenOcr", "ZT-Open"]
     },
-    "ZT-8": {
-        "algorithm": "JustReturn",
-        "sub": ["ZT-OpenOcr"],
-        "next": ["ZT-8@SideStoryStage", "ZT-8@SwipeToStage"]
-    },
-    "ZT-7": {
-        "algorithm": "JustReturn",
-        "sub": ["ZT-OpenOcr"],
-        "next": ["ZT-7@SideStoryStage", "ZT-7@SwipeToStage"]
+    "ZT-Open": {
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["ZTChapterToZT"]
     },
     "ZT-OpenOcr": {
         "action": "ClickSelf",
@@ -28,15 +22,6 @@
         "text": ["朝见", "双塔"],
         "preDelay": 1000,
         "roi": [1059, 367, 206, 129],
-        "next": ["ChapterSwipeToTheRight"]
-    },
-    "ZT-9@SideStoryStage": {
-        "text": ["ZT-9"]
-    },
-    "ZT-8@SideStoryStage": {
-        "text": ["ZT-8"]
-    },
-    "ZT-7@SideStoryStage": {
-        "text": ["ZT-7"]
+        "next": ["#self", "Stop"]
     }
 }

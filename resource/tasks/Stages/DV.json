@@ -1,18 +1,7 @@
 {
-    "DV-8": {
+    "DV-OpenOpt": {
         "algorithm": "JustReturn",
-        "sub": ["DV-Open"],
-        "next": ["DV-8@SideStoryStage", "DV-8@SwipeToStage"]
-    },
-    "DV-7": {
-        "algorithm": "JustReturn",
-        "sub": ["DV-Open"],
-        "next": ["DV-7@SideStoryStage", "DV-7@SwipeToStage"]
-    },
-    "DV-6": {
-        "algorithm": "JustReturn",
-        "sub": ["DV-Open"],
-        "next": ["DV-6@SideStoryStage", "DV-6@SwipeToStage"]
+        "next": ["DV-Open"]
     },
     "DV-Open": {
         "action": "ClickSelf",
@@ -27,15 +16,6 @@
         "text": ["实验基地"],
         "roi": [1025, 176, 241, 180],
         "postDelay": 2000,
-        "next": ["DVChapterToDV", "ChapterSwipeToTheRight"]
-    },
-    "DV-8@SideStoryStage": {
-        "text": ["DV-8"]
-    },
-    "DV-7@SideStoryStage": {
-        "text": ["DV-7"]
-    },
-    "DV-6@SideStoryStage": {
-        "text": ["DV-6"]
+        "next": ["#self", "Stop"]
     }
 }
