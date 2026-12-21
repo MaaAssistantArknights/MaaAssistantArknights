@@ -51,6 +51,7 @@
             "宝库"
         ],
         "preDelay": 3000,
+        "postDelay": 2000,
         "roi": [1025, 381, 214, 149],
         "next": ["#self", "Stop"]
     }

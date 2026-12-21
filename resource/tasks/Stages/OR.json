@@ -18,6 +18,7 @@
         "action": "ClickSelf",
         "text": ["识七味", "识七", "七味"],
         "preDelay": 3000,
+        "postDelay": 2000,
         "roi": [786, 478, 201, 144],
         "next": ["#self", "Stop"]
     }

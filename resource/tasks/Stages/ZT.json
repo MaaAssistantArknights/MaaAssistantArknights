@@ -21,6 +21,7 @@
         "action": "ClickSelf",
         "text": ["朝见", "双塔"],
         "preDelay": 1000,
+        "postDelay": 2000,
         "roi": [1059, 367, 206, 129],
         "next": ["#self", "Stop"]
     }

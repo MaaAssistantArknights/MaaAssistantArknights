@@ -16,6 +16,7 @@
         "action": "ClickSelf",
         "text": ["未来将至"],
         "preDelay": 1000,
+        "postDelay": 2000,
         "roi": [971, 126, 201, 133],
         "next": ["#self", "Stop"]
     }

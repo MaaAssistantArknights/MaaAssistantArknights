@@ -18,6 +18,7 @@
         "action": "ClickSelf",
         "text": ["盐漠开航", "盐漠", "开航"],
         "preDelay": 3000,
+        "postDelay": 2000,
         "roi": [1000, 414, 202, 137],
         "next": ["#self", "Stop"]
     }

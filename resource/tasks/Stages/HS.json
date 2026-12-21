@@ -19,6 +19,7 @@
         "action": "ClickSelf",
         "text": ["种植", "植地", "地块"],
         "preDelay": 1000,
+        "postDelay": 2000,
         "roi": [787, 495, 207, 137],
         "next": ["#self", "Stop"]
     }

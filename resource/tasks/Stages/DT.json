@@ -1,25 +1,25 @@
 {
     "DT-8": {
         "algorithm": "JustReturn",
-        "sub": ["DT-OpenOpt"],
+        "sub": ["DT-EntryOpt"],
         "next": ["DT-8@SideStoryStage", "DT-8@SwipeToStage"]
     },
     "DT-7": {
         "algorithm": "JustReturn",
-        "sub": ["DT-OpenOpt"],
+        "sub": ["DT-EntryOpt"],
         "next": ["DT-7@SideStoryStage", "DT-7@SwipeToStage"]
     },
     "DT-6": {
         "algorithm": "JustReturn",
-        "sub": ["DT-OpenOpt"],
+        "sub": ["DT-EntryOpt"],
         "next": ["DT-6@SideStoryStage", "DT-6@SwipeToStage"]
     },
     "DT-3": {
         "algorithm": "JustReturn",
-        "sub": ["DT-OpenOpt"],
+        "sub": ["DT-EntryOpt"],
         "next": ["DT-3@SideStoryStage", "DT-3@SwipeToStage"]
     },
-    "DT-OpenOpt": {
+    "DT-EntryOpt": {
         "algorithm": "JustReturn",
         "next": ["DT-OpenOcr", "DT-Open"]
     },

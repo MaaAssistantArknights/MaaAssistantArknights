@@ -16,6 +16,7 @@
         "action": "ClickSelf",
         "text": ["苍白", "平台"],
         "preDelay": 1000,
+        "postDelay": 2000,
         "roi": [1092, 438, 118, 36],
         "next": ["#self", "Stop"]
     }

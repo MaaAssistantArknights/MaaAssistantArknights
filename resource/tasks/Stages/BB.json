@@ -33,6 +33,7 @@
         "action": "ClickSelf",
         "text": ["来"],
         "preDelay": 2000,
+        "postDelay": 2000,
         "roi": [1091, 610, 33, 30],
         "next": ["#self", "Stop"]
     }

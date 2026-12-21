@@ -18,6 +18,7 @@
         "action": "ClickSelf",
         "text": ["瞻望", "圣堂"],
         "preDelay": 4000,
+        "postDelay": 2000,
         "roi": [622, 588, 234, 132],
         "next": ["#self", "Stop"]
     }
