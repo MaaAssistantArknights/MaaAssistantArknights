@@ -6397,6 +6397,7 @@
     "MonthlyYellowTicketClickModuleDataBlock": {
         "doc": "仅匹配在售的模组数据块，商品未命中时继续翻页",
         "template": "YellowTicket@Store@ModuleDataBlockInStock.png",
+        "maskRange": [1, 255],
         "action": "ClickSelf",
         "templThreshold": 0.91,
         "roi": [250, 139, 1030, 500],
