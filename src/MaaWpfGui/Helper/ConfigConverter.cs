@@ -194,6 +194,13 @@ public class ConfigConverter
                 fightTask.HideUnavailableStage = ConfigurationHelper.GetValue(ConfigurationKeys.HideUnavailableStage, true);
                 fightTask.IsStageManually = ConfigurationHelper.GetValue(ConfigurationKeys.CustomStageCode, false);
                 fightTask.UseOptionalStage = ConfigurationHelper.GetValue(ConfigurationKeys.UseAlternateStage, false);
+                if (!fightTask.IsStageManually)
+                {
+                    for (int i = 0; i < fightTask.StagePlan.Count; i++)
+                    {
+                        fightTask.StagePlan[i] = ResourceStageMigrationConverter.MigrateLegacyResourceStage(fightTask.StagePlan[i]);
+                    }
+                }
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.IsDrGrandet);
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.AllowUseStoneSave);
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.HideSeries);
@@ -210,8 +217,8 @@ public class ConfigConverter
                     fightTask.Series = 0;
                 }
 
-                stage1 = ConfigurationHelper.GetValue(ConfigurationKeys.RemainingSanityStage, string.Empty);
-                fightTask2.StagePlan = [stage1];
+                stage1 = ConfigurationHelper.GetValue(ConfigurationKeys.RemainingSanityStage, string.Empty) ?? string.Empty;
+                fightTask2.StagePlan = [ResourceStageMigrationConverter.MigrateLegacyResourceStage(stage1)];
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.RemainingSanityStage);
 
                 infrastTask.Mode = ConfigurationHelper.GetValue(ConfigurationKeys.InfrastMode, InfrastMode.Normal);

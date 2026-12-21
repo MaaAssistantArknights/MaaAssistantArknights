@@ -223,18 +223,13 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         {
             { "AN", AnnihilationName },
             { "剿灭", AnnihilationName },
-            { "CE", "CE-6" },
-            { "龙门币", "CE-6" },
-            { "LS", "LS-6" },
-            { "经验", "LS-6" },
-            { "狗粮", "LS-6" },
-            { "CA", "CA-5" },
-            { "技能", "CA-5" },
-            { "AP", "AP-5" },
-            { "红票", "AP-5" },
-            { "SK", "SK-5" },
-            { "碳", "SK-5" },
-            { "炭", "SK-5" },
+            { "龙门币", "CE" },
+            { "经验", "LS" },
+            { "狗粮", "LS" },
+            { "技能", "CA" },
+            { "红票", "AP" },
+            { "碳", "SK" },
+            { "炭", "SK" },
         };
 
     /* private readonly StageSourceItem InvalidStage = new() { Display = LocalizationHelper.GetString("InvalidStage"), Value = "__INVALID__", IsOpen = false, IsVisible = false };*/
@@ -344,14 +339,12 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             bool ret = SetTaskConfig<FightTask>(t => t.IsStageManually == value, t => t.IsStageManually = value);
             if (ret && !value)
             {
-                var stagePlan = GetTaskConfig<FightTask>().StagePlan;
+                var stageList = Instances.StageManager.GetStageList().ToList();
+                var stagePlan = GetTaskConfig<FightTask>().StagePlan.ToList();
                 for (int i = 0; i < stagePlan.Count; i++)
                 {
-                    var stage = stagePlan[i];
-                    if (!Instances.StageManager.GetStageList().Any(p => p.Value == stage))
-                    {
-                        stagePlan[i] = string.Empty;
-                    }
+                    var normalized = Instances.StageManager.NormalizeStage(stagePlan[i]);
+                    stagePlan[i] = stageList.Any(p => p.Value == normalized) ? normalized : string.Empty;
                 }
                 SetTaskConfig<FightTask>(t => t.StagePlan.SequenceEqual(stagePlan), t => t.StagePlan = stagePlan);
                 RefreshCurrentStagePlan();
@@ -1188,7 +1181,14 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
         foreach (var item in Instance.StageListSource)
         {
-            if (upperValue.Equals(item.Value, StringComparison.CurrentCultureIgnoreCase) || upperValue.Equals(item.Display, StringComparison.CurrentCultureIgnoreCase))
+            // 仅与 item.Value 大小写不同时保留原始输入，避免 TextBox 回写导致光标归零（如逐字键入 ce-4）；
+            // 大小写规范化统一交由 StageManager.GetStageInfo / NormalizeStage 处理
+            if (value.Equals(item.Value, StringComparison.OrdinalIgnoreCase))
+            {
+                return value;
+            }
+
+            if (upperValue.Equals(item.Display, StringComparison.CurrentCultureIgnoreCase))
             {
                 return item.Value;
             }
@@ -1660,11 +1660,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
                 value ??= string.Empty;
                 if (TaskSettingVisibilityInfo.CurrentTask is FightTask task && task.UseOptionalStage)
                 {
-                    // 从后往前删
-                    if (value.Length != 3)
-                    {
-                        value = ToUpperAndCheckStage(value);
-                    }
+                    value = ToUpperAndCheckStage(value);
                 }
 
                 if (!SetAndNotify(ref field, value))

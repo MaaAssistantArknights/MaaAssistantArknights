@@ -56,6 +56,11 @@ public class StageManager
     private static readonly Regex TipPlaceholderRegex = new(@"(\{\d+\})", RegexOptions.Compiled);
 
     /// <summary>
+    /// 匹配五类常规资源关的精确编号代号（CE/LS 限 1–6，CA/AP/SK 限 1–5）。
+    /// </summary>
+    private static readonly Regex ResourceStageRegex = new(@"^(?:(?:CE|LS)-[1-6]|(?:CA|AP|SK)-[1-5])$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>
     /// 匹配 SideStory 普通关卡代号（两位字母加短横线加 1 到 2 位 ASCII 数字，如 UR-5、DS-4）。
     /// </summary>
     private static readonly Regex SideStoryStageRegex = new(@"^[A-Za-z]{2}-[0-9]{1,2}$", RegexOptions.Compiled);
@@ -728,12 +733,12 @@ public class StageManager
             { "R8-11", new() { Display = "R8-11", Value = "R8-11" } },
             { "12-17-HARD", new() { Display = "12-17-HARD", Value = "12-17-HARD" } },
 
-            // 资源本
-            { "CE-6", new("CE-6", "TaskQueue.Stage.CE.Tip", [DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.CE-6") },
-            { "AP-5", new("AP-5", "TaskQueue.Stage.AP.Tip", [DayOfWeek.Monday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.AP-5") },
-            { "CA-5", new("CA-5", "TaskQueue.Stage.CA.Tip", [DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Sunday], resourceCollection, [["3301", "3302", "3303"]], null, ["StageItemBrush.SkillBook1", "StageItemBrush.SkillBook2", "StageItemBrush.SkillBook3"], localizationKey: "TaskQueue.Stage.CA-5") },
-            { "LS-6", new("LS-6", "TaskQueue.Stage.LS.Tip", [], resourceCollection, localizationKey: "TaskQueue.Stage.LS-6") },
-            { "SK-5", new("SK-5", "TaskQueue.Stage.SK.Tip", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Saturday], resourceCollection, localizationKey: "TaskQueue.Stage.SK-5") },
+            // 资源本（无编号代号自动寻找最高可代理关，精确编号可通过手动输入指定）
+            { "CE", new("CE", "TaskQueue.Stage.CE.Tip", [DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.CE") },
+            { "AP", new("AP", "TaskQueue.Stage.AP.Tip", [DayOfWeek.Monday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.AP") },
+            { "CA", new("CA", "TaskQueue.Stage.CA.Tip", [DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Sunday], resourceCollection, [["3301", "3302", "3303"]], null, ["StageItemBrush.SkillBook1", "StageItemBrush.SkillBook2", "StageItemBrush.SkillBook3"], localizationKey: "TaskQueue.Stage.CA") },
+            { "LS", new("LS", "TaskQueue.Stage.LS.Tip", [], resourceCollection, localizationKey: "TaskQueue.Stage.LS") },
+            { "SK", new("SK", "TaskQueue.Stage.SK.Tip", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Saturday], resourceCollection, localizationKey: "TaskQueue.Stage.SK") },
 
             // 剿灭模式
             { "Annihilation", new() { Display = LocalizationHelper.GetString("TaskQueue.Annihilation.Mode"), DisplayKey = "TaskQueue.Annihilation.Mode", Value = "Annihilation" } },
@@ -785,6 +790,23 @@ public class StageManager
             if (matchedExact.Value != null)
             {
                 return matchedExact.Value;
+            }
+        }
+
+        // 五类常规资源关的合法精确编号按前缀复用对应资源本的开放星期与资源全开放活动
+        if (!string.IsNullOrEmpty(stage) && ResourceStageRegex.IsMatch(stage))
+        {
+            var normalized = stage.ToUpperInvariant();
+            if (stages.TryGetValue(normalized[..2], out var baseResource))
+            {
+                var (display, displayKey) = ResolveStageDisplay(normalized);
+                return new StageInfo {
+                    Display = display,
+                    DisplayKey = displayKey,
+                    Value = normalized,
+                    OpenDaysOfWeek = baseResource.OpenDaysOfWeek,
+                    Activity = baseResource.Activity,
+                };
             }
         }
 
