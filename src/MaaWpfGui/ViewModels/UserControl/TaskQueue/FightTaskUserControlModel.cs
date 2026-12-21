@@ -1335,7 +1335,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     private static AsstFightTask BuildAsstFightTask(FightTask fight, string stage, int maxTimes)
     {
         var task = new AsstFightTask() {
-            Stage = stage,
+            Stage = Instances.StageManager.NormalizeStage(stage),
             Medicine = fight.UseMedicine != false ? fight.MedicineCount : 0,
             Stone = fight.UseStone != false ? fight.StoneCount : 0,
             Series = fight.Series,
@@ -1672,7 +1672,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
                     return;
                 }
 
-                IsOpen = Instances.StageManager.GetStageList().FirstOrDefault(p => p.Value == value)?.IsStageOpen(Instances.TaskQueueViewModel.CurDayOfWeek) ?? true;
+                IsOpen = Instances.TaskQueueViewModel.IsStageOpen(value);
                 Instance.SetFightParams();
             }
         } = stage;

@@ -56,9 +56,14 @@ public class StageManager
     private static readonly Regex TipPlaceholderRegex = new(@"(\{\d+\})", RegexOptions.Compiled);
 
     /// <summary>
-    /// 匹配 SideStory 普通关卡代号（两位字母加短横线加 1 到 2 位数字，如 UR-5、DS-4）。
+    /// 匹配 SideStory 普通关卡代号（两位字母加短横线加 1 到 2 位 ASCII 数字，如 UR-5、DS-4）。
     /// </summary>
-    private static readonly Regex SideStoryStageRegex = new(@"^[A-Za-z]{2}-\d{1,2}$", RegexOptions.Compiled);
+    private static readonly Regex SideStoryStageRegex = new(@"^[A-Za-z]{2}-[0-9]{1,2}$", RegexOptions.Compiled);
+
+    /// <summary>
+    /// 匹配 SideStory 复刻代理代号（如 SSReopen-UR，忽略大小写）。
+    /// </summary>
+    private static readonly Regex SideStoryReopenRegex = new(@"^SSReopen-([A-Za-z]{2})$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>
     /// 刷新关卡列表的本地化文本。
@@ -761,16 +766,22 @@ public class StageManager
     /// <returns>Stage info</returns>
     public StageInfo GetStageInfo(string stage)
     {
-        if (_stages.TryGetValue(stage, out var stageInfo))
+        var stages = _stages;
+        if (stages.TryGetValue(stage, out var stageInfo))
         {
             return stageInfo;
         }
 
         if (!string.IsNullOrEmpty(stage))
         {
-            var matchedExact = _stages.FirstOrDefault(kvp =>
-                string.Equals(kvp.Key, stage, StringComparison.OrdinalIgnoreCase) &&
-                !kvp.Key.StartsWith("SSReopen-", StringComparison.Ordinal));
+            var matchedExact = stages
+                .Where(kvp =>
+                    string.Equals(kvp.Key, stage, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrEmpty(kvp.Value.Value) &&
+                     string.Equals(kvp.Value.Value, stage, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(kvp => kvp.Value.Activity?.BeingOpen ?? true)
+                .ThenByDescending(kvp => kvp.Value.Activity?.UtcExpireTime ?? DateTime.MaxValue)
+                .FirstOrDefault();
             if (matchedExact.Value != null)
             {
                 return matchedExact.Value;
@@ -778,27 +789,71 @@ public class StageManager
         }
 
         // 两位字母加数字形态的关卡（如 UR-5、DS-4）先按同前缀复用 StageActivityV2 中对应 SideStory 活动的开放时间，
-        // 未出现在 API 中的活动前缀则按已过期活动处理，避免被误当成常驻关放行
+        // 优先选取进行中的活动；未出现在 API 中的活动前缀则按已过期活动处理，避免被误当成常驻关放行
         if (!string.IsNullOrEmpty(stage) && SideStoryStageRegex.IsMatch(stage))
         {
-            var prefix = stage[..3];
-            var reopenValue = $"SSReopen-{stage[..2]}";
-            var reference = _stages.Values.FirstOrDefault(s =>
-                s.Activity is { IsResourceCollection: false } &&
-                !string.IsNullOrEmpty(s.Value) &&
-                (s.Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(s.Value, reopenValue, StringComparison.OrdinalIgnoreCase)));
-            var activity = reference?.Activity ?? new StageActivityInfo {
+            var normalized = stage.ToUpperInvariant();
+            var activity = FindSideStoryActivityByPrefix(stages, normalized[..2]) ?? new StageActivityInfo {
                 UtcStartTime = DateTime.MinValue,
                 UtcExpireTime = DateTime.MinValue,
             };
-            var (display, displayKey) = ResolveStageDisplay(stage);
-            return new StageInfo(display, stage, null, activity) { DisplayKey = displayKey };
+            var (display, displayKey) = ResolveStageDisplay(normalized);
+            return new StageInfo(display, normalized, null, activity) { DisplayKey = displayKey };
+        }
+
+        // 未直接出现在 _stages 中的 SSReopen-XX 同样优先按同前缀复用对应 SideStory 活动开放时间，
+        // 找不到对应活动时按已过期处理，避免穿透到常驻关兜底阻塞备选关卡
+        if (!string.IsNullOrEmpty(stage))
+        {
+            var reopenMatch = SideStoryReopenRegex.Match(stage);
+            if (reopenMatch.Success)
+            {
+                var prefix = reopenMatch.Groups[1].Value.ToUpperInvariant();
+                var normalized = $"SSReopen-{prefix}";
+                var activity = FindSideStoryActivityByPrefix(stages, prefix) ?? new StageActivityInfo {
+                    UtcStartTime = DateTime.MinValue,
+                    UtcExpireTime = DateTime.MinValue,
+                };
+                var (display, displayKey) = ResolveStageDisplay(normalized);
+                return new StageInfo(display, normalized, null, activity) { DisplayKey = displayKey };
+            }
         }
 
         // Fallback: treat as permanent stage
         var (fallbackDisplay, fallbackDisplayKey) = ResolveStageDisplay(stage);
         return new() { Display = fallbackDisplay, DisplayKey = fallbackDisplayKey, Value = stage };
+    }
+
+    private static StageActivityInfo? FindSideStoryActivityByPrefix(Dictionary<string, StageInfo> stages, string twoLetterPrefix)
+    {
+        var prefix = $"{twoLetterPrefix}-";
+        var reopenValue = $"SSReopen-{twoLetterPrefix}";
+        return stages.Values
+            .Where(s =>
+                s.Activity is { IsResourceCollection: false } &&
+                !string.IsNullOrEmpty(s.Value) &&
+                (s.Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(s.Value, reopenValue, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(s => s.Activity!.BeingOpen)
+            .ThenByDescending(s => s.Activity!.UtcExpireTime)
+            .FirstOrDefault()?.Activity;
+    }
+
+    /// <summary>
+    /// 规范化关卡代号（如小写 annihilation、ce-6、ds-4、ssreopen-ur、avemujica-8），
+    /// 保证传给 Core 的任务名、剿灭判定与理智消耗查表口径一致。
+    /// </summary>
+    /// <param name="stage">原始关卡代号。</param>
+    /// <returns>规范化后的关卡代号；空串或无对应规范值时返回原串。</returns>
+    public string NormalizeStage(string stage)
+    {
+        if (string.IsNullOrEmpty(stage))
+        {
+            return stage;
+        }
+
+        var resolvedValue = GetStageInfo(stage).Value;
+        return !string.IsNullOrEmpty(resolvedValue) ? resolvedValue : stage;
     }
 
     public bool IsStageInStageList(string stage)

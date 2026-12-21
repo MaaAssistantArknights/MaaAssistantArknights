@@ -142,7 +142,7 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
         if (!string.IsNullOrEmpty(stage))
         {
             var fight = new AsstFightTask() {
-                Stage = stage,
+                Stage = Instances.StageManager.NormalizeStage(stage),
                 Medicine = task.UseMedicine && plan.UseMedicine ? plan.MedicineCount : 0,
                 Stone = task.UseStone && plan.UseStone ? plan.StoneCount : 0,
                 MedicineExpireDays = GetMedicineExpireDays(task),
@@ -908,7 +908,7 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
                 }
 
                 var fight = new AsstFightTask() {
-                    Stage = stage,
+                    Stage = Instances.StageManager.NormalizeStage(stage),
                     Drops = new() { { plan.DropId, need } },
                     MaxTimes = need > 0 ? int.MaxValue : 0,
                     Medicine = depot.UseMedicine && plan.UseMedicine ? plan.MedicineCount : 0,

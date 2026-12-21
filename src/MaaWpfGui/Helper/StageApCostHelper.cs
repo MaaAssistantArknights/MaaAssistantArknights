@@ -101,7 +101,7 @@ public static class StageApCostHelper
 
     private static Dictionary<string, int> Load(string path)
     {
-        var result = new Dictionary<string, int>();
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         try
         {
             if (!File.Exists(path))
