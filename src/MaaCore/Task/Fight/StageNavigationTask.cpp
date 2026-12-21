@@ -1,6 +1,8 @@
 #include "StageNavigationTask.h"
 
+#include <algorithm>
 #include <boost/regex.hpp>
+#include <cctype>
 #include <optional>
 #include <ranges>
 
@@ -46,15 +48,47 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
 
     clear();
 
-    // 已有关卡优先使用 tasks.json 中的逻辑
-    if (Task.get(stage_name)) {
+    // 已有关卡优先使用 tasks.json 中的逻辑（忽略大小写兜底）
+    std::string direct_task = stage_name;
+    if (!Task.get(direct_task)) {
+        std::string upper_name = stage_name;
+        std::ranges::transform(upper_name, upper_name.begin(), [](const char ch) -> char {
+            return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
+        });
+        if (upper_name != direct_task && Task.get(upper_name)) {
+            direct_task = std::move(upper_name);
+        }
+        else {
+            direct_task.clear();
+        }
+    }
+    if (!direct_task.empty()) {
         m_is_directly = true;
-        m_directly_task = stage_name;
-        m_stage_code = stage_name;
-        Log.info("directly task", m_directly_task);
+        m_directly_task = direct_task;
+        m_stage_code = direct_task;
+        LogInfo << __FUNCTION__ << "| directly task:" << m_directly_task;
         return true;
     }
     m_is_directly = false;
+
+    // SideStory 第一期普通关通用导航：入口固定为 <XX>-OpenOpt，进图后复用通用扫图找关
+    static const boost::regex sidestory_regex(R"(^([A-Za-z]{2})-(\d{1,2})$)");
+    boost::smatch sidestory_sm;
+    if (boost::regex_match(stage_name, sidestory_sm, sidestory_regex)) {
+        std::string upper_prefix = sidestory_sm[1].str();
+        std::ranges::transform(upper_prefix, upper_prefix.begin(), [](const char ch) -> char {
+            return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
+        });
+        const std::string open_task = upper_prefix + "-OpenOpt";
+        if (Task.get(open_task)) {
+            m_chapter_task = open_task;
+            m_stage_code = upper_prefix + "-" + sidestory_sm[2].str();
+            LogInfo << __FUNCTION__ << "| sidestory task:" << m_chapter_task << "stage code:" << m_stage_code;
+            return true;
+        }
+        LogError << __FUNCTION__ << "| sidestory open task not exists:" << open_task;
+        return false;
+    }
 
     static const boost::regex stage_regex(R"(^([A-Za-z]{0,3})(\d{1,2})-(\d{1,2})(?:-?(\w+))*$)");
     boost::smatch stage_sm;
