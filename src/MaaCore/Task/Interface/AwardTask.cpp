@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "Config/TaskData.h"
 #include "Task/Miscellaneous/ScreenshotTaskPlugin.h"
 #include "Task/ProcessTask.h"
 
@@ -17,6 +18,7 @@ asst::AwardTask::AwardTask(const AsstCallback& callback, Assistant* inst) :
     specialaccess_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
     signinevent_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
     green_ticket_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
+    yellow_ticket_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType)),
     red_ticket_task_ptr(std::make_shared<ProcessTask>(m_callback, m_inst, TaskType))
 
 {
@@ -30,6 +32,7 @@ asst::AwardTask::AwardTask(const AsstCallback& callback, Assistant* inst) :
     specialaccess_task_ptr->set_tasks({ "SpecialAccessActivitiesBegin" });
     signinevent_task_ptr->set_tasks({ "SignInEventBegin" });
     green_ticket_task_ptr->set_tasks({ "Monthly@GreenTicket@Store@Begin" });
+    yellow_ticket_task_ptr->set_tasks({ "Monthly@YellowTicket@Store@Begin" });
     red_ticket_task_ptr->set_tasks({ "Monthly@RedTicket@Store@Begin" });
 
     award_task_ptr->register_plugin<ScreenshotTaskPlugin>();
@@ -42,6 +45,7 @@ asst::AwardTask::AwardTask(const AsstCallback& callback, Assistant* inst) :
     m_subtasks.emplace_back(specialaccess_task_ptr);
     m_subtasks.emplace_back(signinevent_task_ptr);
     m_subtasks.emplace_back(green_ticket_task_ptr);
+    m_subtasks.emplace_back(yellow_ticket_task_ptr);
     m_subtasks.emplace_back(red_ticket_task_ptr);
 }
 
@@ -73,10 +77,18 @@ bool asst::AwardTask::set_params(const json::value& params)
     bool green_ticket_floor1 = params.get("green_ticket_floor1", false);
     bool green_ticket_floor2_headhunting_permit = params.get("green_ticket_floor2_headhunting_permit", false);
     bool green_ticket_floor2_recruitment_permit = params.get("green_ticket_floor2_recruitment_permit", false);
+    bool yellow_ticket_module_data_block = params.get("yellow_ticket_module_data_block", false);
     bool red_ticket_module_data_block = params.get("red_ticket_module_data_block", false);
+
+    // 旧资源会将月度黄票入口隐式解析为购买寻访凭证的任务链。
+    if (yellow_ticket_module_data_block && Task.get("MonthlyYellowTicketSelected") == nullptr) {
+        LogError << __FUNCTION__ << "Monthly yellow ticket exchange requires updated resources";
+        return false;
+    }
 
     green_ticket_task_ptr->set_enable(
         green_ticket_floor1 || green_ticket_floor2_headhunting_permit || green_ticket_floor2_recruitment_permit);
+    yellow_ticket_task_ptr->set_enable(yellow_ticket_module_data_block);
     red_ticket_task_ptr->set_enable(red_ticket_module_data_block);
 
     // 不买第一层时直接去第二层；第二层每月需买空第一层才会解锁，未解锁时流程以未完成结束

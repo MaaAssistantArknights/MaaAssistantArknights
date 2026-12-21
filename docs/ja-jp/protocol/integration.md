@@ -778,6 +778,12 @@ OF-1 実行時に使用する編成スロットのインデックス。
 @optional  
 緑チケット商店 2 階の求人票を購入します。解放条件は上と同じです。実行中の設定はサポートされていません。（機械翻訳）  
 :::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+資格交換所の黄チケット商店（上級資格証エリア）でモジュールデータのみを購入します。1 個につき上級資格証 20 枚、毎月 4 個（合計 80 枚）までです。資格証の取り置きはせず、足りない場合は買える分だけ購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
 ::: field red_ticket_module_data_block  
 @type boolean  
 @default false  
@@ -786,7 +792,7 @@ OF-1 実行時に使用する編成スロットのインデックス。
 :::  
 ::::
 
-上記の 4 項目は実行のたびに商店へ入り、売り切れの商品を重複して購入することはありません。毎月 1 回だけ実行したい場合は、呼び出し側で判断してください。（機械翻訳）
+実行のたびに有効な商店へ緑、黄、赤の順に入ります。緑と赤の商店は呼び出し側で完了状況を個別に記録し、交換が完了した商店をその月の残りの期間はスキップできます。黄チケット商店は毎回在庫を確認しますが、現在は売り切れを通知しません。タスクの終了だけでその月の黄チケットの交換が完了したと判断しないでください。資格証が足りない場合は、次回もその商店を有効にしてください。（機械翻訳）
 
 <details>
 <summary>Example</summary>
@@ -804,6 +810,7 @@ OF-1 実行時に使用する編成スロットのインデックス。
    "green_ticket_floor1": true,
    "green_ticket_floor2_headhunting_permit": true,
    "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_module_data_block": false,
    "red_ticket_module_data_block": false
 }
 ```

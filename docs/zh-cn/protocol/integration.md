@@ -778,6 +778,12 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @optional  
 购买绿票商店第二层的招聘许可。解锁条件同上。不支持运行中设置。  
 :::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+只购买凭证交易所黄票商店（高级凭证区）的模组数据块，每个 20 张高级凭证，每月最多 4 个（共 80 张）。不保留黄票余额，凭证不足时能买几个买几个。不支持运行中设置。  
+:::  
 ::: field red_ticket_module_data_block  
 @type boolean  
 @default false  
@@ -786,7 +792,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 :::  
 ::::
 
-以上四项每次执行都会进入商店，已售罄的物品不会重复购买；如只需每月执行一次，请由调用方自行判断。
+每次执行按绿票、黄票、红票的顺序进入已启用的商店。调用方可分别记录绿票和红票商店的完成状态，当月跳过已完成的商店。黄票商店每次都会检查库存，目前不报告售罄，不能根据任务结束判定本月兑换完成。凭证不足时，请保留对应选项供下次继续兑换。
 
 <details>
 <summary>Example</summary>
@@ -804,6 +810,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
    "green_ticket_floor1": true,
    "green_ticket_floor2_headhunting_permit": true,
    "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_module_data_block": false,
    "red_ticket_module_data_block": false
 }
 ```

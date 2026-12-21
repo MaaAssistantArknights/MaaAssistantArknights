@@ -2021,6 +2021,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">紅票商店</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}：本月已兌換完成，略過</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}：憑證不足，下次執行時繼續兌換</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">黃票商店</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">領取每日 / 每週任務獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">領取所有郵件獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">領取限時開採許可的每日合成玉獎勵</system:String>
@@ -2029,6 +2030,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">僅支援常見橫向版型；其他版型不支援，可能無法正常運作</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">領取特殊贈送月卡獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.RedTicketStore">每月兌換紅票商店的模組數據塊</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">每月兌換黃票商店的模組數據塊</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning">每個模組數據塊消耗 20 張黃票，每月最多兌換 4 個，消耗 80 張黃票。兌換時不會預留黃票。是否開啟每月兌換？</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">該選項僅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">該選項點擊右鍵選取時僅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">該選項點擊右鍵選取時僅跳過一次</system:String>

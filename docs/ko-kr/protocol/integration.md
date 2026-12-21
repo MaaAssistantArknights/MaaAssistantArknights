@@ -781,6 +781,12 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 @optional  
 자격증명서 상점 2단계의 모집 허가증을 구매합니다. 해금 조건은 위와 같습니다. 실행 중 설정 불가 (기계 번역)  
 :::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 고급증명서 상점에서 모듈 데이터 칩만 구매합니다. 1개당 고급증명서 20장이 들고, 매월 최대 4개(총 80장)까지 구매합니다. 따로 남겨 두는 고급증명서는 없으며, 부족하면 구매 가능한 만큼만 구매합니다. 실행 중에는 설정을 변경할 수 없습니다. (기계 번역)  
+:::  
 ::: field red_ticket_module_data_block  
 @type boolean  
 @default false  
@@ -789,7 +795,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 :::  
 ::::
 
-위 4개 항목은 실행할 때마다 상점에 들어가며, 품절된 물품은 중복 구매하지 않습니다. 매월 한 번만 실행하려면 호출하는 쪽에서 판단해야 합니다. (기계 번역)
+실행할 때마다 활성화된 상점에 자격증명서, 고급증명서, 구매증명서 상점 순으로 들어갑니다. 호출하는 쪽에서 자격증명서와 구매증명서 상점의 완료 여부를 각각 기록하면 교환을 마친 상점은 그달에 건너뛸 수 있습니다. 고급증명서 상점은 매번 재고를 확인하지만 현재 품절 여부를 알리지 않습니다. 작업이 끝났다는 이유만으로 그달의 고급증명서 교환이 완료됐다고 판단하지 마세요. 증명서가 부족하면 다음 실행에서 이어서 교환할 수 있도록 해당 상점을 켜 두세요. (기계 번역)
 
 <details>
 <summary>Example</summary>
@@ -807,6 +813,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
    "green_ticket_floor1": true,
    "green_ticket_floor2_headhunting_permit": true,
    "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_module_data_block": false,
    "red_ticket_module_data_block": false
 }
 ```

@@ -86,6 +86,12 @@ public class AsstAwardTask : AsstBaseTask
     public bool GreenTicketFloor2RecruitmentPermit { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether 是否购买黄票商店的模组数据块
+    /// </summary>
+    [JsonProperty("yellow_ticket_module_data_block")]
+    public bool YellowTicketModuleDataBlock { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether 是否购买红票商店的模组数据块
     /// </summary>
     [JsonProperty("red_ticket_module_data_block")]

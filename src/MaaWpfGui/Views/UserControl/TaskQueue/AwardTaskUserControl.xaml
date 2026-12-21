@@ -89,6 +89,9 @@
                     </CheckBox>
                 </StackPanel>
             </StackPanel>
+            <CheckBox Margin="0,10" IsChecked="{Binding YellowTicketStore}">
+                <controls:TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketStore}" TextWrapping="Wrap" />
+            </CheckBox>
             <CheckBox Margin="0,10" IsChecked="{Binding RedTicketStore}">
                 <controls:TextBlock Text="{DynamicResource TaskQueue.Award.RedTicketStore}" TextWrapping="Wrap" />
             </CheckBox>

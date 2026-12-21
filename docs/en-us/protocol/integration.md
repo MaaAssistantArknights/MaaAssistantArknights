@@ -778,6 +778,12 @@ Buy Headhunting Permits on the 2nd floor of the Green Ticket Store. The 2nd floo
 @optional  
 Buy Recruitment Permits on the 2nd floor of the Green Ticket Store. Same unlock condition as above. Editing in run-time is not supported. (machine-translated)  
 :::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+Buy only Module Data Blocks from the Yellow Ticket Store (Distinctions) in the Certificate Store. Each costs 20 Distinction Certificates, up to 4 blocks per month (80 certificates total). Buy as many as the available certificates allow, without keeping any in reserve. Editing at runtime is not supported. (machine-translated)  
+:::  
 ::: field red_ticket_module_data_block  
 @type boolean  
 @default false  
@@ -786,7 +792,7 @@ Buy Module Data Blocks in the Red Ticket Store (Purchase Certificate area) of th
 :::  
 ::::
 
-The four options above enter the store on every run, and sold-out items are never bought twice. If they should run only once a month, the caller decides when to enable them. (machine-translated)
+Each run visits the enabled stores in green, yellow, then red ticket order. Callers can track completion separately for the green and red ticket stores and skip each for the rest of the month once complete. The yellow ticket store checks stock on every run and currently does not report when items sell out. Do not treat the end of the task as confirmation that the monthly yellow ticket exchange is complete. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
 
 <details>
 <summary>Example</summary>
@@ -804,6 +810,7 @@ The four options above enter the store on every run, and sold-out items are neve
    "green_ticket_floor1": true,
    "green_ticket_floor2_headhunting_permit": true,
    "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_module_data_block": false,
    "red_ticket_module_data_block": false
 }
 ```

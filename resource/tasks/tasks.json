@@ -6370,6 +6370,113 @@
         "specificRect": [1210, 680, 1, 1],
         "postDelay": 1000
     },
+    "Monthly@YellowTicket@Store@ChooseTicketType": {
+        "next": ["Monthly@YellowTicket@Store@EnterTicketStore@LoadingIcon", "MonthlyYellowTicketSelected"],
+        "onErrorNext": ["Stop"]
+    },
+    "MonthlyYellowTicketSelected": {
+        "doc": "确认高级凭证区已选中，再检查本页的模组数据块",
+        "template": "YellowTicket@Store@Selected.png",
+        "roi": [55, 254, 72, 75],
+        "next": ["MonthlyYellowTicketClickModuleDataBlock", "MonthlyYellowTicketSwipe"]
+    },
+    "MonthlyYellowTicketSwipe": {
+        "baseTask": "RedTicket@Store@Swipe",
+        "maxTimes": 3,
+        "next": ["MonthlyYellowTicketSelected"],
+        "exceededNext": ["Stop"]
+    },
+    "MonthlyYellowTicketClickModuleDataBlock": {
+        "doc": "仅匹配在售的模组数据块，商品未命中时继续翻页",
+        "template": "YellowTicket@Store@ModuleDataBlockInStock.png",
+        "action": "ClickSelf",
+        "templThreshold": 0.91,
+        "roi": [250, 139, 1030, 500],
+        "postDelay": 800,
+        "maxTimes": 4,
+        "exceededNext": ["Stop"],
+        "next": ["MonthlyYellowTicketCheckItem"],
+        "onErrorNext": ["MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketCheckItem": {
+        "template": "YellowTicket@Store@ModuleDataBlock.png",
+        "roi": [282, 240, 290, 218],
+        "templThreshold": 0.9,
+        "next": ["MonthlyYellowTicketCheckPrice", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketCheckPrice": {
+        "doc": "单价 20 高级凭证，每月限购 4 个。初始数量为 1，逐次增加到可兑换上限",
+        "template": "YellowTicket@Store@UnitPrice.png",
+        "roi": [874, 180, 138, 73],
+        "templThreshold": 0.92,
+        "sub": ["Store@Increase*3"],
+        "next": [
+            "MonthlyYellowTicketZero",
+            "MonthlyYellowTicketQuantity4",
+            "MonthlyYellowTicketQuantity3",
+            "MonthlyYellowTicketQuantity2",
+            "MonthlyYellowTicketQuantity1",
+            "MonthlyYellowTicketCancel"
+        ]
+    },
+    "MonthlyYellowTicketZero": {
+        "baseTask": "GreenTicket@Store@UnderfundedOCR",
+        "next": ["MonthlyYellowTicketUnderfunded"]
+    },
+    "MonthlyYellowTicketUnderfunded": {
+        "baseTask": "MonthlyGreenTicketUnderfunded"
+    },
+    "MonthlyYellowTicketCancel": {
+        "baseTask": "MonthlyGreenTicketUnderfunded"
+    },
+    "MonthlyYellowTicketQuantity1": {
+        "baseTask": "MonthlyYellowTicketZero",
+        "text": ["1"],
+        "next": ["MonthlyYellowTicketPay20", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketQuantity2": {
+        "baseTask": "MonthlyYellowTicketZero",
+        "text": ["2"],
+        "next": ["MonthlyYellowTicketPay40", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketQuantity3": {
+        "baseTask": "MonthlyYellowTicketZero",
+        "text": ["3"],
+        "next": ["MonthlyYellowTicketPay60", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketQuantity4": {
+        "baseTask": "MonthlyYellowTicketZero",
+        "text": ["4"],
+        "next": ["MonthlyYellowTicketPay80", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketPay20": {
+        "baseTask": "NumberOcrReplace",
+        "roi": [942, 497, 48, 42],
+        "text": ["20"],
+        "fullMatch": true,
+        "next": ["Monthly@YellowTicket@Store@Purchase", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketPay40": {
+        "baseTask": "MonthlyYellowTicketPay20",
+        "text": ["40"]
+    },
+    "MonthlyYellowTicketPay60": {
+        "baseTask": "MonthlyYellowTicketPay20",
+        "text": ["60"]
+    },
+    "MonthlyYellowTicketPay80": {
+        "baseTask": "MonthlyYellowTicketPay20",
+        "text": ["80"]
+    },
+    "Monthly@YellowTicket@Store@Purchase": {
+        "next": ["MonthlyYellowTicketPurchasedConfirm"],
+        "onErrorNext": ["MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketPurchasedConfirm": {
+        "baseTask": "RedTicket@Store@PurchasedConfirm",
+        "template": "ItemObtainedIcon.png",
+        "next": ["MonthlyYellowTicketPurchasedConfirm", "MonthlyYellowTicketSelected"]
+    },
     "Monthly@RedTicket@Store@EnterTicketStore@FirstGood": {
         "template": "RedTicket@Store@EnterTicketStore@FirstGood.png",
         "next": ["MonthlyRedTicketFindModuleDataBlock"]

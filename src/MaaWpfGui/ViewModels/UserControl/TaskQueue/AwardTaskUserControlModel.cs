@@ -30,6 +30,7 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
 {
     private const string GreenTicketStoreName = "TaskQueue.Award.MonthlyExchange.GreenTicketStore";
     private const string RedTicketStoreName = "TaskQueue.Award.MonthlyExchange.RedTicketStore";
+    private const string YellowTicketStoreName = "TaskQueue.Award.MonthlyExchange.YellowTicketStore";
 
     static AwardTaskUserControlModel()
     {
@@ -158,6 +159,36 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether to exchange module data blocks in the yellow ticket store monthly.
+    /// </summary>
+    public bool YellowTicketStore
+    {
+        get => GetTaskConfig<AwardTask>().YellowTicketStore;
+        set {
+            if (value && !YellowTicketStore)
+            {
+                var result = MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("TaskQueue.Award.YellowTicketStore.Warning"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Confirm"),
+                    cancel: LocalizationHelper.GetString("Common.Cancel"),
+                    iconBrushKey: "DangerBrush",
+                    defaultResult: MessageBoxResult.Cancel);
+                if (result != MessageBoxResult.OK)
+                {
+                    // Restore the checkbox after WPF finishes updating the binding source.
+                    Application.Current.Dispatcher.InvokeAsync(() => NotifyOfPropertyChange(nameof(YellowTicketStore)));
+                    return;
+                }
+            }
+
+            SetTaskConfig<AwardTask>(t => t.YellowTicketStore == value, t => t.YellowTicketStore = value);
+        }
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating whether to exchange module data blocks in the red ticket store monthly.
     /// </summary>
     public bool RedTicketStore
@@ -195,6 +226,11 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
                 LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Completed", GreenTicketStoreName, UiLogColor.Success);
                 break;
 
+            case "MonthlyYellowTicketCompleted":
+                GetConfigByTaskId<AwardTask>(details.TaskId)?.YellowTicketStoreLastDate = DateTime.UtcNow.ToYjDate();
+                LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Completed", YellowTicketStoreName, UiLogColor.Success);
+                break;
+
             case "MonthlyRedTicketCompleted":
                 GetConfigByTaskId<AwardTask>(details.TaskId)?.RedTicketStoreLastDate = DateTime.UtcNow.ToYjDate();
                 LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Completed", RedTicketStoreName, UiLogColor.Success);
@@ -202,6 +238,10 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
 
             case "MonthlyGreenTicketUnderfunded":
                 LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Underfunded", GreenTicketStoreName, UiLogColor.Warning);
+                break;
+
+            case "MonthlyYellowTicketUnderfunded":
+                LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Underfunded", YellowTicketStoreName, UiLogColor.Warning);
                 break;
 
             case "MonthlyRedTicketUnderfunded":
@@ -227,12 +267,18 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
             }
 
             bool greenTicketDue = award.GreenTicketStore && !AwardTask.IsExchangedThisMonth(award.GreenTicketStoreLastDate);
+            bool yellowTicketDue = award.YellowTicketStore && !AwardTask.IsExchangedThisMonth(award.YellowTicketStoreLastDate);
             bool redTicketDue = award.RedTicketStore && !AwardTask.IsExchangedThisMonth(award.RedTicketStoreLastDate);
             if (taskId is null)
             {
                 if (award.GreenTicketStore && !greenTicketDue)
                 {
                     LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Skipped", GreenTicketStoreName);
+                }
+
+                if (award.YellowTicketStore && !yellowTicketDue)
+                {
+                    LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Skipped", YellowTicketStoreName);
                 }
 
                 if (award.RedTicketStore && !redTicketDue)
@@ -254,6 +300,7 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
                 GreenTicketFloor1 = greenTicketFloor1,
                 GreenTicketFloor2HeadhuntingPermit = greenTicketFloor1 && award.GreenTicketFloor2HeadhuntingPermit,
                 GreenTicketFloor2RecruitmentPermit = greenTicketFloor1 && award.GreenTicketFloor2RecruitmentPermit,
+                YellowTicketModuleDataBlock = yellowTicketDue,
                 RedTicketModuleDataBlock = redTicketDue,
             };
             return taskId switch {

@@ -2021,6 +2021,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">红票商店</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}：本月已兑换完成，跳过</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}：凭证不足，下次运行时继续兑换</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">黄票商店</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">领取每日/每周任务奖励</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">领取所有邮件奖励</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">领取限时开采许可的每日合成玉奖励</system:String>
@@ -2029,6 +2030,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">仅支持常见横向版型；其他版型不支持，可能无法正常运作</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">领取周年赠送月卡奖励</system:String>
     <system:String x:Key="TaskQueue.Award.RedTicketStore">每月兑换红票商店的模组数据块</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">每月兑换黄票商店的模组数据块</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning">每个模组数据块消耗 20 张黄票，每月最多兑换 4 个，消耗 80 张黄票。兑换时不会预留黄票。是否开启每月兑换？</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">该选项仅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">该选项右键选中时仅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">该选项右键选中时仅跳过一次</system:String>

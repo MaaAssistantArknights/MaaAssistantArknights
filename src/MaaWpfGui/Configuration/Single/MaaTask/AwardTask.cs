@@ -83,6 +83,16 @@ public class AwardTask : BaseTask
     public DateTime GreenTicketStoreLastDate { get; set; } = DateTime.MinValue;
 
     /// <summary>
+    /// Gets or sets a value indicating whether 每月兑换黄票商店模组数据块
+    /// </summary>
+    public bool YellowTicketStore { get; set; }
+
+    /// <summary>
+    /// Gets or sets 黄票商店最近一次兑换完成的游戏日
+    /// </summary>
+    public DateTime YellowTicketStoreLastDate { get; set; } = DateTime.MinValue;
+
+    /// <summary>
     /// Gets or sets a value indicating whether 每月兑换红票商店模组数据块
     /// </summary>
     public bool RedTicketStore { get; set; }
@@ -104,11 +114,12 @@ public class AwardTask : BaseTask
     }
 
     /// <summary>
-    /// 清除两家商店的本月兑换完成记录
+    /// 清除各商店的本月兑换完成记录
     /// </summary>
     public override void ClearInstanceRecords()
     {
         GreenTicketStoreLastDate = DateTime.MinValue;
+        YellowTicketStoreLastDate = DateTime.MinValue;
         RedTicketStoreLastDate = DateTime.MinValue;
     }
 }
