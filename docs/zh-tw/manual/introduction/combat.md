@@ -61,7 +61,7 @@ icon: hugeicons:brain-02
     - 龍門市區：LungmenDowntown@Annihilation
 
   - 別傳中的 `OF-1` / `OF-F3`。
-  - 當期 SS 活動後三關。在自動存取 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 下載更新後會在介面下方顯示。
+  - 當期 SS 活動的全部普通關（第一期關卡）。在自動存取 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 下載更新後，常用關卡會在介面下方顯示，其餘同前綴普通關可手動輸入。
   - 復刻的 SS 活動。輸入 `SSReopen-<關卡前綴>` ，可一次性刷完該活動的全部普通關，如 `SSReopen-IC`。
 
 ::: details 範例畫面  

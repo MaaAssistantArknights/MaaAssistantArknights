@@ -59,7 +59,7 @@ icon: hugeicons:brain-02
     - 龍門市街：LungmenDowntown@Annihilation
 
   - サイドストーリー内の `OF-1` / `OF-F3`。
-  - 当期 SS イベントの後半 3 ステージ。自動で [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) から更新を取得後、画面下部に表示されます。
+  - 当期 SS イベントのすべての通常ステージ（第 1 期ステージ）。自動で [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) から更新を取得後、主な周回ステージが画面下部に表示され、同じ接頭辞のその他の通常ステージも手動入力できます。
   - 復刻 SS イベント。`SSReopen-<ステージ接頭辞>` を入力すると、そのイベントの通常ステージを一括周回します（例：`SSReopen-IC`）。
 
 ::: details サンプル画面  

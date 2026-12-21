@@ -156,7 +156,7 @@ Currently supported stages for navigation include:
   - Lungmen Outskirts: LungmenOutskirts@Annihilation
   - Lungmen Downtown: LungmenDowntown@Annihilation
 - OF-1 / OF-F3 in side stories.
-- Last three stages of current SS events. Visit [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) for the list of supported stages. Requires additional loading of event stage navigation in [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) file.
+- All normal stages (Phase 1 stages) of current SS events. Visit [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) for current events and recommended stages. For newly released events not yet bundled in the client, load the event entry navigation from [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json).
 - Rerun SS events. Input `SSReopen-<stage prefix>` to farm all normal stages at once, e.g. `SSReopen-IC`.
 
 :::  

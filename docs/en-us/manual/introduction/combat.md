@@ -59,7 +59,7 @@ Some features on this page are implemented by the UI layer (such as Target Inven
     - Lungmen Downtown: LungmenDowntown@Annihilation
 
   - Side story stages `OF-1` and `OF-F3`.
-  - The last three stages of the current Side Story event. These will be shown at the bottom of the interface after automatically downloading updates from the [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json).
+  - All normal stages (Phase 1 stages) of the current Side Story event. Commonly farmed stages will be shown at the bottom of the interface after automatically downloading updates from the [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json), and other normal stages sharing the same prefix can be entered manually.
   - Rerun Side Story events: Enter `SSReopen-<stage prefix>` to farm all normal stages in sequence, like `SSReopen-IC`.
 
 ::: details Example Screen  

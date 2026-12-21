@@ -59,7 +59,7 @@ icon: hugeicons:brain-02
     - 龙门市区：LungmenDowntown@Annihilation
 
   - 别传中的 `OF-1` / `OF-F3`。
-  - 当期 SS 活动 后三关。在自动访问 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 下载更新后会在界面下方显示。
+  - 当期 SS 活动的全部普通关（第一期关卡）。在自动访问 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 下载更新后，常用关卡会在界面下方显示，其余同前缀普通关可手动输入。
   - 复刻的 SS 活动。输入 `SSReopen-<关卡前缀>` ，可一次性刷完该活动的全部普通关，如 `SSReopen-IC`。
 
 ::: details 示例画面  
