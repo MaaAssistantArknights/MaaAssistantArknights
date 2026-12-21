@@ -240,24 +240,43 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.AdbPath;
 
+    private ConnectConfig _connectConfig = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+
     /// <summary>
     /// Gets or sets the connection config.
     /// </summary>
     public ConnectConfig ConnectConfig
     {
-        get;
-        set {
-            Instances.AsstProxy.Connected = false;
-            SetAndNotify(ref field, value);
-            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
-            Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
+        get => _connectConfig;
+        set => SetConnectConfig(value, promptOnLdPlayerMaaTouch: true);
+    }
 
-            // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
-            var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
-            OnMuMuExtrasEnableChanged(mumuEnabled);
+    private void SetConnectConfig(ConnectConfig value, bool promptOnLdPlayerMaaTouch)
+    {
+        var changed = _connectConfig != value;
+        Instances.AsstProxy.Connected = false;
+        SetAndNotify(ref _connectConfig, value, nameof(ConnectConfig));
+        ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
+        Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
 
+        // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
+        var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
+        OnMuMuExtrasEnableChanged(mumuEnabled);
+
+        if (promptOnLdPlayerMaaTouch && changed && value == ConnectConfig.LDPlayer && TouchMode == TouchMode.MaaTouch)
+        {
+            var result = MessageBoxHelper.Show(
+                LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch"),
+                LocalizationHelper.GetString("Common.Warning"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                defaultResult: MessageBoxResult.Yes);
+            if (result == MessageBoxResult.Yes)
+            {
+                TouchMode = TouchMode.MiniTouch;
+            }
         }
-    } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+    }
 
     [PropertyDependsOn(nameof(ConnectConfig))]
     public ExtraConfig? ExtraConfig => ConnectConfig switch {
@@ -487,13 +506,13 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                     }
 
                     selectedEmulator = emulators.First(emulator => emulator.SelectionDisplayText == selectedEmulatorDisplayText);
-                    ConnectConfig = selectedEmulator.EmulatorName;
+                    SetConnectConfig(selectedEmulator.EmulatorName, promptOnLdPlayerMaaTouch: false);
                     break;
                 }
 
             default:
                 selectedEmulator = emulators.First();
-                ConnectConfig = selectedEmulator.EmulatorName;
+                SetConnectConfig(selectedEmulator.EmulatorName, promptOnLdPlayerMaaTouch: false);
                 break;
         }
 
@@ -864,11 +883,43 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     public TouchMode TouchMode
     {
         get; set {
-            if (!SetAndNotify(ref field, value))
+            if (field == value)
             {
                 return;
             }
 
+            if (value == TouchMode.Adb)
+            {
+                var result = MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.AdbInput.Warning"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Confirm"),
+                    cancel: LocalizationHelper.GetString("Common.Cancel"),
+                    defaultResult: MessageBoxResult.Cancel);
+                if (result != MessageBoxResult.OK)
+                {
+                    return;
+                }
+            }
+            else if (value == TouchMode.MaaTouch && ConnectConfig == ConnectConfig.LDPlayer)
+            {
+                var result = MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.Confirm"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Confirm"),
+                    cancel: LocalizationHelper.GetString("Common.Cancel"),
+                    defaultResult: MessageBoxResult.Cancel);
+                if (result != MessageBoxResult.OK)
+                {
+                    return;
+                }
+            }
+
+            SetAndNotify(ref field, value);
             UpdateInstanceSettings();
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode = value;
 

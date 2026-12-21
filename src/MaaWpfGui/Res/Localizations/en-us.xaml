@@ -765,11 +765,10 @@ Click "{key=Common.Confirm}" to attempt installing/updating VC++ runtime and exi
     <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">Restore previous state</system:String>
     <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">Turn off</system:String>
     <system:String x:Key="Connection.ARPS.KeepScreenOn">Keep screen on</system:String>
-    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS screenshot backend is not active. Make sure the device is a physical device running Android 12 or later, Touch Mode is not set to MaaFwAdb, and check the USB debugging connection</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS screenshot backend is not active. Make sure the device is a physical device running Android 12 or later and check the USB debugging connection</system:String>
     <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">Wake screen if off</system:String>
     <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">For physical devices running Android 12 or later.
-A USB debugging connection is recommended.
-Not compatible with MaaFwAdb touch mode.</system:String>
+A USB debugging connection is recommended.</system:String>
     <system:String x:Key="Connection.AccountSwitch">Account Switch</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">Switch now</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">Fill in the account that needs to be switched to, leave blank to close the account switching.
@@ -948,12 +947,15 @@ Note:
     <system:String x:Key="Connection.SelectItem">Select Item</system:String>
     <system:String x:Key="Connection.TouchMode">Touch Mode</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (Deprecated)</system:String>
-    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb (Experimental)</system:String>
+    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;Switch to ADB Input anyway?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch to MaaTouch anyway?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch touch mode back to the default Minitouch?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">Using LDPlayer with MaaTouch touch mode is known to cause abnormally slow swipe operations (the actual swipe duration far exceeds the configured value), which may cause subsequent actions to execute before a swipe finishes, leading to various issues.</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch (Default)</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD Touch (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu Touch (Experimental)</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input is only for physical devices running an older OS version. Do not use it if other modes work.&#10;ADB Input swipes tend to drift, so swipe speed is set very slow and swipe distances differ from other modes; it cannot be used in scenarios requiring precise coordinate control.&#10;&#10;MaaFwAdb does not support extra swipe, so pages that rely on extra swipe to prevent overshooting will overshoot in this mode.&#10;An extra swipe is a short "brake" swipe appended perpendicular to the end of the main swipe (tracing an L-shaped 90° turn) to counteract list inertia.</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">Unless no other touch mode works, ADB Input is not recommended (it is only for physical devices running an older OS version).&#10;ADB Input swipes tend to drift, so swipe speed is set very slow and swipe distances differ from other modes; it cannot be used in scenarios requiring precise coordinate control.</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">Attempting to reconnect</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">Trying to start the emulator</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">Trying to start the PC client</system:String>
