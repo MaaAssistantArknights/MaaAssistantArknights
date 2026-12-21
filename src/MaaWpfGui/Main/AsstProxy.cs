@@ -3619,15 +3619,6 @@ public class AsstProxy
         }
         else if (SettingsViewModel.ConnectSettings.ExtraConfig is ArpsExtra arps)
         {
-            if (SettingsViewModel.ConnectSettings.TouchMode == TouchMode.MaaFwAdb)
-            {
-                var arpsError = LocalizationHelper.GetString("Connection.ARPS.NotEnabledMessage");
-                Instances.TaskQueueViewModel.AddLog(arpsError, UiLogColor.Error);
-                Instances.CopilotViewModel.AddLog(arpsError, UiLogColor.Error, showTime: false);
-                error = arpsError;
-                return false;
-            }
-
             AsstSetConnectionExtrasArps(arps.Config);
         }
 

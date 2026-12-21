@@ -24,7 +24,6 @@ public static class TouchModeExtensions
             TouchMode.MiniTouch => "minitouch",
             TouchMode.MaaTouch => "maatouch",
             TouchMode.Adb => "adb",
-            TouchMode.MaaFwAdb => "MaaFwAdb",
             TouchMode.MumuExtras => "MumuExtras",
             TouchMode.ModAvdExtras => "ModAvdExtras",
             _ => throw new ArgumentOutOfRangeException(nameof(touchMode), touchMode, null),

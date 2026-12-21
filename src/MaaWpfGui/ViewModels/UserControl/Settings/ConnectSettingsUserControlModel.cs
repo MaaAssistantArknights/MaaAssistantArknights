@@ -84,16 +84,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 TouchModeList.Add(TouchMode.MumuExtras, "Connection.TouchMode.MumuExtras");
             }
         }
-
-        // ARPS 与 MaaFwAdb 控制器不兼容，从配置恢复时隐藏 MaaFwAdb 触控项
-        if (ConnectConfig == ConnectConfig.ARPS)
-        {
-            TouchModeList.Remove(TouchMode.MaaFwAdb);
-            if (TouchMode == TouchMode.MaaFwAdb)
-            {
-                TouchMode = TouchMode.MaaTouch;
-            }
-        }
     }
 
     public static ConnectSettingsUserControlModel Instance { get; }
@@ -266,8 +256,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
             OnMuMuExtrasEnableChanged(mumuEnabled);
 
-            // ARPS 仅支持 AdbController 链路，切换时隐藏或恢复 MaaFwAdb 触控选项
-            OnArpsConfigChanged(value == ConnectConfig.ARPS);
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
 
@@ -869,7 +857,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (TouchMode.MiniTouch, "Connection.TouchMode.MiniTouch"),
         (TouchMode.MaaTouch, "Connection.TouchMode.MaaTouch"),
         (TouchMode.Adb, "Connection.TouchMode.AdbInput"),
-        (TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb"),
         (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"));
 
     public bool IsAdbTouchMode() => TouchMode == TouchMode.Adb;
@@ -909,46 +896,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 if (TouchMode == TouchMode.MumuExtras)
                 {
                     TouchMode = TouchMode.MiniTouch; // 回到默认
-                }
-            }
-        });
-    }
-
-    /// <summary>
-    /// 根据是否选择 ARPS 连接配置，动态隐藏或恢复不兼容的 ｢MaaFwAdb｣ 触控选项。
-    /// </summary>
-    /// <param name="isArps">当前是否为 ARPS 连接配置。</param>
-    private void OnArpsConfigChanged(bool isArps)
-    {
-        Execute.OnUIThread(() => {
-            var hasMaaFwAdb = TouchModeList.Items.Any(item => item.Value == TouchMode.MaaFwAdb);
-            if (isArps && hasMaaFwAdb)
-            {
-                TouchModeList.Remove(TouchMode.MaaFwAdb);
-                if (TouchMode == TouchMode.MaaFwAdb)
-                {
-                    TouchMode = TouchMode.MaaTouch;
-                }
-            }
-            else if (!isArps && !hasMaaFwAdb)
-            {
-                var adbIndex = -1;
-                for (int i = 0; i < TouchModeList.Items.Count; i++)
-                {
-                    if (TouchModeList.Items[i].Value == TouchMode.Adb)
-                    {
-                        adbIndex = i;
-                        break;
-                    }
-                }
-
-                if (adbIndex >= 0)
-                {
-                    TouchModeList.Insert(adbIndex + 1, TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb");
-                }
-                else
-                {
-                    TouchModeList.Add(TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb");
                 }
             }
         });
