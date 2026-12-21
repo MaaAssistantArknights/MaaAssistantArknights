@@ -226,9 +226,10 @@ asst::SideStoryReopenTask::SelectStageResult asst::SideStoryReopenTask::select_s
     // 优先检查是否存在对应活动关卡名的模板资源，如果存在则走模板匹配
     std::string templ_path = StageNavigationHelper::get_stage_template_path(m_stage_code);
     if (!templ_path.empty()) {
-        Log.info("Stage template found, using template matching for", m_stage_code, ", templ:", templ_path);
+        LogInfo << __FUNCTION__ << "| stage template found, using template matching for" << m_stage_code
+                << "templ:" << templ_path;
         Task.get<MatchTaskInfo>(m_stage_code + "@ClickStageByTemplate")->templ_names = { templ_path + ".png" };
-        Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStageByTemplateOrSwipe")->text = { m_stage_code };
+        Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage")->text = { m_stage_code };
         return run_nav(m_stage_code + "@StageNavigationByTemplateMatchBegin");
     }
 
