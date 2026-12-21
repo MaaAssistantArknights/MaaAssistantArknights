@@ -83,6 +83,13 @@ int asst::MaterialSynthesisTaskPlugin::spec_min_bonus_for(
     return matched ? best : 0;
 }
 
+bool asst::MaterialSynthesisTaskPlugin::spec_rearrange_before(const std::string& operator_id) const noexcept
+{
+    return std::ranges::any_of(m_operators, [&](const OperatorSpec& op) {
+        return op.rearrange_before && op.operator_id == operator_id;
+    });
+}
+
 void asst::MaterialSynthesisTaskPlugin::set_reserve_by_rarity(std::unordered_map<int, int> reserve)
 {
     for (auto& [rarity, count] : reserve) {
@@ -360,6 +367,29 @@ asst::MaterialSynthesisTaskPlugin::Result asst::MaterialSynthesisTaskPlugin::syn
                 break;
             }
             operator_selection_initialized = true;
+
+            // ｢使用芳汀、白铁前撤下加工站干员并重排宿舍｣：这两位干员的加成取决于宿舍里有多少
+            // 心情达标的干员，先用前撤下干员、按基建换班的宿舍轮重排宿舍（把高心情干员编入宿舍），
+            // 再回配方页重新选人，之后才读加成。
+            if (maintain && !need_exit()) {
+                const std::string chosen_id = processing_task.last_selected_operator_id();
+                if (spec_rearrange_before(chosen_id) && m_rearranged_operators.emplace(chosen_id).second) {
+                    LogInfo << "MaterialSynthesis | rearrange before using operator" << chosen_id << material_id;
+                    report_status(
+                        "MaterialSynthesisRearrangeBefore",
+                        json::object {
+                            { "material", first_material_name },
+                            { "material_id", material_id },
+                            { "operator_id", chosen_id },
+                        });
+                    if (rearrange_dorm_and_reselect(material_id, *material_rarity, operator_changed, processing_task)) {
+                        operator_selection_initialized = true;
+                    }
+                    else {
+                        LogInfo << "MaterialSynthesis | rearrange before failed" << chosen_id << material_id;
+                    }
+                }
+            }
 
             // 维护模式：合成前检查加工站干员的副产品产出概率提升率。
             // 这是｢省干员心情｣的任务：不达标的干员跳过（记入 rejected，本次任务不再用），
@@ -704,6 +734,53 @@ bool asst::MaterialSynthesisTaskPlugin::release_operator_and_rearrange_dorm()
     return true;
 }
 
+bool asst::MaterialSynthesisTaskPlugin::rearrange_dorm_and_reselect(
+    const std::string& material_id,
+    int material_rarity,
+    bool& operator_changed,
+    InfrastProcessingTask& processing_task)
+{
+    LogTraceFunction;
+    if (!release_operator_and_rearrange_dorm()) {
+        return false;
+    }
+    if (need_exit()) {
+        return false;
+    }
+    // 回基建主界面 → 加工站 → 配方页（与 run_maintain 进入流程一致）
+    if (!run_task("InfrastBegin", 2) || need_exit()) {
+        LogInfo << "MaterialSynthesis | rearrange before: return to infrast main failed";
+        return false;
+    }
+    if (!processing_task.enter_workshop() || need_exit()) {
+        LogInfo << "MaterialSynthesis | rearrange before: enter workshop failed";
+        return false;
+    }
+    if (!detect_task("MiniGame@MaterialSynthesis@Workshop")) {
+        if (!run_task("MiniGame@MaterialSynthesis@Maintain@EnterRecipe", 2) ||
+            !detect_task("MiniGame@MaterialSynthesis@Workshop") || need_exit()) {
+            LogInfo << "MaterialSynthesis | rearrange before: enter recipe page failed";
+            return false;
+        }
+    }
+    if (!ensure_maintain_recipe(material_id) || need_exit()) {
+        LogInfo << "MaterialSynthesis | rearrange before: back to material failed" << material_id;
+        return false;
+    }
+
+    // 干员槽是空的（已撤下）：扫一遍新的干员列表再选人
+    processing_task.reset_material_synthesis_cache();
+    processing_task.clear_last_selected();
+    const bool operator_missing = run_task("MiniGame@MaterialSynthesis@NoOperator", 0);
+    const Result select_result =
+        select_processing_operator(material_id, material_rarity, operator_missing, operator_changed, processing_task);
+    if (select_result != Result::Completed) {
+        return false;
+    }
+    LogInfo << "MaterialSynthesis | rearrange before: reselected" << processing_task.last_selected_operator_id();
+    return true;
+}
+
 bool asst::MaterialSynthesisTaskPlugin::run_maintain()
 {
     LogTraceFunction;
@@ -889,13 +966,28 @@ bool asst::MaterialSynthesisTaskPlugin::select_material_from_list(const std::str
         matcher.set_templ(scaled);
         const auto hit = matcher.analyze();
         if (hit) {
-            ctrler()->click(hit->rect);
-            sleep(1000);
-            const auto now = recognize_material();
-            if (now && *now == material_id) {
-                return true;
+            // 实测偶发：点中了卡片却没打开配方页（点落在卡片边缘 / 列表还在惯性滑动），
+            // 之后 recognize 失败就直接判定导航失败。这里重试点击：首次沿用随机点，之后点矩形中心。
+            const Point center { hit->rect.x + hit->rect.width / 2, hit->rect.y + hit->rect.height / 2 };
+            for (int attempt = 0; attempt < 3 && !need_exit(); ++attempt) {
+                if (attempt == 0) {
+                    ctrler()->click(hit->rect);
+                }
+                else {
+                    ctrler()->click(center);
+                }
+                sleep(1200);
+                const auto now = recognize_material();
+                if (now && *now == material_id) {
+                    return true;
+                }
+                LogInfo << "MaterialSynthesis | maintain list click did not open target, retry" << attempt
+                        << now.value_or("<none>");
+                if (!detect_task("MiniGame@MaterialSynthesis@Maintain@RecipeListFlag")) {
+                    LogInfo << "MaterialSynthesis | maintain list click opened wrong material" << now.value_or("<none>");
+                    return false;
+                }
             }
-            LogInfo << "MaterialSynthesis | maintain list click opened wrong material" << now.value_or("<none>");
             return false;
         }
         LogInfo << "MaterialSynthesis | maintain target not in current list page, swiping" << page;

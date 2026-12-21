@@ -26,13 +26,19 @@ bool asst::InfrastProcessingTask::enter_workshop()
 {
     LogTraceFunction;
     swipe_to_the_left_of_main_ui();
-    if (!enter_facility(0, false)) {
-        swipe_to_right_of_main_ui();
-        if (!enter_facility()) {
-            return false;
-        }
+    if (enter_facility(0, false)) {
+        return true;
     }
-    return true;
+    swipe_to_right_of_main_ui();
+    if (enter_facility()) {
+        return true;
+    }
+    // 兜底：基建总览处于其它缩放状态（实测整页缩到约 0.7 倍）时两个模板都匹配不到，
+    // 退回用 OCR 找「加工站」房间文字直接点进去。
+    if (ProcessTask(*this, { "InfrastProcessingEnterByOcr" }).run()) {
+        return true;
+    }
+    return false;
 }
 
 bool asst::InfrastProcessingTask::_run()

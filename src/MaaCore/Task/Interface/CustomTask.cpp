@@ -159,6 +159,7 @@ bool asst::CustomTask::parse_and_register_material_synthesis(const std::string& 
                     }
                 }
                 spec.min_bonus = op.get("min_bonus", 0);
+                spec.rearrange_before = op.get("rearrange_before", false);
                 operators.emplace_back(std::move(spec));
             }
         }

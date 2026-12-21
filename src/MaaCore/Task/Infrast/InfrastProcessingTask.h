@@ -58,6 +58,9 @@ public:
         return is_rejected_operator(operator_id, m_rejected_operators);
     }
 
+    // 干员列表已重新打开（撤下干员/重排宿舍后）：缓存作废，下一次选人重新扫描
+    void reset_material_synthesis_cache() noexcept { invalidate_material_synthesis_cache(); }
+
     // 最近一次成功选中并确认的干员 id
     const std::string& last_selected_operator_id() const noexcept { return m_last_selected_operator_id; }
 
