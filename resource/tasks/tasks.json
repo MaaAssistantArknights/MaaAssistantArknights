@@ -3396,13 +3396,13 @@
         "template": "ControlCenter.png",
         "maskRange": [1, 255],
         "roi": [400, 0, 880, 300],
-        "templThreshold": 0.95
+        "templThreshold": 0.85
     },
     "InfrastControlMini": {
         "template": "ControlCenterMini.png",
         "maskRange": [1, 255],
-        "roi": [553, 82, 396, 248],
-        "templThreshold": 0.95
+        "roi": [180, 82, 770, 248],
+        "templThreshold": 0.85
     },
     "InfrastAssistantChangeTask": {
         "algorithm": "JustReturn",
