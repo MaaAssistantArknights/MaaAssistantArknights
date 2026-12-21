@@ -1856,7 +1856,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw（`MaaFwAdb` 已棄用，傳入時自動回退至 `maatouch`）。選擇 MumuExtras 或 MaaFw 時，必須相應呼叫 `AsstSetConnectionExtras`。預設為 minitouch。列舉值：2。  
+觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw（`MaaFwAdb` 已棄用，傳入時自動回退至 `maatouch`）。選擇 MaaFw 時必須相應呼叫 `AsstSetConnectionExtras`；選擇 MumuExtras 時啟用觸控增強需呼叫 `AsstSetConnectionExtras`，未設定時自動降級為 `minitouch`。預設為 minitouch。列舉值：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1916,12 +1916,12 @@ JSON 值
 - `MuMuEmulator12`  
   MuMu 模擬器截圖增強與觸控增強參數
 
-請參考 [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
+  請參考 [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
 
 - `LDPlayer`  
   雷電模擬器截圖增強參數
 
-請參考 [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
+  請參考 [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
 
 - `MaaFw`  
   MaaFw 觸控模式參數
@@ -1946,7 +1946,7 @@ JSON 值
     ::: field ...  
     @type object  
     @required  
-    Android Native 控制器配置 JSON，參見 [MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate)  
+    Android Native 控制器配置 JSON，參見 [MaaAndroidNativeControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate)  
     :::  
     ::::
 
@@ -1956,7 +1956,7 @@ JSON 值
     ::: field ...  
     @type object  
     @required  
-    Linux 控制器配置 JSON，參見 [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
+    Linux 控制器配置 JSON，參見 [MaaLinuxControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
     :::  
     ::::
 
@@ -1970,7 +1970,7 @@ MaaFw 觸控模式下的所有控制單元都會無視傳遞給 `AsstConnect` �
 - `MaaLinuxControlUnit`
 
 ```cpp
-AsstSetInstanceOption(handle, AsstInstanceOptionKey::TouchMode, "MaaFw");
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
 AsstSetConnectionExtras("MaaFw",
     R"({
         "control_unit": "MaaLinuxControlUnit",

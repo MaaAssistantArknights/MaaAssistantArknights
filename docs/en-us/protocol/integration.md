@@ -1856,7 +1856,7 @@ Deprecated. Originally for enabling Minitouch; "1" - on, "0" - off. Note that th
 @type string  
 @default minitouch  
 @optional  
-Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw (`MaaFwAdb` is deprecated and falls back to `maatouch`). For MumuExtras and MaaFw, `AsstSetConnectionExtras` must be called accordingly. Default minitouch. Enum value: 2.  
+Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw (`MaaFwAdb` is deprecated and falls back to `maatouch`). For MaaFw, `AsstSetConnectionExtras` must be called accordingly; for MumuExtras, calling `AsstSetConnectionExtras` is required to enable touch enhancement, otherwise it falls back to `minitouch`. Default minitouch. Enum value: 2.  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1916,12 +1916,12 @@ JSON value
 - `MuMuEmulator12`  
   MuMu screenshot and touch enhancement parameters
 
-Please refer to [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
+  Please refer to [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
 
 - `LDPlayer`  
   LD screenshot enhancement parameters
 
-Please refer to [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
+  Please refer to [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
 
 - `MaaFw`  
   MaaFw touch mode parameters
@@ -1970,7 +1970,7 @@ All control units in MaaFw touch mode ignore parameters passed to `AsstConnect`.
 - `MaaLinuxControlUnit`
 
 ```cpp
-AsstSetInstanceOption(handle, AsstInstanceOptionKey::TouchMode, "MaaFw");
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
 AsstSetConnectionExtras("MaaFw",
     R"({
         "control_unit": "MaaLinuxControlUnit",

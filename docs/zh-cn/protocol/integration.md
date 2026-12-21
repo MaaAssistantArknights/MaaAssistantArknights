@@ -1855,7 +1855,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-触控模式设置。可选值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw（`MaaFwAdb` 已弃用，传入时自动回退至 `maatouch`）。选择 MumuExtras 或 MaaFw 时，必须相应调用 `AsstSetConnectionExtras`。默认 minitouch。枚举值：2。  
+触控模式设置。可选值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw（`MaaFwAdb` 已弃用，传入时自动回退至 `maatouch`）。选择 MaaFw 时必须相应调用 `AsstSetConnectionExtras`；选择 MumuExtras 时启用触控增强需调用 `AsstSetConnectionExtras`，未设置时自动降级为 `minitouch`。默认 minitouch。枚举值：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1915,12 +1915,12 @@ JSON 值
 - `MuMuEmulator12`  
   MuMu 模拟器截图增强和触控增强参数
 
-请参考[MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
+  请参考 [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
 
 - `LDPlayer`  
   雷电模拟器截图增强参数
 
-请参考[LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
+  请参考 [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
 
 - `MaaFw`  
   MaaFw 触控模式参数
@@ -1969,7 +1969,7 @@ MaaFw 触控模式下的所有控制单元都会无视传递给 `AsstConnect` �
 - `MaaLinuxControlUnit`
 
 ```cpp
-AsstSetInstanceOption(handle, AsstInstanceOptionKey::TouchMode, "MaaFw");
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
 AsstSetConnectionExtras("MaaFw",
     R"({
         "control_unit": "MaaLinuxControlUnit",

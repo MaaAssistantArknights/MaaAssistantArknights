@@ -1857,7 +1857,7 @@ Value
 @type string  
 @default minitouch  
 @optional  
-터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MumuExtras 또는 MaaFw를 선택할 경우 그에 맞게 `AsstSetConnectionExtras`를 호출해야 합니다. 기본값 minitouch. 열거값: 2  
+터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MaaFw를 선택할 경우 `AsstSetConnectionExtras`를 반드시 호출해야 하며, MumuExtras에서 터치 강화를 활성화하려면 `AsstSetConnectionExtras`를 호출해야 하고 미설정 시 `minitouch`로 폴백됩니다. 기본값 minitouch. 열거값: 2  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1917,12 +1917,12 @@ JSON 값
 - `MuMuEmulator12`  
   MuMu 스크린샷 향상 및 터치 향상 파라미터
 
-[MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs) 참고
+  [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs) 참고
 
 - `LDPlayer`  
   LD 스크린샷 향상 파라미터
 
-[LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) 참고
+  [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) 참고
 
 - `MaaFw`  
   MaaFw 터치 모드 파라미터
@@ -1971,7 +1971,7 @@ MaaFw 터치 모드의 모든 제어 유닛은 `AsstConnect`에 전달된 파라
 - `MaaLinuxControlUnit`
 
 ```cpp
-AsstSetInstanceOption(handle, AsstInstanceOptionKey::TouchMode, "MaaFw");
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
 AsstSetConnectionExtras("MaaFw",
     R"({
         "control_unit": "MaaLinuxControlUnit",
