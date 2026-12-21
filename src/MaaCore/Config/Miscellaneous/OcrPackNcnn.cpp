@@ -174,6 +174,7 @@ constexpr int kDetMaxCandidates = 3000;
 
 constexpr int kRecImgH = 48;
 constexpr int kRecImgW = 320;
+constexpr size_t kRecBatchSize = 6; // fastdeploy PPOCRv2::rec_batch_size_ 默认值，影响同批的补边宽度
 constexpr float kRecMean[3] = { 127.5f, 127.5f, 127.5f };
 constexpr float kRecNorm[3] = { 1.f / 127.5f, 1.f / 127.5f, 1.f / 127.5f };
 
@@ -655,6 +656,7 @@ cv::Mat asst::OcrPackNcnn::crop_rotated(const cv::Mat& image, const DetBox& box)
 
 bool asst::OcrPackNcnn::recognize_line(
     const cv::Mat& line_in,
+    float max_wh_ratio,
     Result& result,
     ncnn::Allocator* blob_alloc,
     ncnn::Allocator* workspace_alloc) const
@@ -665,9 +667,10 @@ bool asst::OcrPackNcnn::recognize_line(
         return false;
     }
 
-    // 动态模型按每行自身的宽高比确定画布宽度，最小为 320。静态模型固定为 320，长行横向压缩。
+    // fastdeploy RecognizerPreprocessor::OcrRecognizerResizeImage：画布宽度按同批最大宽高比加宽，保持行内比例。
+    // 静态宽度的 rec 模型（pnnx 无法动态转换时）只能固定 320，长行横向压缩
+    const int img_w = m_rec_dynamic_width ? static_cast<int>(kRecImgH * max_wh_ratio) : kRecImgW;
     const float ratio = static_cast<float>(line.cols) / static_cast<float>(line.rows);
-    const int img_w = m_rec_dynamic_width ? std::max(kRecImgW, static_cast<int>(kRecImgH * ratio)) : kRecImgW;
     const int resize_w = ceilf(kRecImgH * ratio) > img_w ? img_w : static_cast<int>(ceilf(kRecImgH * ratio));
     cv::Mat resized;
     cv::resize(line, resized, cv::Size(resize_w, kRecImgH), 0, 0, cv::INTER_LINEAR);
@@ -796,6 +799,11 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
     }
     cv::Mat image = ensure_continuous_bgr(image_in);
 
+    const float base_ratio = static_cast<float>(kRecImgW * 1.0 / kRecImgH);
+    auto line_ratio = [](const cv::Mat& m) {
+        return static_cast<float>(m.cols * 1.0 / m.rows);
+    };
+
     std::vector<DetBox> boxes;
     if (!without_det) {
         boxes = detect(image);
@@ -806,9 +814,9 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
     }
 
     if (boxes.empty()) {
-        // 跳过检测或未检测到文本框时，整图作为一行识别。
+        // 对齐 fastdeploy PPOCRv2::BatchPredict：跳过检测或 det 无框时整图当一行送 rec
         ResultsVec results(1);
-        if (!recognize_line(image, results.front())) {
+        if (!recognize_line(image, std::max(base_ratio, line_ratio(image)), results.front())) {
             return {};
         }
         results.front().rect = Rect(0, 0, image.cols, image.rows);
@@ -821,15 +829,31 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
         crops.emplace_back(crop_rotated(image, box));
     }
 
-    // 宽行优先分配给 OpenMP 工作线程，按检测顺序写入结果。
+    // 对齐 fastdeploy PPOCRv2::BatchPredict：按宽高比升序分批，同批补边到批内最大宽高比
     std::vector<float> ratios;
     ratios.reserve(crops.size());
     for (const auto& c : crops) {
-        ratios.emplace_back(c.empty() ? 0.f : static_cast<float>(c.cols) / c.rows);
+        ratios.emplace_back(c.empty() ? 0.f : static_cast<float>(c.cols) / static_cast<float>(c.rows));
     }
     std::vector<size_t> order(crops.size());
     std::iota(order.begin(), order.end(), 0);
-    std::ranges::stable_sort(order, [&](size_t a, size_t b) { return ratios[a] > ratios[b]; });
+    std::ranges::stable_sort(order, [&](size_t a, size_t b) { return ratios[a] < ratios[b]; });
+
+    std::vector<float> max_wh_ratios(crops.size(), base_ratio);
+    for (size_t start = 0; start < order.size(); start += kRecBatchSize) {
+        const size_t end = std::min(start + kRecBatchSize, order.size());
+        float max_wh_ratio = base_ratio;
+        for (size_t i = start; i < end; ++i) {
+            max_wh_ratio = std::max(max_wh_ratio, line_ratio(crops[order[i]]));
+        }
+        for (size_t i = start; i < end; ++i) {
+            max_wh_ratios[order[i]] = max_wh_ratio;
+        }
+    }
+
+    // 补边只决定各行的画布宽度，各行仍独立推理；画布越宽耗时越长，宽画布优先分配给 OpenMP 工作线程，
+    // 结果按检测顺序写入
+    std::ranges::stable_sort(order, [&](size_t a, size_t b) { return max_wh_ratios[a] > max_wh_ratios[b]; });
 
     ResultsVec results(boxes.size());
     const bool ok = ncnn_helper::parallel_for_with_pools(
@@ -837,7 +861,7 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
         m_cpu_threads,
         [&](size_t k, ncnn::Allocator* blob_alloc, ncnn::Allocator* ws_alloc) {
             const size_t idx = order[k];
-            return recognize_line(crops[idx], results[idx], blob_alloc, ws_alloc);
+            return recognize_line(crops[idx], max_wh_ratios[idx], results[idx], blob_alloc, ws_alloc);
         });
     if (!ok) {
         return {};

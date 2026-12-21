@@ -45,6 +45,10 @@ template <typename Fn>
         std::atomic<std::size_t> next_idx { 0 };
         std::atomic<bool> ok { true };
         std::exception_ptr failure;
+        // ncnn 只在 Extractor::extract 期间临时设置 blocktime，此外层并行区会沿用 libomp 默认的 200 ms，
+        // 每次识别后工作线程空转 200 ms 才休眠，这里同样临时设为 kOpenmpBlocktimeMs
+        const int old_blocktime = ncnn::get_kmp_blocktime();
+        ncnn::set_kmp_blocktime(kOpenmpBlocktimeMs);
 #pragma omp parallel num_threads(workers)
         {
             try {
@@ -75,6 +79,7 @@ template <typename Fn>
                 }
             }
         }
+        ncnn::set_kmp_blocktime(old_blocktime);
         if (failure) {
             std::rethrow_exception(failure);
         }

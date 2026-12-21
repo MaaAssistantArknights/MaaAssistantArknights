@@ -64,9 +64,11 @@ private:
     std::vector<DetBox> detect(const cv::Mat& image) const;
     // 透视摆正裁出文本行（竖排自动旋正）
     static cv::Mat crop_rotated(const cv::Mat& image, const DetBox& box);
-    // 成功时写入文本和平均置信度，空文本也可能是有效结果。
+    // 单行文本识别：成功时写入 utf-8 文本和平均置信度，空文本也可能是有效结果；
+    // max_wh_ratio 为同批最大宽高比，决定补边后的画布宽度
     bool recognize_line(
         const cv::Mat& line,
+        float max_wh_ratio,
         Result& result,
         ncnn::Allocator* blob_alloc = nullptr,
         ncnn::Allocator* workspace_alloc = nullptr) const;
