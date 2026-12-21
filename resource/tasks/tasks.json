@@ -273,7 +273,7 @@
     "ClickedCorrectStageOrSwipe": {
         "baseTask": "StartButton1",
         "action": "DoNothing",
-        "postDelay": 0,
+        "postDelay": 300,
         "reduceOtherTimes": [],
         "next": ["ClickedCorrectStage", "FullStageNavigation"]
     },
