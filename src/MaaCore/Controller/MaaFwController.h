@@ -1,7 +1,9 @@
 #pragma once
 
+#include <cstdint>
 #include <deque>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <utility>
@@ -83,6 +85,8 @@ private:
     bool screencap_impl(cv::Mat& image_payload, bool move_cursor);
 
     MaaFwControlUnitAPI* m_unit_handle = nullptr;
+    std::mutex m_unit_mutex;
+    uint64_t m_unit_features = 0;
     // MaaFramework/include/MaaControlUnit/ControlUnitAPI.h
     using GetVersionFunc = const char*();
     using DestroyFunc = void(MaaFwControlUnitAPI*);
@@ -97,6 +101,7 @@ private:
     std::string m_uuid;
     std::pair<int, int> m_screen_size = { 0, 0 };
     bool m_main_screen_recognition = false;
+    bool m_first_screencap_notified = false;
     long long m_screencap_times = 0;
     std::deque<long long> m_screencap_cost;
 

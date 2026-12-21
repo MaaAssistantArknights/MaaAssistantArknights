@@ -3,16 +3,15 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstdint>
 #include <future>
 #include <numeric>
 #include <ranges>
 #include <thread>
 
 #include "Config/GeneralConfig.h"
-#include "Controller/MaaFwControlUnitInterface.h"
 #include "Controller/SwipeHelper.hpp"
 #include "Utils/Logger.hpp"
+#include "Utils/Platform.hpp"
 
 namespace asst
 {
@@ -41,6 +40,7 @@ bool MaaFwController::connect(const std::string& adb_path, const std::string& ad
             json::object {
                 { "what", "ConnectFailed" },
                 { "why", "connection extras for MaaFw is required but not set" },
+                { "uuid", "" },
                 { "details", json::object { { "adb", adb_path }, { "address", address }, { "config", config } } },
             });
         return false;
@@ -58,8 +58,10 @@ bool MaaFwController::connect_with_extras(
     LogTraceFunction;
 
     m_inited = false;
+    m_unit_features = 0;
     m_uuid.clear();
     m_screen_size = { 0, 0 };
+    m_first_screencap_notified = false;
     m_screencap_cost.clear();
     m_screencap_times = 0;
 
@@ -79,7 +81,10 @@ bool MaaFwController::connect_with_extras(
         };
     };
 
-    auto control_unit_type = extras.find<ControlUnitType>("control_unit");
+    std::optional<ControlUnitType> control_unit_type;
+    if (const auto* val = extras.find_value("control_unit"); val && val->is_string() && val->is<ControlUnitType>()) {
+        control_unit_type = val->as<ControlUnitType>();
+    }
     if (!control_unit_type) {
         LogError
             << "MaaFw connection extras.control_unit must be a supported library name such as \"MaaLinuxControlUnit\"";
@@ -150,6 +155,8 @@ bool MaaFwController::connect_with_extras(
         return false;
     }
 
+    m_unit_features = m_unit_handle->get_features();
+
     if (!m_unit_handle->request_uuid(m_uuid)) {
         LogError << "Failed to get UUID from MaaFw control unit" << VAR(m_library_name);
         destroy_unit();
@@ -197,14 +204,17 @@ bool MaaFwController::connect_with_extras(
     }
 
     LogInfo << "MaaFw control unit screen size:" << m_screen_size.first << "x" << m_screen_size.second;
-    callback(
-        AsstMsg::ConnectionInfo,
-        json::object {
+    {
+        json::value info = json::object {
             { "what", "ResolutionGot" },
             { "why", "" },
+        } | get_info_json();
+        info["details"] |= json::object {
             { "width", m_screen_size.first },
             { "height", m_screen_size.second },
-        } | get_info_json());
+        };
+        callback(AsstMsg::ConnectionInfo, info);
+    }
 
     m_inited = true;
     callback(
@@ -232,20 +242,24 @@ bool MaaFwController::init_library(ControlUnitType control_unit_type)
         return false;
     }
 
-    if (!load_library(library_name)) {
+    if (!load_library(utils::path(library_name))) {
         LogError << "Failed to load MaaFw control unit library" << VAR(library_name);
+        return false;
+    }
+
+    auto get_version_func = get_function<GetVersionFunc>(library_name + "GetVersion");
+    auto destroy_func = get_function<DestroyFunc>(library_name + "Destroy");
+
+    if (!get_version_func || !destroy_func) {
+        LogError << "Failed to get function pointers from MaaFw control unit library" << VAR(library_name);
+        unload_library();
         return false;
     }
 
     m_control_unit_type = control_unit_type;
     m_library_name = library_name;
-    m_get_version_func = get_function<GetVersionFunc>(library_name + "GetVersion");
-    m_destroy_func = get_function<DestroyFunc>(library_name + "Destroy");
-
-    if (!m_get_version_func || !m_destroy_func) {
-        LogError << "Failed to get function pointers from MaaFw control unit library" << VAR(library_name);
-        return false;
-    }
+    m_get_version_func = std::move(get_version_func);
+    m_destroy_func = std::move(destroy_func);
 
     LogInfo << "MaaFw control unit library version:" << m_get_version_func();
     return true;
@@ -253,7 +267,9 @@ bool MaaFwController::init_library(ControlUnitType control_unit_type)
 
 void MaaFwController::destroy_unit()
 {
+    std::lock_guard lock(m_unit_mutex);
     m_inited = false;
+    m_unit_features = 0;
     if (!m_unit_handle) {
         return;
     }
@@ -324,10 +340,14 @@ bool MaaFwController::screencap_impl(cv::Mat& image_payload, bool move_cursor)
         }
     }
 
-    // 只统计真正的截图调用本身，不含移光标及固定等待（对齐 Win32Controller 口径），
+    // 只统计真正的截图调用本身，不含移光标及固定等待，
     // 否则 PC 端主界面 300ms 视差等待会把耗时指标整体垫高
     const auto start_time = std::chrono::steady_clock::now();
-    const bool screencap_ret = m_unit_handle->screencap(image_payload);
+    bool screencap_ret = false;
+    {
+        std::lock_guard lock(m_unit_mutex);
+        screencap_ret = m_unit_handle->screencap(image_payload);
+    }
     const auto cost =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count();
 
@@ -336,15 +356,16 @@ bool MaaFwController::screencap_impl(cv::Mat& image_payload, bool move_cursor)
         LogWarn << "MaaFw control unit screencap failed" << VAR(m_library_name);
     }
 
-    // 记录截图耗时，失败记 -1，每 10 次截图回传一次最值+平均值（对齐 AdbController 故障口径）
-    const bool is_first_screencap = m_screencap_cost.empty();
+    // 记录截图耗时，失败记 -1，每 10 次截图回传一次最值+平均值
+    const bool is_first_success = !m_first_screencap_notified && ret;
     m_screencap_cost.emplace_back(ret ? cost : -1);
     if (m_screencap_cost.size() > 30) {
         m_screencap_cost.pop_front();
     }
     m_screencap_times = (m_screencap_times + 1) % 10;
 
-    if (is_first_screencap && ret) {
+    if (is_first_success) {
+        m_first_screencap_notified = true;
         json::value info = json::object {
             { "uuid", m_uuid },
             { "what", "FastestWayToScreencap" },
@@ -353,7 +374,7 @@ bool MaaFwController::screencap_impl(cv::Mat& image_payload, bool move_cursor)
         callback(AsstMsg::ConnectionInfo, info);
     }
 
-    if ((is_first_screencap && ret) || m_screencap_times == 0) {
+    if (is_first_success || m_screencap_times == 0) {
         // 失败样本记 -1；0ms 成功样本也是有效用时，一并纳入统计，保证与下方有效次数口径一致
         auto filtered_cost = m_screencap_cost | std::views::filter([](auto num) { return num >= 0; });
         // 过滤后的有效截图用时次数
@@ -399,6 +420,7 @@ bool MaaFwController::start_game(const std::string& client_type)
         LogWarn << "Invalid client_type" << VAR(client_type);
         return false;
     }
+    std::lock_guard lock(m_unit_mutex);
     return m_unit_handle->start_app(*package_name);
 }
 
@@ -415,6 +437,7 @@ bool MaaFwController::stop_game(const std::string& client_type)
         LogWarn << "Invalid client_type" << VAR(client_type);
         return false;
     }
+    std::lock_guard lock(m_unit_mutex);
     return m_unit_handle->stop_app(*package_name);
 }
 
@@ -426,17 +449,25 @@ bool MaaFwController::click(const Point& p)
         return false;
     }
 
-    if (!(m_unit_handle->get_features() & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
+    if (!(m_unit_features & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
+        std::lock_guard lock(m_unit_mutex);
         return m_unit_handle->click(p.x, p.y);
     }
 
     // 按下与抬起后各等待一次 TouchHoldMs
     // 抬起后同样要等待，否则高频连点会被合并成一次触控，丢失点击
-    if (!m_unit_handle->touch_down(0, p.x, p.y, 1)) {
-        return false;
+    {
+        std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle->touch_down(0, p.x, p.y, 1)) {
+            return false;
+        }
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
-    const bool ret = m_unit_handle->touch_up(0);
+    bool ret = false;
+    {
+        std::lock_guard lock(m_unit_mutex);
+        ret = m_unit_handle->touch_up(0);
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
     return ret;
 }
@@ -448,6 +479,7 @@ bool MaaFwController::input(const std::string& text)
         LogWarn << "MaaFw control unit is not initialized";
         return false;
     }
+    std::lock_guard lock(m_unit_mutex);
     return m_unit_handle->input_text(text);
 }
 
@@ -466,8 +498,12 @@ bool MaaFwController::swipe(
         return false;
     }
 
-    if (!(m_unit_handle->get_features() & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
-        return m_unit_handle->swipe(p1.x, p1.y, p2.x, p2.y, duration);
+    const auto& opt = Config.get_options();
+    const int swipe_duration = duration ? duration : opt.minitouch_swipe_default_duration;
+
+    if (!(m_unit_features & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
+        std::lock_guard lock(m_unit_mutex);
+        return m_unit_handle->swipe(p1.x, p1.y, p2.x, p2.y, swipe_duration);
     }
 
     int x1 = p1.x, y1 = p1.y;
@@ -481,15 +517,17 @@ bool MaaFwController::swipe(
     }
 
     // 触摸按下起点
-    if (!m_unit_handle->touch_down(0, x1, y1, 1)) {
-        LogError << "touch_down failed at swipe start point";
-        return false;
+    {
+        std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle->touch_down(0, x1, y1, 1)) {
+            LogError << "touch_down failed at swipe start point";
+            return false;
+        }
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
 
     bool need_pause = with_pause;
     std::future<void> pause_future;
-    const auto& opt = Config.get_options();
     auto bounds_check = [this](int x, int y) {
         return x >= 0 && x < m_screen_size.first && y >= 0 && y < m_screen_size.second;
     };
@@ -500,8 +538,11 @@ bool MaaFwController::swipe(
     auto tick_start = std::chrono::steady_clock::now();
     int move_step = 0;
     auto move_func = [&](int x, int y) -> bool {
-        if (!m_unit_handle->touch_move(0, x, y, 1)) {
-            return false;
+        {
+            std::lock_guard lock(m_unit_mutex);
+            if (!m_unit_handle->touch_move(0, x, y, 1)) {
+                return false;
+            }
         }
         high_res_sleep_until(tick_start + ++move_step * std::chrono::milliseconds(SwipeIntervalMs));
         return true;
@@ -547,8 +588,9 @@ bool MaaFwController::swipe(
             bounds_check);
     };
 
-    if (!do_swipe(x1, y1, x2, y2, duration ? duration : opt.minitouch_swipe_default_duration)) {
+    if (!do_swipe(x1, y1, x2, y2, swipe_duration)) {
         LogWarn << "Failed during main swipe movement";
+        std::lock_guard lock(m_unit_mutex);
         m_unit_handle->touch_up(0);
         return false;
     }
@@ -563,9 +605,12 @@ bool MaaFwController::swipe(
         }
     }
 
-    if (!m_unit_handle->touch_up(0)) {
-        LogWarn << "failed during final touch up";
-        return false;
+    {
+        std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle->touch_up(0)) {
+            LogWarn << "failed during final touch up";
+            return false;
+        }
     }
     // 抬起后等待，为下一次输入留出时间间隔
     std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
@@ -581,16 +626,26 @@ bool MaaFwController::inject_input_event(const InputEvent& event)
     }
 
     switch (event.type) {
-    case InputEvent::Type::TOUCH_DOWN:
+    case InputEvent::Type::TOUCH_DOWN: {
+        std::lock_guard lock(m_unit_mutex);
         return m_unit_handle->touch_down(event.pointerId, event.point.x, event.point.y, 1);
-    case InputEvent::Type::TOUCH_MOVE:
+    }
+    case InputEvent::Type::TOUCH_MOVE: {
+        std::lock_guard lock(m_unit_mutex);
         return m_unit_handle->touch_move(event.pointerId, event.point.x, event.point.y, 1);
-    case InputEvent::Type::TOUCH_UP:
+    }
+    case InputEvent::Type::TOUCH_UP: {
+        std::lock_guard lock(m_unit_mutex);
         return m_unit_handle->touch_up(event.pointerId);
-    case InputEvent::Type::KEY_DOWN:
+    }
+    case InputEvent::Type::KEY_DOWN: {
+        std::lock_guard lock(m_unit_mutex);
         return m_unit_handle->key_down(event.keycode);
-    case InputEvent::Type::KEY_UP:
+    }
+    case InputEvent::Type::KEY_UP: {
+        std::lock_guard lock(m_unit_mutex);
         return m_unit_handle->key_up(event.keycode);
+    }
     case InputEvent::Type::WAIT_MS:
         std::this_thread::sleep_for(std::chrono::milliseconds(event.milisec));
         return true;
@@ -612,23 +667,27 @@ bool MaaFwController::press_esc()
         return false;
     }
 
-    if (!(m_unit_handle->get_features() & MaaFeature::UseKeyboardDownAndUpInsteadOfClick)) {
+    if (!(m_unit_features & MaaFeature::UseKeyboardDownAndUpInsteadOfClick)) {
+        std::lock_guard lock(m_unit_mutex);
         return m_unit_handle->click_key(m_esc_keycode);
     }
 
-    if (!m_unit_handle->key_down(m_esc_keycode)) {
-        return false;
+    {
+        std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle->key_down(m_esc_keycode)) {
+            return false;
+        }
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    std::lock_guard lock(m_unit_mutex);
     return m_unit_handle->key_up(m_esc_keycode);
 }
 
 ControlFeat::Feat MaaFwController::support_features() const noexcept
 {
-    // 根据控制单元报告支持情况确定是否支持精确滑动和暂停滑动功能
-    auto feat = ControlFeat::PRECISE_SWIPE;
-    if (m_unit_handle && (m_unit_handle->get_features() & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
-        feat |= ControlFeat::SWIPE_WITH_PAUSE;
+    auto feat = ControlFeat::NONE;
+    if (m_unit_handle && (m_unit_features & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
+        feat |= ControlFeat::PRECISE_SWIPE | ControlFeat::SWIPE_WITH_PAUSE;
     }
     return feat;
 }

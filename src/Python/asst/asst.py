@@ -265,7 +265,7 @@ class Asst:
             ctypes.c_char_p,
         )
 
-        Asst.__lib.AsstSetConnectionExtras.restype = ctypes.c_void_p
+        Asst.__lib.AsstSetConnectionExtras.restype = None
         Asst.__lib.AsstSetConnectionExtras.argtypes = (
             ctypes.c_char_p,
             ctypes.c_char_p,
