@@ -82,6 +82,12 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::_run()
     const int difficulty = m_config->get_run_for_collectible() ? m_collectible_difficulty : m_config->get_difficulty();
     Log.info(__FUNCTION__, "| current_difficulty:", m_current_difficulty, "next difficulty:", difficulty);
 
+    if (m_config->get_theme() == RoguelikeTheme::BlackFlow &&
+        m_config->get_mode() == RoguelikeMode::BlackFlowStartRun &&
+        (difficulty == -1 || (m_has_changed && m_current_difficulty == difficulty))) {
+        Log.info("BlackFlow difficulty unchanged; start exploration directly", difficulty);
+        return true;
+    }
     // 仅在插件记录的当前难度与目标难度不一致时重新选择难度
     select_difficulty(difficulty);
 
@@ -154,15 +160,31 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
         ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyEnter" }).run();
     }
 
+    bool confirmed_zero_endpoint = false;
     if (difficulty == INT_MAX) {
         ProcessTask(*this, { "SwipeToTheDown" }).run();
         ProcessTask(*this, { "SwipeToTheDown" }).run();
         m_current_difficulty = detect_current_difficulty();
     }
     else if (difficulty == 0) {
-        ProcessTask(*this, { "SwipeToTheUp" }).run();
-        ProcessTask(*this, { "SwipeToTheUp" }).run();
-        m_current_difficulty = detect_current_difficulty();
+        if (theme == RoguelikeTheme::BlackFlow && m_config->get_mode() == RoguelikeMode::BlackFlowStartRun) {
+            OCRer selection(ctrler()->get_image());
+            selection.set_task_info(theme + "@Roguelike@ChooseDifficultyConfirm");
+            const bool on_selection_page = selection.analyze().has_value();
+            const bool first = ProcessTask(*this, { "SwipeToTheUp" }).run();
+            const bool second = ProcessTask(*this, { "SwipeToTheUp" }).run();
+            // Native two-swipes-to-zero operation; the title OCR can return
+            // D1FF1CU1TY rather than a number. Confirm the selected endpoint
+            // and require the entrance screen before caching it.
+            m_current_difficulty = detect_current_difficulty();
+            confirmed_zero_endpoint = on_selection_page && first && second && !need_exit() &&
+                                      (m_current_difficulty == -1 || m_current_difficulty == 0);
+        }
+        else {
+            ProcessTask(*this, { "SwipeToTheUp" }).run();
+            ProcessTask(*this, { "SwipeToTheUp" }).run();
+            m_current_difficulty = detect_current_difficulty();
+        }
     }
     else {
         m_current_difficulty = detect_current_difficulty();
@@ -186,7 +208,20 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
     Log.info("Target difficulty:", difficulty);
     Log.info("Current difficulty:", m_current_difficulty);
 
-    ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyConfirm" }).run();
-
+    const bool confirmed = ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyConfirm" }).run();
+    if (theme == RoguelikeTheme::BlackFlow && m_config->get_mode() == RoguelikeMode::BlackFlowStartRun) {
+        if (!confirmed || need_exit()) {
+            m_current_difficulty = -1;
+            return false;
+        }
+        if (confirmed_zero_endpoint) {
+            Matcher entrance(ctrler()->get_image());
+            entrance.set_task_info(theme + "@Roguelike@StartExplore");
+            if (entrance.analyze()) {
+                m_current_difficulty = 0;
+                Log.info("BlackFlow difficulty zero endpoint confirmed; reuse for next preparation");
+            }
+        }
+    }
     return true;
 }

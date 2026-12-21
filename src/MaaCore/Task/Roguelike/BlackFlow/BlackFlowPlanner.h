@@ -18,6 +18,10 @@ struct RouteSearchOptions
     std::size_t expansions_per_root = 128;
     int greedy_preview_depth = 2;
     bool safety_resource_dominance = true;
+    // Experimental, explicitly requested only; production remains serial.
+    std::size_t parallel_workers = 1;
+    bool compress_equivalent_moves = false;
+    bool cache_route_visibility = false;
 };
 
 struct BlackFlowPlanRequest
@@ -73,6 +77,8 @@ struct BlackFlowPlan
     std::size_t confirmed_state_count = 0;
     std::size_t relaxed_state_count = 0;
     std::size_t route_search_expansions = 0;
+    std::size_t parallel_workers_used = 1;
+    bool parallel_fallback = false;
     bool route_search_time_exhausted = false;
     bool route_search_expansions_exhausted = false;
     std::string error;

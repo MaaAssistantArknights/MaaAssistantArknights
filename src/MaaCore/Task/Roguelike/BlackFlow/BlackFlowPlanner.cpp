@@ -3,8 +3,11 @@
 #include "BlackFlowSafetyValue.h"
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <chrono>
 #include <deque>
+#include <future>
 #include <iterator>
 #include <limits>
 #include <queue>
@@ -34,6 +37,11 @@ struct ReachableFeatures
 // 前两圈在观测里本来就是已揭示的，所以规划器只需要预测踩上去多开出来的第三圈。
 constexpr int LightRevealRadius = 3;
 
+bool is_unrevealed_secret(const Node& node) noexcept
+{
+    return node.type == NodeType::HideInvisible && !node.identity_revealed && node.progress == NodeProgress::Active;
+}
+
 bool revealed_by_consumed_light(
     const MapSnapshot& map,
     const OnDemandStateGraph& graph,
@@ -56,18 +64,24 @@ int unknown_big_nodes_revealed(
     const MapSnapshot& map,
     const OnDemandStateGraph& graph,
     SafetyStateId state,
-    NodeId light)
+    NodeId light,
+    bool secrets_only = false)
 {
     const Node* light_node = map.find_node(light);
     if (light_node == nullptr || light_node->type != NodeType::Light) {
         return 0;
     }
+    if (secrets_only && graph.is_light_consumed(state, light)) {
+        return 0;
+    }
+    const auto ordinary = secrets_only ? map.reveal_through_transparent_nodes(light) : std::unordered_set<NodeId> {};
     int count = 0;
     for (const NodeId id : map.nodes_within_manhattan(light, LightRevealRadius)) {
         const Node* candidate = map.find_node(id);
         if (candidate == nullptr || candidate->type == NodeType::Empty || candidate->identity_revealed ||
             graph.is_completed(state, id) || graph.source_run().revealed_nodes.contains(id) ||
-            revealed_by_consumed_light(map, graph, state, id)) {
+            revealed_by_consumed_light(map, graph, state, id) ||
+            (secrets_only && (!is_unrevealed_secret(*candidate) || ordinary.contains(id)))) {
             continue;
         }
         ++count;
@@ -88,6 +102,7 @@ struct RouteMetric
     // 所以比较取舍时只看这一项，过期的不计。
     int persistent_processing_moves = 0;
     int duration = 0;
+    int mobility_cost = 0;
 };
 
 RouteMetric add_metric(RouteMetric lhs, const RouteMetric& rhs) noexcept
@@ -100,6 +115,7 @@ RouteMetric add_metric(RouteMetric lhs, const RouteMetric& rhs) noexcept
     lhs.processing_moves = add(lhs.processing_moves, rhs.processing_moves);
     lhs.persistent_processing_moves = add(lhs.persistent_processing_moves, rhs.persistent_processing_moves);
     lhs.duration = add(lhs.duration, rhs.duration);
+    lhs.mobility_cost = add(lhs.mobility_cost, rhs.mobility_cost);
     return lhs;
 }
 
@@ -227,8 +243,10 @@ std::vector<int> binding_progress_score(const std::vector<RouteMilestone>& miles
     return score;
 }
 
-std::vector<std::int64_t>
-    preferred_progress_score(const std::vector<RouteMilestone>& milestones, const std::vector<int>& progress)
+std::vector<std::int64_t> preferred_progress_score(
+    const std::vector<RouteMilestone>& milestones,
+    const std::vector<int>& progress,
+    std::vector<bool>* ordinary_shop_groups = nullptr)
 {
     std::vector<std::int64_t> score;
     for (const MilestoneKind kind : { MilestoneKind::Preferred, MilestoneKind::Opportunistic }) {
@@ -243,10 +261,12 @@ std::vector<std::int64_t>
             }
             const int rank = milestones[begin].definition->rank;
             std::int64_t reward = 0;
+            bool ordinary_shop = true;
             std::size_t end = begin;
             while (end < milestones.size() && !milestones[end].binding && milestones[end].definition->kind == kind &&
                    milestones[end].definition->rank == rank) {
                 const Milestone& milestone = *milestones[end].definition;
+                ordinary_shop = ordinary_shop && milestone.page_intent == "shop.seed_priority";
                 const int gained = std::max(
                     0,
                     std::min(progress[end], milestone.required_count) -
@@ -255,6 +275,9 @@ std::vector<std::int64_t>
                 ++end;
             }
             score.emplace_back(reward);
+            if (ordinary_shop_groups != nullptr) {
+                ordinary_shop_groups->push_back(ordinary_shop);
+            }
             begin = end;
         }
     }
@@ -277,7 +300,250 @@ struct RouteLabel
     std::vector<std::string> immediate_milestone_ids;
     std::vector<NodeId> route;
     std::vector<PlannedRouteStep> steps;
+    bool local_fast = false;
+    bool explore_reveal = false;
+    bool evacuate_exit = false;
+    std::unordered_set<NodeId> revealed;
+    int useful_reveals = 0;
+    bool complete = false;
 };
+
+// Geometry only: deliberately excludes AP, inventory, policy and revealed identities.
+// Exact structural equality (not revision alone) permits safe reuse across successive
+// observations and across independent sessions on the same planning thread.
+struct VisibilityGeometry
+{
+    using Mask = std::uint64_t;
+    using Signature = std::tuple<NodeId, int, int, int, bool, bool>;
+    std::vector<Signature> signature;
+    std::vector<Edge> edges;
+    std::vector<NodeId> ids;
+    std::unordered_map<NodeId, std::size_t> indices;
+    std::array<Mask, 64> neighbors {}, radius {};
+    std::array<std::unordered_map<Mask, Mask>, 64> closures;
+    Mask blockers = 0;
+    std::size_t cache_entries = 0;
+
+    static Mask bit(std::size_t i) { return Mask { 1 } << i; }
+
+    Mask mask(NodeId id) const
+    {
+        const auto it = indices.find(id);
+        return it == indices.end() ? 0 : bit(it->second);
+    }
+
+    bool prepare(const MapSnapshot& map, int floor)
+    {
+        if (map.nodes().size() > 64 || map.nodes().empty()) {
+            return false;
+        }
+        std::vector<Signature> sig;
+        sig.reserve(map.nodes().size());
+        for (const auto& [id, n] : map.nodes()) {
+            if (n.floor != floor) {
+                return false; // graph bit ordering must match exactly
+            }
+            sig.emplace_back(
+                id,
+                n.floor,
+                n.position.row,
+                n.position.column,
+                n.progress == NodeProgress::Removed,
+                n.traversal.blocks_vision);
+        }
+        std::ranges::sort(sig);
+        if (sig == signature && edges == map.edges()) {
+            return true;
+        }
+        signature = std::move(sig);
+        edges = map.edges();
+        ids.clear();
+        indices.clear();
+        neighbors.fill(0);
+        radius.fill(0);
+        blockers = 0;
+        cache_entries = 0;
+        for (auto& c : closures) {
+            c.clear();
+        }
+        for (const auto& n : signature) {
+            indices.emplace(std::get<0>(n), ids.size());
+            ids.push_back(std::get<0>(n));
+        }
+        for (std::size_t i = 0; i < ids.size(); ++i) {
+            if (std::get<5>(signature[i])) {
+                blockers |= bit(i);
+            }
+            for (auto id : map.neighbors(ids[i], GraphLayer::Confirmed)) {
+                const auto* n = map.find_node(id);
+                if (n && n->progress != NodeProgress::Removed) {
+                    neighbors[i] |= mask(id);
+                }
+            }
+            for (auto id : map.nodes_within_manhattan(ids[i], LightRevealRadius)) {
+                radius[i] |= mask(id);
+            }
+        }
+        return true;
+    }
+
+    Mask visible(NodeId landing, Mask completed)
+    {
+        const auto it = indices.find(landing);
+        if (it == indices.end()) {
+            return 0;
+        }
+        const auto i = it->second;
+        const Mask key = completed & blockers;
+        auto& cache = closures[i];
+        if (const auto hit = cache.find(key); hit != cache.end()) {
+            return hit->second;
+        }
+        Mask seen = bit(i), pending = seen;
+        const Mask transparent = ~blockers | key;
+        while (pending) {
+            const auto next = static_cast<std::size_t>(std::countr_zero(pending));
+            pending &= pending - 1;
+            const Mask added = neighbors[next] & ~seen;
+            seen |= added;
+            pending |= added & transparent;
+        }
+        if (cache_entries < 32'768) {
+            cache.emplace(key, seen);
+            ++cache_entries;
+        }
+        return seen;
+    }
+};
+
+struct RouteVisibilityCache
+{
+    VisibilityGeometry* geometry = nullptr;
+    VisibilityGeometry::Mask eligible = 0;
+
+    explicit RouteVisibilityCache(const MapSnapshot& map, const OnDemandStateGraph& graph, bool enabled)
+    {
+        if (!enabled) {
+            return;
+        }
+        // One cache per planning thread. Never shares mutable entries with workers.
+        static thread_local VisibilityGeometry storage;
+        if (!storage.prepare(map, graph.source_run().floor)) {
+            return;
+        }
+        geometry = &storage;
+        // Rebuild dynamic eligibility every time, even when geometry is unchanged.
+        for (const auto& [id, n] : map.nodes()) {
+            if (is_unrevealed_secret(n) && !graph.source_run().revealed_nodes.contains(id) &&
+                !graph.is_completed(graph.initial_state(), id)) {
+                eligible |= geometry->mask(id);
+            }
+        }
+    }
+
+    void extend(
+        RouteLabel& route,
+        const OnDemandStateGraph& graph,
+        SafetyStateId before,
+        const MoveCandidate& move,
+        const Node& target)
+    {
+        auto mask = geometry->mask(move.target);
+        if (graph.source_run().floor != 3 || route.action_points != 0) {
+            mask |= geometry->visible(graph.state(route.state).node, graph.state(route.state).completed_nodes);
+            if (target.type == NodeType::Light && !graph.is_light_consumed(before, target.id)) {
+                const auto i = geometry->indices.find(target.id);
+                if (i != geometry->indices.end()) {
+                    mask |= geometry->radius[i->second];
+                }
+            }
+        }
+        mask &= eligible;
+        while (mask) {
+            auto i = static_cast<std::size_t>(std::countr_zero(mask));
+            mask &= mask - 1;
+            if (route.revealed.emplace(geometry->ids[i]).second) {
+                ++route.useful_reveals;
+            }
+        }
+    }
+};
+
+// Count each newly observed node once over a complete route. Follow actual
+// confirmed roads; an opened content node is transparent in the successor
+// state. The light's radius is unioned with ordinary vision.
+void extend_route_reveal(
+    RouteLabel& route,
+    const MapSnapshot& map,
+    const OnDemandStateGraph& graph,
+    SafetyStateId before,
+    const MoveCandidate& move,
+    RouteVisibilityCache* cache = nullptr)
+{
+    const Node* target = map.find_node(move.target);
+    route.evacuate_exit = target != nullptr && target->type == NodeType::Evacuate;
+    if (!route.explore_reveal) {
+        return;
+    }
+    if (target == nullptr || is_exit_node_type(target->type)) {
+        return;
+    }
+    if (cache && cache->geometry) {
+        cache->extend(route, graph, before, move, *target);
+        return;
+    }
+    std::unordered_set<NodeId> visible;
+    std::deque<NodeId> queue;
+    const NodeId landing = graph.state(route.state).node;
+    if (map.find_node(landing) != nullptr) {
+        visible.emplace(landing);
+        queue.emplace_back(landing);
+    }
+    while (!queue.empty()) {
+        const NodeId id = queue.front();
+        queue.pop_front();
+        for (const NodeId neighbor : map.neighbors(id, GraphLayer::Confirmed)) {
+            const Node* node = map.find_node(neighbor);
+            if (node == nullptr || node->progress == NodeProgress::Removed || !visible.emplace(neighbor).second) {
+                continue;
+            }
+            if (!node->traversal.blocks_vision || graph.is_completed(route.state, neighbor)) {
+                queue.emplace_back(neighbor);
+            }
+        }
+    }
+    visible.emplace(move.target);
+    if (target->type == NodeType::Light && !graph.is_light_consumed(before, target->id)) {
+        const auto range = map.nodes_within_manhattan(target->id, LightRevealRadius);
+        visible.insert(range.begin(), range.end());
+    }
+    // On floor three, a last AP spent on an unrelated node cannot be used
+    // to visit a newly revealed shop. Only its own hidden identity is actionable.
+    if (graph.source_run().floor == 3 && route.action_points == 0) {
+        visible.clear();
+        visible.emplace(move.target);
+    }
+    for (const NodeId id : visible) {
+        const Node* node = map.find_node(id);
+        if (node == nullptr || node->type == NodeType::Empty || node->progress == NodeProgress::Removed ||
+            node->identity_revealed || graph.source_run().revealed_nodes.contains(id) ||
+            graph.is_completed(graph.initial_state(), id)) {
+            continue;
+        }
+        // Only an unknown node that can become a merchant is relevant.
+        if (is_unrevealed_secret(*node) && route.revealed.emplace(id).second) {
+            ++route.useful_reveals;
+        }
+    }
+}
+
+int route_reveal_utility(const RouteLabel& route)
+{
+    // No reward/loot or combat-reveal bonus in preparation. Only potential
+    // cultivation merchants, movement cost and remaining mobility matter.
+    return 8 * route.useful_reveals - 2 * route.metric.duration - route.intermediate_interactions -
+           route.metric.mobility_cost;
+}
 
 bool route_label_better(
     const RouteLabel& lhs,
@@ -293,20 +559,37 @@ bool route_label_better(
     if (score_greater(rhs_end, lhs_end)) {
         return false;
     }
-    const auto lhs_preferred = preferred_progress_score(milestones, lhs.progress);
+    std::vector<bool> ordinary_shop_groups;
+    const auto lhs_preferred = preferred_progress_score(milestones, lhs.progress, &ordinary_shop_groups);
     const auto rhs_preferred = preferred_progress_score(milestones, rhs.progress);
     for (std::size_t index = 0; index < std::min(lhs_preferred.size(), rhs_preferred.size()); ++index) {
         if (lhs_preferred[index] == rhs_preferred[index]) {
             continue;
         }
+        const bool shop = lhs.local_fast && rhs.local_fast && ordinary_shop_groups[index];
         const std::int64_t lhs_utility = lhs_preferred[index] - route_penalty(lhs.metric) -
+                                         (shop ? lhs.metric.mobility_cost : 0) -
                                          (minimize_intermediate_interactions ? lhs.intermediate_interactions : 0);
         const std::int64_t rhs_utility = rhs_preferred[index] - route_penalty(rhs.metric) -
+                                         (shop ? rhs.metric.mobility_cost : 0) -
                                          (minimize_intermediate_interactions ? rhs.intermediate_interactions : 0);
         if (lhs_utility != rhs_utility) {
             return lhs_utility > rhs_utility;
         }
         return lhs_preferred[index] > rhs_preferred[index];
+    }
+    if (lhs.explore_reveal && rhs.explore_reveal) {
+        const int lv = route_reveal_utility(lhs);
+        const int rv = route_reveal_utility(rhs);
+        if (lv != rv) {
+            return lv > rv;
+        }
+        if (lhs.useful_reveals != rhs.useful_reveals) {
+            return lhs.useful_reveals > rhs.useful_reveals;
+        }
+    }
+    if (lhs.local_fast && rhs.local_fast && lhs.metric.mobility_cost != rhs.metric.mobility_cost) {
+        return lhs.metric.mobility_cost < rhs.metric.mobility_cost;
     }
     if (minimize_intermediate_interactions) {
         const auto lhs_metric = std::tie(
@@ -328,6 +611,15 @@ bool route_label_better(
         std::tie(rhs.metric.battles, rhs.metric.persistent_processing_moves, rhs.metric.duration)) {
         return std::tie(lhs.metric.battles, lhs.metric.persistent_processing_moves, lhs.metric.duration) <
                std::tie(rhs.metric.battles, rhs.metric.persistent_processing_moves, rhs.metric.duration);
+    }
+    if (lhs.local_fast && rhs.local_fast && lhs.complete && rhs.complete && !lhs.steps.empty() && !rhs.steps.empty()) {
+        // Exit preference is also applied to the whole route by the policy below.
+        // Do not let an equal-cost final route erase the rare-item exit alternative.
+        const bool l = lhs.evacuate_exit;
+        const bool r = rhs.evacuate_exit;
+        if (l != r) {
+            return l;
+        }
     }
     return lhs.action_points > rhs.action_points;
 }
@@ -605,11 +897,55 @@ RouteMetric move_metric(
     const MovementSpec* spec = find_movement_spec(move.movement);
     const bool processing = move.movement != MovementKind::Walk;
     const bool persistent = processing && spec != nullptr && !spec->expires_on_floor_end;
+    // Inventory-aware opportunity cost. Four short hops are easier to
+    // replace than the last long straight hop or an unrestricted flight.
+    int mobility_cost = 0;
+    if (persistent) {
+        int weight = 3;
+        switch (spec->range) {
+        case MovementRange::WalkEdges:
+            weight = 0;
+            break;
+        case MovementRange::OrthogonalTwo:
+            weight = 2;
+            break;
+        case MovementRange::SurroundingEight:
+            weight = 3;
+            break;
+        case MovementRange::ManhattanTwo:
+            weight = 3;
+            break;
+        case MovementRange::OrthogonalThree:
+            weight = 4;
+            break;
+        case MovementRange::SameRowOrColumn:
+            weight = 5;
+            break;
+        case MovementRange::FullMap:
+            weight = 8;
+            break;
+        }
+        if (move.movement == MovementKind::M10 || move.movement == MovementKind::M13 ||
+            move.movement == MovementKind::M16) {
+            weight = 1; // restricted, purpose-built
+        }
+        // The last unrestricted flight is disproportionately valuable on
+        // transit floors. A small extra reveal is not worth spending it.
+        if (move.movement == MovementKind::M11) {
+            weight = graph.source_run().floor <= 2 ? 24 : 12;
+        }
+        const int charges = std::max(
+            1,
+            static_cast<int>(graph.state(source).movement_charges[static_cast<std::size_t>(move.movement)]));
+        mobility_cost = (2 * weight + charges - 1) / charges;
+        if (move.movement == MovementKind::M10) {
+            mobility_cost = 0; // merchant +4 ingots
+        }
+    }
     return {
-        battle ? 1 : 0,
-        processing ? 1 : 0,
-        persistent ? 1 : 0,
-        processing ? 1 : std::max(1, static_cast<int>(move.path.size())),
+        battle ? 1 : 0,     processing ? 1 : 0,
+        persistent ? 1 : 0, processing ? 1 : std::max(1, static_cast<int>(move.path.size())),
+        mobility_cost,
     };
 }
 
@@ -665,8 +1001,14 @@ bool route_may_beat(
     const std::vector<RouteMilestone>& milestones,
     const RouteLabel& current,
     const RouteLabel& incumbent,
-    bool minimize_intermediate_interactions)
+    bool minimize_intermediate_interactions,
+    bool cached_bounds = false)
 {
+    // With no locked milestone, both binding vectors are empty and the
+    // existing local-fast branch returns true regardless of this upper bound.
+    if (cached_bounds && current.local_fast && (milestones.empty() || !milestones.front().binding)) {
+        return true;
+    }
     std::vector<int> upper_progress = current.progress;
     const int entry_limit = maximum_future_entries(map, graph, current.state, current.action_points);
     const int nonterminal_entry_limit = std::max(entry_limit - 1, 0);
@@ -708,6 +1050,9 @@ bool route_may_beat(
         return false;
     }
 
+    if (current.local_fast) {
+        return true;
+    }
     RouteMetric minimum_metric = current.metric;
     if (!graph.is_terminal(current.state)) {
         minimum_metric.duration = add_metric(minimum_metric, RouteMetric { .duration = 1 }).duration;
@@ -905,9 +1250,14 @@ RouteLabel best_route_after_outcome(
     const RouteSearchOptions& search_options,
     RouteSearchBudget& search_budget,
     bool minimize_intermediate_interactions,
+    bool local_fast,
+    bool explore_reveal,
     std::string* error)
 {
+    RouteVisibilityCache visibility(map, graph, search_options.cache_route_visibility && explore_reveal);
     RouteLabel initial;
+    initial.local_fast = local_fast;
+    initial.explore_reveal = explore_reveal;
     initial.state = root_outcome.successor;
     initial.action_points = remaining_action_points;
     initial.progress.reserve(milestones.size());
@@ -922,6 +1272,7 @@ RouteLabel best_route_after_outcome(
         }
     }
     initial.metric = move_metric(map, graph, graph.initial_state(), root_move);
+    extend_route_reveal(initial, map, graph, graph.initial_state(), root_move, &visibility);
     initial.steps.emplace_back(
         PlannedRouteStep {
             root_move,
@@ -950,7 +1301,9 @@ RouteLabel best_route_after_outcome(
             mission,
             initial.progress,
             initial.counted,
-            unknown_big_nodes_revealed(map, graph, graph.initial_state(), entered.id));
+            search_options.cache_route_visibility && milestones.empty()
+                ? 0
+                : unknown_big_nodes_revealed(map, graph, graph.initial_state(), entered.id));
         initial.route.emplace_back(target->id);
     }
 
@@ -1003,6 +1356,7 @@ RouteLabel best_route_after_outcome(
         next.state = outcome.successor;
         next.action_points = remaining;
         next.metric = add_metric(next.metric, move_metric(map, graph, current.state, action.candidate));
+        extend_route_reveal(next, map, graph, current.state, action.candidate, &visibility);
         if (minimize_intermediate_interactions && !graph.is_terminal(outcome.successor)) {
             next.intermediate_interactions +=
                 intermediate_interaction_cost(route_node_type(map, graph, current.state, action.candidate.target));
@@ -1033,7 +1387,9 @@ RouteLabel best_route_after_outcome(
                 mission,
                 next.progress,
                 next.counted,
-                unknown_big_nodes_revealed(map, graph, current.state, entered.id));
+                search_options.cache_route_visibility && milestones.empty()
+                    ? 0
+                    : unknown_big_nodes_revealed(map, graph, current.state, entered.id));
             next.route.emplace_back(target->id);
         }
         return next;
@@ -1114,6 +1470,9 @@ RouteLabel best_route_after_outcome(
             if (lhs_preferred[index] != rhs_preferred[index]) {
                 return lhs_preferred[index] > rhs_preferred[index];
             }
+        }
+        if (lhs.local_fast && rhs.local_fast) {
+            return route_label_better(lhs, rhs, milestones, minimize_intermediate_interactions);
         }
         const int lhs_flexibility = flexibility_score(lhs);
         const int rhs_flexibility = flexibility_score(rhs);
@@ -1347,22 +1706,37 @@ RouteLabel best_route_after_outcome(
         }
         return route_is_complete(greedy) ? std::optional<RouteLabel>(std::move(greedy)) : std::nullopt;
     };
+    const auto consider = [&](RouteLabel route) {
+        route.complete = true;
+        if (!best.has_value() || route_label_better(route, *best, milestones, minimize_intermediate_interactions)) {
+            best = std::move(route);
+        }
+    };
     if (auto greedy = complete_greedy(initial); greedy.has_value()) {
-        best = std::move(*greedy);
+        consider(std::move(*greedy));
+    }
+    if (route_is_complete(initial) || (explore_reveal && graph.source_run().floor == 3 && initial.action_points >= 1)) {
+        consider(initial);
     }
     while (!pending.empty() && expanded_routes < route_expansion_budget_per_root && search_budget.consume()) {
         RouteLabel current = pending.top().route;
         pending.pop();
         ++expanded_routes;
         if (route_is_complete(current)) {
-            if (!best.has_value() ||
-                route_label_better(current, *best, milestones, minimize_intermediate_interactions)) {
-                best = current;
-            }
+            consider(current);
             continue;
         }
-        if (best.has_value() &&
-            !route_may_beat(map, graph, milestones, current, *best, minimize_intermediate_interactions)) {
+        if (explore_reveal && graph.source_run().floor == 3 && current.action_points >= 1) {
+            consider(current);
+        }
+        if (best.has_value() && !route_may_beat(
+                                    map,
+                                    graph,
+                                    milestones,
+                                    current,
+                                    *best,
+                                    minimize_intermediate_interactions,
+                                    search_options.cache_route_visibility)) {
             continue;
         }
 
@@ -1385,6 +1759,7 @@ RouteLabel best_route_after_outcome(
             next.state = outcome.successor;
             next.action_points = remaining;
             next.metric = add_metric(next.metric, move_metric(map, graph, current.state, action.candidate));
+            extend_route_reveal(next, map, graph, current.state, action.candidate, &visibility);
             if (minimize_intermediate_interactions && !graph.is_terminal(outcome.successor)) {
                 next.intermediate_interactions +=
                     intermediate_interaction_cost(route_node_type(map, graph, current.state, action.candidate.target));
@@ -1411,12 +1786,19 @@ RouteLabel best_route_after_outcome(
                     mission,
                     next.progress,
                     next.counted,
-                    unknown_big_nodes_revealed(map, graph, current.state, entered.id));
+                    search_options.cache_route_visibility && milestones.empty()
+                        ? 0
+                        : unknown_big_nodes_revealed(map, graph, current.state, entered.id));
                 next.route.emplace_back(target->id);
             }
             auto& existing = labels[next.state];
             const bool dominated = std::ranges::any_of(existing, [&](const RouteLabel& value) {
                 return value.progress == next.progress && value.counted == next.counted &&
+                       (!local_fast ||
+                        (std::ranges::all_of(next.revealed, [&](NodeId id) { return value.revealed.contains(id); }) &&
+                         value.metric.mobility_cost <= next.metric.mobility_cost &&
+                         value.metric.duration <= next.metric.duration &&
+                         value.intermediate_interactions <= next.intermediate_interactions)) &&
                        value.action_points >= next.action_points &&
                        (!minimize_intermediate_interactions ||
                         value.intermediate_interactions <= next.intermediate_interactions) &&
@@ -1427,6 +1809,11 @@ RouteLabel best_route_after_outcome(
             }
             std::erase_if(existing, [&](const RouteLabel& value) {
                 return value.progress == next.progress && value.counted == next.counted &&
+                       (!local_fast ||
+                        (std::ranges::all_of(value.revealed, [&](NodeId id) { return next.revealed.contains(id); }) &&
+                         next.metric.mobility_cost <= value.metric.mobility_cost &&
+                         next.metric.duration <= value.metric.duration &&
+                         next.intermediate_interactions <= value.intermediate_interactions)) &&
                        next.action_points >= value.action_points &&
                        (!minimize_intermediate_interactions ||
                         next.intermediate_interactions <= value.intermediate_interactions) &&
@@ -1497,7 +1884,8 @@ FactStore on_demand_candidate_facts(
     OnDemandStateGraph& graph,
     const OnDemandSafetyAction& root_action,
     const RunState& run,
-    bool strategy_end)
+    bool strategy_end,
+    bool local_fast)
 {
     FactStore facts;
     const MoveCandidate& move = root_action.candidate;
@@ -1508,9 +1896,7 @@ FactStore on_demand_candidate_facts(
     const bool combat = target != nullptr && is_combat_node_type(target->type);
     facts.set("candidate.combat", combat);
     facts.set("candidate.boss", combat && target->type == NodeType::BattleBoss);
-    facts.set(
-        "candidate.exit",
-        target != nullptr && (target->type == NodeType::Final || target->type == NodeType::BattleBoss));
+    facts.set("candidate.exit", target != nullptr && is_exit_node_type(target->type));
     facts.set("candidate.strategy_end", strategy_end);
     facts.set("candidate.uses_processing_item", move.movement != MovementKind::Walk);
     set_first_move_facts(facts, run, move);
@@ -1518,11 +1904,57 @@ FactStore on_demand_candidate_facts(
         "candidate.light_reveal_count",
         static_cast<std::int64_t>(
             target != nullptr && target->type == NodeType::Light
-                ? unknown_big_nodes_revealed(map, graph, graph.initial_state(), target->id)
+                ? unknown_big_nodes_revealed(map, graph, graph.initial_state(), target->id, local_fast)
                 : 0));
+
+    // Predict vision from the post-move landing, not coordinate adjacency.
+    // A landing itself is visible, and existing vision traversal follows confirmed
+    // roads through transparent nodes only. A light adds its independent range.
+    auto revealed = map.reveal_through_transparent_nodes(move.landing);
+    revealed.emplace(move.target);
+    if (target != nullptr && target->type == NodeType::Light) {
+        const auto light_range = map.nodes_within_manhattan(target->id, LightRevealRadius);
+        revealed.insert(light_range.begin(), light_range.end());
+    }
+    std::int64_t reveal_count = 0;
+    std::int64_t useful_reveal_count = 0;
+    if (target != nullptr && !is_exit_node_type(target->type)) {
+        for (const NodeId id : revealed) {
+            const Node* node = map.find_node(id);
+            if (node == nullptr || node->type == NodeType::Empty || node->progress == NodeProgress::Removed ||
+                node->identity_revealed || run.revealed_nodes.contains(id) ||
+                graph.is_completed(graph.initial_state(), id)) {
+                continue;
+            }
+            ++reveal_count;
+            // Hidden combat nodes cannot reveal a cultivation merchant.
+            if (local_fast
+                    ? is_unrevealed_secret(*node)
+                    : (node->type == NodeType::HideInvisible || node->type == NodeType::Unknown ||
+                       (node->identity_state == NodeIdentityState::Unclassified && !is_combat_node_type(node->type)))) {
+                ++useful_reveal_count;
+            }
+        }
+    }
+    facts.set("candidate.reveal_count", reveal_count);
+    facts.set("candidate.useful_reveal_count", useful_reveal_count);
 
     set_route_feature_facts(facts, ReachableFeatures {}, ReachableFeatures {});
     return facts;
+}
+
+// Local preparation profile only: every simulated step must avoid combat,
+// and floor three ends by cultivation or exhaustion, never by floor four.
+void apply_fast_exploration_options(StateExpansionOptions& options, const BlackFlowPlanRequest& request)
+{
+    if (request.policy->profile_id != "start_run_animals" ||
+        std::ranges::find(request.policy->modules, "local_fast_opening") == request.policy->modules.end()) {
+        return;
+    }
+    options.avoid_combat = request.run->floor <= 3;
+    options.avoid_exit = request.run->floor == 3;
+    // Offline experiment only; the runtime does not request compression.
+    options.compress_equivalent_moves = request.route_search.compress_equivalent_moves && request.run->floor == 3;
 }
 
 struct BindingResolution
@@ -1557,6 +1989,7 @@ BindingResolution resolve_binding_milestones(const BlackFlowPlanRequest& request
         StateExpansionOptions options;
         options.strategy_terminal_nodes = request.strategy_terminal_nodes;
         options.no_AP_is_terminal = request.no_AP_is_terminal;
+        apply_fast_exploration_options(options, request);
         options.graph_layer = GraphLayer::Confirmed;
         options.safety_goal = &*goal;
         options.safety_goal_facts = request.facts;
@@ -1636,6 +2069,13 @@ PreviewSafetyVerification BlackFlowPlanner::verify_previewed_move_impl(
         return result;
     }
 
+    StateExpansionOptions preview_options;
+    apply_fast_exploration_options(preview_options, request);
+    if (const Node* node = request.map->find_node(move.target);
+        node != nullptr && ((preview_options.avoid_combat && is_combat_node_type(node->type)) ||
+                            (preview_options.avoid_exit && is_exit_node_type(node->type)))) {
+        return result;
+    }
     auto projected = project_move_outcome(*request.map, *request.run, move, exact_action_point_cost, &result.error);
     if (!projected.has_value()) {
         return result;
@@ -1661,6 +2101,7 @@ PreviewSafetyVerification BlackFlowPlanner::verify_previewed_move_impl(
             StateExpansionOptions source_options;
             source_options.strategy_terminal_nodes = request.strategy_terminal_nodes;
             source_options.no_AP_is_terminal = request.no_AP_is_terminal;
+            apply_fast_exploration_options(source_options, request);
             source_options.graph_layer = GraphLayer::Confirmed;
             source_options.maximum_states = request.maximum_states;
             if (request.forbidden_actions != nullptr) {
@@ -1692,6 +2133,7 @@ PreviewSafetyVerification BlackFlowPlanner::verify_previewed_move_impl(
     StateExpansionOptions options;
     options.strategy_terminal_nodes = request.strategy_terminal_nodes;
     options.no_AP_is_terminal = request.no_AP_is_terminal;
+    apply_fast_exploration_options(options, request);
     options.graph_layer = GraphLayer::Confirmed;
     options.safety_goal = &*safety_goal;
     options.safety_goal_facts = request.facts;
@@ -1778,6 +2220,7 @@ BlackFlowPlan BlackFlowPlanner::plan_impl(const BlackFlowPlanRequest& request) c
     StateExpansionOptions confirmed_options;
     confirmed_options.strategy_terminal_nodes = request.strategy_terminal_nodes;
     confirmed_options.no_AP_is_terminal = request.no_AP_is_terminal;
+    apply_fast_exploration_options(confirmed_options, request);
     confirmed_options.graph_layer = GraphLayer::Confirmed;
     confirmed_options.safety_goal = &*safety_goal;
     confirmed_options.safety_goal_facts = request.facts;
@@ -1868,16 +2311,30 @@ BlackFlowPlan BlackFlowPlanner::plan_impl(const BlackFlowPlanRequest& request) c
         return result;
     }
 
+    const bool local_fast =
+        request.policy->profile_id == "start_run_animals" &&
+        std::ranges::find(request.policy->modules, "local_fast_opening") != request.policy->modules.end();
+    const bool explore_reveal = local_fast && request.run->floor <= 3 &&
+                                !boolean_fact(*request.facts, "cultivation_completed") &&
+                                !boolean_fact(*request.facts, "cultivation_target_obtained") &&
+                                !boolean_fact(*request.facts, "scrap_shop_available") &&
+                                (request.run->floor > 1 || !boolean_fact(*request.facts, "shop_seed_checked"));
     const auto milestones = route_milestones(
         *request.policy,
         *request.mission,
         request.run->floor,
         *request.facts,
         result.binding_milestone_ids);
+    auto route_options = request.route_search;
+    if (explore_reveal) {
+        route_options.time_budget_ms = std::max(route_options.time_budget_ms, 2500);
+        route_options.total_expansions = std::max<std::size_t>(route_options.total_expansions, 16'384);
+        route_options.expansions_per_root = std::max<std::size_t>(route_options.expansions_per_root, 192);
+    }
     RouteSearchBudget route_search_budget {
-        std::chrono::steady_clock::now() + std::chrono::milliseconds(request.route_search.time_budget_ms),
-        request.route_search.total_expansions,
-        request.route_search.total_expansions,
+        std::chrono::steady_clock::now() + std::chrono::milliseconds(route_options.time_budget_ms),
+        route_options.total_expansions,
+        route_options.total_expansions,
     };
     std::vector<PolicyCandidate> policy_candidates;
     std::vector<const OnDemandSafetyAction*> ordered_root_actions;
@@ -1885,12 +2342,47 @@ BlackFlowPlan BlackFlowPlanner::plan_impl(const BlackFlowPlanRequest& request) c
     for (const OnDemandSafetyAction& action : *relaxed_root_action_list) {
         ordered_root_actions.emplace_back(&action);
     }
-    std::ranges::stable_sort(ordered_root_actions, [](const auto* lhs, const auto* rhs) {
+    // Score every first landing before spending the search budget. Candidate
+    // ordering is not a forced choice; the complete safe route still decides.
+    std::unordered_map<std::string, int> root_scores;
+    if (explore_reveal) {
+        for (const auto* root : ordered_root_actions) {
+            const auto facts = on_demand_candidate_facts(
+                *request.map,
+                relaxed_graph,
+                *root,
+                *request.run,
+                binding_goal_nodes.contains(root->candidate.target),
+                local_fast);
+            const auto* value = facts.find("candidate.useful_reveal_count");
+            const auto* count = value == nullptr ? nullptr : std::get_if<std::int64_t>(value);
+            const auto metric =
+                move_metric(*request.map, relaxed_graph, relaxed_graph.initial_state(), root->candidate);
+            root_scores.emplace(
+                root->candidate.action_id,
+                8 * (count == nullptr ? 0 : static_cast<int>(*count)) - 2 * metric.duration - metric.mobility_cost);
+        }
+    }
+    std::ranges::stable_sort(ordered_root_actions, [&](const auto* lhs, const auto* rhs) {
+        if (explore_reveal) {
+            const int l = root_scores.at(lhs->candidate.action_id);
+            const int r = root_scores.at(rhs->candidate.action_id);
+            if (l != r) {
+                return l > r;
+            }
+        }
         const int lhs_processing = lhs->candidate.movement == MovementKind::Walk ? 0 : 1;
         const int rhs_processing = rhs->candidate.movement == MovementKind::Walk ? 0 : 1;
         return lhs_processing < rhs_processing;
     });
-    for (const OnDemandSafetyAction* action_pointer : ordered_root_actions) {
+    // The serial path retains the original dynamic budgets. The optional worker
+    // path is isolated to third-floor fast exploration with no exit safety obligation.
+    const auto evaluate_root = [&](const OnDemandSafetyAction* action_pointer,
+                                   OnDemandStateGraph& relaxed_graph,
+                                   OnDemandSafetyOracle& relaxed_oracle,
+                                   RouteSearchBudget& budget,
+                                   std::string& error,
+                                   std::string& failure) -> std::optional<PolicyCandidate> {
         const OnDemandSafetyAction& action = *action_pointer;
         PolicyCandidate candidate;
         candidate.move = action.candidate;
@@ -1898,8 +2390,20 @@ BlackFlowPlan BlackFlowPlanner::plan_impl(const BlackFlowPlanRequest& request) c
         candidate.move.action_point_requirement = relaxed_requirement;
         const bool relaxed_safe = relaxed_requirement < UnreachableActionPointRequirement;
         bool confirmed_safe = false;
+        const OnDemandSafetyAction* confirmed_action = nullptr;
         if (const auto confirmed = confirmed_root_actions.find(candidate.move.action_id);
             confirmed != confirmed_root_actions.end()) {
+            confirmed_action = confirmed->second;
+            if (local_fast && request.run->floor <= 2 && relaxed_safe &&
+                !confirmed_root_requirements.contains(candidate.move.action_id)) {
+                confirmed_root_requirements.emplace(
+                    candidate.move.action_id,
+                    confirmed_oracle.action_requirement(*confirmed_action, current_action_points));
+                if (!confirmed_oracle.error().empty()) {
+                    failure = confirmed_oracle.error();
+                    return std::nullopt;
+                }
+            }
             const auto requirement = confirmed_root_requirements.find(candidate.move.action_id);
             if (requirement != confirmed_root_requirements.end() &&
                 requirement->second < UnreachableActionPointRequirement) {
@@ -1916,11 +2420,11 @@ BlackFlowPlan BlackFlowPlanner::plan_impl(const BlackFlowPlanRequest& request) c
             relaxed_graph,
             action,
             *request.run,
-            binding_goal_nodes.contains(action.candidate.target));
+            binding_goal_nodes.contains(action.candidate.target),
+            local_fast);
         if (!error.empty() || !relaxed_oracle.error().empty()) {
-            result.error =
-                "candidate reachability calculation failed: " + (!error.empty() ? error : relaxed_oracle.error());
-            return result;
+            failure = "candidate reachability calculation failed: " + (!error.empty() ? error : relaxed_oracle.error());
+            return std::nullopt;
         }
         candidate.facts.set("candidate.preview_required", candidate.move.requires_preview_verification);
         const Node* target = request.map->find_node(candidate.move.target);
@@ -1935,38 +2439,52 @@ BlackFlowPlan BlackFlowPlanner::plan_impl(const BlackFlowPlanRequest& request) c
                                           : candidate.battle_count * 4);
 
         if (!candidate.safe) {
-            policy_candidates.emplace_back(std::move(candidate));
-            continue;
+            return candidate;
         }
 
         bool first_outcome = true;
+        int worst_utility = std::numeric_limits<int>::max();
+        int min_reveal = std::numeric_limits<int>::max();
+        int min_useful = std::numeric_limits<int>::max();
+        int max_mobility_cost = 0;
+        bool complete_route = true;
+        const bool use_confirmed = local_fast && request.run->floor <= 2 && confirmed_safe;
+        auto& route_graph = use_confirmed ? confirmed_graph : relaxed_graph;
+        auto& route_oracle = use_confirmed ? confirmed_oracle : relaxed_oracle;
+        const auto& route_action = use_confirmed ? *confirmed_action : action;
         ReachableFeatures possible_route_features;
         std::optional<ReachableFeatures> guaranteed_route_features;
         std::vector<int> guaranteed_progress;
         RouteMetric worst_metric;
         int worst_intermediate_interactions = 0;
-        for (const OnDemandSafetyOutcome& outcome : action.outcomes) {
+        for (const OnDemandSafetyOutcome& outcome : route_action.outcomes) {
             const int remaining =
-                action_points_after(current_action_points, action.action_point_cost, outcome.action_point_gain);
+                action_points_after(current_action_points, route_action.action_point_cost, outcome.action_point_gain);
             RouteLabel route = best_route_after_outcome(
                 *request.map,
-                relaxed_graph,
-                relaxed_oracle,
+                route_graph,
+                route_oracle,
                 milestones,
                 *request.mission,
                 candidate.move,
-                action,
+                route_action,
                 outcome,
                 current_action_points,
                 remaining,
-                request.route_search,
-                route_search_budget,
+                route_options,
+                budget,
                 minimize_intermediate_interactions,
+                local_fast,
+                explore_reveal,
                 &error);
-            if (!error.empty() || !relaxed_oracle.error().empty()) {
-                result.error =
-                    "candidate route calculation failed: " + (!error.empty() ? error : relaxed_oracle.error());
-                return result;
+            complete_route = complete_route && route.complete;
+            worst_utility = std::min(worst_utility, route_reveal_utility(route));
+            min_reveal = std::min(min_reveal, static_cast<int>(route.revealed.size()));
+            min_useful = std::min(min_useful, route.useful_reveals);
+            max_mobility_cost = std::max(max_mobility_cost, route.metric.mobility_cost);
+            if (!error.empty() || !route_oracle.error().empty()) {
+                failure = "candidate route calculation failed: " + (!error.empty() ? error : route_oracle.error());
+                return std::nullopt;
             }
             worst_intermediate_interactions =
                 std::max(worst_intermediate_interactions, route.intermediate_interactions);
@@ -2015,7 +2533,138 @@ BlackFlowPlan BlackFlowPlanner::plan_impl(const BlackFlowPlanRequest& request) c
         candidate.persistent_processing_move_count = worst_metric.persistent_processing_moves;
         candidate.estimated_duration = worst_metric.duration;
         candidate.development_score = 0;
-        policy_candidates.emplace_back(std::move(candidate));
+        if (local_fast) {
+            candidate.facts.set("candidate.route_mobility_cost", static_cast<std::int64_t>(max_mobility_cost));
+            candidate.facts.set("candidate.route_complete", complete_route);
+            candidate.facts.set("candidate.route_confirmed", confirmed_safe);
+            if (explore_reveal && !first_outcome) {
+                candidate.facts.set("candidate.route_reveal_count", static_cast<std::int64_t>(min_reveal));
+                candidate.facts.set("candidate.route_useful_reveal_count", static_cast<std::int64_t>(min_useful));
+                candidate.facts.set("candidate.route_reveal_utility", static_cast<std::int64_t>(worst_utility));
+            }
+        }
+        return candidate;
+    };
+    bool parallel_done = false;
+    const auto workers =
+        std::min<std::size_t>({ request.route_search.parallel_workers, ordered_root_actions.size(), 8 });
+    if (workers > 1 && ordered_root_actions.size() >= 8 && explore_reveal && request.run->floor == 3 &&
+        relaxed_graph.exhaustion_terminates()) {
+        struct WorkerResult
+        {
+            std::vector<std::pair<std::size_t, PolicyCandidate>> candidates;
+            std::size_t expansions = 0;
+            bool valid = true;
+        };
+
+        const auto worker_deadline = route_search_budget.deadline;
+        const auto root_count = ordered_root_actions.size();
+        const auto share = route_search_budget.remaining_expansions / root_count;
+        const auto extra = route_search_budget.remaining_expansions % root_count;
+        std::vector<std::future<WorkerResult>> jobs;
+        jobs.reserve(workers);
+        for (std::size_t worker = 0; worker < workers; ++worker) {
+            jobs.emplace_back(std::async(std::launch::async, [&, worker] {
+                WorkerResult out;
+                std::string local_error, failure;
+                // Each worker has its own graph, including lazy states and all
+                // mutable caches. Only immutable request inputs are shared.
+                auto goal = relaxed_safety_goal;
+                auto options = relaxed_options;
+                options.safety_goal = &goal;
+                OnDemandStateGraph graph;
+                if (!graph.initialize(*request.map, *request.run, options, &local_error)) {
+                    out.valid = false;
+                    return out;
+                }
+                OnDemandSafetyOracle oracle(graph, "Parallel relaxed", request.route_search.safety_resource_dominance);
+                const auto* roots = graph.actions(graph.initial_state(), &local_error);
+                if (roots == nullptr) {
+                    out.valid = false;
+                    return out;
+                }
+                for (std::size_t index = worker; index < root_count; index += workers) {
+                    const auto& id = ordered_root_actions[index]->candidate.action_id;
+                    const auto it = std::ranges::find_if(*roots, [&](const OnDemandSafetyAction& a) {
+                        return a.candidate.action_id == id;
+                    });
+                    if (it == roots->end() || share == 0) {
+                        out.valid = false;
+                        return out;
+                    }
+                    const auto allocation = share + (index < extra ? 1 : 0);
+                    RouteSearchBudget budget { worker_deadline, allocation, allocation };
+                    auto candidate = evaluate_root(&*it, graph, oracle, budget, local_error, failure);
+                    out.expansions += budget.consumed_expansions();
+                    // The original serial search also returns its bounded best candidate.
+                    // An exhausted quota alone is not a solver error. Reuse the
+                    // bounded candidate only in the explicit compression experiment.
+                    if (!candidate || (!request.route_search.compress_equivalent_moves && budget.exhausted()) ||
+                        !local_error.empty() || !failure.empty()) {
+                        out.valid = false;
+                        return out;
+                    }
+                    out.candidates.emplace_back(index, std::move(*candidate));
+                }
+                return out;
+            }));
+        }
+        std::vector<std::pair<std::size_t, PolicyCandidate>> merged;
+        std::size_t consumed = 0;
+        bool valid = true;
+        for (auto& job : jobs) {
+            auto out = job.get();
+            valid = valid && out.valid;
+            consumed += out.expansions;
+            for (auto& entry : out.candidates) {
+                merged.emplace_back(std::move(entry));
+            }
+        }
+        if (valid && merged.size() == root_count && consumed <= route_search_budget.remaining_expansions) {
+            std::ranges::sort(merged, {}, &std::pair<std::size_t, PolicyCandidate>::first);
+            for (auto& entry : merged) {
+                policy_candidates.emplace_back(std::move(entry.second));
+            }
+            route_search_budget.remaining_expansions -= consumed;
+            parallel_done = true;
+            result.parallel_workers_used = workers;
+        }
+        else {
+            // Never choose from partial worker results. Re-run the exact serial
+            // algorithm with its original full time and expansion budget.
+            route_search_budget.deadline =
+                std::chrono::steady_clock::now() + std::chrono::milliseconds(route_options.time_budget_ms);
+            result.parallel_fallback = true;
+        }
+    }
+    if (!parallel_done) {
+        std::size_t remaining_roots = ordered_root_actions.size();
+        for (const OnDemandSafetyAction* action_pointer : ordered_root_actions) {
+            const auto roots_this_round = std::max<std::size_t>(1, remaining_roots--);
+            auto root_budget = route_search_budget;
+            if (explore_reveal) {
+                const auto now = std::chrono::steady_clock::now();
+                root_budget.deadline =
+                    now + std::max(route_search_budget.deadline - now, std::chrono::steady_clock::duration::zero()) /
+                              static_cast<int>(roots_this_round);
+                root_budget.remaining_expansions = route_search_budget.remaining_expansions / roots_this_round;
+                root_budget.initial_expansions = root_budget.remaining_expansions;
+            }
+            auto candidate = evaluate_root(
+                action_pointer,
+                relaxed_graph,
+                relaxed_oracle,
+                explore_reveal ? root_budget : route_search_budget,
+                error,
+                result.error);
+            if (!candidate) {
+                return result;
+            }
+            if (explore_reveal) {
+                route_search_budget.remaining_expansions -= root_budget.consumed_expansions();
+            }
+            policy_candidates.emplace_back(std::move(*candidate));
+        }
     }
 
     const bool has_safe_noncombat_alternative =

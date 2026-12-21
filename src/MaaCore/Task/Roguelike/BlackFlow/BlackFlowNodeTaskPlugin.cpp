@@ -54,6 +54,13 @@ bool BlackFlowNodeTaskPlugin::verify(AsstMsg msg, const json::value& details) co
         m_pending_details = details;
         return true;
     }
+    if (msg == AsstMsg::SubTaskCompleted && m_session != nullptr && m_session->fast_preparation() &&
+        m_session->page_context().has_value() && dispatchable(m_session->page_context()->stage) &&
+        (task == "CloseCollection" || task.ends_with("@CloseCollection") || task == "CloseCollectionContinue" ||
+         task.ends_with("@CloseCollectionContinue"))) {
+        m_pending = PendingWork::InventoryChanged;
+        return true;
+    }
     if (msg == AsstMsg::SubTaskCompleted && BlackFlowNodeExecution.get_task_result(task)) {
         m_pending = PendingWork::ApplyResult;
         m_pending_details = details;
@@ -73,6 +80,11 @@ bool BlackFlowNodeTaskPlugin::_run()
         return true;
     }
 
+    if (work == PendingWork::InventoryChanged) {
+        m_session->request_movement_inventory_observation();
+        Log.info("BlackFlow inventory invalidated by collected reward");
+        return true;
+    }
     if (work == PendingWork::BindDispatch) {
         if (!m_session->page_context().has_value()) {
             m_session->fail("node_dispatch_failed", "node dispatch has no active page context");

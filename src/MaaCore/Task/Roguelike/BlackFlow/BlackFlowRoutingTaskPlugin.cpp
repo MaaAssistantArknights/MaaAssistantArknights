@@ -76,6 +76,8 @@ bool BlackFlowRoutingTaskPlugin::_run()
         return true;
     }
 
+    // Only the task port's UI timing changes; planner and policy are unchanged.
+    m_port->set_fast_preparation(m_session->fast_preparation());
     const RoutingCycleOutcome cycle =
         work == PendingWork::ResumePendingMove ? execute_pending_routing_cycle(*m_session, *m_port)
         : work == PendingWork::ReplanCurrentMap || m_replan_current_map ? execute_replanning_cycle(*m_session, *m_port)

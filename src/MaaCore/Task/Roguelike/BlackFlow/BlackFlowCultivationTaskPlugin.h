@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "BlackFlowTaskPluginBase.h"
@@ -47,6 +48,7 @@ private:
     std::optional<Rect> m_pending_purchase;
     std::vector<Rect> m_purchased_shelf_rects;
     int m_refresh_count = 0;
+    std::unordered_set<std::string> m_seedmax_refreshed_nodes;
     int m_cultivated_animals = 0;
     std::vector<CultivatedAnimalType> m_cultivated_animal_types;
 };
