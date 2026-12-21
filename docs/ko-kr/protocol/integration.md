@@ -1857,7 +1857,7 @@ Value
 @type string  
 @default minitouch  
 @optional  
-터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras | MaaFw. MumuExtras 또는 MaaFw를 선택할 경우 그에 맞게 `AsstSetConnectionExtras`를 호출해야 합니다. 기본값 minitouch. 열거값: 2  
+터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MumuExtras 또는 MaaFw를 선택할 경우 그에 맞게 `AsstSetConnectionExtras`를 호출해야 합니다. 기본값 minitouch. 열거값: 2  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1931,7 +1931,7 @@ JSON 값
   ::: field control_unit  
   @type string  
   @required  
-  제어 유닛 동적 라이브러리명. 옵션: `MaaAdbControlUnit` | `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`  
+  제어 유닛 동적 라이브러리명. 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`  
   :::  
   ::: field target_is_pc  
   @type boolean  
@@ -1940,31 +1940,6 @@ JSON 값
   PC 최적화 활성화 (스크린샷 전 마우스를 인식에 영향이 없는 위치로 이동)  
   :::  
   ::::
-
-  - `control_unit = MaaAdbControlUnit`일 때만 유효:
-
-    :::: field-group  
-    ::: field screencap_methods  
-    @type number  
-    @default 18446744073709551559 (All & ~RawByNetcat & ~MinicapDirect & ~MinicapStream)  
-    @optional  
-    사용 가능한 모든 스크린샷 방식, [제어 방식 설명](https://maafw.com/en/docs/2.4-ControlMethods#adb-screencap) 참고  
-    :::  
-    ::: field input_methods  
-    @type number  
-    @default 1 (AdbShell)  
-    @optional  
-    사용 가능한 모든 입력 방식, [제어 방식 설명](https://maafw.com/en/docs/2.4-ControlMethods#adb-input) 참고  
-    :::  
-    ::: field config  
-    @type object  
-    @default {}  
-    @optional  
-    추가 설정
-    <br>
-    `AsstConnect`의 `config` 파라미터가 `AVD`인 경우 기본값이 `{"extras": {"avd": {"enable": true}}}`로 변경됨  
-    :::  
-    ::::
 
   - `control_unit = MaaAndroidNativeControlUnit`일 때만 유효:
 
@@ -1987,25 +1962,11 @@ JSON 값
     ::::
 
 ::: info MaaFw 터치 모드와 `AsstConnect`  
-`MaaAdbControlUnit`만 `AsstConnect`의 `adb_path` 및 `address` 파라미터를 사용합니다. 다른 제어 유닛은 `AsstConnect`에 전달된 파라미터를 무시합니다.  
+MaaFw 터치 모드의 모든 제어 유닛은 `AsstConnect`에 전달된 파라미터를 무시합니다.  
 :::
 
 <details>
 <summary>Example</summary>
-
-- `MaaAdbControlUnit`
-
-```cpp
-AsstSetInstanceOption(handle, AsstInstanceOptionKey::TouchMode, "MaaFw");
-AsstSetConnectionExtras("MaaFw",
-    R"({
-        "control_unit": "MaaAdbControlUnit",
-        "screencap_methods": 71,
-        "input_methods": 1,
-        "config": {"extras": {"avd": {"enable": true}}}
-    })");
-AsstConnect(handle, "C:\\Users\\example\\Android\\Sdk\\platform-tools\\adb.exe", "emulator-5554", "General");
-```
 
 - `MaaLinuxControlUnit`
 

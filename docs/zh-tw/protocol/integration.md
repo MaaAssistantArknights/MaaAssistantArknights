@@ -1856,7 +1856,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras | MaaFw。選擇 MumuExtras 或 MaaFw 時，必須相應呼叫 `AsstSetConnectionExtras`。預設為 minitouch。列舉值：2。  
+觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw（`MaaFwAdb` 已棄用，傳入時自動回退至 `maatouch`）。選擇 MumuExtras 或 MaaFw 時，必須相應呼叫 `AsstSetConnectionExtras`。預設為 minitouch。列舉值：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1930,7 +1930,7 @@ JSON 值
   ::: field control_unit  
   @type string  
   @required  
-  控制單元動態函式庫名稱。可選值：`MaaAdbControlUnit` | `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  控制單元動態函式庫名稱。可選值：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
   :::  
   ::: field target_is_pc  
   @type boolean  
@@ -1939,31 +1939,6 @@ JSON 值
   啟用 PC 端最佳化（截圖前先移動滑鼠到不影響辨識的位置）。  
   :::  
   ::::
-
-  - 僅在 `control_unit = MaaAdbControlUnit` 時生效：
-
-    :::: field-group  
-    ::: field screencap_methods  
-    @type number  
-    @default 18446744073709551559 (All & ~RawByNetcat & ~MinicapDirect & ~MinicapStream)  
-    @optional  
-    所有可使用的截圖方式，參見 [控制方式說明](https://maafw.com/en/docs/2.4-ControlMethods#adb-screencap)  
-    :::  
-    ::: field input_methods  
-    @type number  
-    @default 1 (AdbShell)  
-    @optional  
-    所有可使用的輸入方式，參見 [控制方式說明](https://maafw.com/en/docs/2.4-ControlMethods#adb-input)  
-    :::  
-    ::: field config  
-    @type object  
-    @default {}  
-    @optional  
-    額外配置
-    <br>
-    如果 `AsstConnect` 的 `config` 參數為 `AVD`，則預設值變為 `{"extras": {"avd": {"enable": true}}}`  
-    :::  
-    ::::
 
   - 僅在 `control_unit = MaaAndroidNativeControlUnit` 時生效：
 
@@ -1986,25 +1961,11 @@ JSON 值
     ::::
 
 ::: info MaaFw 觸控模式與 `AsstConnect`  
-只有 `MaaAdbControlUnit` 使用 `AsstConnect` 的 `adb_path` 和 `address` 參數。其他控制單元無視傳遞給 `AsstConnect` 的參數。  
+MaaFw 觸控模式下的所有控制單元都會無視傳遞給 `AsstConnect` 的參數。  
 :::
 
 <details>
 <summary>Example</summary>
-
-- `MaaAdbControlUnit`
-
-```cpp
-AsstSetInstanceOption(handle, AsstInstanceOptionKey::TouchMode, "MaaFw");
-AsstSetConnectionExtras("MaaFw",
-    R"({
-        "control_unit": "MaaAdbControlUnit",
-        "screencap_methods": 71,
-        "input_methods": 1,
-        "config": {"extras": {"avd": {"enable": true}}}
-    })");
-AsstConnect(handle, "C:\\Users\\example\\Android\\Sdk\\platform-tools\\adb.exe", "emulator-5554", "General");
-```
 
 - `MaaLinuxControlUnit`
 

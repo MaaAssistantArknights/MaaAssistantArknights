@@ -201,16 +201,6 @@ MAA 可以透過目前**正在執行中的單一模擬器**，自動偵測並填
 
 3. `執行個體編號` 填寫雷電多開器內對應的模擬器序號（ID），主多開為 `0`。
 
-### AVD 截圖增強模式
-
-需使用 Android Emulator v27.2.9 及更新版本。（只要是方舟開服之後下載的就沒問題。）
-
-AVD 截圖增強模式在 MaaFramework 中實現，必須選擇 MaaFwAdb 觸控模式才能啟用 AVD 截圖增強。
-
-1. `設定` - `連線設定` - `連線配置` 選擇 `Android 虛擬裝置（AVD）`。
-
-2. `觸控模式` 選擇 `MaaFwAdb`。
-
 ### ModAVD 截圖增強模式
 
 適用於 [ModAVD](https://github.com/ModAVD/ModAVD) 模擬器。MAA 透過 ModAVD 提供的 `modavd_extras` 函式庫直接讀取模擬器畫面，不經過 ADB；觸控可以選 `ModAVD 觸控`，同樣由這個函式庫從模擬器這邊直接點擊，也可以用 MaaTouch。
@@ -242,16 +232,15 @@ AVD 截圖增強模式在 MaaFramework 中實現，必須選擇 MaaFwAdb 觸控�
    - `保持螢幕常亮`：截圖期間阻止系統自動熄屏，閒置 5 秒後釋放。
    - `斷開後的螢幕狀態`：MAA 斷開連線後恢復連線前的狀態、保持亮屏或熄屏。
 
-ARPS 僅在常規 ADB 控制器中實作，不支援 `MaaFwAdb` 觸控模式（請使用 `MaaTouch` 等其他觸控模式）。ARPS 未能生效時 MAA 會停止任務並提示，請檢查 Android 版本與 ADB 連線，或改用 `通用模式`。
+ARPS 未能生效時 MAA 會停止任務並提示，請檢查 Android 版本與 ADB 連線，或改用 `通用模式`。
 
 ## 觸控模式
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch)：基於 C 語言編寫的 Android 觸控事件驅動程式，透過操作 `evdev` 裝置，提供 Socket 介面供外部程式觸發觸控事件與手勢。自 Android 10 開始，若系統的 SELinux 為 `Enforcing`（強制）模式，Minitouch 將無法運作。<sup>[來源](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup>（預設）
 2. [MaaTouch](https://github.com/MaaAssistantArknights/MaaTouch)：由 MAA 基於 Java 對 Minitouch 的重新實作，改用 Android 原生的 `InputDevice`介面，並加入額外特性。（實驗功能）
 3. ADB Input：直接呼叫 ADB 執行 Android 內建的 `input` 指令來進行觸控操作，僅用於相容系統版本過低的實體機裝置，能用其他模式時不要選擇。ADB Input 的滑動容易拖飛，為避免此問題，滑動速度會設定得非常慢，且滑動距離與其他模式不同，在需要精確控制座標的場景下無法使用。（不推薦使用）
-4. [MaaFwAdb](https://maafw.com/)：呼叫 MaaFramework 控制單元的螢幕截圖和觸控功能。不支援額外滑動：額外滑動是主滑動結束後沿垂直方向追加一小段的 ｢剎車｣ 滑動（軌跡類似拐 90° 的 L 形），用於抵消列表慣性，依賴額外滑動防止拖飛的頁面在該模式下會拖飛。（實驗功能）
-5. MuMu 觸控增強：呼叫 MuMu 模擬器外部渲染處理程序的觸控介面，需勾選 `啟用 MuMu 截圖增強` 後才會出現在觸控模式下拉式選單中，不可用時自動回退為 Minitouch（實驗功能）。需官方版 MuMu V6.3.2 及以上，方舟專版與國際版暫不支援。支援 MuMu ｢應用保活｣（背景掛機）場景下操作。
-6. ModAVD 觸控：透過 ModAVD 內建的 `modavd_extras` 函式庫，經模擬器控制台把觸控送到模擬器自己的虛擬觸控螢幕，客體裡不用執行 MaaTouch。僅 `ModAVD` 連線設定可用，函式庫不支援或不可用時自動回退為 MaaTouch（實驗功能）。
+4. MuMu 觸控增強：呼叫 MuMu 模擬器外部渲染處理程序的觸控介面，需勾選 `啟用 MuMu 截圖增強` 後才會出現在觸控模式下拉式選單中，不可用時自動回退為 Minitouch（實驗功能）。需官方版 MuMu V6.3.2 及以上，方舟專版與國際版暫不支援。支援 MuMu ｢應用保活｣（背景掛機）場景下操作。
+5. ModAVD 觸控：透過 ModAVD 內建的 `modavd_extras` 函式庫，經模擬器控制台把觸控送到模擬器自己的虛擬觸控螢幕，客體裡不用執行 MaaTouch。僅 `ModAVD` 連線設定可用，函式庫不支援或不可用時自動回退為 MaaTouch（實驗功能）。
 
 ## ADB Lite
 

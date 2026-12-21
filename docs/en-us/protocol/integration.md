@@ -1856,7 +1856,7 @@ Deprecated. Originally for enabling Minitouch; "1" - on, "0" - off. Note that th
 @type string  
 @default minitouch  
 @optional  
-Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras | MaaFw. For MumuExtras and MaaFw, `AsstSetConnectionExtras` must be called accordingly. Default minitouch. Enum value: 2.  
+Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw (`MaaFwAdb` is deprecated and falls back to `maatouch`). For MumuExtras and MaaFw, `AsstSetConnectionExtras` must be called accordingly. Default minitouch. Enum value: 2.  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1930,7 +1930,7 @@ Please refer to [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaA
   ::: field control_unit  
   @type string  
   @required  
-  Control unit dynamic library name. Options: `MaaAdbControlUnit` | `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`.  
+  Control unit dynamic library name. Options: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`.  
   :::  
   ::: field target_is_pc  
   @type boolean  
@@ -1939,31 +1939,6 @@ Please refer to [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaA
   Optimize for PC client (by moving mouse pointer to somewhere not interfering with recognition before taking a screenshot).  
   :::  
   ::::
-
-  - Effective only when `control_unit = MaaAdbControlUnit`:
-
-    :::: field-group  
-    ::: field screencap_methods  
-    @type number  
-    @default 18446744073709551559 (All & ~RawByNetcat & ~MinicapDirect & ~MinicapStream)  
-    @optional  
-    All available screencap methods, see [Control Methods Specification](https://maafw.com/en/docs/2.4-ControlMethods#adb-screencap)  
-    :::  
-    ::: field input_methods  
-    @type number  
-    @default 1 (AdbShell)  
-    @optional  
-    All available input methods, see [Control Methods Specification](https://maafw.com/en/docs/2.4-ControlMethods#adb-input)  
-    :::  
-    ::: field config  
-    @type object  
-    @default {}  
-    @optional  
-    Extra configuration
-    <br>
-    If the `config` parameter of `AsstConnect` is `AVD`, the default value becomes `{"extras": {"avd": {"enable": true}}}`  
-    :::  
-    ::::
 
   - Effective only when `control_unit = MaaAndroidNativeControlUnit`:
 
@@ -1986,25 +1961,11 @@ Please refer to [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaA
     ::::
 
 ::: info MaaFw Touch Mode and `AsstConnect`  
-Only `MaaAdbControlUnit` makes use of the `adb_path` and `address` parameters in `AsstConnect`. Other control units ignore parameters passed to `AsstConnect`.  
+All control units in MaaFw touch mode ignore parameters passed to `AsstConnect`.  
 :::
 
 <details>
 <summary>Example</summary>
-
-- `MaaAdbControlUnit`
-
-```cpp
-AsstSetInstanceOption(handle, AsstInstanceOptionKey::TouchMode, "MaaFw");
-AsstSetConnectionExtras("MaaFw",
-    R"({
-        "control_unit": "MaaAdbControlUnit",
-        "screencap_methods": 71,
-        "input_methods": 1,
-        "config": {"extras": {"avd": {"enable": true}}}
-    })");
-AsstConnect(handle, "C:\\Users\\example\\Android\\Sdk\\platform-tools\\adb.exe", "emulator-5554", "General");
-```
 
 - `MaaLinuxControlUnit`
 

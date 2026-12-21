@@ -1855,7 +1855,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras | MaaFw。MumuExtras または MaaFw の場合は、対応する `AsstSetConnectionExtras` を呼び出す必要があります。デフォルト minitouch。列挙値：2。  
+タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MumuExtras | MaaFw（`MaaFwAdb` は廃止済みで、指定時は自動的に `maatouch` にフォールバックします）。MumuExtras または MaaFw の場合は、対応する `AsstSetConnectionExtras` を呼び出す必要があります。デフォルト minitouch。列挙値：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1929,7 +1929,7 @@ JSON 値
   ::: field control_unit  
   @type string  
   @required  
-  制御ユニット動的ライブラリ名。可能な値：`MaaAdbControlUnit` | `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  制御ユニット動的ライブラリ名。可能な値：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
   :::  
   ::: field target_is_pc  
   @type boolean  
@@ -1938,31 +1938,6 @@ JSON 値
   PC 向け最適化を有効化（スクリーンショット前に認識に影響しない位置へマウスを移動）。  
   :::  
   ::::
-
-  - `control_unit = MaaAdbControlUnit` の場合のみ有効：
-
-    :::: field-group  
-    ::: field screencap_methods  
-    @type number  
-    @default 18446744073709551559 (All & ~RawByNetcat & ~MinicapDirect & ~MinicapStream)  
-    @optional  
-    使用可能なすべてのスクリーンショット方式。[制御方式の説明](https://maafw.com/en/docs/2.4-ControlMethods#adb-screencap)を参照  
-    :::  
-    ::: field input_methods  
-    @type number  
-    @default 1 (AdbShell)  
-    @optional  
-    使用可能なすべての入力方式。[制御方式の説明](https://maafw.com/en/docs/2.4-ControlMethods#adb-input)を参照  
-    :::  
-    ::: field config  
-    @type object  
-    @default {}  
-    @optional  
-    追加設定
-    <br>
-    `AsstConnect` の `config` パラメータが `AVD` の場合、デフォルト値は `{"extras": {"avd": {"enable": true}}}` になります  
-    :::  
-    ::::
 
   - `control_unit = MaaAndroidNativeControlUnit` の場合のみ有効：
 
@@ -1985,25 +1960,11 @@ JSON 値
     ::::
 
 ::: info MaaFw タッチモードと `AsstConnect`  
-`MaaAdbControlUnit` のみが `AsstConnect` の `adb_path` および `address` パラメータを使用します。その他の制御ユニットは `AsstConnect` に渡されたパラメータを無視します。  
+MaaFw タッチモードのすべての制御ユニットは、`AsstConnect` に渡されたパラメータを無視します。  
 :::
 
 <details>
 <summary>Example</summary>
-
-- `MaaAdbControlUnit`
-
-```cpp
-AsstSetInstanceOption(handle, AsstInstanceOptionKey::TouchMode, "MaaFw");
-AsstSetConnectionExtras("MaaFw",
-    R"({
-        "control_unit": "MaaAdbControlUnit",
-        "screencap_methods": 71,
-        "input_methods": 1,
-        "config": {"extras": {"avd": {"enable": true}}}
-    })");
-AsstConnect(handle, "C:\\Users\\example\\Android\\Sdk\\platform-tools\\adb.exe", "emulator-5554", "General");
-```
 
 - `MaaLinuxControlUnit`
 

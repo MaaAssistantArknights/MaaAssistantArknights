@@ -379,7 +379,7 @@ gpu_ocr = 1 # 使用 GPU OCR 時使用的 GPU ID，可加 `webgpu:` 前綴指定
 
 ```toml
 [instance_options]
-touch_mode = "ADB" # 使用的觸控模式，可選值為 "ADB"、"MiniTouch"、"MaaTouch"、"MacPlayTools" 或者 "MaaFwAdb"
+touch_mode = "ADB" # 使用的觸控模式，可選值為 "ADB"、"MiniTouch"、"MaaTouch" 或者 "MacPlayTools"
 deployment_with_pause = false # 是否在部署時暫停遊戲
 adb_lite_enabled = false # 是否使用 adb-lite
 kill_adb_on_exit = false # 是否在退出時殺死 adb
