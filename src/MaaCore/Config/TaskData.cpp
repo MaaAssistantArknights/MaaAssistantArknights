@@ -45,6 +45,20 @@ asst::TaskDerivedConstPtr asst::TaskData::get_raw(const std::string& name)
 asst::TaskPtr asst::TaskData::get(std::string_view name_view)
 {
     std::string name(name_view);
+    {
+        std::shared_lock lock(m_mutex);
+        // 生成过的任务
+        if (auto it = m_all_tasks_info.find(name); it != m_all_tasks_info.cend()) {
+            return it->second;
+        }
+    }
+
+    std::unique_lock lock(m_mutex);
+    return get_locked(name);
+}
+
+asst::TaskPtr asst::TaskData::get_locked(const std::string& name)
+{
     // 生成过的任务
     if (auto it = m_all_tasks_info.find(name); it != m_all_tasks_info.cend()) {
         return it->second;
@@ -68,6 +82,12 @@ asst::TaskPtr asst::TaskData::get(std::string_view name_view)
 }
 
 bool asst::TaskData::lazy_parse(const json::value& json)
+{
+    std::unique_lock lock(m_mutex);
+    return lazy_parse_locked(json);
+}
+
+bool asst::TaskData::lazy_parse_locked(const json::value& json)
 {
     LogTraceFunction;
 
@@ -101,7 +121,7 @@ bool asst::TaskData::lazy_parse(const json::value& json)
         }
     }
 
-    clear_tasks();
+    clear_tasks_locked();
 
 #ifdef ASST_DEBUG
     {
@@ -124,7 +144,7 @@ bool asst::TaskData::lazy_parse(const json::value& json)
         while (!task_queue.empty() && checking_task_set.size() <= MAX_CHECKING_SIZE) {
             std::string name = std::move(task_queue.front());
             task_queue.pop();
-            auto task = get(name);
+            auto task = get_locked(name);
             if (task == nullptr) [[unlikely]] {
                 Log.error("Task", name, "not successfully generated");
                 validity = false;
@@ -146,7 +166,7 @@ bool asst::TaskData::lazy_parse(const json::value& json)
                             validity = false;
                         }
 
-                        if (auto ptr = get(task_name); ptr == nullptr) [[unlikely]] {
+                        if (auto ptr = get_locked(task_name); ptr == nullptr) [[unlikely]] {
                             LogError << task_name << " in " << ((std::string(name) += "->") += list_type) << " is null";
                             validity = false;
                             continue;
@@ -213,7 +233,7 @@ bool asst::TaskData::lazy_parse(const json::value& json)
         else {
             Log.trace(checking_task_set.size(), "tasks checked.");
         }
-        clear_tasks();
+        clear_tasks_locked();
         if (!validity) {
             return false;
         }
@@ -297,7 +317,8 @@ bool asst::TaskData::parse(const json::value& json)
 {
     LogTraceFunction;
 
-    if (!lazy_parse(json)) {
+    std::unique_lock lock(m_mutex);
+    if (!lazy_parse_locked(json)) {
         return false;
     }
 
@@ -314,6 +335,12 @@ bool asst::TaskData::parse(const json::value& json)
 
 void asst::TaskData::clear_tasks()
 {
+    std::unique_lock lock(m_mutex);
+    clear_tasks_locked();
+}
+
+void asst::TaskData::clear_tasks_locked()
+{
     // 注意：这会导致已经通过 get 获取的任务指针内容不会更新
     // 即运行期修改对已经获取的任务指针无效，但是不会导致崩溃；要想更新，需要重新获取任务指针
     m_all_tasks_info.clear();
@@ -325,8 +352,9 @@ void asst::TaskData::clear_tasks()
 
 void asst::TaskData::set_task_base(const std::string& task_name, std::string base_task_name)
 {
+    std::unique_lock lock(m_mutex);
     m_json_all_tasks_info[task_name_view(task_name)]["baseTask"] = std::move(base_task_name);
-    clear_tasks();
+    clear_tasks_locked();
 }
 
 bool asst::TaskData::generate_raw_task_info(
@@ -474,7 +502,7 @@ asst::TaskPtr asst::TaskData::generate_task_info(const std::string& name)
 
     TaskConstPtr base = default_task_info_ptr;
     if (!raw->base.empty()) {
-        base = get(raw->base);
+        base = get_locked(raw->base);
         if (!base) [[unlikely]] {
             Log.error("Base task", raw->base, "of task", name, "not found");
             return nullptr;
@@ -940,7 +968,7 @@ asst::ResultOrError<asst::TaskData::RawCompileResult> asst::TaskData::compile_ra
             tasks_set.emplace(ret.symbols.emplace_back(task).name());
         }
 
-        tasks_set.emplace(task_name_view(task_expr));
+        tasks_set.emplace(task_expr);
     }
 
     return ret;
@@ -1167,7 +1195,7 @@ bool asst::TaskData::syntax_check(const std::string& task_name, const json::valu
     }
 
     bool validity = true;
-    auto task_ptr = get(task_name);
+    auto task_ptr = get_locked(task_name);
     if (task_ptr == nullptr) {
         Log.error("TaskData::syntax_check | Task", task_name, "has not been generated.");
         return false;
