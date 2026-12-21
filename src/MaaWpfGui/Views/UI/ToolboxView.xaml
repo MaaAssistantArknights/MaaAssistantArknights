@@ -1266,7 +1266,6 @@
                         <ListBox
                             Background="Transparent"
                             BorderThickness="0"
-                            IsEnabled="{Binding Run.Idle}"
                             ItemsSource="{Binding Source={StaticResource CategorizedMiniGames}}"
                             SelectedItem="{Binding SelectedMiniGameItem}">
                             <VirtualizingPanel.IsVirtualizingWhenGrouping>True</VirtualizingPanel.IsVirtualizingWhenGrouping>
@@ -1331,8 +1330,7 @@
                 <Grid
                     Grid.Column="1"
                     Margin="10"
-                    VerticalAlignment="Top"
-                    IsEnabled="{Binding Run.Idle}">
+                    VerticalAlignment="Top">
                     <!--  列表选择变化时，设置区按选中项在列表中的位置上下切换  -->
                     <controls:TransitioningContentControl
                         TransitionFade="True"
@@ -1369,6 +1367,7 @@
                                 <ComboBox
                                     Margin="0"
                                     hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.SecretFront.Ending}"
+                                    IsEnabled="{Binding Run.Idle}"
                                     ItemsSource="{Binding SecretFrontEndingList}"
                                     SelectedValue="{Binding SecretFrontEnding}" />
                                 <ComboBox
@@ -1376,6 +1375,7 @@
                                     Margin="0,10"
                                     hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.SecretFront.Event}"
                                     DisplayMemberPath="Display"
+                                    IsEnabled="{Binding Run.Idle}"
                                     ItemsSource="{Binding SecretFrontEventList}"
                                     SelectedValue="{Binding SecretFrontEvent}"
                                     SelectedValuePath="Value" />
@@ -1383,7 +1383,10 @@
 
                             <!--  自动提升潜能  -->
                             <Grid Grid.Row="0" Visibility="{c:Binding 'SelectedMiniGameItem.IsAutoRaisePotential'}">
-                                <CheckBox Margin="0,10,0,0" IsChecked="{Binding MiniGameUseNormalToken}">
+                                <CheckBox
+                                    Margin="0,10,0,0"
+                                    IsChecked="{Binding MiniGameUseNormalToken}"
+                                    IsEnabled="{Binding Run.Idle}">
                                     <TextBlock Text="{DynamicResource Toolbox.MiniGame.AutoRaisePotential.UseNormalToken}" TextWrapping="Wrap" />
                                 </CheckBox>
                             </Grid>
@@ -1423,6 +1426,7 @@
                                     HorizontalAlignment="Stretch"
                                     hc:InfoElement.Placeholder="{DynamicResource Toolbox.MiniGame.EventShop.CommonItems.Tip}"
                                     hc:ListBoxAttach.SelectedItems="{Binding EventShopBlackListSelectedItems}"
+                                    IsEnabled="{Binding Run.Idle}"
                                     ItemsSource="{Binding EventShopBlackListItems}"
                                     SelectionMode="Multiple">
                                     <hc:CheckComboBox.ItemTemplate>
@@ -1444,10 +1448,12 @@
                                 <CheckBox
                                     Margin="0,8,0,0"
                                     Content="{DynamicResource Toolbox.MiniGame.EventShop.Other}"
-                                    IsChecked="{Binding EventShopBlackListOther}" />
+                                    IsChecked="{Binding EventShopBlackListOther}"
+                                    IsEnabled="{Binding Run.Idle}" />
                                 <TextBox
                                     Margin="0,8,0,0"
                                     hc:InfoElement.Title="{DynamicResource Mall.Blacklist}"
+                                    IsEnabled="{Binding Run.Idle}"
                                     Style="{StaticResource TextBoxExtend}"
                                     Text="{Binding EventShopBlackList, UpdateSourceTrigger=PropertyChanged}"
                                     Visibility="{c:Binding EventShopBlackListOther}" />
@@ -1461,6 +1467,7 @@
                                 <ComboBox
                                     hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Theme}"
                                     DisplayMemberPath="Display"
+                                    IsEnabled="{Binding Run.Idle}"
                                     ItemsSource="{Binding StrongholdProtocolSeasonList}"
                                     SelectedValue="{Binding StrongholdProtocolSeason}"
                                     SelectedValuePath="Value"
@@ -1469,6 +1476,7 @@
                                     Margin="0,10,0,0"
                                     hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Mode}"
                                     DisplayMemberPath="Display"
+                                    IsEnabled="{Binding Run.Idle}"
                                     ItemsSource="{Binding StrongholdProtocolModeList}"
                                     SelectedValue="{Binding StrongholdProtocolMode}"
                                     SelectedValuePath="Value"
@@ -1477,6 +1485,7 @@
                                     Margin="0,10,0,0"
                                     hc:TitleElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Target}"
                                     DisplayMemberPath="Display"
+                                    IsEnabled="{Binding Run.Idle}"
                                     ItemsSource="{Binding StrongholdProtocolTargetList}"
                                     SelectedValue="{Binding StrongholdProtocolTarget}"
                                     SelectedValuePath="Value"
@@ -1484,6 +1493,7 @@
                                 <hc:NumericUpDown
                                     Margin="0,10,0,0"
                                     hc:InfoElement.Title="{DynamicResource Toolbox.MiniGame.StrongholdProtocol.Runs}"
+                                    IsEnabled="{Binding Run.Idle}"
                                     Maximum="999"
                                     Minimum="1"
                                     Visibility="{c:Binding IsStrongholdProtocolParamsVisible}"

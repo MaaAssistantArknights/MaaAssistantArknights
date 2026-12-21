@@ -6,6 +6,7 @@
     xmlns:controls="clr-namespace:MaaWpfGui.Styles.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:helper="clr-namespace:MaaWpfGui.Helper"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="clr-namespace:MaaWpfGui.Configuration.Single.Settings"
     xmlns:vm="clr-namespace:MaaWpfGui.ViewModels.UserControl.Toolbox"
@@ -19,6 +20,7 @@
                 Margin="0,5"
                 hc:InfoElement.Title="{DynamicResource Toolbox.MiniGame.Reclamation.Theme}"
                 DisplayMemberPath="Display"
+                IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.ToolboxViewModel}}"
                 ItemsSource="{Binding ReclamationThemeList}"
                 SelectedValue="{Binding ReclamationTheme}"
                 SelectedValuePath="Value" />
@@ -26,6 +28,7 @@
                 Margin="0,5"
                 hc:InfoElement.Title="{DynamicResource Toolbox.MiniGame.Reclamation.Mode}"
                 DisplayMemberPath="Display"
+                IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.ToolboxViewModel}}"
                 ItemsSource="{Binding ModeList}"
                 SelectedValue="{Binding ReclamationMode}"
                 SelectedValuePath="Value"
@@ -37,6 +40,7 @@
                     VerticalContentAlignment="Center"
                     hc:InfoElement.Placeholder="{DynamicResource Toolbox.MiniGame.Reclamation.ToolToCraft.Placeholder}"
                     hc:InfoElement.Title="{DynamicResource Toolbox.MiniGame.Reclamation.ToolToCraft.Tip}"
+                    IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.ToolboxViewModel}}"
                     Text="{Binding ReclamationToolToCraft}"
                     Visibility="{c:Binding 'ReclamationMode == settings:ReclamationMode.ProsperityInSave',
                                            Source={x:Static vm:ReclamationUserControlModel.Instance}}" />
@@ -44,6 +48,7 @@
                     Margin="0,5"
                     hc:InfoElement.Title="{DynamicResource Toolbox.MiniGame.Reclamation.IncrementMode}"
                     DisplayMemberPath="Display"
+                    IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.ToolboxViewModel}}"
                     ItemsSource="{Binding ReclamationIncrementModeList}"
                     SelectedValue="{Binding ReclamationIncrementMode}"
                     SelectedValuePath="Value"
@@ -52,6 +57,7 @@
                 <hc:NumericUpDown
                     Margin="0,5"
                     hc:InfoElement.Title="{DynamicResource Toolbox.MiniGame.Reclamation.MaxCraftCountPerRound}"
+                    IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.ToolboxViewModel}}"
                     Minimum="0"
                     Visibility="{c:Binding 'ReclamationMode == settings:ReclamationMode.ProsperityInSave',
                                            Source={x:Static vm:ReclamationUserControlModel.Instance}}"
@@ -59,6 +65,7 @@
                 <CheckBox
                     Margin="0,5"
                     IsChecked="{Binding ReclamationClearStore}"
+                    IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.ToolboxViewModel}}"
                     Visibility="{c:Binding 'ReclamationMode == settings:ReclamationMode.ProsperityNoSave',
                                            Source={x:Static vm:ReclamationUserControlModel.Instance}}">
                     <TextBlock
