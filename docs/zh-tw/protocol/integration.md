@@ -157,7 +157,7 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
   - 龍門外環：`LungmenOutskirts@Annihilation`
   - 龍門市區：`LungmenDowntown@Annihilation`
 - **別傳**：支援 `OF-1` / `OF-F3`。
-- **當期 SideStory 活動**：支援全部普通關（第一期關卡）。可查閱 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 查看當期活動與推薦關卡列表。新活動若未隨本體發版，需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動入口導航。
+- **當期 SideStory 活動**：支援全部普通關（第一期關卡）。可存取 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 查看當期活動與推薦關卡列表。新活動若未隨本體發版，需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動入口導航。
 - **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完該活動的全部普通關，如 `SSReopen-IC`。
 
 :::  

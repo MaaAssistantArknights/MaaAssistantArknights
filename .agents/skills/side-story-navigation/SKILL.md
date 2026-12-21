@@ -59,17 +59,17 @@ https://prts.wiki/w/昨日海 6全新装置 7转质盐组 8液化高能气体
 
 ## 2. tasks 导航文件结构（`resource/tasks/Stages/XX.json`）
 
-参考往期活动（如 `AT.json`、`ME.json`、`AveMujica.json`）。
+参考往期活动（如 `AT.json`、`ME.json`、`DS.json`）。
 
 ### 2.1 关卡范围与通用导航机制
 
 - `resource/tasks/Stages/XX.json` **只需定义活动入口与选章**，Core（`StageNavigationTask`）会对匹配 `^[A-Za-z]{2}-\d{1,2}$` 且存在 `XX-OpenOpt` 的关卡自动执行 ｢`XX-OpenOpt` 进图 + `swipe_and_find_stage()` 扫图找关｣，因此常规活动的第一期全部普通关（包含后三关与搓玉关）天然可用。
 - `StageActivityV2.json` 的 `Stages` 数组仍登记常用刷取关卡（后三关 + 可选搓玉关）以供下拉列表展示与掉落提示；活动开服初期未登记搓玉关时，用户手动输入同前缀普通关也会按当期活动开放时间放行。
 - 仅在以下特例时才需要额外补充配置：
-  - **前缀 OCR 误识别**（如 `5R-` 误认 `SR-`）：往 `resource/tasks/hotfix/ocr_replace.json`（及日服同名文件）的 `ClickStageNameHotfix` / `ClickedCorrectStageHotfix` 补一条前缀纠错规则，随 ｢资源更新｣ 分发；
+  - **前缀 OCR 误识别**（如 `SR-` 被误认成 `5R-`）：往 `resource/tasks/hotfix/ocr_replace.json`（及日服同名文件）的 `ClickStageNameHotfix` / `ClickedCorrectStageHotfix` 补一条前缀纠错规则，随 ｢资源更新｣ 分发；
   - **单关点击偏移**（如 `PV-10` 避开旁侧入口）：在 `XX.json` 中补充一条 `XX-N@ClickStageName` 覆写 `rectMove`；
   - **特殊艺术字无法 OCR 的关卡**（如 `TD`）：在 `resource/template/StageNavigation/SideStory/XX/` 放置 `XX-N.png`，`StageNavigationHelper` 会自动切换模板匹配；
-  - **非代号地图或特殊章节结构**（如 `DT` 菜名关、`SN` 多章分流、`IS` 竖向滑屏）：按旧格式写精确任务名 `XX-N`，Core 会优先走直接任务分支。
+  - **非代号地图、非两位前缀或特殊章节结构**（如 `DT` 菜名关、`AveMujica` 长前缀、`SN` 多章分流、`IS` 竖向滑屏）：按旧格式写精确任务名 `XX-N`，Core 会优先走直接任务分支；其中非代号地图活动（如 `DT`）的内部入口键应避开 `<XX>-OpenOpt` 命名（如 `DT-EntryOpt`），防止未定义编号落入通用 OCR 扫图。
 
 ### 2.2 任务定义模板
 
@@ -217,7 +217,7 @@ https://prts.wiki/w/昨日海 6全新装置 7转质盐组 8液化高能气体
 
 - MaaRelease 的 `tasks.json` 是精简覆盖层，**只放活动入口与选章任务本身**，不放依赖项（`SS-Open`、`SS-OpenOcr`、`ClickStageName`、`StageNavigationBegin` 等基础任务由客户端本地资源提供）。
 - 新内容放**文件开头**（`{` 之后、第一个已有 key 之前），不是末尾。
-- **同时删除被替换旧活动的全部任务块**（旧前缀 `<旧XX>-` 开头的所有键）：覆盖层只保留现役活动导航，与 StageActivityV2 旧条目整体替换的语义对齐。
+- **同时删除被替换旧活动的全部任务块**（旧前缀 `<旧XX>-` 开头的所有键与 `<旧XX>ChapterTo<旧XX>`）：覆盖层只保留现役活动导航，与 StageActivityV2 旧条目整体替换的语义对齐。
 - 内容与主仓库 `resource/tasks/Stages/XX.json` 完全一致。
 - **选章为模板图时不同步新活动任务**：模板图随客户端版本分发，未达 MinimumRequired 的旧客户端拿不到模板图，覆盖层下发的导航任务无法执行；达标的客户端已自带新版 Stages 文件，覆盖层冗余。此情况下仍删除被替换旧活动的整块任务，覆盖层不保留过期导航。
 
