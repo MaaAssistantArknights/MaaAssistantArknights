@@ -2,7 +2,6 @@
 #include "Config/AbstractConfig.h"
 
 #include <optional>
-#include <ranges>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -35,7 +34,7 @@ public:
     std::vector<std::string> get_ids(battle::Role role, const std::string& name) const
     {
         std::vector<std::string> ids;
-        const auto opers = find_opers(role, name);
+        const auto& opers = lookup_opers(role, name);
         ids.reserve(opers.size());
         for (const auto& props : opers) {
             ids.emplace_back(props->id);
@@ -50,23 +49,8 @@ public:
     std::shared_ptr<battle::OperProps>
         find_first_oper(battle::Role role, const std::string& name, bool oper_only = false) const
     {
-        if (name.empty()) {
-            return nullptr;
-        }
-        auto it = m_chars_by_name.find(name);
-        if (it == m_chars_by_name.cend()) {
-            return nullptr;
-        }
-        if (role == battle::Role::Unknown) {
-            for (const auto& props : it->second) {
-                if (!oper_only || props->role != battle::Role::Drone) {
-                    return props;
-                }
-            }
-            return nullptr;
-        }
-        for (const auto& props : it->second) {
-            if (props->role == role) {
+        for (const auto& props : lookup_opers(role, name)) {
+            if (!oper_only || role != battle::Role::Unknown || props->role != battle::Role::Drone) {
                 return props;
             }
         }
@@ -77,23 +61,7 @@ public:
     // role 为 Unknown 时搜全表，指定时只搜对应职业桶
     std::vector<std::shared_ptr<battle::OperProps>> find_opers(battle::Role role, const std::string& name) const
     {
-        std::vector<std::shared_ptr<battle::OperProps>> opers;
-        if (name.empty()) {
-            return opers;
-        }
-        auto it = m_chars_by_name.find(name);
-        if (it == m_chars_by_name.cend()) {
-            return opers;
-        }
-        if (role == battle::Role::Unknown) {
-            return it->second;
-        }
-        for (const auto& props : it->second) {
-            if (props->role == role) {
-                opers.emplace_back(props);
-            }
-        }
-        return opers;
+        return lookup_opers(role, name);
     }
 
     std::shared_ptr<battle::OperProps> find_oper_by_id(const std::string& id) const
@@ -126,14 +94,7 @@ public:
     std::unordered_set<battle::Role> get_roles(const std::string& name, bool oper_only = false) const
     {
         std::unordered_set<battle::Role> roles;
-        if (name.empty()) {
-            return roles;
-        }
-        auto it = m_chars_by_name.find(name);
-        if (it == m_chars_by_name.cend()) {
-            return roles;
-        }
-        for (const auto& props : it->second) {
+        for (const auto& props : lookup_opers(battle::Role::Unknown, name)) {
             if (!oper_only || (props->role != battle::Role::Drone && props->role != battle::Role::Unknown)) {
                 roles.emplace(props->role);
             }
@@ -218,10 +179,21 @@ protected:
 private:
     battle::SubRole get_subrole_type(const std::string& subrole_name);
 
-    std::map<battle::Role, std::unordered_map<std::string, std::shared_ptr<battle::OperProps>>>
-        m_chars_by_role;                                                         // role -> (id -> oper)
-    std::unordered_map<std::string, std::shared_ptr<battle::OperProps>> m_chars; // id -> oper
-    std::unordered_map<std::string, std::vector<std::shared_ptr<battle::OperProps>>> m_chars_by_name; // name -> opers
+    using OperList = std::vector<std::shared_ptr<battle::OperProps>>;
+
+    const OperList& lookup_opers(battle::Role role, const std::string& name) const
+    {
+        static const OperList Empty;
+        const auto bucket = m_chars_by_name.find(role);
+        if (bucket == m_chars_by_name.end()) {
+            return Empty;
+        }
+        const auto it = bucket->second.find(name);
+        return it == bucket->second.end() ? Empty : it->second;
+    }
+
+    std::unordered_map<std::string, std::shared_ptr<battle::OperProps>> m_chars;                 // id -> oper
+    std::unordered_map<battle::Role, std::unordered_map<std::string, OperList>> m_chars_by_name; // Unknown 包含全部职业
 
     std::unordered_map<std::string, battle::AttackRange> m_ranges;
     std::unordered_set<std::string> m_opers;

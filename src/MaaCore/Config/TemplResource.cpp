@@ -1,9 +1,9 @@
 #include "TemplResource.h"
 
 #include <algorithm>
-#include <array>
 #include <filesystem>
 #include <string_view>
+#include <vector>
 
 #include "MaaUtils/ImageIo.h"
 #include "MaaUtils/NoWarningCV.hpp"
@@ -24,18 +24,27 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
     bool file_dumplicate = false;
 #endif
 
-    // 单遍递归遍历收集所有常规文件及其相对路径
+    // 收集完再建立后缀索引，避免 vector 扩容使 string_view 和路径指针失效。
     std::vector<std::pair<std::string, std::filesystem::path>> relative_path_index;
-    {
+    auto collect_file = [&](const std::filesystem::directory_entry& entry) {
         std::error_code ec;
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
-            if (!entry.is_regular_file(ec) || ec) {
-                ec.clear();
-                continue;
+        if (!entry.is_regular_file(ec)) {
+            return;
+        }
+        auto rel_path_str = utils::path_to_utf8_string(entry.path().lexically_relative(path));
+        std::replace(rel_path_str.begin(), rel_path_str.end(), '\\', '/');
+        relative_path_index.emplace_back(std::move(rel_path_str), entry.path());
+    };
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
+        std::error_code ec;
+        if (entry.is_symlink(ec) && entry.is_directory(ec)) {
+            // 与旧版一致，只收集链接目录的直属文件，避免递归跟随循环链接。
+            for (const auto& child : std::filesystem::directory_iterator(entry.path(), ec)) {
+                collect_file(child);
             }
-            auto rel_path_str = utils::path_to_utf8_string(entry.path().lexically_relative(path));
-            std::replace(rel_path_str.begin(), rel_path_str.end(), '\\', '/');
-            relative_path_index.emplace_back(std::move(rel_path_str), entry.path());
+        }
+        else {
+            collect_file(entry);
         }
     }
 
