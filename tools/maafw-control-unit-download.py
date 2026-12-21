@@ -231,7 +231,7 @@ def detect_output_dir():
     for d in base.iterdir():
         if d.is_dir() and any(
             (d / name).exists()
-            for name in ("MAA.exe", "MaaCore.dll", "libMaaCore.dylib")
+            for name in ("MAA.exe", "MaaCore.dll", "libMaaCore.so", "libMaaCore.dylib")
         ):
             candidates.append(d)
     if not candidates:

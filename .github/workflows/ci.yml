@@ -306,7 +306,7 @@ jobs:
         uses: robinraju/release-downloader@v1
         with:
           repository: MaaXYZ/MaaFramework
-          latest: true
+          tag: v5.13.0
           fileName: '*linux-${{ matrix.arch }}*.zip'
           extract: true
           out-file-path: MaaFramework-temp
@@ -435,7 +435,7 @@ jobs:
         uses: robinraju/release-downloader@v1
         with:
           repository: MaaXYZ/MaaFramework
-          latest: true
+          tag: v5.13.0
           fileName: "*android-${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}*.zip"
           extract: true
           out-file-path: MaaFramework-temp
