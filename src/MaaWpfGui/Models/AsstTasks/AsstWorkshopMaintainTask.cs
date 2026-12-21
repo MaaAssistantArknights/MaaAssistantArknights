@@ -54,7 +54,13 @@ public class AsstWorkshopMaintainTask : AsstBaseTask
     /// <param name="MaterialIds">只对这些材料生效；空=不限。</param>
     /// <param name="Rarities">只对这些稀有度生效；空=不限。</param>
     /// <param name="MinBonus">要求的提升率（%）。</param>
-    public record class AsstOperator(string OperatorId, IReadOnlyList<string> MaterialIds, IReadOnlyList<int> Rarities, int MinBonus);
+    /// <param name="RearrangeBefore">使用该干员前是否先撤下加工站干员并重排宿舍（芳汀/白铁）。</param>
+    public record class AsstOperator(
+        string OperatorId,
+        IReadOnlyList<string> MaterialIds,
+        IReadOnlyList<int> Rarities,
+        int MinBonus,
+        bool RearrangeBefore = false);
 
     /// <summary>
     /// Gets or sets 按品质（稀有度）的素材保留量。
@@ -83,6 +89,7 @@ public class AsstWorkshopMaintainTask : AsstBaseTask
                         ["material_ids"] = new JArray(o.MaterialIds),
                         ["rarities"] = new JArray(o.Rarities),
                         ["min_bonus"] = o.MinBonus,
+                        ["rearrange_before"] = o.RearrangeBefore,
                     })),
                     ["reserve_by_rarity"] = JObject.FromObject(ReserveByRarity.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value)),
                     ["rearrange_dorm"] = RearrangeDorm,

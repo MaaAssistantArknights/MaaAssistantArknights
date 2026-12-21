@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
 
     <system:String x:Key="About.Github">GitHub</system:String>
     <system:String x:Key="About.QqChannel">QQ channel</system:String>
@@ -2395,6 +2395,7 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorWhitelist">Workshop operators allowed (only the most efficient ones)</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}: failed to add task</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed2">Failed to add the workshop stock maintenance task</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanDragTip">Hold and drag to change crafting priority</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}: {1} is sufficient {2}/{3}</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnoughMood">#{0}: {1} already at target ({2}/{3}); still crafting until the operators run out of mood</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}: {1} is insufficient {2}/{3}, crafting {4}</system:String>
@@ -2407,17 +2408,18 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple">Purple materials ×20</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple30">Purple materials ×30</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple40">Purple materials ×40</system:String>
-    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm">Remove operator and rearrange dorms after crafting</system:String>
-    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm.Tip">After crafting, clear the workshop operator slot and rearrange dorms as the base shift does (clears dorms then fills low-mood operators; dorm managers are cleared too).</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeBeforeVariable">Remove the operator and rearrange dorms before Fantine/Stainless</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeBeforeVariable.Tip">When it is Fantine/Stainless's turn, first remove the workshop operator and rearrange dorms as the base shift does, filling dorms with high-mood operators before coming back to pick the operator (their bonus scales with dorm occupancy).</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm">Rearrange dorms after everything is done</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm.Tip">After all plans are finished, clear the workshop operator slot and rearrange dorms as the base shift does (clears dorms then fills low-mood operators; dorm managers are cleared too).</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveCount">Material reserve</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveCount.Tip">Keep at least this many of each ingredient when crafting (default 100, 0 means no reserve).</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity2">Blue material reserve</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity3">Purple material reserve</system:String>
-    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity4">Gold material reserve</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ScopeAll">All elite materials</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ScopeGold">Superb (gold)</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ScopePurple">Outstanding (purple)</system:String>
-    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">Pick the materials to keep in stock and the target counts; the task keeps crafting until the configured operators run out of mood (the reserve counts stop it before it eats into lower-tier stock). Operator bonuses are checked before crafting. If you use Fantine/Stainless (which scale with dorm mood), put this task after the Base shift; for operators that do not depend on dorms such as Horn/Nian, put it before the Base shift.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">Pick the materials to keep in stock and the target counts; the task keeps crafting until the configured operators run out of mood (the reserve counts stop it before it eats into lower-tier stock). Operator bonuses are checked before crafting. Put this task after the base shift.</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart">Update depot data before start</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip">The cached depot data is used to decide the deficit of each plan; only insufficient materials are synthesized. When checked, a depot recognition runs before synthesis to refresh the cache.</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateDepotFailed">Failed to update depot data.</system:String>

@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="MaaWpfGui.Views.UserControl.TaskQueue.WorkshopMaintainTaskUserControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -63,6 +63,9 @@
             <ListBox
                 Padding="0"
                 HorizontalContentAlignment="Stretch"
+                dd:DragDrop.DropHandler="{Binding PlanDropHandler}"
+                dd:DragDrop.IsDragSource="True"
+                dd:DragDrop.IsDropTarget="True"
                 ItemsSource="{Binding PlanList}">
                 <ListBox.ItemContainerStyle>
                     <Style BasedOn="{StaticResource NoSelectedHighlightListBoxItemStyle}" TargetType="{x:Type ListBoxItem}">
@@ -75,12 +78,20 @@
                     <DataTemplate>
                         <Grid Margin="0,2">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="90" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <ComboBox
+                            <controls:TextBlock
                                 Grid.Column="0"
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Center"
+                                Cursor="SizeAll"
+                                Text="⋮⋮"
+                                ToolTip="{DynamicResource TaskQueue.WorkshopMaintain.PlanDragTip}" />
+                            <ComboBox
+                                Grid.Column="1"
                                 ScrollViewer.CanContentScroll="False"
                                 ItemsSource="{Binding MaterialList, Source={x:Static taskQueue_vms:WorkshopMaintainTaskUserControlModel.Instance}}"
                                 SelectedValue="{Binding MaterialId, Mode=TwoWay}"
@@ -97,13 +108,13 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                             <hc:NumericUpDown
-                                Grid.Column="1"
+                                Grid.Column="2"
                                 Margin="4,0"
                                 Maximum="9999"
                                 Minimum="0"
                                 Value="{Binding TargetCount, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
-                                Grid.Column="2"
+                                Grid.Column="3"
                                 Width="25"
                                 Height="25"
                                 Padding="0"
@@ -238,21 +249,20 @@
             <StackPanel Margin="0,4" Orientation="Horizontal">
                 <controls:TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{DynamicResource TaskQueue.WorkshopMaintain.ReserveRarity2}" />
                 <hc:NumericUpDown Width="100" Increment="10" Maximum="9999" Minimum="0" Value="{Binding ReserveRarity2, Mode=TwoWay}" />
+                <controls:TooltipBlock Margin="3,0,0,0" VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.ReserveCount.Tip}" />
             </StackPanel>
             <StackPanel Margin="0,4" Orientation="Horizontal">
                 <controls:TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{DynamicResource TaskQueue.WorkshopMaintain.ReserveRarity3}" />
                 <hc:NumericUpDown Width="100" Increment="10" Maximum="9999" Minimum="0" Value="{Binding ReserveRarity3, Mode=TwoWay}" />
             </StackPanel>
-            <StackPanel Margin="0,4" Orientation="Horizontal">
-                <controls:TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{DynamicResource TaskQueue.WorkshopMaintain.ReserveRarity4}" />
-                <hc:NumericUpDown Width="100" Increment="10" Maximum="9999" Minimum="0" Value="{Binding ReserveRarity4, Mode=TwoWay}" />
-                <controls:TooltipBlock Margin="3,0,0,0" VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.ReserveCount.Tip}" />
-            </StackPanel>
-
             <hc:Divider Margin="0,10,0,0" Content="{DynamicResource TaskQueue.WorkshopMaintain.GroupBehavior}" />
             <StackPanel Margin="0,4" Orientation="Horizontal">
                 <CheckBox MaxWidth="200" Content="{DynamicResource TaskQueue.WorkshopMaintain.RearrangeDorm}" IsChecked="{Binding RearrangeDorm}" />
                 <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.RearrangeDorm.Tip}" />
+            </StackPanel>
+            <StackPanel Margin="0,4" Orientation="Horizontal">
+                <CheckBox MaxWidth="320" Content="{DynamicResource TaskQueue.WorkshopMaintain.RearrangeBeforeVariable}" IsChecked="{Binding RearrangeBeforeVariable}" />
+                <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.WorkshopMaintain.RearrangeBeforeVariable.Tip}" />
             </StackPanel>
             <StackPanel Margin="0,4" Orientation="Horizontal">
                 <CheckBox MaxWidth="200" Content="{DynamicResource TaskQueue.WorkshopMaintain.UpdateBeforeStart}" IsChecked="{Binding UpdateDepot}" />

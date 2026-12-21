@@ -63,6 +63,13 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
 
     private WorkshopOperatorDropHandler? _operatorDropHandler;
 
+    /// <summary>
+    /// Gets 加工计划列表的拖动排序处理器：顺序即合成优先级。
+    /// </summary>
+    public WorkshopPlanDropHandler PlanDropHandler => _planDropHandler ??= new(PlanList, OnPlanReordered);
+
+    private WorkshopPlanDropHandler? _planDropHandler;
+
     public static WorkshopMaintainTaskUserControlModel Instance { get; }
 
     /// <summary>
@@ -97,15 +104,6 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
         set => SetReserve(3, value);
     }
 
-    /// <summary>
-    /// Gets or sets 稀有度 4（金）素材的保留量。
-    /// </summary>
-    public int ReserveRarity4
-    {
-        get => GetReserve(4);
-        set => SetReserve(4, value);
-    }
-
     private int GetReserve(int rarity) =>
         GetTaskConfig<WorkshopMaintainTask>().ReserveByRarity.TryGetValue(rarity, out var value) ? value : 0;
 
@@ -117,12 +115,28 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
     }
 
     /// <summary>
-    /// Gets or sets 合成完成后是否撤下加工站干员并重排宿舍。
+    /// Gets or sets 全部完成后是否重排宿舍。
     /// </summary>
     public bool RearrangeDorm
     {
         get => GetTaskConfig<WorkshopMaintainTask>().RearrangeDorm;
         set => SetTaskConfig<WorkshopMaintainTask>(t => t.RearrangeDorm == value, t => t.RearrangeDorm = value);
+    }
+
+    /// <summary>
+    /// Gets or sets 使用芳汀、白铁前是否先撤下加工站干员并重排宿舍。
+    /// </summary>
+    public bool RearrangeBeforeVariable
+    {
+        get => GetTaskConfig<WorkshopMaintainTask>().RearrangeBeforeVariable;
+        set => SetTaskConfig<WorkshopMaintainTask>(t => t.RearrangeBeforeVariable == value, t => t.RearrangeBeforeVariable = value);
+    }
+
+    private void OnPlanReordered()
+    {
+        ReindexPlans();
+        SyncPlanListToTaskConfig();
+        NotifyOfPropertyChange(nameof(PlanInfo));
     }
 
     public ObservableCollection<WorkshopPlanItemViewModel> PlanList { get; private set => SetAndNotify(ref field, value); } = [];
@@ -223,8 +237,9 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
     /// 把配置里的干员规则转成下发给 Core 的规格（写死干员参数，品质范围转成稀有度集合）。
     /// </summary>
     /// <param name="rule">干员规则。</param>
+    /// <param name="rearrangeBeforeVariable">是否在使用芳汀/白铁前先撤下干员并重排宿舍。</param>
     /// <returns>Core 规格。</returns>
-    private static AsstWorkshopMaintainTask.AsstOperator BuildAsstOperator(WorkshopMaintainTask.OperatorRule rule)
+    private static AsstWorkshopMaintainTask.AsstOperator BuildAsstOperator(WorkshopMaintainTask.OperatorRule rule, bool rearrangeBeforeVariable)
     {
         if (WorkshopOperatorCatalog.Find(rule.OperatorId) is not { } entry)
         {
@@ -233,7 +248,8 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
         var rarities = entry.Kind == WorkshopOperatorCatalog.ScopeKind.Selectable
             ? WorkshopOperatorCatalog.ScopeToRarities(rule.MaterialScope).ToArray()
             : [];
-        return new AsstWorkshopMaintainTask.AsstOperator(entry.OperatorId, [.. entry.FixedMaterialIds], rarities, entry.MinBonus);
+        var rearrangeBefore = rearrangeBeforeVariable && entry.VariableBonus;
+        return new AsstWorkshopMaintainTask.AsstOperator(entry.OperatorId, [.. entry.FixedMaterialIds], rarities, entry.MinBonus, rearrangeBefore);
     }
 
     private void SyncOperatorRulesToConfig()
@@ -529,8 +545,10 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
             NotifyOfPropertyChange(nameof(UpdateDepot));
             NotifyOfPropertyChange(nameof(ReserveRarity2));
             NotifyOfPropertyChange(nameof(ReserveRarity3));
-            NotifyOfPropertyChange(nameof(ReserveRarity4));
             NotifyOfPropertyChange(nameof(RearrangeDorm));
+            NotifyOfPropertyChange(nameof(RearrangeBeforeVariable));
+            _planDropHandler = null;
+            NotifyOfPropertyChange(nameof(PlanDropHandler));
             Refresh();
         }
         finally
@@ -614,8 +632,10 @@ public class WorkshopMaintainTaskUserControlModel : TaskSettingsViewModel, Works
                 MaterialId = plans[0].MaterialId,
                 Count = plans[0].Count,
                 Plans = plans,
-                Operators = task.OperatorRules.Select(BuildAsstOperator).ToList(),
-                ReserveByRarity = task.ReserveByRarity.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value),
+                Operators = task.OperatorRules.Select(r => BuildAsstOperator(r, task.RearrangeBeforeVariable)).ToList(),
+                ReserveByRarity = task.ReserveByRarity
+                    .Where(kv => kv.Value > 0 && kv.Key is 2 or 3)
+                    .ToDictionary(kv => kv.Key, kv => kv.Value),
                 RearrangeDorm = task.RearrangeDorm,
             };
             var (added, id) = Instances.AsstProxy.AsstAppendTaskWithEncoding(TaskType.WorkshopMaintain, asstTask);

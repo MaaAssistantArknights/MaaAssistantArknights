@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
 
     <system:String x:Key="About.Github">소스 코드: GitHub</system:String>
     <system:String x:Key="About.QqChannel">QQ 채널</system:String>
@@ -2396,6 +2396,7 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorWhitelist">사용 가능한 합성 오퍼레이터(효율 상위만)</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}: 작업 추가 실패</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed2">제작소 재고 유지 작업 추가 실패</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanDragTip">드래그로 제작 우선순위 변경</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}: {1} 충분 {2}/{3}</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnoughMood">#{0}: {1} 재고가 이미 목표({2}/{3})이지만 오퍼레이터 기분이 소진될 때까지 계속 제작합니다</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}: {1} 부족 {2}/{3}, 합성 {4}</system:String>
@@ -2408,17 +2409,18 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple">보라 재료 ×20</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple30">보라 재료 ×30</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple40">보라 재료 ×40</system:String>
-    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm">합성 후 오퍼레이터 제거 및 숙소 재배치</system:String>
-    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm.Tip">합성 완료 후 가공소 오퍼레이터 자리를 비우고 기지 교대의 숙소 라운드처럼 숙소를 재배치합니다(숙소를 비운 뒤 기분이 낮은 오퍼레이터를 채웁니다).</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeBeforeVariable">판틴/스테인리스 사용 전 오퍼레이터 해제 및 숙소 재배치</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeBeforeVariable.Tip">판틴/스테인리스 차례가 되면 먼저 가공소 오퍼레이터를 해제하고 기지 교대의 숙소 라운드처럼 숙소를 재배치해 기분 높은 오퍼레이터를 숙소에 넣은 뒤 돌아와 다시 선택합니다(보너스는 숙소 인원에 비례).</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm">전부 완료 후 숙소 재배치</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm.Tip">모든 계획 완료 후 가공소 오퍼레이터 자리를 비우고 기지 교대의 숙소 라운드처럼 숙소를 재배치합니다(숙소를 비운 뒤 기분이 낮은 오퍼레이터를 채웁니다).</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveCount">재료 보존 수량</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveCount.Tip">합성 시 하위 재료가 이 수량 밑으로 줄지 않게 합니다(기본 100, 0은 보존 없음).</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity2">파랑 재료 보존</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity3">보라 재료 보존</system:String>
-    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity4">금색 재료 보존</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ScopeAll">모든 엘리트 재료</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ScopeGold">탁월(금)</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.ScopePurple">걸출(보라)</system:String>
-    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">보유하고 싶은 재료와 목표 수량을 선택합니다. 설정한 오퍼레이터의 기분이 소진될 때까지 계속 제작합니다(재료 보유량이 하위 재료를 다 먹어치우지 않도록 제동). 제작 전에 오퍼레이터 보너스를 확인합니다. 판틴/스테인리스(숙소 기분에 의존)를 사용하면 이 작업을 기지 교대 후에, 호른/니엔처럼 숙소와 무관한 오퍼레이터를 사용하면 기지 교대 전에 배치하는 것을 권장합니다.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">보유하고 싶은 재료와 목표 수량을 선택합니다. 설정한 오퍼레이터의 기분이 소진될 때까지 계속 제작합니다(재료 보유량이 하위 재료를 다 먹어치우지 않도록 제동). 제작 전에 오퍼레이터 보너스를 확인합니다. 이 작업은 기지 교대 후에 배치하는 것을 권장합니다.</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart">시작 전 재고 데이터 갱신</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip">시작 시 캐시된 재고 데이터로 플랜별 부족분을 판단하며, 부족한 재료만 합성합니다. 체크하면 합성 전에 창고 인식을 실행하여 캐시를 갱신합니다.</system:String>
     <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateDepotFailed">재고 데이터 갱신에 실패했습니다.</system:String>

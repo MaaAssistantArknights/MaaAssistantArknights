@@ -1,4 +1,4 @@
-// <copyright file="WorkshopMaintainTask.cs" company="MaaAssistantArknights">
+﻿// <copyright file="WorkshopMaintainTask.cs" company="MaaAssistantArknights">
 // Part of the MaaWpfGui project, maintained by the MaaAssistantArknights team (Maa Team)
 // Copyright (C) 2021-2026 MaaAssistantArknights Contributors
 //
@@ -46,9 +46,14 @@ public class WorkshopMaintainTask : BaseTask
     };
 
     /// <summary>
-    /// Gets or sets 合成完成后是否撤下加工站干员并重排宿舍（同基建换班的宿舍轮）。
+    /// Gets or sets 全部完成后是否撤下加工站干员并重排宿舍（同基建换班的宿舍轮）。
     /// </summary>
     public bool RearrangeDorm { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets 使用芳汀/白铁（加成随宿舍人数浮动的干员）前是否先撤下加工站干员并重排宿舍。
+    /// </summary>
+    public bool RearrangeBeforeVariable { get; set; } = true;
 
     public List<Plan> PlanList { get; set; } = [];
 
