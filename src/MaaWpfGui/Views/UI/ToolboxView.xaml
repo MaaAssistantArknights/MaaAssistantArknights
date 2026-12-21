@@ -1266,6 +1266,7 @@
                         <ListBox
                             Background="Transparent"
                             BorderThickness="0"
+                            IsEnabled="{Binding Run.Idle}"
                             ItemsSource="{Binding Source={StaticResource CategorizedMiniGames}}"
                             SelectedItem="{Binding SelectedMiniGameItem}">
                             <VirtualizingPanel.IsVirtualizingWhenGrouping>True</VirtualizingPanel.IsVirtualizingWhenGrouping>
