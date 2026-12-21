@@ -57,10 +57,12 @@ bool MaaFwController::connect_with_extras(
 {
     LogTraceFunction;
 
-    m_inited = false;
-    m_unit_features = 0;
-    m_uuid.clear();
-    m_screen_size = { 0, 0 };
+    destroy_unit();
+    {
+        std::lock_guard lock(m_unit_mutex);
+        m_uuid.clear();
+        m_screen_size = { 0, 0 };
+    }
     m_first_screencap_notified = false;
     m_screencap_cost.clear();
     m_screencap_times = 0;
@@ -68,9 +70,10 @@ bool MaaFwController::connect_with_extras(
     m_target_is_pc = extras.get("target_is_pc", false);
     m_esc_keycode = 111; // KEYCODE_ESCAPE for Android
 
+    std::string uuid;
     auto get_info_json = [&]() -> json::object {
         return json::object {
-            { "uuid", m_uuid },
+            { "uuid", uuid },
             { "details",
               json::object {
                   { "adb", adb_path },
@@ -97,8 +100,6 @@ bool MaaFwController::connect_with_extras(
         return false;
     }
 
-    destroy_unit();
-
     if (!init_library(*control_unit_type)) {
         callback(
             AsstMsg::ConnectionInfo,
@@ -109,7 +110,16 @@ bool MaaFwController::connect_with_extras(
         return false;
     }
 
-    // 创建 control unit
+    // 创建 control unit，全部就绪后再一次性发布给 m_unit_handle，避免并发观测到半初始化状态
+    MaaFwControlUnitAPI* unit_handle = nullptr;
+    auto cleanup_unit = [&]() {
+        if (unit_handle && m_destroy_func) {
+            LogInfo << "Cleaning up MaaFw control unit" << VAR(m_library_name);
+            m_destroy_func(unit_handle);
+        }
+        unit_handle = nullptr;
+    };
+
     switch (*control_unit_type) {
     case ControlUnitType::MaaAndroidNativeControlUnit: {
         auto create_func = get_function<MaaFwControlUnitAPI*(const char*)>("MaaAndroidNativeControlUnitCreate");
@@ -117,7 +127,7 @@ bool MaaFwController::connect_with_extras(
             LogError << "MaaAndroidNativeControlUnitCreate function not found?!";
             break;
         }
-        m_unit_handle = create_func(extras.dumps().c_str());
+        unit_handle = create_func(extras.dumps().c_str());
     } break;
     case ControlUnitType::MaaLinuxControlUnit: {
         auto create_func = get_function<MaaFwControlUnitAPI*(const char*)>("MaaLinuxControlUnitCreate");
@@ -128,11 +138,11 @@ bool MaaFwController::connect_with_extras(
         json::object config_json = extras;
         config_json["use_win32_vk_code"] = false;
         m_esc_keycode = 1; // KEY_ESC defined in <linux/input-event-codes.h>
-        m_unit_handle = create_func(config_json.dumps().c_str());
+        unit_handle = create_func(config_json.dumps().c_str());
     } break;
     }
 
-    if (!m_unit_handle) {
+    if (!unit_handle) {
         LogError << "Failed to create MaaFw control unit" << VAR(m_library_name);
         callback(
             AsstMsg::ConnectionInfo,
@@ -143,9 +153,9 @@ bool MaaFwController::connect_with_extras(
         return false;
     }
 
-    if (!m_unit_handle->connect()) {
+    if (!unit_handle->connect()) {
         LogError << "MaaFw control unit failed to connect" << VAR(m_library_name);
-        destroy_unit();
+        cleanup_unit();
         callback(
             AsstMsg::ConnectionInfo,
             json::object {
@@ -155,11 +165,11 @@ bool MaaFwController::connect_with_extras(
         return false;
     }
 
-    m_unit_features = m_unit_handle->get_features();
+    const uint64_t unit_features = unit_handle->get_features();
 
-    if (!m_unit_handle->request_uuid(m_uuid)) {
+    if (!unit_handle->request_uuid(uuid)) {
         LogError << "Failed to get UUID from MaaFw control unit" << VAR(m_library_name);
-        destroy_unit();
+        cleanup_unit();
         callback(
             AsstMsg::ConnectionInfo,
             json::object {
@@ -174,24 +184,30 @@ bool MaaFwController::connect_with_extras(
             { "what", "UuidGot" },
             { "why", "" },
         } | get_info_json();
-        info["details"]["uuid"] = m_uuid;
+        info["details"]["uuid"] = uuid;
         callback(AsstMsg::ConnectionInfo, info);
     }
 
+    std::pair<int, int> screen_size = { 0, 0 };
     if (auto screen_resolution = extras.find<json::object>("screen_resolution")) {
         const int width = screen_resolution->get("width", 0);
         const int height = screen_resolution->get("height", 0);
-        m_screen_size = { width, height };
-        LogInfo << "Using screen resolution set in connection extras:" << width << "x" << height;
+        if (width > 0 && height > 0) {
+            screen_size = { width, height };
+            LogInfo << "Using screen resolution set in connection extras:" << width << "x" << height;
+        }
+        else {
+            LogWarn << "Ignoring invalid screen_resolution in connection extras:" << width << "x" << height;
+        }
     }
 
-    if (m_screen_size.first <= 0 || m_screen_size.second <= 0) {
+    if (screen_size.first <= 0 || screen_size.second <= 0) {
         // 尝试进行一次截图以获取屏幕分辨率
         LogInfo << "Trying to determine screen size by screencap";
         cv::Mat image;
-        if (!m_unit_handle->screencap(image) || image.empty()) {
+        if (!unit_handle->screencap(image) || image.empty()) {
             LogError << "Failed to get screen size";
-            destroy_unit();
+            cleanup_unit();
             callback(
                 AsstMsg::ConnectionInfo,
                 json::object {
@@ -200,23 +216,31 @@ bool MaaFwController::connect_with_extras(
                 } | get_info_json());
             return false;
         }
-        m_screen_size = { image.cols, image.rows };
+        screen_size = { image.cols, image.rows };
     }
 
-    LogInfo << "MaaFw control unit screen size:" << m_screen_size.first << "x" << m_screen_size.second;
+    {
+        std::lock_guard lock(m_unit_mutex);
+        m_uuid = uuid;
+        m_screen_size = screen_size;
+        m_unit_handle = unit_handle;
+        m_unit_features = unit_features;
+        m_inited = true;
+    }
+
+    LogInfo << "MaaFw control unit screen size:" << screen_size.first << "x" << screen_size.second;
     {
         json::value info = json::object {
             { "what", "ResolutionGot" },
             { "why", "" },
         } | get_info_json();
         info["details"] |= json::object {
-            { "width", m_screen_size.first },
-            { "height", m_screen_size.second },
+            { "width", screen_size.first },
+            { "height", screen_size.second },
         };
         callback(AsstMsg::ConnectionInfo, info);
     }
 
-    m_inited = true;
     callback(
         AsstMsg::ConnectionInfo,
         json::object {
@@ -283,6 +307,7 @@ void MaaFwController::destroy_unit()
 
 bool MaaFwController::inited() const noexcept
 {
+    std::lock_guard lock(m_unit_mutex);
     return m_inited && m_unit_handle && m_unit_handle->connected();
 }
 
@@ -304,19 +329,24 @@ bool MaaFwController::screencap_for_preview(cv::Mat& image_payload, bool allow_r
 bool MaaFwController::screencap_impl(cv::Mat& image_payload, bool move_cursor)
 {
     LogTraceFunction;
-    if (!m_unit_handle) {
-        LogWarn << "MaaFw control unit is not initialized";
-        return false;
+    std::pair<int, int> screen_size = { 0, 0 };
+    {
+        std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
+        screen_size = m_screen_size;
     }
 
     // PC 端截图前把鼠标移走，避免光标出现在截图中影响识别
-    if (move_cursor && m_screen_size.second > 0) {
+    if (move_cursor && screen_size.second > 0) {
         if (m_main_screen_recognition) {
             // 主界面情况下鼠标移动到窗口中心，等待主界面的视差动画，300ms
             if (inject_input_event(
                     InputEvent {
                         .type = InputEvent::Type::TOUCH_MOVE,
-                        .point = { m_screen_size.first / 2, m_screen_size.second / 2 },
+                        .point = { screen_size.first / 2, screen_size.second / 2 },
                     })) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(300));
             }
@@ -329,7 +359,7 @@ bool MaaFwController::screencap_impl(cv::Mat& image_payload, bool move_cursor)
             if (inject_input_event(
                     InputEvent {
                         .type = InputEvent::Type::TOUCH_MOVE,
-                        .point = { 0, m_screen_size.second - 1 },
+                        .point = { 0, screen_size.second - 1 },
                     })) {
                 // 游戏自绘光标跟随真实光标，渲染存在帧延迟，等待其画到挪动终点后再截图，避免光标被截进识别区
                 std::this_thread::sleep_for(std::chrono::milliseconds(34));
@@ -346,6 +376,10 @@ bool MaaFwController::screencap_impl(cv::Mat& image_payload, bool move_cursor)
     bool screencap_ret = false;
     {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
         screencap_ret = m_unit_handle->screencap(image_payload);
     }
     const auto cost =
@@ -403,61 +437,59 @@ bool MaaFwController::screencap_impl(cv::Mat& image_payload, bool move_cursor)
         return false;
     }
 
-    m_screen_size = { image_payload.cols, image_payload.rows };
+    {
+        std::lock_guard lock(m_unit_mutex);
+        m_screen_size = { image_payload.cols, image_payload.rows };
+    }
     return true;
 }
 
 bool MaaFwController::start_game(const std::string& client_type)
 {
     LogTraceFunction;
-    if (!m_unit_handle) {
-        LogWarn << "MaaFw control unit is not initialized";
-        return false;
-    }
-
     auto package_name = Config.get_package_name(client_type);
     if (!package_name) {
         LogWarn << "Invalid client_type" << VAR(client_type);
         return false;
     }
     std::lock_guard lock(m_unit_mutex);
+    if (!m_unit_handle) {
+        LogWarn << "MaaFw control unit is not initialized";
+        return false;
+    }
     return m_unit_handle->start_app(*package_name);
 }
 
 bool MaaFwController::stop_game(const std::string& client_type)
 {
     LogTraceFunction;
-    if (!m_unit_handle) {
-        LogWarn << "MaaFw control unit is not initialized";
-        return false;
-    }
-
     auto package_name = Config.get_package_name(client_type);
     if (!package_name) {
         LogWarn << "Invalid client_type" << VAR(client_type);
         return false;
     }
     std::lock_guard lock(m_unit_mutex);
+    if (!m_unit_handle) {
+        LogWarn << "MaaFw control unit is not initialized";
+        return false;
+    }
     return m_unit_handle->stop_app(*package_name);
 }
 
 bool MaaFwController::click(const Point& p)
 {
     LogTraceFunction;
-    if (!m_unit_handle) {
-        LogWarn << "MaaFw control unit is not initialized";
-        return false;
-    }
-
-    if (!(m_unit_features & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
-        std::lock_guard lock(m_unit_mutex);
-        return m_unit_handle->click(p.x, p.y);
-    }
-
-    // 按下与抬起后各等待一次 TouchHoldMs
-    // 抬起后同样要等待，否则高频连点会被合并成一次触控，丢失点击
     {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
+        if (!(m_unit_features & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
+            return m_unit_handle->click(p.x, p.y);
+        }
+        // 按下与抬起后各等待一次 TouchHoldMs
+        // 抬起后同样要等待，否则高频连点会被合并成一次触控，丢失点击
         if (!m_unit_handle->touch_down(0, p.x, p.y, 1)) {
             return false;
         }
@@ -466,6 +498,10 @@ bool MaaFwController::click(const Point& p)
     bool ret = false;
     {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
         ret = m_unit_handle->touch_up(0);
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
@@ -475,11 +511,11 @@ bool MaaFwController::click(const Point& p)
 bool MaaFwController::input(const std::string& text)
 {
     LogTraceFunction;
+    std::lock_guard lock(m_unit_mutex);
     if (!m_unit_handle) {
         LogWarn << "MaaFw control unit is not initialized";
         return false;
     }
-    std::lock_guard lock(m_unit_mutex);
     return m_unit_handle->input_text(text);
 }
 
@@ -493,32 +529,33 @@ bool MaaFwController::swipe(
     bool with_pause)
 {
     LogTraceFunction;
-    if (!m_unit_handle) {
-        LogWarn << "MaaFw control unit is not initialized";
-        return false;
-    }
 
     const auto& opt = Config.get_options();
     const int swipe_duration = duration ? duration : opt.minitouch_swipe_default_duration;
 
-    if (!(m_unit_features & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
-        std::lock_guard lock(m_unit_mutex);
-        return m_unit_handle->swipe(p1.x, p1.y, p2.x, p2.y, swipe_duration);
-    }
-
     int x1 = p1.x, y1 = p1.y;
     int x2 = p2.x, y2 = p2.y;
+    std::pair<int, int> screen_size = { 0, 0 };
 
-    // 起点不能在屏幕外，但是终点可以
-    if (x1 < 0 || x1 >= m_screen_size.first || y1 < 0 || y1 >= m_screen_size.second) {
-        LogWarn << "swipe point1 is out of range" << x1 << y1;
-        x1 = std::clamp(x1, 0, m_screen_size.first - 1);
-        y1 = std::clamp(y1, 0, m_screen_size.second - 1);
-    }
-
-    // 触摸按下起点
     {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
+        if (!(m_unit_features & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
+            return m_unit_handle->swipe(p1.x, p1.y, p2.x, p2.y, swipe_duration);
+        }
+        screen_size = m_screen_size;
+
+        // 起点不能在屏幕外，但是终点可以
+        if (x1 < 0 || x1 >= screen_size.first || y1 < 0 || y1 >= screen_size.second) {
+            LogWarn << "swipe point1 is out of range" << x1 << y1;
+            x1 = std::clamp(x1, 0, screen_size.first - 1);
+            y1 = std::clamp(y1, 0, screen_size.second - 1);
+        }
+
+        // 触摸按下起点
         if (!m_unit_handle->touch_down(0, x1, y1, 1)) {
             LogError << "touch_down failed at swipe start point";
             return false;
@@ -528,8 +565,8 @@ bool MaaFwController::swipe(
 
     bool need_pause = with_pause;
     std::future<void> pause_future;
-    auto bounds_check = [this](int x, int y) {
-        return x >= 0 && x < m_screen_size.first && y >= 0 && y < m_screen_size.second;
+    auto bounds_check = [screen_size](int x, int y) {
+        return x >= 0 && x < screen_size.first && y >= 0 && y < screen_size.second;
     };
     // 本地触控是同步的，而且命令是一个个发的，不像 minitouch/maatouch 那样有批次
     // 所以直接同步 move-sleep-move-sleep-move-sleep 即可
@@ -540,6 +577,10 @@ bool MaaFwController::swipe(
     auto move_func = [&](int x, int y) -> bool {
         {
             std::lock_guard lock(m_unit_mutex);
+            if (!m_unit_handle) {
+                LogWarn << "MaaFw control unit is not initialized";
+                return false;
+            }
             if (!m_unit_handle->touch_move(0, x, y, 1)) {
                 return false;
             }
@@ -591,7 +632,9 @@ bool MaaFwController::swipe(
     if (!do_swipe(x1, y1, x2, y2, swipe_duration)) {
         LogWarn << "Failed during main swipe movement";
         std::lock_guard lock(m_unit_mutex);
-        m_unit_handle->touch_up(0);
+        if (m_unit_handle) {
+            m_unit_handle->touch_up(0);
+        }
         return false;
     }
 
@@ -607,7 +650,7 @@ bool MaaFwController::swipe(
 
     {
         std::lock_guard lock(m_unit_mutex);
-        if (!m_unit_handle->touch_up(0)) {
+        if (!m_unit_handle || !m_unit_handle->touch_up(0)) {
             LogWarn << "failed during final touch up";
             return false;
         }
@@ -620,30 +663,45 @@ bool MaaFwController::swipe(
 bool MaaFwController::inject_input_event(const InputEvent& event)
 {
     LogTraceFunction;
-    if (!m_unit_handle) {
-        LogWarn << "MaaFw control unit is not initialized";
-        return false;
-    }
-
     switch (event.type) {
     case InputEvent::Type::TOUCH_DOWN: {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
         return m_unit_handle->touch_down(event.pointerId, event.point.x, event.point.y, 1);
     }
     case InputEvent::Type::TOUCH_MOVE: {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
         return m_unit_handle->touch_move(event.pointerId, event.point.x, event.point.y, 1);
     }
     case InputEvent::Type::TOUCH_UP: {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
         return m_unit_handle->touch_up(event.pointerId);
     }
     case InputEvent::Type::KEY_DOWN: {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
         return m_unit_handle->key_down(event.keycode);
     }
     case InputEvent::Type::KEY_UP: {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
         return m_unit_handle->key_up(event.keycode);
     }
     case InputEvent::Type::WAIT_MS:
@@ -662,29 +720,31 @@ bool MaaFwController::inject_input_event(const InputEvent& event)
 bool MaaFwController::press_esc()
 {
     LogTraceFunction;
-    if (!m_unit_handle) {
-        LogWarn << "MaaFw control unit is not initialized";
-        return false;
-    }
-
-    if (!(m_unit_features & MaaFeature::UseKeyboardDownAndUpInsteadOfClick)) {
-        std::lock_guard lock(m_unit_mutex);
-        return m_unit_handle->click_key(m_esc_keycode);
-    }
-
     {
         std::lock_guard lock(m_unit_mutex);
+        if (!m_unit_handle) {
+            LogWarn << "MaaFw control unit is not initialized";
+            return false;
+        }
+        if (!(m_unit_features & MaaFeature::UseKeyboardDownAndUpInsteadOfClick)) {
+            return m_unit_handle->click_key(m_esc_keycode);
+        }
         if (!m_unit_handle->key_down(m_esc_keycode)) {
             return false;
         }
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     std::lock_guard lock(m_unit_mutex);
+    if (!m_unit_handle) {
+        LogWarn << "MaaFw control unit is not initialized";
+        return false;
+    }
     return m_unit_handle->key_up(m_esc_keycode);
 }
 
 ControlFeat::Feat MaaFwController::support_features() const noexcept
 {
+    std::lock_guard lock(m_unit_mutex);
     auto feat = ControlFeat::NONE;
     if (m_unit_handle && (m_unit_features & MaaFeature::UseMouseDownAndUpInsteadOfClick)) {
         feat |= ControlFeat::PRECISE_SWIPE | ControlFeat::SWIPE_WITH_PAUSE;
@@ -694,6 +754,7 @@ ControlFeat::Feat MaaFwController::support_features() const noexcept
 
 std::pair<int, int> MaaFwController::get_screen_res() const noexcept
 {
+    std::lock_guard lock(m_unit_mutex);
     return m_screen_size;
 }
 

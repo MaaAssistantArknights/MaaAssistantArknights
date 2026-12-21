@@ -84,7 +84,7 @@ private:
     static constexpr int kInvalidDisplayId = -1;
     std::atomic<int> display_id_cache_ = kInvalidDisplayId;
 
-    // 本对象是否持有一份 LibraryHolder 引用，reload 时用来先还再取
+    // 标记动态库是否已加载，reload 时先卸载再重新加载
     bool library_loaded_ = false;
 
     bool inited_ = false;

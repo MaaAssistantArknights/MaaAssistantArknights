@@ -85,7 +85,7 @@ private:
     bool screencap_impl(cv::Mat& image_payload, bool move_cursor);
 
     MaaFwControlUnitAPI* m_unit_handle = nullptr;
-    std::mutex m_unit_mutex;
+    mutable std::mutex m_unit_mutex;
     uint64_t m_unit_features = 0;
     // MaaFramework/include/MaaControlUnit/ControlUnitAPI.h
     using GetVersionFunc = const char*();
