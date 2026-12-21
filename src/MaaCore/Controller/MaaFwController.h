@@ -72,10 +72,9 @@ protected:
 private:
     enum class ControlUnitType
     {
-        MaaAdbControlUnit,
         MaaAndroidNativeControlUnit,
         MaaLinuxControlUnit,
-        MEOJSON_ENUM_RANGE(MaaAdbControlUnit, MaaLinuxControlUnit)
+        MEOJSON_ENUM_RANGE(MaaAndroidNativeControlUnit, MaaLinuxControlUnit)
     };
 
     bool init_library(ControlUnitType control_unit_type);

@@ -21,7 +21,6 @@
 
 #include "AdbController.h"
 #include "ControllerAPI.h"
-#include "MaaFwAdbController.h"
 #include "MaaFwController.h"
 #include "MaatouchController.h"
 #include "MinitouchController.h"
@@ -66,8 +65,6 @@ std::shared_ptr<asst::ControllerAPI>
             return std::make_shared<MaatouchController>(m_callback, m_inst, platform_type);
         case ControllerType::MacPlayTools:
             return std::make_shared<PlayToolsController>(m_callback, m_inst, platform_type);
-        case ControllerType::MaaFwAdb:
-            return std::make_shared<MaaFwAdbController>(m_callback, m_inst, platform_type);
         case ControllerType::ModAvd:
             return std::make_shared<ModAvdController>(m_callback, m_inst, platform_type);
 #if ASST_WITH_EMULATOR_EXTRAS
@@ -429,9 +426,6 @@ void asst::Controller::set_touch_mode(const TouchMode& mode) noexcept
         break;
     case TouchMode::MacPlayTools:
         m_controller_type = ControllerType::MacPlayTools;
-        break;
-    case TouchMode::MaaFwAdb:
-        m_controller_type = ControllerType::MaaFwAdb;
         break;
     case TouchMode::ModAvdExtras:
         m_controller_type = ControllerType::ModAvd;

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Download MaaFramework control unit binaries into a build output directory.
 
-The MaaCore Win32 controller (Win32Controller) and the MaaFramework touch-mode
-ADB controller (MaaFwAdbController) dynamically load "control unit" binaries
-that are shipped by MaaFramework releases rather than built from this
-repository. Without them the PC window binding (AttachWindow) and the
-MaaFramework touch mode fail to initialize.
+The MaaCore Win32 controller (Win32Controller) and Linux MaaFramework controller
+(MaaFwController with MaaLinuxControlUnit) dynamically load "control unit"
+binaries that are shipped by MaaFramework releases rather than built from this
+repository. Without them PC window binding (AttachWindow) and Linux control unit
+sessions fail to initialize.
 
 This script mirrors what CI does (see .github/workflows/ci.yml): fetch the
-MaaFramework release archive matching the host platform and copy the control
-unit binaries (MaaWin32ControlUnit.dll, MaaAdbControlUnit.dll, ...) out of its
-``bin`` directory into the target directory. The download is skipped when the
-expected control units are already present unless ``--force`` is given.
+MaaFramework release archive matching the host platform and copy the required
+control unit binaries (MaaWin32ControlUnit.dll on Windows,
+libMaaLinuxControlUnit.so on Linux) out of its ``bin`` directory into the target
+directory. The download is skipped when the expected control units are already
+present unless ``--force`` is given.
 
 Usage:
     python tools/maafw-control-unit-download.py [--tag v5.13.0] [--output-dir DIR] [--force]
@@ -100,12 +101,12 @@ def host_platform():
 
 
 def expected_control_units(platform_name: str):
-    """Control unit names whose presence means the download can be skipped."""
+    """Control unit names required on the host platform."""
     if platform_name == "win":
-        return ["MaaWin32ControlUnit.dll", "MaaAdbControlUnit.dll"]
+        return ["MaaWin32ControlUnit.dll"]
     if platform_name == "macos":
-        return ["libMaaAdbControlUnit.dylib"]
-    return ["libMaaAdbControlUnit.so"]
+        return []
+    return ["libMaaLinuxControlUnit.so"]
 
 
 def query_release(tag: str):
@@ -179,7 +180,9 @@ def download_asset(asset, dest: Path):
     verify_digest(dest, asset.get("digest"))
 
 
-def extract_control_units(archive: Path, output_dir: Path, force: bool = False):
+def extract_control_units(
+    archive: Path, output_dir: Path, expected_names: list[str], force: bool = False
+):
     staging = Path(tempfile.mkdtemp(prefix="maafw-"))
     try:
         print("extracting", archive.name)
@@ -190,9 +193,10 @@ def extract_control_units(archive: Path, output_dir: Path, force: bool = False):
             raise RuntimeError(
                 f"archive does not contain a bin/ directory: {archive.name}"
             )
+        expected_set = set(expected_names)
         copied = []
         for entry in sorted(bin_dir.iterdir()):
-            if entry.is_file() and "ControlUnit" in entry.name:
+            if entry.is_file() and entry.name in expected_set:
                 dst = output_dir / entry.name
                 try:
                     shutil.copy2(entry, dst)
@@ -257,6 +261,13 @@ def main():
     platform_name, arch = host_platform()
     print(f"host platform: {platform_name}-{arch}, MaaFramework tag: {args.tag}")
 
+    expected = expected_control_units(platform_name)
+    if not expected:
+        print(
+            f"no MaaFramework control units are required on {platform_name}, nothing to do"
+        )
+        return 0
+
     if args.output_dir:
         output_dir = Path(args.output_dir)
     else:
@@ -269,11 +280,7 @@ def main():
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if not args.force:
-        missing = [
-            name
-            for name in expected_control_units(platform_name)
-            if not (output_dir / name).exists()
-        ]
+        missing = [name for name in expected if not (output_dir / name).exists()]
         if not missing:
             print(
                 "control units already present, nothing to do (use --force to re-download)"
@@ -287,7 +294,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="maafw-dl-") as tmp:
         archive = Path(tmp) / asset["name"]
         download_asset(asset, archive)
-        copied = extract_control_units(archive, output_dir, args.force)
+        copied = extract_control_units(archive, output_dir, expected, args.force)
 
     print("copied control units into", output_dir)
     for name in copied:

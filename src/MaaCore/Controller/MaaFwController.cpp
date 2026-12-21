@@ -13,7 +13,6 @@
 #include "Controller/MaaFwControlUnitInterface.h"
 #include "Controller/SwipeHelper.hpp"
 #include "Utils/Logger.hpp"
-#include "Utils/WorkingDir.hpp"
 
 namespace asst
 {
@@ -83,7 +82,7 @@ bool MaaFwController::connect_with_extras(
     auto control_unit_type = extras.find<ControlUnitType>("control_unit");
     if (!control_unit_type) {
         LogError
-            << "MaaFw connection extras.control_unit must be a supported library name such as \"MaaAdbControlUnit\"";
+            << "MaaFw connection extras.control_unit must be a supported library name such as \"MaaLinuxControlUnit\"";
         callback(
             AsstMsg::ConnectionInfo,
             json::object {
@@ -107,39 +106,6 @@ bool MaaFwController::connect_with_extras(
 
     // 创建 control unit
     switch (*control_unit_type) {
-    case ControlUnitType::MaaAdbControlUnit: {
-        auto create_func =
-            get_function<MaaFwControlUnitAPI*(const char*, const char*, uint64_t, uint64_t, const char*, const char*)>(
-                "MaaAdbControlUnitCreate");
-        if (!create_func) {
-            LogError << "MaaAdbControlUnitCreate function not found?!";
-            break;
-        }
-
-        json::object config_arg = extras.get("config", json::object {});
-        if (config == "AVD") {
-            // 深合并而非整体覆盖，保留调用方在 config.extras / config.extras.avd 里已传入的其它条目
-            json::object avd_extras = config_arg.get("extras", json::object {});
-            json::object avd_config = avd_extras.get("avd", json::object {});
-            avd_config["enable"] = true;
-            avd_extras["avd"] = std::move(avd_config);
-            config_arg["extras"] = std::move(avd_extras);
-        }
-        m_unit_handle = create_func(
-            adb_path.c_str(),
-            address.c_str(),
-            extras.get("screencap_methods", MaaAdbScreencapMethod::Default),
-            // 不要加 EmulatorExtras：MaaFramework 的 MuMuPlayerExtras::click/swipe 是空实现，
-            // 它靠 get_features() 返回 UseMouseDownAndUpInsteadOfClick 让上层改走 touch_down/up，
-            // 而这里的 click()/swipe() 直接透传给 ControlUnit，从不读 features，会全部失败。
-            // MuMu 触控走 MumuController（TouchMode::MumuExtras）。
-            extras.get("input_methods", MaaAdbInputMethod::AdbShell),
-            config_arg.dumps().c_str(),
-            // agent 目录：MaaFramework 会在该目录下自行拼接 minitouch/<arch>/minitouch、
-            // maatouch/universal/maatouch、minicap/<arch>/... 等子路径，须传资源根目录。
-            // AVDExtras 时期只支持 adb input 触控、不读该目录，传错路径的问题由此遗留
-            utils::path_to_utf8_string(ResDir.get()).c_str());
-    } break;
     case ControlUnitType::MaaAndroidNativeControlUnit: {
         auto create_func = get_function<MaaFwControlUnitAPI*(const char*)>("MaaAndroidNativeControlUnitCreate");
         if (!create_func) {
