@@ -582,23 +582,45 @@
         "roi": [985, 523, 159, 165],
         "next": ["Stage", "UnableToAgent2@SwipeToTheLeft"]
     },
-    "ResourceStageLevel5": {
-        "Doc": "base_task",
-        "algorithm": "OcrDetect",
-        "baseTask": "Stage",
-        "isAscii": true,
-        "text": [],
-        "roi": [850, 140, 250, 220]
+    "ResourceStageListReady": {
+        "Doc": "检测资源关选关界面已加载完成（匹配该系列任意关卡名，不点击）",
+        "baseTask": "ClickStageNameHotfix",
+        "action": "DoNothing",
+        "roi": [0, 0, 1280, 720],
+        "next": []
     },
-    "ResourceStageLevel6": {
-        "Doc": "base_task",
-        "algorithm": "OcrDetect",
-        "baseTask": "Stage",
-        "isAscii": true,
-        "text": [],
-        "roi": [936, 101, 243, 143],
-        "postDelay": 1000,
-        "next": ["UnableToAgent", "UnableToAgent2", "Stop"]
+    "ClickResourceStageName": {
+        "Doc": "资源关单屏选关 OCR（不滑屏，通过 maxTimes 限制未解锁关重复点击），纠错复用 ClickStageNameHotfix",
+        "baseTask": "ClickStageNameHotfix",
+        "action": "ClickSelf",
+        "roi": [0, 0, 1280, 720],
+        "postDelay": 300,
+        "maxTimes": 3,
+        "exceededNext": [],
+        "next": ["ResourceStageDetailOpened", "#self"]
+    },
+    "ResourceStageDetailOpened": {
+        "Doc": "确认资源关右侧详情面板已弹出并稳定（后续由 C++ 校验右上角关卡名）",
+        "baseTask": "StartButton1",
+        "action": "DoNothing",
+        "postDelay": 300,
+        "reduceOtherTimes": [],
+        "exceededNext": [],
+        "next": []
+    },
+    "ResourceStageUnableToAgent": {
+        "Doc": "资源关详情页代理指挥小锁检测（五服通用纯图标），命中表示无法代理",
+        "baseTask": "UnableToAgent2",
+        "template": "UnableToAgent2.png",
+        "next": []
+    },
+    "CloseResourceStageDetail": {
+        "Doc": "点击资源关界面左侧空白处收起右侧关卡详情面板",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [10, 260, 30, 80],
+        "postDelay": 400,
+        "next": []
     },
     "ChipStageLevel1": {
         "Doc": "base_task",
