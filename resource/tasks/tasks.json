@@ -253,28 +253,11 @@
         "exceededNext": []
     },
     "ClickStageName": {
-        "algorithm": "OcrDetect",
+        "Doc": "选关界面关卡名 OCR，纠错规则数据体在 tasks/hotfix/ocr_replace.json（ClickStageNameHotfix），随资源更新分发",
+        "baseTask": "ClickStageNameHotfix",
         "action": "ClickSelf",
         "roi": [0, 0, 1280, 720],
-        "fullMatch": true,
-        "isAscii": true,
-        "text": [],
         "next": ["ClickedCorrectStageOrSwipe", "#self"],
-        "ocrReplaceDoc": "和 ClickedCorrectStage 同步，但去除 OPERATION；日服有单独覆写，改动时一并同步",
-        "ocrReplace": [
-            ["-\\]", "-1"],
-            ["[^A-Za-z0-9-]", ""],
-            ["-I$", "-1"],
-            ["s", "S"],
-            ["c", "C"],
-            ["o", "O"],
-            ["g", "8"],
-            ["t", "T"],
-            ["(H\\d+)O(?=-)", "${1}0"],
-            ["(-\\d+)O", "${1}0"],
-            ["([A-Z])0(?=-)", "${1}O"],
-            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
-        ],
         "specialParams": [0, 0, 160, 180, 30, 255]
     },
     "11-18@ClickStageName": {
@@ -290,29 +273,13 @@
     "ClickedCorrectStageOrSwipe": {
         "baseTask": "StartButton1",
         "action": "DoNothing",
+        "postDelay": 0,
         "reduceOtherTimes": [],
         "next": ["ClickedCorrectStage", "FullStageNavigation"]
     },
     "ClickedCorrectStage": {
-        "algorithm": "OcrDetect",
-        "fullMatch": true,
-        "isAscii": true,
-        "text": [],
-        "ocrReplaceDoc": "和 ClickStageName 同步；日服有单独覆写，改动时一并同步",
-        "ocrReplace": [
-            ["-\\]", "-1"],
-            ["[^A-Za-z0-9-]", ""],
-            ["^.*?ATI[O0]?N?", ""],
-            ["s", "S"],
-            ["c", "C"],
-            ["o", "O"],
-            ["g", "8"],
-            ["t", "T"],
-            ["(H\\d+)O(?=-)", "${1}0"],
-            ["(-\\d+)O", "${1}0"],
-            ["([A-Z])0(?=-)", "${1}O"],
-            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
-        ],
+        "Doc": "选关后详情页关卡名校验 OCR，纠错规则数据体在 tasks/hotfix/ocr_replace.json（ClickedCorrectStageHotfix），随资源更新分发",
+        "baseTask": "ClickedCorrectStageHotfix",
         "roi": [845, 72, 220, 40]
     },
     "StageNavigationByTemplateMatchBegin": {
