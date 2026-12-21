@@ -56,6 +56,11 @@ public class StageManager
     private static readonly Regex TipPlaceholderRegex = new(@"(\{\d+\})", RegexOptions.Compiled);
 
     /// <summary>
+    /// 匹配 SideStory 普通关卡代号（两位字母加短横线加 1 到 2 位数字，如 UR-5、DS-4）。
+    /// </summary>
+    private static readonly Regex SideStoryStageRegex = new(@"^[A-Za-z]{2}-\d{1,2}$", RegexOptions.Compiled);
+
+    /// <summary>
     /// 刷新关卡列表的本地化文本。
     /// </summary>
     private void RefreshStageLocalization()
@@ -761,16 +766,34 @@ public class StageManager
             return stageInfo;
         }
 
-        // If stage matches pattern of two letters + '-' + 1-2 digits (e.g. "UR-5", "AD-10"),
-        // treat it as an expired activity stage instead of a permanent stage.
-        if (!string.IsNullOrEmpty(stage) && Regex.IsMatch(stage, "^[A-Za-z]{2}-\\d{1,2}$"))
+        if (!string.IsNullOrEmpty(stage))
         {
-            var expiredActivity = new StageActivityInfo {
+            var matchedExact = _stages.FirstOrDefault(kvp =>
+                string.Equals(kvp.Key, stage, StringComparison.OrdinalIgnoreCase) &&
+                !kvp.Key.StartsWith("SSReopen-", StringComparison.Ordinal));
+            if (matchedExact.Value != null)
+            {
+                return matchedExact.Value;
+            }
+        }
+
+        // 两位字母加数字形态的关卡（如 UR-5、DS-4）先按同前缀复用 StageActivityV2 中对应 SideStory 活动的开放时间，
+        // 未出现在 API 中的活动前缀则按已过期活动处理，避免被误当成常驻关放行
+        if (!string.IsNullOrEmpty(stage) && SideStoryStageRegex.IsMatch(stage))
+        {
+            var prefix = stage[..3];
+            var reopenValue = $"SSReopen-{stage[..2]}";
+            var reference = _stages.Values.FirstOrDefault(s =>
+                s.Activity is { IsResourceCollection: false } &&
+                !string.IsNullOrEmpty(s.Value) &&
+                (s.Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(s.Value, reopenValue, StringComparison.OrdinalIgnoreCase)));
+            var activity = reference?.Activity ?? new StageActivityInfo {
                 UtcStartTime = DateTime.MinValue,
                 UtcExpireTime = DateTime.MinValue,
             };
             var (display, displayKey) = ResolveStageDisplay(stage);
-            return new StageInfo(display, stage, null, expiredActivity) { DisplayKey = displayKey };
+            return new StageInfo(display, stage, null, activity) { DisplayKey = displayKey };
         }
 
         // Fallback: treat as permanent stage
