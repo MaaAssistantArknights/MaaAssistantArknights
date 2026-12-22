@@ -54,12 +54,19 @@ public class PerformanceUserControlModel : PropertyChangedBase
             }
 
             var options = GpuOptions;
-            var currentGpu = GpuOption.GetCurrent(options.Select(x => x.Value));
-            return _activeGpuOption = options.FirstOrDefault(x => x.Value.Equals(currentGpu));
+            var selection = GpuOption.ResolveCurrent(options.Select(x => x.Value));
+            var displayGpu = selection.UnusableDefault ?? selection.Option;
+            return _activeGpuOption = options.FirstOrDefault(x => x.Value.Equals(displayGpu));
         }
 
         set
         {
+            // 防御前缀搜索或外部路径写入禁用项，避免落盘配置或弹出重启提示
+            if (value is { IsEnabled: false })
+            {
+                return;
+            }
+
             if (!SetAndNotify(ref _activeGpuOption, value) || value is null)
             {
                 return;
@@ -71,7 +78,8 @@ public class PerformanceUserControlModel : PropertyChangedBase
         }
     }
 
-    public bool IsGpuEnabled => ActiveGpuOption?.Value is not GpuOption.DisableOption;
+    public bool IsGpuEnabled => ActiveGpuOption?.Value is GpuOption.EnableOption opt
+        && (opt is not GpuOption.SystemDefaultOption || opt.IsSelectable);
 
     public LocalizedObservableList<InferenceBackend> BackendOptions { get; } = new(
         (InferenceBackend.Auto, "InferenceBackendAuto"),
@@ -109,7 +117,12 @@ public class PerformanceUserControlModel : PropertyChangedBase
     /// </summary>
     private void RefreshGpuOptions()
     {
-        foreach (var item in GpuOptions)
+        if (_gpuOptions is null)
+        {
+            return;
+        }
+
+        foreach (var item in _gpuOptions)
         {
             item.RefreshDisplay();
         }
@@ -118,9 +131,24 @@ public class PerformanceUserControlModel : PropertyChangedBase
     public bool AllowDeprecatedGpu
     {
         get => GpuOption.AllowDeprecatedGpu;
-        set {
+        set
+        {
+            if (GpuOption.AllowDeprecatedGpu == value)
+            {
+                return;
+            }
+
             GpuOption.AllowDeprecatedGpu = value;
             NotifyOfPropertyChange();
+            if (_gpuOptions is not null)
+            {
+                foreach (var item in _gpuOptions)
+                {
+                    item.RefreshEnabled();
+                }
+            }
+
+            NotifyOfPropertyChange(nameof(IsGpuEnabled));
         }
     }
 
