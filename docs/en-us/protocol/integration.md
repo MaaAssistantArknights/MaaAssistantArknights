@@ -207,9 +207,9 @@ Input validation depends on whether the resource contains `FightSeries-OldMethod
 <br>
 
 - New list (CN main resources after 2026/8/1, without this flag): accepts `-1~10`
-- Old list (overseas resources with this flag): accepts only `-1~6`; larger values are rejected
+- Old list (only Traditional Chinese server resources still have this flag): accepts only `-1~6`; larger values are rejected
 
-Overseas servers are expected to follow in about six months, after which the limit becomes 10 with the resource update. The Windows GUI series dropdown currently always offers up to 10; on overseas clients, manually selecting 7~10 will be rejected by Core when the task is submitted.  
+The JP, EN and KR servers have switched to the new list with the 2026/12/17 resource update, and the limit is now 10. The Windows GUI series dropdown currently always offers up to 10; on the Traditional Chinese server, manually selecting 7~10 will be rejected by Core when the task is submitted.  
 :::  
 ::: field drops  
 @type object  
