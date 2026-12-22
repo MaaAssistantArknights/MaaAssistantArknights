@@ -37,7 +37,8 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
     };
     for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
         std::error_code ec;
-        if (entry.is_symlink(ec) && entry.is_directory(ec)) {
+        // MSVC 对 junction 的 is_symlink 返回 false，改为比较跟随链接前后的类型，以同时识别 symlink 和 junction。
+        if (entry.is_directory(ec) && !std::filesystem::is_directory(entry.symlink_status(ec))) {
             // 与旧版一致，只收集链接目录的直属文件，避免递归跟随循环链接。
             for (const auto& child : std::filesystem::directory_iterator(entry.path(), ec)) {
                 collect_file(child);
