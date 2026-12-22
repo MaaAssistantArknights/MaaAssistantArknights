@@ -5973,14 +5973,14 @@
         "next": ["Store@QuickSwitch@ToMall@Entry", "Store@QuickSwitch@ToMall@Open"]
     },
     "Store@QuickSwitch@ToMall@Entry": {
+        "doc": "确认框和加载任务以 Store@EnterTicketStore 为前缀，加上 GreenTicket 等前缀后，#back 才能展开为已定义的任务",
         "template": "QuickSwitch/Mall.png",
         "next": [
             "Store@QuickSwitch@ToMall@Entry",
-            "QuickSwitch@Confirm",
-            "LoadingText",
-            "LoadingIcon",
-            "Store@EnterTicketStore",
-            "#back"
+            "Store@EnterTicketStore@QuickSwitch@Confirm",
+            "Store@EnterTicketStore@LoadingText",
+            "Store@EnterTicketStore@LoadingIcon",
+            "Store@EnterTicketStore"
         ]
     },
     "Store@QuickSwitch@ToMall@Open": {
@@ -6375,11 +6375,14 @@
         "next": ["Monthly@YellowTicket@Store@EnterTicketStore@LoadingIcon", "MonthlyYellowTicketSelected"],
         "onErrorNext": ["Stop"]
     },
-    "ModuleDataBlock@YellowTicket@Store@ChooseTicketType": {
-        "doc": "入口为 ModuleDataBlock@YellowTicket@Store@Begin，只兑换模组数据块，不检查寻访凭证",
+    "YellowTicketModuleDataBlock@Store@ChooseTicketType": {
+        "doc": [
+            "入口为 YellowTicketModuleDataBlock@Store@Begin，只兑换模组数据块，不检查寻访凭证",
+            "名称中不能含 YellowTicket@Store，否则旧资源会隐式解析为购买寻访凭证的任务链"
+        ],
         "baseTask": "Monthly@YellowTicket@Store@ChooseTicketType",
         "next": [
-            "ModuleDataBlock@YellowTicket@Store@EnterTicketStore@LoadingIcon",
+            "YellowTicketModuleDataBlock@Store@EnterTicketStore@LoadingIcon",
             "MonthlyYellowTicketFindModuleDataBlock"
         ]
     },
@@ -6600,7 +6603,21 @@
     "MonthlyYellowTicketPurchasedConfirm": {
         "baseTask": "RedTicket@Store@PurchasedConfirm",
         "template": "ItemObtainedIcon.png",
-        "next": ["MonthlyYellowTicketPurchasedConfirm", "MonthlyYellowTicketFindModuleDataBlock"]
+        "next": ["MonthlyYellowTicketPurchasedConfirm", "MonthlyYellowTicketFindModuleDataBlock"],
+        "onErrorNext": ["Stop"]
+    },
+    "Monthly@RedTicket@Store@ChooseTicketType": {
+        "doc": "FirstGood 只确认商品已显示，在黄票商店同样会命中。仍停在高级凭证区时重新点击，避免用黄票购买模组数据块",
+        "next": [
+            "MonthlyRedTicketYellowSelected",
+            "Monthly@RedTicket@Store@EnterTicketStore@FirstGood",
+            "Monthly@RedTicket@Store@ChooseTicketType"
+        ]
+    },
+    "MonthlyRedTicketYellowSelected": {
+        "baseTask": "MonthlyYellowTicketSelected",
+        "template": "YellowTicket@Store@Selected.png",
+        "next": ["Monthly@RedTicket@Store@ChooseTicketType"]
     },
     "Monthly@RedTicket@Store@EnterTicketStore@FirstGood": {
         "template": "RedTicket@Store@EnterTicketStore@FirstGood.png",

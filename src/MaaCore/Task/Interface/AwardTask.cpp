@@ -63,6 +63,24 @@ bool asst::AwardTask::set_params(const json::value& params)
     bool specialaccess = params.get("specialaccess", false);
     bool signinevent = params.get("signinevent", false);
 
+    bool green_ticket_floor1 = params.get("green_ticket_floor1", false);
+    bool green_ticket_floor2_headhunting_permit = params.get("green_ticket_floor2_headhunting_permit", false);
+    bool green_ticket_floor2_recruitment_permit = params.get("green_ticket_floor2_recruitment_permit", false);
+    const bool green_ticket_store =
+        green_ticket_floor1 || green_ticket_floor2_headhunting_permit || green_ticket_floor2_recruitment_permit;
+    bool yellow_ticket_headhunting_permit = params.get("yellow_ticket_headhunting_permit", false);
+    bool yellow_ticket_module_data_block = params.get("yellow_ticket_module_data_block", false);
+    const bool yellow_ticket_store = yellow_ticket_headhunting_permit || yellow_ticket_module_data_block;
+    bool red_ticket_module_data_block = params.get("red_ticket_module_data_block", false);
+
+    // 旧资源会将月度兑换入口隐式解析为已有的商店任务链（黄票会购买寻访凭证），缺少专用任务时不接受参数
+    if (!m_running && ((green_ticket_store && Task.get("MonthlyGreenTicketFloor2") == nullptr) ||
+                       (yellow_ticket_store && Task.get("MonthlyYellowTicketSelected") == nullptr) ||
+                       (red_ticket_module_data_block && Task.get("MonthlyRedTicketYellowSelected") == nullptr))) {
+        LogError << __FUNCTION__ << "Monthly ticket exchange requires updated resources";
+        return false;
+    }
+
     award_task_ptr->set_enable(award);
     mail_task_ptr->set_enable(mail);
     recruit_task_ptr->set_enable(recruit);
@@ -76,22 +94,7 @@ bool asst::AwardTask::set_params(const json::value& params)
         return true;
     }
 
-    bool green_ticket_floor1 = params.get("green_ticket_floor1", false);
-    bool green_ticket_floor2_headhunting_permit = params.get("green_ticket_floor2_headhunting_permit", false);
-    bool green_ticket_floor2_recruitment_permit = params.get("green_ticket_floor2_recruitment_permit", false);
-    bool yellow_ticket_headhunting_permit = params.get("yellow_ticket_headhunting_permit", false);
-    bool yellow_ticket_module_data_block = params.get("yellow_ticket_module_data_block", false);
-    const bool yellow_ticket_store = yellow_ticket_headhunting_permit || yellow_ticket_module_data_block;
-    bool red_ticket_module_data_block = params.get("red_ticket_module_data_block", false);
-
-    // 旧资源会将月度黄票入口隐式解析为购买寻访凭证的任务链。
-    if (yellow_ticket_store && Task.get("MonthlyYellowTicketSelected") == nullptr) {
-        LogError << __FUNCTION__ << "Monthly yellow ticket exchange requires updated resources";
-        return false;
-    }
-
-    green_ticket_task_ptr->set_enable(
-        green_ticket_floor1 || green_ticket_floor2_headhunting_permit || green_ticket_floor2_recruitment_permit);
+    green_ticket_task_ptr->set_enable(green_ticket_store);
     yellow_ticket_task_ptr->set_enable(yellow_ticket_store);
     red_ticket_task_ptr->set_enable(red_ticket_module_data_block);
 
@@ -116,6 +119,10 @@ bool asst::AwardTask::set_params(const json::value& params)
                      { "MonthlyYellowTicketCompleted" })) {
             return false;
         }
+    }
+
+    if (!green_ticket_store) {
+        return true;
     }
 
     // 不买第一层时直接去第二层；第二层每月需买空第一层才会解锁，未解锁时流程以未完成结束

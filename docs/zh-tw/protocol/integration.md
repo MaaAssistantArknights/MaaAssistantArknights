@@ -783,7 +783,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 @type boolean  
 @default false  
 @optional  
-購買憑證交易所黃票商店（高級憑證區）的尋訪憑證（含十連），每月買空共需 258 張高級憑證，憑證不足以買空時不購買。不保留黃票餘額。不支援在執行中更改設定。  
+購買憑證交易所黃票商店（高級憑證區）的尋訪憑證（含十連），每月買空共需 258 張高級憑證，不足 258 張（單抽已買完時為 190 張）時不購買。不保留黃票餘額。不支援在執行中更改設定。  
 :::  
 ::: field yellow_ticket_module_data_block  
 @type boolean  
@@ -799,7 +799,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 :::  
 ::::
 
-每次執行依綠票、黃票、紅票的順序進入已啟用的商店。呼叫方可分別記錄各商店的完成狀態，當月略過已完成的商店。黃票商店啟用的物品全部售罄時會觸發 `MonthlyYellowTicketCompleted`。憑證不足時，請保留對應選項供下次繼續兌換。
+每次執行依綠票、黃票、紅票的順序進入已啟用的商店。商店啟用的物品全部售罄時會觸發 `SubTaskCompleted`，其 `details.task` 分別為 `MonthlyGreenTicketCompleted`、`MonthlyYellowTicketCompleted`、`MonthlyRedTicketCompleted`。呼叫方可據此分別記錄各商店的完成狀態，當月略過已完成的商店。憑證不足時，請保留對應選項供下次繼續兌換。
 
 <details>
 <summary>Example</summary>

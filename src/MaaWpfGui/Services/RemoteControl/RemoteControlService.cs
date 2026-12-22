@@ -561,6 +561,9 @@ public class RemoteControlService
             // TaskQueueViewModel.InfrastTask.InfrastOrderSelectionChanged();
             Instances.TaskQueueViewModel.ClearLog();
 
+            // 领取奖励会绑定 core 任务 ID，出错状态会留在条目上，不清除会让之后的运行一直报告出错
+            Instances.TaskQueueViewModel.ResetTaskItemStatuses();
+
             /*await Task.Run(() => Instances.SettingsViewModel.RunScript(GameSettingsUserControlModel.StartWithScriptKey));*/
 
             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.Connecting"));

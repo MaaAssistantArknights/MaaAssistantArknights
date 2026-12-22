@@ -782,7 +782,7 @@ Buy Recruitment Permits on the 2nd floor of the Green Ticket Store. Same unlock 
 @type boolean  
 @default false  
 @optional  
-Buy Headhunting Permits (ten-roll permits included) from the Yellow Ticket Store (Distinctions) in the Certificate Store. Buying them out takes 258 Distinction Certificates per month; nothing is bought when there aren't enough to buy them out. No certificates are kept in reserve. Editing at runtime is not supported. (machine-translated)  
+Buy Headhunting Permits (ten-roll permits included) from the Yellow Ticket Store (Distinctions) in the Certificate Store. Buying them out takes 258 Distinction Certificates per month; nothing is bought with fewer than 258 (190 once the single permits are sold out). No certificates are kept in reserve. Editing at runtime is not supported. (machine-translated)  
 :::  
 ::: field yellow_ticket_module_data_block  
 @type boolean  
@@ -798,7 +798,7 @@ Buy Module Data Blocks in the Red Ticket Store (Purchase Certificate area) of th
 :::  
 ::::
 
-Each run visits the enabled stores in green, yellow, then red ticket order. Callers can track completion separately for each store and skip it for the rest of the month once complete. `MonthlyYellowTicketCompleted` signals that all enabled items in the yellow ticket store are sold out. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
+Each run visits the enabled stores in green, yellow, then red ticket order. When all enabled items in a store are sold out, `SubTaskCompleted` is sent with `details.task` set to `MonthlyGreenTicketCompleted`, `MonthlyYellowTicketCompleted`, or `MonthlyRedTicketCompleted`. Callers can use this to track completion separately for each store and skip it for the rest of the month. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
 
 <details>
 <summary>Example</summary>
