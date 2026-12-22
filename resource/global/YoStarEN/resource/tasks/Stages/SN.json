@@ -1,8 +1,6 @@
 {
-    "SN-Open": {
-        "baseTask": "#none",
-        "action": "ClickSelf",
-        "roi": [537, 66, 398, 402]
+    "SN-OpenOcr": {
+        "text": ["Stultifera Navis"]
     },
     "SN-Chapter2": {
         "text": ["LOST", "FLAGSHIP"]

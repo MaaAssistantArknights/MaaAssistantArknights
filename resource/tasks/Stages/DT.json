@@ -1,32 +1,35 @@
 {
     "DT-8": {
         "algorithm": "JustReturn",
-        "sub": ["DT-EntryOpt"],
+        "sub": ["DT-OpenOpt"],
         "next": ["DT-8@SideStoryStage", "DT-8@SwipeToStage"]
     },
     "DT-7": {
         "algorithm": "JustReturn",
-        "sub": ["DT-EntryOpt"],
+        "sub": ["DT-OpenOpt"],
         "next": ["DT-7@SideStoryStage", "DT-7@SwipeToStage"]
     },
     "DT-6": {
         "algorithm": "JustReturn",
-        "sub": ["DT-EntryOpt"],
+        "sub": ["DT-OpenOpt"],
         "next": ["DT-6@SideStoryStage", "DT-6@SwipeToStage"]
     },
     "DT-3": {
         "algorithm": "JustReturn",
-        "sub": ["DT-EntryOpt"],
+        "sub": ["DT-OpenOpt"],
         "next": ["DT-3@SideStoryStage", "DT-3@SwipeToStage"]
     },
-    "DT-EntryOpt": {
+    "DT-CustomStageNavFlag": {
+        "Doc": "泰拉饭界面显示菜名且当前无关卡模板截图，暂不走通用编号扫图与 SSReopen",
+        "algorithm": "JustReturn"
+    },
+    "DT-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["DT-OpenOcr", "DT-Open"]
     },
     "DT-Open": {
-        "baseTask": "SS-OpenOcr",
-        "text": ["泰拉饭", "走遍泰拉"],
-        "roi": [93, 533, 297, 43],
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
         "next": ["DTChapterToDT"]
     },
     "DT-OpenOcr": {
