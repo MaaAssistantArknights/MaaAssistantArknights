@@ -1962,7 +1962,7 @@ public class AsstProxy
                         && Instances.TaskQueueViewModel.TaskItemViewModels.FirstOrDefault(i => i.TaskIds.Contains(taskId))?.Index is int index and > -1
                         && index <= ConfigFactory.CurrentConfig.TaskQueue.Count
                         && ConfigFactory.CurrentConfig.TaskQueue[index] is Configuration.Single.MaaTask.FightTask fight
-                        && FightTaskUserControlModel.GetFightStage(fight.StagePlan) == FightTaskUserControlModel.AnnihilationName)
+                        && string.Equals(FightTaskUserControlModel.GetFightStage(fight.StagePlan), FightTaskUserControlModel.AnnihilationName, StringComparison.OrdinalIgnoreCase))
                     {
                         Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.Annihilation.Stage") + ", " + LocalizationHelper.GetString("Asst.Drop.GiveUpUploadingPenguins"));
                         break;

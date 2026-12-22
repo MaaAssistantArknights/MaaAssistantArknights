@@ -1,15 +1,16 @@
 {
-    "DH-9": {
+    "DH-OpenOpt": {
         "algorithm": "JustReturn",
-        "sub": ["DH-Open"],
-        "next": ["DH-9@SideStoryStage", "DH-9@SwipeToStage"]
+        "next": ["DH-OpenOcr", "DH-Open"]
     },
     "DH-Open": {
-        "action": "ClickSelf",
-        "algorithm": "OcrDetect",
-        "text": ["假日", "复刻", "活动", "开放"],
-        "roi": [0, 500, 500, 150],
-        "postDelay": 2000,
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["DHChapterToDH"]
+    },
+    "DH-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["多索雷斯假日", "假日", "赛后余波", "暗流涌动"],
         "next": ["DHChapterToDH"]
     },
     "DHChapterToDH": {
@@ -18,9 +19,6 @@
         "text": ["极限", "铁人", "大奖"],
         "roi": [934, 280, 234, 124],
         "postDelay": 2000,
-        "next": ["DHChapterToDH", "ChapterSwipeToTheRight"]
-    },
-    "DH-9@SideStoryStage": {
-        "text": ["DH-9"]
+        "next": ["#self", "Stop"]
     }
 }

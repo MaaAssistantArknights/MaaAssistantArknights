@@ -1,8 +1,6 @@
 {
-    "SN-Open": {
-        "baseTask": "#none",
-        "action": "ClickSelf",
-        "roi": [554, 104, 362, 346]
+    "SN-OpenOcr": {
+        "text": ["狂人号"]
     },
     "SN-Chapter2": {
         "text": ["失われし旗艦", "失われし", "旗艦"]

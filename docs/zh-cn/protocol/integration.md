@@ -147,8 +147,7 @@ B服：`张三`，可输入 `张三`、`张`、`三`
 目前支持导航的关卡有：
 
 - 全部主线关卡。可在关卡末尾添加 `-NORMAL` 或 `-HARD` 切换难度：10-14 章对应标准/磨难，15 章及以后对应常规/险地。
-- 龙门币、作战记录的 5 / 6 关，但必须输入 `CE-6` / `LS-6`。MAA 会在第六关无法代理的情况下自动切换至第五关。
-- 技能书、采购凭证、碳本第 5 关，必须输入 `CA-5` / `AP-5` / `SK-5`。
+- 全部常规资源收集关卡（龙门币 `CE-1`–`CE-6`、作战记录 `LS-1`–`LS-6`、技能书 `CA-1`–`CA-5`、采购凭证 `AP-1`–`AP-5`、碳本 `SK-1`–`SK-5`）。输入具体编号（如 `CE-5`、`AP-4`）将精确刷取该关；仅输入无编号前缀（`CE`、`LS`、`CA`、`AP`、`SK`）会自动寻找开放且可代理的最高关卡。
 - 所有芯片本。必须输入完整关卡编号，如 `PR-A-1`。
 - 剿灭模式支持以下传入值，必须使用对应的 Value：
   - 当期剿灭：Annihilation
@@ -156,7 +155,7 @@ B服：`张三`，可输入 `张三`、`张`、`三`
   - 龙门外环：LungmenOutskirts@Annihilation
   - 龙门市区：LungmenDowntown@Annihilation
 - 别传中的 OF-1 / OF-F3。
-- 当期 SS 活动 后三关。可访问 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 获取支持的关卡列表。需额外加载 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 文件中的活动关卡导航。
+- 当期 SS 活动的全部普通关（第一期关卡）。可访问 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 查看当期活动与推荐关卡列表。新活动若未随本体发版，需额外加载 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 文件中的活动入口导航。
 - 复刻的 SS 活动。输入 `SSReopen-<关卡前缀>` ，可一次性刷完该活动的全部普通关，如 `SSReopen-IC`。
 
 :::  

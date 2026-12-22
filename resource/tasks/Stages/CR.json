@@ -1,18 +1,12 @@
 {
-    "CR-8": {
+    "CR-OpenOpt": {
         "algorithm": "JustReturn",
-        "sub": ["CR-OpenOcr"],
-        "next": ["CR-8@SideStoryStage", "CR-8@SwipeToStage"]
+        "next": ["CR-OpenOcr", "CR-Open"]
     },
-    "CR-7": {
-        "algorithm": "JustReturn",
-        "sub": ["CR-OpenOcr"],
-        "next": ["CR-7@SideStoryStage", "CR-7@SwipeToStage"]
-    },
-    "CR-6": {
-        "algorithm": "JustReturn",
-        "sub": ["CR-OpenOcr"],
-        "next": ["CR-6@SideStoryStage", "CR-6@SwipeToStage"]
+    "CR-Open": {
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["CRChapterToCR"]
     },
     "CR-OpenOcr": {
         "baseTask": "SS-OpenOcr",
@@ -24,16 +18,8 @@
         "action": "ClickSelf",
         "text": ["展厅", "漫游"],
         "preDelay": 1000,
+        "postDelay": 2000,
         "roi": [2, 282, 198, 129],
-        "next": ["#self", "ChapterSwipeToTheRight"]
-    },
-    "CR-8@SideStoryStage": {
-        "text": ["CR-8"]
-    },
-    "CR-7@SideStoryStage": {
-        "text": ["CR-7"]
-    },
-    "CR-6@SideStoryStage": {
-        "text": ["CR-6"]
+        "next": ["#self", "Stop"]
     }
 }

@@ -253,28 +253,11 @@
         "exceededNext": []
     },
     "ClickStageName": {
-        "algorithm": "OcrDetect",
+        "Doc": "选关界面关卡名 OCR，纠错规则数据体在 tasks/hotfix/ocr_replace.json（ClickStageNameHotfix），随资源更新分发",
+        "baseTask": "ClickStageNameHotfix",
         "action": "ClickSelf",
         "roi": [0, 0, 1280, 720],
-        "fullMatch": true,
-        "isAscii": true,
-        "text": [],
         "next": ["ClickedCorrectStageOrSwipe", "#self"],
-        "ocrReplaceDoc": "和 ClickedCorrectStage 同步，但去除 OPERATION；日服有单独覆写，改动时一并同步",
-        "ocrReplace": [
-            ["-\\]", "-1"],
-            ["[^A-Za-z0-9-]", ""],
-            ["-I$", "-1"],
-            ["s", "S"],
-            ["c", "C"],
-            ["o", "O"],
-            ["g", "8"],
-            ["t", "T"],
-            ["(H\\d+)O(?=-)", "${1}0"],
-            ["(-\\d+)O", "${1}0"],
-            ["([A-Z])0(?=-)", "${1}O"],
-            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
-        ],
         "specialParams": [0, 0, 160, 180, 30, 255]
     },
     "11-18@ClickStageName": {
@@ -290,30 +273,43 @@
     "ClickedCorrectStageOrSwipe": {
         "baseTask": "StartButton1",
         "action": "DoNothing",
+        "postDelay": 300,
         "reduceOtherTimes": [],
         "next": ["ClickedCorrectStage", "FullStageNavigation"]
     },
     "ClickedCorrectStage": {
-        "algorithm": "OcrDetect",
-        "fullMatch": true,
-        "isAscii": true,
-        "text": [],
-        "ocrReplaceDoc": "和 ClickStageName 同步；日服有单独覆写，改动时一并同步",
-        "ocrReplace": [
-            ["-\\]", "-1"],
-            ["[^A-Za-z0-9-]", ""],
-            ["^.*?ATI[O0]?N?", ""],
-            ["s", "S"],
-            ["c", "C"],
-            ["o", "O"],
-            ["g", "8"],
-            ["t", "T"],
-            ["(H\\d+)O(?=-)", "${1}0"],
-            ["(-\\d+)O", "${1}0"],
-            ["([A-Z])0(?=-)", "${1}O"],
-            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
-        ],
+        "Doc": "选关后详情页关卡名校验 OCR，纠错规则数据体在 tasks/hotfix/ocr_replace.json（ClickedCorrectStageHotfix），随资源更新分发",
+        "baseTask": "ClickedCorrectStageHotfix",
         "roi": [845, 72, 220, 40]
+    },
+    "StageDetailOpened": {
+        "Doc": "选关后等待关卡详情面板弹出并稳定（后续校验右上角关卡名）",
+        "baseTask": "StartButton1",
+        "action": "DoNothing",
+        "postDelay": 300,
+        "reduceOtherTimes": [],
+        "exceededNext": [],
+        "next": []
+    },
+    "CloseStageDetail": {
+        "Doc": "选关点错、跳过不可代理关或复刻战后切关前，点击顶栏中段安全空白区收起右侧详情面板；特殊地图可通过 <前缀>@CloseStageDetail 覆写",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [480, 10, 120, 30],
+        "postDelay": 400,
+        "next": []
+    },
+    "StageNavigationSwipeToPrev": {
+        "Doc": "活动关向小编号方向步进滑动，纵向或反向活动可通过 <前缀>@StageNavigationSwipeToPrev 覆写",
+        "baseTask": "ChapterSlowlySwipeToTheLeft",
+        "next": []
+    },
+    "StageNavigationSwipeToNext": {
+        "Doc": "活动关向大编号方向步进滑动（起点避开右侧关卡详情面板），纵向或反向活动可通过 <前缀>@StageNavigationSwipeToNext 覆写",
+        "baseTask": "ChapterSlowlySwipeToTheRight",
+        "specificRect": [600, 100, 20, 20],
+        "rectMove": [100, 100, 20, 20],
+        "next": []
     },
     "StageNavigationByTemplateMatchBegin": {
         "doc": "模板匹配导航入口（对应 OCR 的 StageNavigationBegin）",
@@ -615,23 +611,45 @@
         "roi": [985, 523, 159, 165],
         "next": ["Stage", "UnableToAgent2@SwipeToTheLeft"]
     },
-    "ResourceStageLevel5": {
-        "Doc": "base_task",
-        "algorithm": "OcrDetect",
-        "baseTask": "Stage",
-        "isAscii": true,
-        "text": [],
-        "roi": [850, 140, 250, 220]
+    "ResourceStageListReady": {
+        "Doc": "检测资源关选关界面已加载完成（匹配该系列任意关卡名，不点击）",
+        "baseTask": "ClickStageNameHotfix",
+        "action": "DoNothing",
+        "roi": [0, 0, 1280, 720],
+        "next": []
     },
-    "ResourceStageLevel6": {
-        "Doc": "base_task",
-        "algorithm": "OcrDetect",
-        "baseTask": "Stage",
-        "isAscii": true,
-        "text": [],
-        "roi": [936, 101, 243, 143],
-        "postDelay": 1000,
-        "next": ["UnableToAgent", "UnableToAgent2", "Stop"]
+    "ClickResourceStageName": {
+        "Doc": "资源关单屏选关 OCR（不滑屏，通过 maxTimes 限制未解锁关重复点击），纠错复用 ClickStageNameHotfix",
+        "baseTask": "ClickStageNameHotfix",
+        "action": "ClickSelf",
+        "roi": [0, 0, 1280, 720],
+        "postDelay": 300,
+        "maxTimes": 3,
+        "exceededNext": [],
+        "next": ["ResourceStageDetailOpened", "#self"]
+    },
+    "ResourceStageDetailOpened": {
+        "Doc": "确认资源关右侧详情面板已弹出并稳定（后续由 C++ 校验右上角关卡名）",
+        "baseTask": "StartButton1",
+        "action": "DoNothing",
+        "postDelay": 300,
+        "reduceOtherTimes": [],
+        "exceededNext": [],
+        "next": []
+    },
+    "ResourceStageUnableToAgent": {
+        "Doc": "资源关详情页代理指挥小锁检测（五服通用纯图标），命中表示无法代理",
+        "baseTask": "UnableToAgent2",
+        "template": "UnableToAgent2.png",
+        "next": []
+    },
+    "CloseResourceStageDetail": {
+        "Doc": "点击资源关界面左侧空白处收起右侧关卡详情面板",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [10, 260, 30, 80],
+        "postDelay": 400,
+        "next": []
     },
     "ChipStageLevel1": {
         "Doc": "base_task",

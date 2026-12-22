@@ -147,8 +147,7 @@ Bilibili：`张三`、入力可能：`张三`、`张`、`三`
 ナビゲーション対象のステージは以下の通りです：
 
 - すべてのメイン ストーリー ステージ。ステージ末尾に `-NORMAL` または `-HARD` を付けて難易度を切り替えできます（10〜14章は標準/厄難、15章以降は通常/険地）。
-- 龍門幣、作戦記録の 5/6 関。ただし `CE-6` / `LS-6` と入力する必要があります。MAA は 6 関が代理できない場合は自動的に 5 関に切り替わります。
-- スキル本、購買資格証、炭素材の第 5 関。`CA-5` / `AP-5` / `SK-5` と入力する必要があります。
+- すべての通常物資調達ステージ（龍門幣 `CE-1`〜`CE-6`、作戦記録 `LS-1`〜`LS-6`、アーツ学 `CA-1`〜`CA-5`、購買資格証 `AP-1`〜`AP-5`、炭素材 `SK-1`〜`SK-5`）。具体的な番号（例：`CE-5`、`AP-4`）を入力するとそのステージを正確に周回し、接頭辞のみ（`CE`、`LS`、`CA`、`AP`、`SK`）を入力すると開放済みかつ自動指揮可能な最高ステージを自動で探します。
 - すべてのチップ本。完全なステージ番号を入力する必要があります（例：`PR-A-1`）。
 - 殲滅モードは以下の入力値をサポートし、対応する Value を使用する必要があります：
   - 当期殲滅：Annihilation
@@ -156,7 +155,7 @@ Bilibili：`张三`、入力可能：`张三`、`张`、`三`
   - 龍門郊外：LungmenOutskirts@Annihilation
   - 龍門市街：LungmenDowntown@Annihilation
 - 別伝の OF-1 / OF-F3。
-- 当期 SS イベントの最後の 3 ステージ。[API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) にアクセスして、サポートされているステージ リストを取得できます。[tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) ファイルのイベント ステージ ナビゲーションを追加でロードする必要があります。
+- 当期 SS イベントのすべての通常ステージ（第 1 期ステージ）。[API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) で開催中のイベントや推奨ステージ一覧を確認できます。本体に未収録の新イベントの場合は、[tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) からイベント入口ナビゲーションを追加でロードする必要があります。
 - 復刻 SS イベント。`SSReopen-<ステージ プレフィックス>` と入力します。例えば `SSReopen-IC` と入力すると、通常ステージを一度に完了できます。
 
 :::  

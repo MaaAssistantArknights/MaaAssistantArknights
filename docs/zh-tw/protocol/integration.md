@@ -148,8 +148,7 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 
 - **全部主線關卡**：可在關卡末尾新增 `-NORMAL` 或 `-HARD` 切換難度：10-14 章對應標準/磨難，15 章及以後對應常規/險地。
 - **資源收集**：
-  - 龍門幣、作戰記錄： 支援第 5 / 6 關，但必須輸入 `CE-6` / `LS-6`。若第六關無法代理，MAA 會自動切換至第五關。
-  - 技能書、採購憑證、碳本：支援第 5 關，必須輸入 `CA-5` / `AP-5` / `SK-5`。
+  - 常規資源關卡（龍門幣 `CE-1`–`CE-6`、作戰記錄 `LS-1`–`LS-6`、技能書 `CA-1`–`CA-5`、採購憑證 `AP-1`–`AP-5`、碳本 `SK-1`–`SK-5`）：輸入具體編號（如 `CE-5`、`AP-4`）將精確刷取該關；僅輸入無編號前綴（`CE`、`LS`、`CA`、`AP`、`SK`）會自動尋找開放且可代理的最高關卡。
   - 晶片關卡：支援所有關卡，必須輸入完整編號，例如`PR-A-1`。
 - **剿滅作戰**：支援以下傳入值（必須使用對應的 Value）：
   - 當期剿滅：`Annihilation`
@@ -157,7 +156,7 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
   - 龍門外環：`LungmenOutskirts@Annihilation`
   - 龍門市區：`LungmenDowntown@Annihilation`
 - **別傳**：支援 `OF-1` / `OF-F3`。
-- **當期 SideStory 活動**：支援活動後三關。可查閱 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 獲取支援的關卡列表。需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動關卡導航。
+- **當期 SideStory 活動**：支援全部普通關（第一期關卡）。可存取 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 查看當期活動與推薦關卡列表。新活動若未隨本體發版，需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動入口導航。
 - **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完該活動的全部普通關，如 `SSReopen-IC`。
 
 :::  

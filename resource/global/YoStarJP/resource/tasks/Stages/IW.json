@@ -1,6 +1,6 @@
 {
-    "IW-Open": {
-        "text": ["<将進酒>イベント復刻開催中"]
+    "IW-OpenOcr": {
+        "text": ["将進酒"]
     },
     "IWChapterToIW": {
         "algorithm": "OcrDetect",

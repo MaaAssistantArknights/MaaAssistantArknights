@@ -114,6 +114,8 @@ public:
     bool lazy_parse(const json::value& json);
 
     TaskPtr get(std::string_view name);
+    // 仅检查任务是否在 JSON 资源中显式声明，不触发隐式 @ 派生，也不输出未找到日志
+    bool has(std::string_view name) const;
 
     template <typename TargetTaskInfoType>
     requires(

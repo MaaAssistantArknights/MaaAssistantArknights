@@ -1,9 +1,9 @@
 {
     "BB-OpenOcr": {
-        "text": ["Babel", "open", "event", "Past", "Ward", "Constant", "stages"]
+        "text": ["Babel", "Past", "Ward", "Constant"]
     },
     "BBChapterToBB": {
-        "text": ["Future", "FUTURE", "Gifts", "Gifts"],
+        "text": ["Future", "FUTURE", "Gifts", "GIFTS"],
         "roi": [1000, 589, 209, 131]
     }
 }

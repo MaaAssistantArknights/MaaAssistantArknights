@@ -1,40 +1,4 @@
 {
-    "SR-6": {
-        "algorithm": "JustReturn",
-        "sub": ["SR-6@SR-OpenOpt"],
-        "next": ["SR-6@SideStoryStage", "SR-6@SwipeToStage"]
-    },
-    "SR-7": {
-        "algorithm": "JustReturn",
-        "sub": ["SR-7@SR-OpenOpt"],
-        "next": ["SR-7@SideStoryStage", "SR-7@SwipeToStage"]
-    },
-    "SR-8": {
-        "algorithm": "JustReturn",
-        "sub": ["SR-8@SR-OpenOpt"],
-        "next": ["SR-8@SideStoryStage", "SR-8@SwipeToStage"]
-    },
-    "SR-5": {
-        "algorithm": "JustReturn",
-        "sub": ["SR-5@SR-OpenOpt"],
-        "next": ["SR-5@SideStoryStage", "SR-5@SwipeToStage"]
-    },
-    "SR-6@SideStoryStage": {
-        "text": ["SR-6"],
-        "ocrReplace": [["5R-", "SR-"]]
-    },
-    "SR-7@SideStoryStage": {
-        "text": ["SR-7"],
-        "ocrReplace": [["5R-", "SR-"]]
-    },
-    "SR-8@SideStoryStage": {
-        "text": ["SR-8"],
-        "ocrReplace": [["5R-", "SR-"]]
-    },
-    "SR-5@SideStoryStage": {
-        "text": ["SR-5"],
-        "ocrReplace": [["5R-", "SR-"]]
-    },
     "SR-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["SR-OpenOcr", "SR-Open"]
@@ -57,6 +21,6 @@
         "text": ["通学路", "通学", "学路"],
         "roi": [873, 621, 153, 88],
         "postDelay": 2000,
-        "next": ["#self", "SideStoryStage", "ChapterSwipeToTheRight"]
+        "next": ["#self", "Stop"]
     }
 }

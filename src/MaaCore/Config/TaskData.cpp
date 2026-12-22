@@ -42,6 +42,11 @@ asst::TaskDerivedConstPtr asst::TaskData::get_raw(const std::string& name)
     return nullptr;
 }
 
+bool asst::TaskData::has(std::string_view name_view) const
+{
+    return m_json_all_tasks_info.contains(std::string(name_view));
+}
+
 asst::TaskPtr asst::TaskData::get(std::string_view name_view)
 {
     std::string name(name_view);

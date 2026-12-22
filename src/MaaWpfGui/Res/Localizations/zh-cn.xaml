@@ -2034,7 +2034,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAA 正在运行任务</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">任务名</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">手动输入关卡名</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">支持大部分主线关卡名与原列表的关卡名（如 4-10、AP-5、H10-1-Hard）
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">支持大部分主线关卡、全部资源收集关卡与当期 SS 活动的全部普通关（如 4-10、CE-5、AP-4、H10-1-Hard）
+资源关仅输入前缀（CE/LS/CA/AP/SK）将自动寻找开放且可代理的最高关卡
 可在关卡结尾输入 ｢Normal/Hard｣ 切换难度：10-14 章对应标准/磨难，15 章及以后对应常规/险地
 可输入 ｢SSReopen-XX｣ 一次性代理 SS 复刻的普通关</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">柱状图</system:String>
@@ -2278,12 +2279,12 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">定时启动前两分钟重启 MAA 并切换配置</system:String>
     <system:String x:Key="TaskQueue.SelectAll">全选</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP-5">红票-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP-5: 红票</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA-5">技能-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA-5: 技能</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE-6">龙门币-6/5</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE-6: 龙门币</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP">红票</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP: 红票</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA">技能</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA: 技能</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE">龙门币</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE: 龙门币</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Caster">术</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Defender">盾</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Guard">近</system:String>
@@ -2292,8 +2293,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Stage.ChipShort.Specialist">特</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Supporter">辅</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Vanguard">先</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS-6">经验-6/5</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS-6: 经验</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS">经验</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS: 经验</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.DaysLeftOpen" xml:space="preserve">剩余天数: </system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Default">当前/上次</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">库存</system:String>
@@ -2312,8 +2313,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Stage.PR-D-1">近/特芯片</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D-2">近/特芯片组</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D.Tip">PR-D-1/2: {0}&amp;{1}芯片</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK-5">碳-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK-5: 碳</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK">碳</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK: 碳</system:String>
     <system:String x:Key="TaskQueue.Stage.TodaysStage.Tip" xml:space="preserve">今日关卡小提示: </system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutEnabled">启用日志更新停滞检测</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutMinutes">日志输出停滞超时时间（分钟）</system:String>

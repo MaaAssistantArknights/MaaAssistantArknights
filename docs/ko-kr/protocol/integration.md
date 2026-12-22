@@ -147,8 +147,7 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
 현재 내비게이션을 지원하는 스테이지는 다음과 같음:
 
 - 모든 메인 스토리 스테이지. 스테이지명 끝에 `-NORMAL` 또는 `-HARD`를 추가해 난이도 전환 가능 (10-14장은 표준/재앙, 15장 이후는 일반/험지)
-- 용문폐, 작전기록 5/6 스테이지. 단, 반드시 `CE-6` / `LS-6`으로 입력해야 함. 6 스테이지를 대리 지휘할 수 없는 경우 MAA가 자동으로 5 스테이지로 전환함
-- 스킬개론, 구매증명서, 카본 제5 스테이지. 반드시 `CA-5` / `AP-5` / `SK-5`로 입력해야 함
+- 모든 일반 물자 비축 스테이지(용문폐 `CE-1`~`CE-6`, 작전기록 `LS-1`~`LS-6`, 스킬개론 `CA-1`~`CA-5`, 구매증명서 `AP-1`~`AP-5`, 카본 `SK-1`~`SK-5`). 구체적인 번호(예: `CE-5`, `AP-4`)를 입력하면 해당 스테이지만 정확히 실행하며, 접두사만(`CE`, `LS`, `CA`, `AP`, `SK`) 입력하면 개방되어 있고 대리 지휘가 가능한 최고 스테이지를 자동으로 찾음
 - 모든 칩 스테이지. 반드시 `PR-A-1`과 같이 전체 스테이지 번호를 입력해야 함
 - 섬멸 모드는 다음 입력값을 지원하며, 반드시 대응하는 Value를 사용해야 함:
   - 이번 섬멸 작전: Annihilation
@@ -156,7 +155,7 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
   - 용문 외곽: LungmenOutskirts@Annihilation
   - 용문 시내: LungmenDowntown@Annihilation
 - SideStory의 OF-1 / OF-F3
-- 현재 진행 중인 SS 이벤트의 마지막 3개 스테이지. 지원되는 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 이벤트 스테이지 내비게이션을 위해 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 파일을 추가로 로드해야 함
+- 현재 진행 중인 SS 이벤트의 모든 일반 스테이지(1차 스테이지). 진행 중인 이벤트와 추천 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 클라이언트에 아직 포함되지 않은 신규 이벤트는 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json)의 이벤트 진입 내비게이션을 추가로 로드해야 함
 - 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 해당 이벤트의 모든 일반 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
 
 :::  
