@@ -13,9 +13,11 @@ icon: icon-park-solid:other
 
 使用 DirectML 呼叫 GPU 進行辨識推論加速 <sup>[PR](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9236)</sup>，可透過少量的 GPU 佔用降低大量的 CPU 佔用，推薦啟用。
 
-經測試，部分顯示卡因缺少功能或效能較低，在使用本功能時會出現辨識問題。MAA 已內建了部分 GPU 黑名單 <sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>，若列表外的顯示卡在啟用本功能後也出現辨識問題，請發 Issue。`設定` - `效能設定` 的 GPU 下拉選單中，標註 ｢相容性問題｣ 或 ｢不可用｣ 的 GPU 無法選擇；新建配置時會跳過不可選的系統預設 GPU，優先改選其他可用 GPU，無可用 GPU 時選 ｢不使用｣；既有配置仍指向不可選的系統預設 GPU 時不會啟用 GPU 加速推論。
+經測試，部分顯示卡因缺少功能或效能較低，在使用本功能時會出現辨識問題。MAA 已內建了部分 GPU 黑名單 <sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>，若列表外的顯示卡在啟用本功能後也出現辨識問題，請發 Issue。
 
 在 `設定` - `效能設定` 中可選擇推論後端：`自動` 與 `DirectML` 沿用上述 DirectML 方案（僅 Windows），`WebGPU` 為實驗性選項，在 Windows / macOS / Linux 上皆可使用；若啟用 WebGPU 後出現辨識問題，請改回 `自動` 或 `DirectML`。
+
+OpenVINO 是實驗性的可選後端。安裝方式和平台限制請見 [OpenVINO 加速後端](../../develop/openvino-acceleration.md)。
 
 ## 僅一次
 
@@ -38,7 +40,7 @@ MAA 支援透過啟動參數自動切換配置，在 MAA 處理程序名稱後�
 
 ## 開始前 / 結束後腳本
 
-v4.13.0 後支援設定開始前 / 結束後腳本，可在任務前後自動執行批次檔。在 `設定` - `執行設定` 中勾選 ｢開始前腳本｣ 或 ｢結束後腳本｣ 後，在對應輸入框內填寫批次檔即 `*.bat` 的絕對或相對路徑；取消勾選可在保留路徑的同時暫時停用。
+v4.13.0 後支援設定開始前 / 結束後腳本，可在任務前後自動執行批次檔。輸入框內需填寫批次檔即 `*.bat` 的絕對或相對路徑。
 
 ## 配置遷移
 

@@ -148,7 +148,8 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 
 - **全部主線關卡**：可在關卡末尾新增 `-NORMAL` 或 `-HARD` 切換難度：10-14 章對應標準/磨難，15 章及以後對應常規/險地。
 - **資源收集**：
-  - 常規資源關卡（龍門幣 `CE-1`–`CE-6`、作戰記錄 `LS-1`–`LS-6`、技能書 `CA-1`–`CA-5`、採購憑證 `AP-1`–`AP-5`、碳本 `SK-1`–`SK-5`）：輸入具體編號（如 `CE-5`、`AP-4`）將精確刷取該關；僅輸入無編號前綴（`CE`、`LS`、`CA`、`AP`、`SK`）會自動尋找開放且可代理的最高關卡。
+  - 龍門幣、作戰記錄： 支援第 5 / 6 關，但必須輸入 `CE-6` / `LS-6`。若第六關無法代理，MAA 會自動切換至第五關。
+  - 技能書、採購憑證、碳本：支援第 5 關，必須輸入 `CA-5` / `AP-5` / `SK-5`。
   - 晶片關卡：支援所有關卡，必須輸入完整編號，例如`PR-A-1`。
 - **剿滅作戰**：支援以下傳入值（必須使用對應的 Value）：
   - 當期剿滅：`Annihilation`
@@ -156,8 +157,8 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
   - 龍門外環：`LungmenOutskirts@Annihilation`
   - 龍門市區：`LungmenDowntown@Annihilation`
 - **別傳**：支援 `OF-1` / `OF-F3`。
-- **當期 SideStory 活動**：支援全部普通關（第一期關卡）。可存取 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 查看當期活動與推薦關卡列表。新活動若未隨本體發版，需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動入口導航。
-- **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完該活動的全部普通關，如 `SSReopen-IC`。
+- **當期 SideStory 活動**：支援活動後三關。可查閱 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 獲取支援的關卡列表。需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動關卡導航。
+- **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完 XX-1 ~ XX-9 關，如 `SSReopen-IC`。
 
 :::  
 ::: field medicine  
@@ -855,7 +856,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 <br>
 `5` - 刷坍縮範式：僅適用於 Sami 主題；透過戰鬥漏怪等方式加快累積坍縮值。若遇到的首個坍縮範式存在於 `expected_collapsal_paradigms` 清單中則停止任務，否則重啟。
 <br>
-`6` - 刷月度小隊獎勵：依目前小隊的任務調整，`DeployOperator`、`DeployOperatorSummon` 任務完成本場部署後放棄戰鬥，`ReachThirdFloor` 任務進入第三層時結束本次探索（`monthly_squad_check_comms` 為 true 且通訊未全部解鎖時繼續探索），Sarkaz 主題不使用構想刷新作戰節點；其餘邏輯同模式 0。月度小隊使用遊戲預設的開局職業組與幹員，忽略 `roles`、`core_char_list` 與舊版 `core_char` 參數。
+`6` - 刷月度小隊獎勵：依目前小隊的任務調整，`DeployOperator`、`DeployOperatorSummon` 任務完成本場部署後放棄戰鬥，`ReachThirdFloor` 任務進入第三層時結束本次探索，Sarkaz 主題不使用構想刷新作戰節點；其餘邏輯同模式 0。月度小隊使用遊戲預設的開局職業組與幹員，忽略 `roles`、`core_char_list` 與舊版 `core_char` 參數。
 <br>
 `7` - 刷深入調查獎勵：除了模式適配外，其餘邏輯同模式 0。
 <br>
@@ -1797,7 +1798,12 @@ AsstBool ASSTAPI AsstSetStaticOption(AsstStaticOptionKey key, const char* value)
 ::: field GpuOCR  
 @type string  
 @optional  
-使用 GPU 進行 OCR。值為 GPU 裝置序號（整數），Windows 上使用 DirectML，其他平台回退 CPU；也可顯式指定後端：`webgpu:<裝置序號>`（實驗性，Windows / macOS / Linux）、`directml:<裝置序號>`（僅 Windows）。Windows 上 DirectML 還支援 `luid:<十六進制 LUID>`。資源載入後不支援切換。列舉值：2。  
+使用 GPU/NPU 進行 OCR，並同時用於 ONNX 推理會話。值為 GPU 裝置序號（整數），Windows 上使用 DirectML，其他平台回退 CPU；也可顯式指定後端：`webgpu:<裝置序號>`（實驗性，Windows / macOS / Linux）、`directml:<裝置序號>`（僅 Windows）、`openvino:cpu` / `openvino:npu` / `openvino:hybrid`（實驗性，Intel CPU / NPU；hybrid 表示 OCR 使用 OpenVINO CPU、ONNX 工作階段使用 NPU，NPU 並非全鏈路加速）。Windows 上 DirectML 還支援 `luid:<十六進制 LUID>`。資源載入後不支援切換。列舉值：2。 OpenVINO 的 NPU 和 Hybrid 僅支援 Windows x64，Linux x64 目前僅支援 CPU。  
+:::  
+::: field OpenVINOProbe  
+@type string  
+@optional  
+查詢 OpenVINO 裝置是否可用，值為 `cpu`、`npu` 或 `extension`；`extension` 僅檢查擴充套件是否已安裝。僅查詢，不改變目前推理後端。列舉值：3。  
 :::  
 ::::
 
@@ -1856,7 +1862,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw（`MaaFwAdb` 已棄用，傳入時自動回退至 `maatouch`）。選擇 MaaFw 時必須相應呼叫 `AsstSetConnectionExtras`；選擇 MumuExtras 或 ModAvdExtras 時啟用增強觸控需呼叫 `AsstSetConnectionExtras`，未設定或不可用時分別自動降級為 `minitouch` / `maatouch`。預設為 minitouch。列舉值：2。  
+觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras。預設為 minitouch。列舉值：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1879,117 +1885,3 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 客戶端類型（遊戲渠道）。大多數連線設定不需要設定。僅當傳給 `AsstConnect` / `AsstAsyncConnect` 的 `config` 在連線階段命令中使用 `[PackageName]` 時，才需要在連線前呼叫 `AsstSetInstanceOption(..., ClientType, ...)`。目前內建設定中僅 `Androws` 與 `WSA` 的 `displayId` 查詢依賴該值。此選項不取代 StartUp / CloseDown 等任務參數中的 `client_type`。列舉值：6。  
 :::  
 ::::
-
-### `AsstSetConnectionExtras`
-
-#### 介面原型
-
-```cpp
-void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
-```
-
-#### 介面說明
-
-設定額外連線參數（行程級）
-
-#### 回傳值
-
-- `void`
-
-#### 參數說明
-
-:::: field-group  
-::: field name  
-@type const char*  
-@required  
-鍵  
-:::  
-::: field extras  
-@type const char*  
-@required  
-JSON 值  
-:::  
-::::
-
-##### 鍵值一覽
-
-- `MuMuEmulator12`  
-  MuMu 模擬器截圖增強與觸控增強參數
-
-  請參考 [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
-
-- `LDPlayer`  
-  雷電模擬器截圖增強參數
-
-  請參考 [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
-
-- `ModAVD`  
-  ModAVD 截圖增強與觸控參數
-
-  請參考 [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
-
-- `ARPS`  
-  ARPS 截圖參數
-
-  請參考 [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs)
-
-- `MaaFw`  
-  MaaFw 觸控模式參數
-
-  :::: field-group  
-  ::: field control_unit  
-  @type string  
-  @required  
-  控制單元動態函式庫名稱。可選值：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
-  :::  
-  ::: field target_is_pc  
-  @type boolean  
-  @default false  
-  @optional  
-  啟用 PC 端最佳化（截圖前先移動滑鼠到不影響辨識的位置）。  
-  :::  
-  ::::
-
-  - 僅在 `control_unit = MaaAndroidNativeControlUnit` 時生效：
-
-    :::: field-group  
-    ::: field ...  
-    @type object  
-    @required  
-    Android Native 控制器配置 JSON，參見 [MaaAndroidNativeControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate)  
-    :::  
-    ::::
-
-  - 僅在 `control_unit = MaaLinuxControlUnit` 時生效：
-
-    :::: field-group  
-    ::: field ...  
-    @type object  
-    @required  
-    Linux 控制器配置 JSON，參見 [MaaLinuxControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
-    :::  
-    ::::
-
-::: info MaaFw 觸控模式與 `AsstConnect`  
-MaaFw 觸控模式下的所有控制單元都會無視傳遞給 `AsstConnect` 的參數。  
-:::
-
-<details>
-<summary>Example</summary>
-
-- `MaaLinuxControlUnit`
-
-```cpp
-AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
-AsstSetConnectionExtras("MaaFw",
-    R"({
-        "control_unit": "MaaLinuxControlUnit",
-        "target_is_pc": true,
-        "screencap_method": 1,
-        "input_method": 1,
-        "wlr_socket_path": "/run/user/1000/wayland-1"
-    })");
-AsstConnect(handle, "N/A", "N/A", "N/A");
-```
-
-</details>

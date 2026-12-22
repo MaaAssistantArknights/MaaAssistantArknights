@@ -12,9 +12,11 @@ icon: icon-park-solid:other
 ## GPU 推論加速
 
 DirectML を使用して GPU による認識推論を加速<sup>[PR](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9236)</sup>。わずかな GPU 使用量で大幅な CPU 使用量を削減できるため、有効にすることを推奨します。
-テストの結果、一部のグラフィックカードは機能が不足しているか性能が低いため、この機能を使用すると認識の問題が発生することがあります。MAA には一部の GPU ブラックリストが内蔵されています<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>。リスト外のグラフィックカードでこの機能を有効にした後に認識の問題が発生した場合は、Issue を報告してください。`設定` - `パフォーマンス設定` の GPU ドロップダウンで、｢互換性の問題｣ または ｢利用不可｣ と表示された GPU は選択できません。新規設定時は選択できないシステムデフォルト GPU をスキップし、別の利用可能な GPU が優先的に選ばれ、利用可能な GPU がない場合は ｢使用しない｣ が選ばれます。既存の設定が選択できないシステムデフォルト GPU のままになっている場合は、GPU による推論加速は有効になりません。
+テストの結果、一部のグラフィックカードは機能が不足しているか性能が低いため、この機能を使用すると認識の問題が発生することがあります。MAA には一部の GPU ブラックリストが内蔵されています<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>。リスト外のグラフィックカードでこの機能を有効にした後に認識の問題が発生した場合は、Issue を報告してください。
 
 `設定` - `パフォーマンス設定` で推論バックエンドを選択できます。`自動` と `DirectML` は上記の DirectML 方式（Windows のみ）を使用し、`WebGPU` は実験的なオプションで Windows / macOS / Linux で利用できます。WebGPU を有効にして認識の問題が発生した場合は、`自動` または `DirectML` に戻してください。
+
+OpenVINO は実験的なオプションバックエンドです。インストールと制限は [OpenVINO アクセラレーション](../../develop/openvino-acceleration.md) を参照してください。
 
 ## 一回のみ
 
@@ -36,7 +38,7 @@ MAA は起動パラメータによる自動設定切り替えをサポートし�
 
 ## 開始前/終了後スクリプト
 
-v4.13.0 以降、開始前/終了後スクリプトの設定をサポートしており、タスクの前後でバッチファイルを自動実行できます。`設定` - `実行設定` で ｢スクリプトを使用して始めます｣ または ｢終了時にスクリプトを使用します｣ にチェックを入れ、対応する入力欄にバッチファイル（`*.bat`）の絶対パスまたは相対パスを入力してください。チェックを外すと、パスを保持したまま一時的に無効化できます。
+v4.13.0 以降、開始前/終了後スクリプトの設定をサポートしており、タスクの前後でバッチファイルを自動実行できます。入力欄にはバッチファイル（`*.bat`）の絶対パスまたは相対パスを入力する必要があります。
 
 ## 設定移行
 

@@ -147,7 +147,8 @@ Stage name, by default empty, recognizes current/last stage. Editing in run-time
 Currently supported stages for navigation include:
 
 - All mainline stages. You can add `-NORMAL` or `-HARD` at the end of the stage to switch difficulty: Chapters 10-14 map to Standard/Adverse, while Chapters 15+ map to Normal/Raid.
-- All regular resource stages (LMD `CE-1`–`CE-6`, Battle Record `LS-1`–`LS-6`, Skill Summary `CA-1`–`CA-5`, Purchase Certificate `AP-1`–`AP-5`, Carbon `SK-1`–`SK-5`). Input a specific code (e.g. `CE-5`, `AP-4`) to run that exact stage, or input a prefix alone (`CE`, `LS`, `CA`, `AP`, `SK`) to automatically find the highest open auto-deployable stage.
+- For LMD and Battle Record stages 5/6, must input `CE-6` / `LS-6`. MAA will automatically switch to stage 5 if stage 6 cannot be delegated.
+- Skill Summary, Voucher, and Carbon stage 5, must input `CA-5` / `AP-5` / `SK-5`.
 - All chip stages. Must input complete stage code, e.g. `PR-A-1`.
 - Annihilation mode supports the following values, must use corresponding Value:
   - Current Annihilation: Annihilation
@@ -155,8 +156,8 @@ Currently supported stages for navigation include:
   - Lungmen Outskirts: LungmenOutskirts@Annihilation
   - Lungmen Downtown: LungmenDowntown@Annihilation
 - OF-1 / OF-F3 in side stories.
-- All normal stages (Phase 1 stages) of current SS events. Visit [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) for current events and recommended stages. For newly released events not yet bundled in the client, load the event entry navigation from [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json).
-- Rerun SS events. Input `SSReopen-<stage prefix>` to farm all normal stages at once, e.g. `SSReopen-IC`.
+- Last three stages of current SS events. Visit [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) for the list of supported stages. Requires additional loading of event stage navigation in [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) file.
+- Rerun SS events. Input `SSReopen-<stage prefix>` to farm XX-1 ~ XX-9 stages at once, e.g. `SSReopen-IC`.
 
 :::  
 ::: field medicine  
@@ -854,7 +855,7 @@ Mode.
 <br>
 `5` - Collapsal Paradigm farming; only for the Sami theme; accelerates collapsal buildup via missed enemies; if the first collapsal paradigm encountered is in the `expected_collapsal_paradigms` list, stops the task; otherwise, restarts.
 <br>
-`6` - Monthly squad rewards farming. Adapts to the current squad's task: `DeployOperator` and `DeployOperatorSummon` tasks abandon the battle once that battle's deployments are done, `ReachThirdFloor` tasks end the run upon entering the third floor (the run continues when `monthly_squad_check_comms` is true and communications are not all unlocked), and the Sarkaz theme does not use Ideas to refresh combat nodes; otherwise same as mode 0. Monthly squads use the game's preset starting roles and operators. This mode ignores `roles`, `core_char_list`, and the legacy `core_char` parameter.
+`6` - Monthly squad rewards farming. Adapts to the current squad's task: `DeployOperator` and `DeployOperatorSummon` tasks abandon the battle once that battle's deployments are done, `ReachThirdFloor` tasks end the run upon entering the third floor, and the Sarkaz theme does not use Ideas to refresh combat nodes; otherwise same as mode 0. Monthly squads use the game's preset starting roles and operators. This mode ignores `roles`, `core_char_list`, and the legacy `core_char` parameter.
 <br>
 `7` - Deep Dive rewards farming, same as mode 0 except for specific mode adaptations.
 <br>
@@ -1797,7 +1798,12 @@ Use the CPU for OCR. The value is not parsed. Switching after resources are load
 ::: field GpuOCR  
 @type string  
 @optional  
-Use the GPU for OCR. The value is the GPU device index (integer), which selects DirectML on Windows and falls back to CPU elsewhere; an explicit backend may also be given: `webgpu:<device index>` (experimental, Windows / macOS / Linux) or `directml:<device index>` (Windows only). On Windows, DirectML also accepts `luid:<hexadecimal LUID>`. Switching after resources are loaded is not supported. Enum value: 2.  
+Use the GPU/NPU for OCR and for ONNX inference sessions. The value is the GPU device index (integer), which selects DirectML on Windows and falls back to CPU elsewhere; an explicit backend may also be given: `webgpu:<device index>` (experimental, Windows / macOS / Linux), `directml:<device index>` (Windows only), or `openvino:cpu` / `openvino:npu` / `openvino:hybrid` (experimental, Intel CPU / NPU; hybrid runs OCR on OpenVINO CPU and ONNX sessions on NPU, so NPU is not used for the whole pipeline). On Windows, DirectML also accepts `luid:<hexadecimal LUID>`. Switching after resources are loaded is not supported. Enum value: 2. OpenVINO NPU and Hybrid are Windows x64 only; Linux x64 currently supports CPU only.  
+:::  
+::: field OpenVINOProbe  
+@type string  
+@optional  
+Queries whether an OpenVINO device is available. The value is `cpu`, `npu`, or `extension`; `extension` only checks whether the extension is installed. This is a capability check only and does not change the active inference backend. Enum value: 3.  
 :::  
 ::::
 
@@ -1856,7 +1862,7 @@ Deprecated. Originally for enabling Minitouch; "1" - on, "0" - off. Note that th
 @type string  
 @default minitouch  
 @optional  
-Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw (`MaaFwAdb` is deprecated and falls back to `maatouch`). For MaaFw, `AsstSetConnectionExtras` must be called accordingly; for MumuExtras or ModAvdExtras, calling `AsstSetConnectionExtras` is required to enable enhanced touch, otherwise they fall back to `minitouch` / `maatouch` respectively. Default minitouch. Enum value: 2.  
+Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras. Default minitouch. Enum value: 2.  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1879,117 +1885,3 @@ Release Adb on exit. Options: "0" | "1". Enum value: 5.
 Client channel. Most connection configs do not need this option. Set it before `AsstConnect` / `AsstAsyncConnect` only when the selected `config` uses `[PackageName]` in commands executed during connect. In the built-in configs, only `Androws` and `WSA` currently require it for `displayId` lookup. This does not replace the `client_type` task parameter used by StartUp / CloseDown tasks. Enum value: 6.  
 :::  
 ::::
-
-### `AsstSetConnectionExtras`
-
-#### Prototype
-
-```cpp
-void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
-```
-
-#### Description
-
-Set additional connection parameters (process-level)
-
-#### Return Value
-
-- `void`
-
-#### Parameter Description
-
-:::: field-group  
-::: field name  
-@type const char*  
-@required  
-key  
-:::  
-::: field extras  
-@type const char*  
-@required  
-JSON value  
-:::  
-::::
-
-##### List of Key and value
-
-- `MuMuEmulator12`  
-  MuMu screenshot and touch enhancement parameters
-
-  Please refer to [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
-
-- `LDPlayer`  
-  LD screenshot enhancement parameters
-
-  Please refer to [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
-
-- `ModAVD`  
-  ModAVD screenshot enhancement and touch parameters
-
-  Please refer to [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
-
-- `ARPS`  
-  ARPS screenshot parameters
-
-  Please refer to [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs)
-
-- `MaaFw`  
-  MaaFw touch mode parameters
-
-  :::: field-group  
-  ::: field control_unit  
-  @type string  
-  @required  
-  Control unit dynamic library name. Options: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`.  
-  :::  
-  ::: field target_is_pc  
-  @type boolean  
-  @default false  
-  @optional  
-  Optimize for PC client (by moving mouse pointer to somewhere not interfering with recognition before taking a screenshot).  
-  :::  
-  ::::
-
-  - Effective only when `control_unit = MaaAndroidNativeControlUnit`:
-
-    :::: field-group  
-    ::: field ...  
-    @type object  
-    @required  
-    Android native controller config JSON, see [MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate)  
-    :::  
-    ::::
-
-  - Effective only when `control_unit = MaaLinuxControlUnit`:
-
-    :::: field-group  
-    ::: field ...  
-    @type object  
-    @required  
-    Linux controller config JSON, see [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
-    :::  
-    ::::
-
-::: info MaaFw Touch Mode and `AsstConnect`  
-All control units in MaaFw touch mode ignore parameters passed to `AsstConnect`.  
-:::
-
-<details>
-<summary>Example</summary>
-
-- `MaaLinuxControlUnit`
-
-```cpp
-AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
-AsstSetConnectionExtras("MaaFw",
-    R"({
-        "control_unit": "MaaLinuxControlUnit",
-        "target_is_pc": true,
-        "screencap_method": 1,
-        "input_method": 1,
-        "wlr_socket_path": "/run/user/1000/wayland-1"
-    })");
-AsstConnect(handle, "N/A", "N/A", "N/A");
-```
-
-</details>
