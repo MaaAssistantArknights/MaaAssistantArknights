@@ -15,6 +15,7 @@
     d:Background="White"
     d:DataContext="{d:DesignInstance {x:Type settings_vms:PerformanceUserControlModel}}"
     d:DesignWidth="550"
+    s:View.ActionTarget="{Binding}"
     mc:Ignorable="d">
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
         <controls:GlobalConfigTip />
@@ -33,6 +34,7 @@
             VerticalAlignment="Center"
             Background="{DynamicResource RegionBrushOpacity25}"
             DisplayMemberPath="Display"
+            IsEnabled="{Binding CanChangeGpuOptions}"
             ItemsSource="{Binding GpuOptions}"
             PreviewMouseWheel="{s:Action DisableComboBoxScrollWhenClosed,
                                          Target={x:Type helper:MouseWheelHelper}}"
@@ -61,12 +63,63 @@
             VerticalAlignment="Center"
             Background="{DynamicResource RegionBrushOpacity25}"
             DisplayMemberPath="Display"
-            IsEnabled="{Binding IsGpuEnabled}"
+            IsEnabled="{Binding CanChangeBackend}"
             ItemsSource="{Binding BackendOptions}"
             PreviewMouseWheel="{s:Action DisableComboBoxScrollWhenClosed,
                                          Target={x:Type helper:MouseWheelHelper}}"
             SelectedValue="{Binding ActiveBackend}"
             SelectedValuePath="Value" />
+        <StackPanel
+            Margin="18,12,0,5"
+            HorizontalAlignment="Center"
+            Orientation="Horizontal">
+            <Button
+                MinWidth="150"
+                Command="{s:Action ToggleOcrCompatTest}"
+                Content="{Binding OcrCompatTestButtonText}"
+                IsEnabled="{Binding CanInvokeOcrCompatTest}" />
+            <controls:TooltipBlock TooltipText="{DynamicResource Settings.Performance.OcrTest.Button.Tip}" />
+        </StackPanel>
+        <StackPanel
+            MaxWidth="320"
+            Margin="0,4,0,6"
+            HorizontalAlignment="Center"
+            Visibility="{c:Binding ShowOcrCompatStatus}">
+            <controls:TextBlock
+                HorizontalAlignment="Center"
+                Text="{Binding OcrCompatStatusText}"
+                TextAlignment="Center"
+                TextWrapping="Wrap">
+                <controls:TextBlock.Style>
+                    <Style BasedOn="{StaticResource {x:Type controls:TextBlock}}" TargetType="{x:Type controls:TextBlock}">
+                        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsOcrCompatPassed}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsOcrCompatFailed}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </controls:TextBlock.Style>
+            </controls:TextBlock>
+            <controls:TextBlock
+                Margin="0,4,0,0"
+                HorizontalAlignment="Center"
+                Foreground="{DynamicResource SecondaryTextBrush}"
+                Text="{Binding OcrCompatSuggestionText}"
+                TextAlignment="Center"
+                TextWrapping="Wrap"
+                Visibility="{c:Binding HasOcrCompatSuggestion}" />
+            <Button
+                Margin="0,6,0,0"
+                HorizontalAlignment="Center"
+                Command="{s:Action ShowOcrCompatDetails}"
+                Content="{DynamicResource Settings.Performance.OcrTest.ViewDetails}"
+                Visibility="{c:Binding HasOcrCompatReport}" />
+        </StackPanel>
+        <hc:Divider Margin="0,10" />
         <StackPanel
             Margin="10"
             HorizontalAlignment="Center"

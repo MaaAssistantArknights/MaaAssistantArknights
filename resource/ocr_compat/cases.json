@@ -1,0 +1,181 @@
+{
+    "version": 2,
+    "cases": [
+        {
+            "id": "word_multiline",
+            "clients": ["all"],
+            "image": "ocr_compat/common_multiline.png",
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.8,
+            "expected_texts": [
+                "START-MISSION",
+                "AUTO-DEPLOY",
+                "SANITY-135/135",
+                "SENIOR-OPERATOR",
+                "RHODES-ISLAND",
+                "STAGE-01-07",
+                "COMBAT-READY-2026",
+                "LMD-52000-ORUNDUM-1800"
+            ]
+        },
+        {
+            "id": "word_roi_medium",
+            "clients": ["all"],
+            "image": "ocr_compat/common_roi_switch.png",
+            "roi": [80, 80, 480, 160],
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.8,
+            "expected_texts": ["EPISODE-01-07", "SANITY-COST-06"]
+        },
+        {
+            "id": "word_roi_strip",
+            "clients": ["all"],
+            "image": "ocr_compat/common_roi_switch.png",
+            "roi": [80, 312, 800, 56],
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.8,
+            "expected_texts": ["AUTO-DEPLOY-COMPATIBILITY-TEST-2026"]
+        },
+        {
+            "id": "word_roi_small",
+            "clients": ["all"],
+            "image": "ocr_compat/common_roi_switch.png",
+            "roi": [80, 456, 160, 64],
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.8,
+            "expected_texts": ["OK"]
+        },
+        {
+            "id": "word_long_and_short",
+            "clients": ["all"],
+            "image": "ocr_compat/common_long_and_short.png",
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.8,
+            "expected_texts": [
+                "RHODES-ISLAND-AUTO-DEPLOY-COMPAT-CHECK-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789",
+                "CONFIRM",
+                "OK",
+                "99"
+            ]
+        },
+        {
+            "id": "word_cn",
+            "clients": ["Official", "Bilibili"],
+            "image": "ocr_compat/client_cn.png",
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.75,
+            "expected_texts": [
+                "开始行动",
+                "代理指挥",
+                "理智 135/135",
+                "公招标签 高级资深干员",
+                "罗德岛基建排班完成",
+                "任务列表 每日任务已完成",
+                "基建副手 信赖触摸 200%"
+            ]
+        },
+        {
+            "id": "word_tw",
+            "clients": ["txwy"],
+            "image": "ocr_compat/client_tw.png",
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.75,
+            "expected_texts": [
+                "開始行動",
+                "代理指揮",
+                "理智 135/135",
+                "公開招募 資深幹員",
+                "羅德島基建排班完成",
+                "任務列表 每日任務已完成",
+                "基建副手 信賴觸摸 200%"
+            ]
+        },
+        {
+            "id": "word_en",
+            "clients": ["YoStarEN"],
+            "image": "ocr_compat/client_en.png",
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.75,
+            "expected_texts": [
+                "Start Mission",
+                "Auto Deploy",
+                "Sanity 135/135",
+                "Top Operator Recruitment",
+                "Rhodes Island Base Shift",
+                "Daily Mission Rewards Ready",
+                "Control Center Trust 200%"
+            ]
+        },
+        {
+            "id": "word_jp",
+            "clients": ["YoStarJP"],
+            "image": "ocr_compat/client_jp.png",
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.75,
+            "expected_texts": [
+                "作戦開始",
+                "自動指揮",
+                "理性 135/135",
+                "公開求人 上級エリート",
+                "ロドス基地シフト完了",
+                "任務一覧 デイリー任務完了",
+                "基地秘書 信頼度タッチ 200%"
+            ]
+        },
+        {
+            "id": "word_kr",
+            "clients": ["YoStarKR"],
+            "image": "ocr_compat/client_kr.png",
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.75,
+            "expected_texts": [
+                "작전 개시",
+                "자동 지휘",
+                "이성 135/135",
+                "공개 모집 고급 특별채용",
+                "로도스 아일랜드 기반시설",
+                "로도스 아일랜드 자동 전투 시스템 호환성 테스트 진행중 2026",
+                "일일 임무 완료 보상 수령"
+            ]
+        },
+        {
+            "id": "char_det",
+            "clients": ["all"],
+            "image": "ocr_compat/char_ascii.png",
+            "roi": [80, 80, 640, 240],
+            "use_char_model": true,
+            "without_det": false,
+            "min_score": 0.8,
+            "expected_texts": ["1-7", "135/135", "LS-6 CE-6 AP-5"]
+        },
+        {
+            "id": "char_rec_only",
+            "clients": ["all"],
+            "image": "ocr_compat/char_ascii.png",
+            "roi": [80, 420, 320, 52],
+            "use_char_model": true,
+            "without_det": true,
+            "min_score": 0.8,
+            "expected_texts": ["EX-8 04:20 99/135"]
+        },
+        {
+            "id": "empty_noise",
+            "clients": ["all"],
+            "image": "ocr_compat/empty_noise.png",
+            "use_char_model": false,
+            "without_det": false,
+            "min_score": 0.0,
+            "expected_texts": []
+        }
+    ]
+}

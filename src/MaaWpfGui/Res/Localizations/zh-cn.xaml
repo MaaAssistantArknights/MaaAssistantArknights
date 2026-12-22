@@ -1119,8 +1119,8 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Error.BadModules.Confirmation.Text" xml:space="preserve">选择不再显示警告后，MAA 将使用软件渲染而不是硬件渲染，这可以缓解界面渲染相关的问题，但不能保证解决所有问题（如弹窗崩溃等）。此外还将导致以下后果：&#x0a;&#x0a;• 性能下降&#x0a;• 界面卡顿&#x0a;• CPU 占用率增高&#x0a;&#x0a;是否确认忽略警告并接受这些影响？</system:String>
     <system:String x:Key="Error.BadModules.ResetSuccess">已重置为硬件渲染模式。需要重启 MAA 后生效。是否立即重启？</system:String>
     <system:String x:Key="Error.BadModules.ResetWarning">已启用软件渲染模式。该设置需要重启 MAA 才能生效。</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering">使用软件渲染</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip">启用后将不再显示坏模块警告，并使用软件渲染模式。这会导致性能下降、界面卡顿、CPU占用增高等后果。取消勾选可恢复硬件渲染。</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering">界面使用软件渲染</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip" xml:space="preserve">仅影响 MAA 界面绘制，与 GPU 推理无关。&#10;启用后将不再显示坏模块警告，并改用软件渲染界面，可能导致性能下降、界面卡顿与 CPU 占用增高。&#10;取消勾选可恢复硬件渲染。</system:String>
     <system:String x:Key="Error.BadModules.Warning.DoNotShowAgain">不再显示此警告</system:String>
     <system:String x:Key="Error.BadModules.Warning.Epilog" xml:space="preserve">建议通过 Windows 安全中心从系统层面阻止注入：应用和浏览器控制 → 攻击防护 → 攻击防护设置 → 程序设置 → 添加 MAA.exe → 将 ｢禁用扩展点｣ 设置为 ｢替代系统设置 - 开｣，启用后重启 MAA。&#x0a;&#x0a;您也可以尝试将 MAA 加入相关软件的排除名单，或卸载相关软件后检查问题是否仍然存在。</system:String>
     <system:String x:Key="Error.BadModules.Warning.Fallback">此外，系统的弹窗组件已被破坏并发生崩溃，MAA 的后续弹窗均可能无法正常显示，其他系统功能也可能受到影响。点击 ｢是｣ 下次不再提醒，点击 ｢否｣ 仅本次关闭。</system:String>
@@ -1850,6 +1850,44 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">建议前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">系统默认 GPU</system:String>
     <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">不可用</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Cpu">CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.DirectML">DirectML</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Unknown">未知</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.WebGPU">WebGPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button">测试 OCR 兼容性</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button.Tip" xml:space="preserve">使用内置测试图片检验当前所选 GPU 与推理后端的 OCR 识别兼容性。&#10;仅测试无需重启，实际推理切换 GPU 或推理后端仍需重启 MAA 后生效。&#10;测试在独立进程中运行，不会影响当前界面。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Cancel">取消测试</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Actual">实际</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ActualBackend">实际后端</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CaseFailed">失败</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CasePassed">通过</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Cases">测试用例明细</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ClientType">客户端类型</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Close">关闭</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CopyReport">复制诊断信息</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Device">显卡设备</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Driver">驱动信息</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.EmptyText">（无文字）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Expected">预期</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.FallbackReason">回退原因</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.RequestedBackend">所选后端</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Score">置信度</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Title">OCR 兼容性测试详情</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Char">字符 OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.WithoutDet">无检测</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Word">通用 OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Preparing">正在初始化 OCR 测试环境...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Progress">正在测试 OCR 兼容性（{0}/{1}）...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Cancelled">测试已取消</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Crashed">测试未通过：测试进程异常崩溃（退出码：{0}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.FallbackToCpu">测试未通过：GPU 初始化失败并已回退到 CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Passed">测试通过（{0}/{1}，实际后端：{2}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.RecognitionFailed">测试未通过：{0}/{1} 项识别异常（实际后端：{2}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.SetupError">无法启动测试：{0}</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.TimedOut">测试未通过：测试超时</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.CpuFailed">CPU 模式识别异常，建议检查程序文件与资源是否完整。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.SwitchBackendOrDisableGpu">当前显卡或驱动在该后端下存在兼容性问题，建议切换其他推理后端、更新显卡驱动，或将 ｢{key=Settings.Performance.UseGpuForInference}｣ 设为 ｢{key=Settings.Performance.Gpu.Disable}｣。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.ViewDetails">查看详情</system:String>
     <system:String x:Key="Settings.Performance.Title">性能设置</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">使用 GPU 加速推理</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">使用 GPU 推理能够以极低的 GPU 占用显著降低 CPU 的负担</system:String>

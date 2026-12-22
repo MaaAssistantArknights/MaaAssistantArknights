@@ -57,11 +57,8 @@ OcrPack::~OcrPack()
     }
 }
 
-bool OcrPack::load(const std::filesystem::path& path)
+bool OcrPack::apply_model_paths(const std::filesystem::path& path)
 {
-    LogTraceFunction;
-    Log.info("load", path.lexically_relative(UserDir.get()));
-
     using namespace asst::utils::path_literals;
     const auto det_dir = path / "det"_p;
     const auto det_model_file = det_dir / "inference.onnx"_p;
@@ -91,6 +88,11 @@ bool OcrPack::load(const std::filesystem::path& path)
         m_impl->rec = nullptr;
     }
 
+    return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();
+}
+
+bool OcrPack::finalize_load()
+{
     if (m_impl->det && m_impl->rec) {
         m_impl->ocr = std::make_unique<fastdeploy::pipeline::PPOCRv6>(m_impl->det.get(), m_impl->rec.get());
     }
@@ -110,6 +112,27 @@ bool OcrPack::load(const std::filesystem::path& path)
     }
 
     return true;
+}
+
+bool OcrPack::load(const std::filesystem::path& path)
+{
+    LogTraceFunction;
+    Log.info("load", path.lexically_relative(UserDir.get()));
+
+    apply_model_paths(path);
+    return finalize_load();
+}
+
+bool OcrPack::load_with_override(const std::filesystem::path& base_path, const std::filesystem::path& override_path)
+{
+    LogTraceFunction;
+    Log.info("load base", base_path.lexically_relative(UserDir.get()));
+    apply_model_paths(base_path);
+    if (!override_path.empty() && std::filesystem::exists(override_path)) {
+        Log.info("load override", override_path.lexically_relative(UserDir.get()));
+        apply_model_paths(override_path);
+    }
+    return finalize_load();
 }
 
 OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi)
@@ -224,6 +247,7 @@ bool OcrPack::check_and_load()
     }
 
     LogTraceFunction;
+    m_runtime_status = {};
 
     if (create_pipeline(false)) {
         return true;
@@ -235,9 +259,18 @@ bool OcrPack::check_and_load()
         return false;
     }
 
+    const std::string gpu_failure_reason =
+        m_runtime_status.fallback_reason.empty() ? "GPU OCR init failed" : m_runtime_status.fallback_reason;
     Log.error(__FUNCTION__, "| GPU OCR init failed, falling back to CPU");
     m_gpu_active = false;
-    return create_pipeline(true);
+    if (!create_pipeline(true)) {
+        return false;
+    }
+
+    m_runtime_status.active_backend = OcrRuntimeBackend::Cpu;
+    m_runtime_status.fell_back_to_cpu = true;
+    m_runtime_status.fallback_reason = gpu_failure_reason;
+    return true;
 }
 
 bool OcrPack::create_pipeline(bool force_cpu)
@@ -246,6 +279,8 @@ bool OcrPack::create_pipeline(bool force_cpu)
     // 随后标志清掉，本轮从 CPU 状态开始配。
     release_models();
     m_gpu_active = false;
+    m_runtime_status = {};
+    OcrRuntimeBackend configured_backend = OcrRuntimeBackend::Cpu;
 
     int logical = std::max(1u, std::thread::hardware_concurrency());
     int cpu_threads;
@@ -273,10 +308,13 @@ bool OcrPack::create_pipeline(bool force_cpu)
     if (!force_cpu) {
         if (backend == InferenceBackend::WebGPU) {
             if (!device_id) {
+                m_runtime_status.fell_back_to_cpu = true;
+                m_runtime_status.fallback_reason = "failed to resolve the configured WebGPU device";
                 Log.error(__FUNCTION__, "| failed to resolve the configured WebGPU device, falling back to CPU");
             }
             else if (auto webgpu_options = make_webgpu_provider_options(*m_gpu_selector); webgpu_options) {
                 m_gpu_active = true;
+                configured_backend = OcrRuntimeBackend::WebGPU;
                 // FastDeploy 建 OrtSessionOptions 时只给 deviceId 不满足 WebGPU EP 的要求（见 WebGpuDevice.h），
                 // 这里接管会话配置，把 Dawn 的 instance/device 一并交给 WebGPU EP。
                 // UseWebGPU 的参数只是适配器序号；真正的 ORT context id 在 webgpu_options 里。
@@ -297,26 +335,35 @@ bool OcrPack::create_pipeline(bool force_cpu)
                 Log.info(__FUNCTION__, "| FastDeploy WebGPU mode with device", *device_id);
             }
             else {
+                m_runtime_status.fell_back_to_cpu = true;
+                m_runtime_status.fallback_reason = "failed to prepare the WebGPU execution provider";
                 Log.error(__FUNCTION__, "| failed to prepare the WebGPU execution provider, falling back to CPU");
             }
         }
 #ifdef _WIN32
         else if (device_id) {
             m_gpu_active = true;
+            configured_backend = OcrRuntimeBackend::DirectML;
             det_option.UseDirectML(*device_id);
             rec_option.UseDirectML(*device_id);
             Log.info(__FUNCTION__, "| FastDeploy DirectML mode with device", *device_id);
         }
 #endif
         else if (backend == InferenceBackend::DirectML) {
+            m_runtime_status.fell_back_to_cpu = true;
 #ifdef _WIN32
+            m_runtime_status.fallback_reason = "failed to resolve the configured DirectML device";
             Log.error(__FUNCTION__, "| failed to resolve the configured DirectML device, falling back to CPU");
 #else
+            m_runtime_status.fallback_reason = "DirectML backend is only available on Windows";
             Log.error(__FUNCTION__, "| DirectML backend is only available on Windows, falling back to CPU");
 #endif
         }
-        else if (m_gpu_selector && !device_id) {
-            Log.error(__FUNCTION__, "| failed to resolve the configured GPU, falling back to CPU");
+        else if (m_gpu_selector) {
+            m_runtime_status.fell_back_to_cpu = true;
+            m_runtime_status.fallback_reason = device_id ? "GPU backend is not available for the configured selector"
+                                                         : "failed to resolve the configured GPU";
+            Log.error(__FUNCTION__, "|", m_runtime_status.fallback_reason, ", falling back to CPU");
         }
     }
 
@@ -361,11 +408,13 @@ bool OcrPack::create_pipeline(bool force_cpu)
         }
     }
     catch (const std::exception& e) {
+        m_runtime_status.fallback_reason = e.what();
         Log.error(__FUNCTION__, "| failed to create OCR pipeline:", e.what());
         release_models();
         return false;
     }
     catch (...) {
+        m_runtime_status.fallback_reason = "unknown exception while creating OCR pipeline";
         Log.error(__FUNCTION__, "| failed to create OCR pipeline: unknown exception");
         release_models();
         return false;
@@ -377,17 +426,20 @@ bool OcrPack::create_pipeline(bool force_cpu)
     Log.info("det", det_inited, "rec", rec_inited, "ocr", ocr_inited);
 
     if (!pipeline_ready()) {
+        m_runtime_status.fallback_reason = "OCR pipeline is not initialized";
         Log.error(__FUNCTION__, "| OCR pipeline is not initialized");
         release_models();
         return false;
     }
 
     if (m_gpu_active && backend == InferenceBackend::WebGPU && !warmup()) {
+        m_runtime_status.fallback_reason = "WebGPU warmup failed";
         Log.error(__FUNCTION__, "| WebGPU warmup failed, falling back to CPU");
         release_models();
         return false;
     }
 
+    m_runtime_status.active_backend = configured_backend;
     return true;
 }
 

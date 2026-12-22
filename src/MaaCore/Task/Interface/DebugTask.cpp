@@ -18,6 +18,7 @@
 #include "Vision/FeatureMatcher.h"
 #include "Vision/Matcher.h"
 #include "Vision/Miscellaneous/DepotImageAnalyzer.h"
+#include "Vision/Miscellaneous/OcrEvaluator.h"
 #include "Vision/Miscellaneous/PipelineAnalyzer.h"
 #include "Vision/Miscellaneous/StageDropsImageAnalyzer.h"
 #include "Vision/MultiMatcher.h"
@@ -53,20 +54,7 @@ bool asst::DebugTask::run()
 // 需要其他评估尺寸（如仓库识别的 1066x599）的先经此归一，再用 resize_eval_image 二级缩放
 std::optional<cv::Mat> asst::DebugTask::load_eval_image(const std::string& utf8_path)
 {
-    cv::Mat image = MAA_NS::imread(asst::utils::path(utf8_path));
-    if (image.empty()) {
-        LogError << __FUNCTION__ << "failed to load image:" << utf8_path;
-        return std::nullopt;
-    }
-    if (image.cols * 9 != image.rows * 16) {
-        // 线上遇到非 16:9 截图会直接报 Unsupported resolution，这里拉伸后仍可评估，
-        // 但结果与该分辨率的线上行为没有可比性
-        LogWarn << __FUNCTION__ << "image is not 16:9, will be stretched to 1280x720:" << utf8_path;
-    }
-    if (image.cols != 1280 || image.rows != 720) {
-        cv::resize(image, image, { 1280, 720 }, 0, 0, cv::INTER_AREA);
-    }
-    return image;
+    return OcrEvaluator::load_eval_image(utf8_path);
 }
 
 // 归一后的二级缩放（INTER_AREA），复刻线上各识别器在 720p 截图基础上的尺度预处理
@@ -153,6 +141,8 @@ bool asst::DebugTask::set_params_impl(const json::value& params)
     Rect roi;
     double threshold = TemplThresholdDefault;
     std::optional<std::pair<int, int>> resize;
+    bool use_char_model = false;
+    bool without_det = false;
 
     auto images_opt = params.find<std::vector<std::string>>("images");
     if (!images_opt || images_opt->empty()) {
@@ -184,6 +174,10 @@ bool asst::DebugTask::set_params_impl(const json::value& params)
                 return false;
             }
             roi = *roi_opt;
+        }
+        if (mode == "ocr") {
+            use_char_model = params.get("use_char_model", false);
+            without_det = params.get("without_det", false);
         }
         if (mode == "templ") {
             auto templates_opt = params.find<std::vector<std::string>>("templates");
@@ -234,6 +228,8 @@ bool asst::DebugTask::set_params_impl(const json::value& params)
     m_eval_roi = roi;
     m_eval_threshold = threshold;
     m_eval_resize = resize;
+    m_eval_use_char_model = use_char_model;
+    m_eval_without_det = without_det;
     return true;
 }
 
@@ -336,42 +332,41 @@ bool asst::DebugTask::image_test_ocr()
 {
     bool all_ok = true;
     for (const auto& image_path : m_eval_images) {
-        try {
-            auto image_opt = load_eval_image(image_path);
-            if (!image_opt) {
-                all_ok = false;
-                emit_eval_error("ocr", image_path, "failed to load image");
-                continue;
-            }
-
-            // 不 set_task_info：默认参数下 required 为空即不做 expected 过滤、不做 ocrReplace，
-            // 返回 OCR 引擎的原始识别结果；带任务配置的评估用 report 模式
-            OCRer analyzer(*image_opt, m_eval_roi); // 空 roi 由 VisionHelper 展开为全图
-            auto results_opt = analyzer.analyze();
-
-            json::array results;
-            if (results_opt) {
-                for (const auto& res : *results_opt) {
-                    results.emplace_back(
-                        json::object { { "text", res.text },
-                                       { "score", res.score },
-                                       { "rect", (json::value)(res.rect) } });
-                }
-            }
-            LogInfo << __FUNCTION__ << image_path << "ocr" << results.dumps();
-
-            callback(
-                AsstMsg::SubTaskExtraInfo,
-                json::object { { "what", "DebugImageTest" },
-                               { "details",
-                                 json::object { { "mode", "ocr" },
-                                                { "image", image_path },
-                                                { "results", std::move(results) } } } });
-        }
-        catch (const std::exception& e) {
+        OcrEvalCase eval_case {
+            .id = image_path,
+            .image_path = image_path,
+            .roi = m_eval_roi,
+            .use_char_model = m_eval_use_char_model,
+            .without_det = m_eval_without_det,
+        };
+        OcrEvalOutcome outcome = OcrEvaluator::eval_case(eval_case);
+        if (!outcome.ok) {
             all_ok = false;
-            emit_eval_error("ocr", image_path, e.what());
+            emit_eval_error("ocr", image_path, outcome.error);
+            continue;
         }
+
+        json::array results;
+        for (const auto& res : outcome.results) {
+            results.emplace_back(
+                json::object { { "text", res.text }, { "score", res.score }, { "rect", (json::value)(res.rect) } });
+        }
+        LogInfo << __FUNCTION__ << image_path << "ocr" << results.dumps();
+
+        callback(
+            AsstMsg::SubTaskExtraInfo,
+            json::object {
+                { "what", "DebugImageTest" },
+                { "details",
+                  json::object {
+                      { "mode", "ocr" },
+                      { "image", image_path },
+                      { "active_backend",
+                        std::string(ocr_runtime_backend_name(outcome.runtime_status.active_backend)) },
+                      { "fell_back_to_cpu", outcome.runtime_status.fell_back_to_cpu },
+                      { "results", std::move(results) },
+                  } },
+            });
     }
     return all_ok;
 }

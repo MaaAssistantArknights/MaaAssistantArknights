@@ -37,11 +37,8 @@ OcrPack::~OcrPack()
     LogTraceFunction;
 }
 
-bool OcrPack::load(const std::filesystem::path& path)
+bool OcrPack::apply_model_paths(const std::filesystem::path& path)
 {
-    LogTraceFunction;
-    Log.info("load", path.lexically_relative(UserDir.get()));
-
     using namespace asst::utils::path_literals;
 
     const auto det_dir = path / "det"_p;
@@ -71,6 +68,31 @@ bool OcrPack::load(const std::filesystem::path& path)
     }
 
     return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();
+}
+
+bool OcrPack::finalize_load()
+{
+    return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();
+}
+
+bool OcrPack::load(const std::filesystem::path& path)
+{
+    LogTraceFunction;
+    Log.info("load", path.lexically_relative(UserDir.get()));
+    apply_model_paths(path);
+    return finalize_load();
+}
+
+bool OcrPack::load_with_override(const std::filesystem::path& base_path, const std::filesystem::path& override_path)
+{
+    LogTraceFunction;
+    Log.info("load base", base_path.lexically_relative(UserDir.get()));
+    apply_model_paths(base_path);
+    if (!override_path.empty() && std::filesystem::exists(override_path)) {
+        Log.info("load override", override_path.lexically_relative(UserDir.get()));
+        apply_model_paths(override_path);
+    }
+    return finalize_load();
 }
 
 OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi)
@@ -129,6 +151,13 @@ bool OcrPack::check_and_load()
     bool ok =
         m_impl->ncnn->load(m_impl->det_model_path, det_bin, m_impl->rec_model_path, rec_bin, m_impl->rec_label_path);
 
+    if (ok) {
+        m_runtime_status.active_backend = OcrRuntimeBackend::NcnnCpu;
+        m_runtime_status.fell_back_to_cpu = m_gpu_selector.has_value();
+        if (m_runtime_status.fell_back_to_cpu) {
+            m_runtime_status.fallback_reason = "Android ncnn OCR runs on CPU";
+        }
+    }
     Log.info("ncnn ocr inited", ok);
     return ok;
 }

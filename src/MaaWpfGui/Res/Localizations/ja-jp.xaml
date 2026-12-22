@@ -1122,8 +1122,8 @@ C:\Program Files\Netease\MuMuPlayer を入力してください。
     <system:String x:Key="Error.BadModules.Confirmation.Text" xml:space="preserve">警告を表示しないように選択すると、MAA はハードウェアレンダリングではなくソフトウェアレンダリングを使用します。これによりレンダリング関連の問題は緩和されますが、すべての問題（ダイアログのクラッシュなど）が解決されるわけではありません。また以下の結果も生じます：&#x0a;&#x0a;• パフォーマンスの低下&#x0a;• UI のラグ&#x0a;• CPU 使用率の増加&#x0a;&#x0a;警告を抑制し、これらの影響を受け入れることを確認しますか？</system:String>
     <system:String x:Key="Error.BadModules.ResetSuccess">ハードウェアレンダリングモードに戻しました。変更を適用するには MAA を再起動する必要があります。今すぐ再起動しますか？</system:String>
     <system:String x:Key="Error.BadModules.ResetWarning">ソフトウェアレンダリングモードが有効になりました。この設定を適用するには MAA を再起動してください。</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering">ソフトウェアレンダリングを使用</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip">有効にすると、不良モジュールの警告が表示されなくなり、ソフトウェアレンダリングモードが使用されます。これにより、パフォーマンスの低下、UI のラグ、CPU 使用率の増加が発生します。チェックを外すとハードウェアレンダリングに戻ります。</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering">UI にソフトウェアレンダリングを使用</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip" xml:space="preserve">MAA の UI 描画にのみ影響し、GPU 推論とは無関係です。&#10;有効にすると不良モジュールの警告が表示されなくなり、UI がソフトウェアレンダリングになります。パフォーマンス低下、UI のカクつき、CPU 使用率の増加が生じる場合があります。&#10;チェックを外すとハードウェアレンダリングに戻ります。</system:String>
     <system:String x:Key="Error.BadModules.Warning.DoNotShowAgain">この警告を再表示しない</system:String>
     <system:String x:Key="Error.BadModules.Warning.Epilog" xml:space="preserve">Windows セキュリティからシステムレベルでインジェクションをブロックすることを推奨します：アプリとブラウザーのコントロール → Exploit Protection → Exploit Protection 設定 → プログラム設定 → MAA.exe を追加 → ｢拡張ポイントの無効化｣ を ｢システム設定の上書き - オン｣ に設定し、有効化してから MAA を再起動してください。&#x0a;&#x0a;また、関連ソフトウェアの除外リストに MAA を追加するか、関連ソフトウェアをアンインストールした後、問題がまだ存在するかどうかを確認することもできます。</system:String>
     <system:String x:Key="Error.BadModules.Warning.Fallback">さらに、システムのダイアログコンポーネントが破損してクラッシュしており、MAA の後続のダイアログがすべて表示されないだけでなく、他のシステム機能にも影響が出る可能性があります。｢はい｣ で次回から表示しない、｢いいえ｣ で今回のみ閉じる。</system:String>
@@ -1853,6 +1853,44 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ で別の GPU に変更することをおすすめします。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">システムデフォルトGPU</system:String>
     <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">利用不可</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Cpu">CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.DirectML">DirectML</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Unknown">不明</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.WebGPU">WebGPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button">OCR 互換性をテスト</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button.Tip" xml:space="preserve">内蔵テスト画像を使用して、現在選択されている GPU と推論バックエンドの OCR 認識互換性を検証します。&#10;テストのみ再起動不要で実行できますが、実際の推論で GPU やバックエンドを切り替えるには MAA の再起動が必要です。&#10;テストは独立プロセスで実行され、現在の画面に影響しません。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Cancel">テストをキャンセル</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Actual">実際</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ActualBackend">実際のバックエンド</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CaseFailed">失敗</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CasePassed">合格</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Cases">テストケース詳細</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ClientType">クライアント種別</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Close">閉じる</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CopyReport">診断情報をコピー</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Device">GPU デバイス</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Driver">ドライバー情報</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.EmptyText">（文字なし）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Expected">期待</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.FallbackReason">フォールバック理由</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.RequestedBackend">選択バックエンド</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Score">スコア</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Title">OCR 互換性テスト詳細</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Char">文字 OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.WithoutDet">検出なし</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Word">汎用 OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Preparing">OCR テスト環境を初期化しています...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Progress">OCR 互換性をテスト中（{0}/{1}）...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Cancelled">テストをキャンセルしました</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Crashed">テスト不合格：テストプロセスが異常終了しました（終了コード：{0}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.FallbackToCpu">テスト不合格：GPU の初期化に失敗し、CPU にフォールバックしました</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Passed">テスト合格（{0}/{1}、実際のバックエンド：{2}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.RecognitionFailed">テスト不合格：{0}/{1} 件で認識異常が発生しました（実際のバックエンド：{2}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.SetupError">テストを開始できません：{0}</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.TimedOut">テスト不合格：タイムアウトしました</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.CpuFailed">CPU モードで認識異常が発生しました。プログラムファイルとリソースが破損していないか確認してください。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.SwitchBackendOrDisableGpu">現在の GPU またはドライバーはこのバックエンドで互換性の問題があります。別の推論バックエンドへの変更、グラフィックスドライバーの更新、または ｢{key=Settings.Performance.UseGpuForInference}｣ を ｢{key=Settings.Performance.Gpu.Disable}｣ に設定することをおすすめします。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.ViewDetails">詳細を表示</system:String>
     <system:String x:Key="Settings.Performance.Title">パフォーマンス設定</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">推論加速のためにGPUを使用する</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">GPU 推論を利用することで、ごくわずかな GPU 使用率で CPU の負荷を大幅に軽減できます</system:String>

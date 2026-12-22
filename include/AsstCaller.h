@@ -136,6 +136,9 @@ extern "C"
     ASSTAPI_PORT const char* ASST_CALL AsstGetVersion();
     void ASSTAPI AsstLog(const char* level, const char* message);
 
+    // 离线 OCR 评估入口：按请求仅加载所需 OCR 模型，逐项通过回调上报结果与实际推理后端。
+    AsstBool ASSTAPI AsstEvalOcr(const char* request_json, AsstApiCallback callback, void* custom_arg);
+
 #ifdef __cplusplus
 }
 #endif

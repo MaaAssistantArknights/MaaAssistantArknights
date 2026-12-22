@@ -1119,8 +1119,8 @@ When ｢{key=Copilot.UseList}｣ is enabled, individual jobs will be automatical
     <system:String x:Key="Error.BadModules.Confirmation.Text" xml:space="preserve">If you choose to suppress this warning, MAA will use software rendering instead of hardware rendering, which can mitigate rendering-related issues but does not guarantee resolving all problems (such as dialog crashes). This will also cause:&#x0a;&#x0a;• Performance degradation&#x0a;• UI lag&#x0a;• Increased CPU usage&#x0a;&#x0a;Do you confirm to suppress the warning and accept these consequences?</system:String>
     <system:String x:Key="Error.BadModules.ResetSuccess">Hardware rendering mode has been restored. Restart MAA to apply changes. Restart now?</system:String>
     <system:String x:Key="Error.BadModules.ResetWarning">Software rendering mode is now enabled. Restart MAA to apply this setting.</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering">Use Software Rendering</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip">When enabled, bad module warnings will be suppressed and software rendering mode will be used. This causes performance degradation, UI lag, and increased CPU usage. Uncheck to restore hardware rendering.</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering">Use Software Rendering for UI</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip" xml:space="preserve">Only affects MAA UI rendering and is unrelated to GPU inference.&#10;When enabled, bad module warnings are suppressed and the UI uses software rendering, which may cause performance degradation, UI lag, and higher CPU usage.&#10;Uncheck to restore hardware rendering.</system:String>
     <system:String x:Key="Error.BadModules.Warning.DoNotShowAgain">Do not show this warning again</system:String>
     <system:String x:Key="Error.BadModules.Warning.Epilog" xml:space="preserve">It is recommended to block injection at the system level via Windows Security: App &amp; browser control → Exploit protection → Exploit protection settings → Program settings → Add MAA.exe → Set "Disable extension points" to "Override system settings - On", then restart MAA.&#x0a;&#x0a;You may also try adding MAA to the exclusion list of the relevant software, or uninstall the related software and check if the problem persists.</system:String>
     <system:String x:Key="Error.BadModules.Warning.Fallback">Additionally, the system's dialog component has been damaged and crashed — all subsequent dialogs may fail to display, and other system functionality may also be affected. Click "Yes" to suppress this warning, or "No" to dismiss for now.</system:String>
@@ -1850,6 +1850,44 @@ When difficulty ≥ N6, 6★ Hope cost +1; some squads may be unable to recruit 
     <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">It is recommended to switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">System default GPU</system:String>
     <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">Unavailable</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Cpu">CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.DirectML">DirectML</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Unknown">Unknown</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.WebGPU">WebGPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button">Test OCR Compatibility</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button.Tip" xml:space="preserve">Verify OCR recognition compatibility on the selected GPU and inference backend using built-in test images.&#10;Only the test runs without restarting; switching the GPU or inference backend for actual tasks still requires restarting MAA.&#10;Tests run in an isolated process without affecting the current UI.</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Cancel">Cancel Test</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Actual">Actual</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ActualBackend">Actual Backend</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CaseFailed">Failed</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CasePassed">Passed</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Cases">Test Cases</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ClientType">Client Type</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Close">Close</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CopyReport">Copy Diagnostic Info</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Device">GPU Device</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Driver">Driver Info</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.EmptyText">(No text)</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Expected">Expected</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.FallbackReason">Fallback Reason</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.RequestedBackend">Selected Backend</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Score">Score</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Title">OCR Compatibility Test Details</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Char">Char OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.WithoutDet">No Det</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Word">Word OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Preparing">Initializing OCR test...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Progress">Testing OCR compatibility ({0}/{1})...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Cancelled">Test cancelled</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Crashed">Test failed: worker process crashed (exit code: {0})</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.FallbackToCpu">Test failed: GPU initialization failed and fell back to CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Passed">Test passed ({0}/{1}, backend: {2})</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.RecognitionFailed">Test failed: {0}/{1} case(s) had recognition issues (backend: {2})</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.SetupError">Unable to start test: {0}</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.TimedOut">Test failed: timed out</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.CpuFailed">OCR recognition failed in CPU mode. Please verify that program files and resources are intact.</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.SwitchBackendOrDisableGpu">The selected GPU or driver has compatibility issues with this backend. Try switching to another inference backend, updating the graphics driver, or setting ｢{key=Settings.Performance.UseGpuForInference}｣ to ｢{key=Settings.Performance.Gpu.Disable}｣.</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.ViewDetails">View Details</system:String>
     <system:String x:Key="Settings.Performance.Title">Performance</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">Use GPU for inference acceleration</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">Using GPU inference can significantly reduce CPU load with minimal GPU usage</system:String>
