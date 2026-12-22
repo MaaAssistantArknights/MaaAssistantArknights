@@ -292,6 +292,7 @@ private:
         { "hunter", battle::SubRole::Sniper_Hunter },
         { "loopshooter", battle::SubRole::Sniper_LoopShooter },
         { "skybreaker", battle::SubRole::Sniper_SkyBreaker },
+        { "mechanizedrifleman", battle::SubRole::Sniper_MechRifleman },
 
         { "corecaster", battle::SubRole::Caster_CoreCaster },
         { "splashcaster", battle::SubRole::Caster_SplashCaster },
