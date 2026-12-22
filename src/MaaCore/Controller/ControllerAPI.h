@@ -17,6 +17,7 @@ enum class ControllerType
     MacPlayTools,
 #ifdef _WIN32
     Win32,
+    Wsa,
 #endif
     ModAvd,
 #if ASST_WITH_EMULATOR_EXTRAS
