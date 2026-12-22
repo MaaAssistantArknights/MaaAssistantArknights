@@ -1,6 +1,7 @@
 #include "OcrEvaluator.h"
 
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 
 #include "MaaUtils/ImageIo.h"
@@ -10,6 +11,18 @@
 
 namespace asst
 {
+static bool has_non_finite_score(const OCRer::RawCache& raw_cache)
+{
+    for (const auto& entry : raw_cache.entries) {
+        for (const auto& res : entry.results) {
+            if (!std::isfinite(res.score)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 std::optional<cv::Mat> OcrEvaluator::load_eval_image(const std::string& utf8_path)
 {
     cv::Mat image = MAA_NS::imread(utils::path(utf8_path));
@@ -46,11 +59,24 @@ OcrEvalOutcome OcrEvaluator::eval_case(const OcrEvalCase& eval_case)
         OCRer analyzer(*image_opt, eval_case.roi);
         analyzer.set_use_char_model(eval_case.use_char_model);
         analyzer.set_without_det(eval_case.without_det);
-        auto results_opt = analyzer.analyze();
-        if (results_opt) {
-            outcome.results = std::move(*results_opt);
+        OCRer::RawCache raw_cache;
+        auto results_opt = analyzer.analyze(&raw_cache);
+        if (raw_cache.entries.empty()) {
+            outcome.error = "OCR ROI is empty";
         }
-        outcome.ok = true;
+        else if (!pack.last_recognize_ok()) {
+            outcome.error =
+                pack.last_recognize_error().empty() ? "OCR recognition failed" : pack.last_recognize_error();
+        }
+        else if (has_non_finite_score(raw_cache)) {
+            outcome.error = "non-finite OCR score detected";
+        }
+        else {
+            if (results_opt) {
+                outcome.results = std::move(*results_opt);
+            }
+            outcome.ok = true;
+        }
     }
     catch (const std::exception& e) {
         LogError << __FUNCTION__ << eval_case.image_path << e.what();

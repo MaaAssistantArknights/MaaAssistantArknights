@@ -121,8 +121,13 @@ bool OcrPack::load_with_override(const std::filesystem::path& base_path, const s
 
 OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi)
 {
+    m_last_recognize_ok = true;
+    m_last_recognize_error.clear();
+
     if (!check_and_load()) {
-        Log.error(__FUNCTION__, "check_and_load failed");
+        m_last_recognize_ok = false;
+        m_last_recognize_error = "OCR pipeline initialization failed";
+        LogError << __FUNCTION__ << "check_and_load failed";
         return {};
     }
 

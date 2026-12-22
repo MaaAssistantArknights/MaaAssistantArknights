@@ -68,6 +68,10 @@ public:
 
     [[nodiscard]] const OcrRuntimeStatus& runtime_status() const noexcept { return m_runtime_status; }
 
+    [[nodiscard]] bool last_recognize_ok() const noexcept { return m_last_recognize_ok; }
+
+    [[nodiscard]] const std::string& last_recognize_error() const noexcept { return m_last_recognize_error; }
+
     ResultsVec recognize(const cv::Mat& image, bool without_det = false, const std::optional<Rect>& base_roi = {});
 
 protected:
@@ -86,6 +90,8 @@ protected:
     std::optional<GpuDeviceSelector> m_gpu_selector = std::nullopt;
     bool m_gpu_active = false;
     OcrRuntimeStatus m_runtime_status;
+    bool m_last_recognize_ok = true;
+    std::string m_last_recognize_error;
 };
 
 class WordOcr final : public MAA_NS::SingletonHolder<WordOcr>, public OcrPack

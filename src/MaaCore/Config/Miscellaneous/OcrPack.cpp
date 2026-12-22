@@ -202,8 +202,14 @@ bool OcrPack::load_with_override(const std::filesystem::path& base_path, const s
 
 OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi)
 {
+    m_last_recognize_ok = true;
+    m_last_recognize_error.clear();
+
     if (!check_and_load()) {
-        Log.error(__FUNCTION__, "check_and_load failed");
+        m_last_recognize_ok = false;
+        m_last_recognize_error = m_runtime_status.fallback_reason.empty() ? "OCR pipeline initialization failed"
+                                                                          : m_runtime_status.fallback_reason;
+        LogError << __FUNCTION__ << "check_and_load failed:" << m_last_recognize_error;
         return {};
     }
 
@@ -215,15 +221,25 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
     // 推荐在挂调试器的情况下禁用 GPU 推理
     // 或等待两轮 Predict 卡个几十秒之后正常运行
     auto start_time = std::chrono::steady_clock::now();
+    bool predicted = false;
     if (!without_det) {
-        m_impl->ocr->Predict(image, &ocr_result);
+        predicted = m_impl->ocr->Predict(image, &ocr_result);
     }
     else {
         std::string rec_text;
         float rec_score = 0;
-        m_impl->rec->Predict(image, &rec_text, &rec_score);
-        ocr_result.text.emplace_back(std::move(rec_text));
-        ocr_result.rec_scores.emplace_back(rec_score);
+        predicted = m_impl->rec->Predict(image, &rec_text, &rec_score);
+        if (predicted) {
+            ocr_result.text.emplace_back(std::move(rec_text));
+            ocr_result.rec_scores.emplace_back(rec_score);
+        }
+    }
+
+    if (!predicted) {
+        m_last_recognize_ok = false;
+        m_last_recognize_error = without_det ? "OCR recognizer inference failed" : "OCR pipeline inference failed";
+        LogError << __FUNCTION__ << m_last_recognize_error;
+        return {};
     }
 
 #ifdef ASST_DEBUG
