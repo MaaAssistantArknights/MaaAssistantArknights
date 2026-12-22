@@ -20,6 +20,7 @@ permissions:
 concurrency:
   group: ${{ github.ref == 'refs/heads/dev-v2' && github.workflow || format('{0}-invalid-{1}', github.workflow, github.run_id) }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   sync-resource:
@@ -104,13 +105,23 @@ jobs:
                   break
               fi
 
-              ts=$(date -u '+%Y-%m-%d %H:%M:%S.000')
+              old_ts=$(jq -r '.last_updated // ""' resource/version.json)
+              maa_ts=$(jq -r '.last_updated // ""' MaaResource/resource/version.json 2>/dev/null || true)
+              next_epoch=$(date -u +%s)
+              for existing_ts in "$old_ts" "$maa_ts"; do
+                  if [ -n "$existing_ts" ] && existing_epoch=$(date -u -d "${existing_ts%.*}" +%s 2>/dev/null); then
+                      if [ "$existing_epoch" -ge "$next_epoch" ]; then
+                          next_epoch=$((existing_epoch + 1))
+                      fi
+                  fi
+              done
+              ts=$(date -u -d "@$next_epoch" '+%Y-%m-%d %H:%M:%S.000')
               jq --indent 4 --arg ts "$ts" '.last_updated = $ts' resource/version.json > resource/version.tmp.json
               mv resource/version.tmp.json resource/version.json
               git add resource/version.json
               if git diff --cached --quiet; then
-                  pushed=true
-                  break
+                  echo "resource/version.json was not updated (last_updated=$ts)" >&2
+                  exit 1
               fi
 
               git commit -m "chore: bump resource version"
@@ -145,17 +156,43 @@ jobs:
         env:
           COMMIT_MSG: ${{ steps.bump.outputs.commit_msg }}
         run: |
-          mkdir -p MaaResource/resource
-          cd MaaResource/resource
-          find . -mindepth 1 -maxdepth 1 ! -name '.gitignore' -exec rm -rf -- {} +
-          find ../../resource -mindepth 1 -maxdepth 1 ! -name '.gitignore' -exec cp -rf -t . -- {} +
-          cd ..
+          cd MaaResource
+          target_branch=$(git symbolic-ref --short HEAD)
+          pushed=false
+          for attempt in 1 2 3; do
+              if [ "$attempt" -gt 1 ]; then
+                  git fetch origin "refs/heads/$target_branch" --depth=1 --no-tags
+                  git reset --hard FETCH_HEAD
+              fi
 
-          git add -A
-          git status
-          if git diff --cached --quiet; then
-              echo "No changes to sync to MaaResource"
-              exit 0
+              mkdir -p resource
+              (
+                  cd resource
+                  find . -mindepth 1 -maxdepth 1 ! -name '.gitignore' -exec rm -rf -- {} +
+                  find ../../resource -mindepth 1 -maxdepth 1 ! -name '.gitignore' -exec cp -rf -t . -- {} +
+              )
+
+              git add -A
+              git status
+              if git diff --cached --quiet; then
+                  echo "No changes to sync to MaaResource"
+                  pushed=true
+                  break
+              fi
+
+              git commit -m "$COMMIT_MSG"
+              if git push origin "HEAD:refs/heads/$target_branch"; then
+                  pushed=true
+                  break
+              fi
+
+              if [ "$attempt" -lt 3 ]; then
+                  echo "MaaResource push rejected on attempt $attempt, retrying..."
+                  sleep 2
+              fi
+          done
+
+          if [ "$pushed" != "true" ]; then
+              echo "Failed to push synced resources to MaaResource after 3 attempts" >&2
+              exit 1
           fi
-          git commit -m "$COMMIT_MSG"
-          git push
