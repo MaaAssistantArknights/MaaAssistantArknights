@@ -441,9 +441,9 @@
         "text": ["Recruit support", "Recruit Support"]
     },
     "Store@EnterTicketStore": {
+        "roi_Doc": "只含标签文字。范围带上标签图标时，标签选中后常误识别为 Certifcate、Cerificate 等",
         "text": ["Certificate"],
-        "roi": [776, 78, 138, 56],
-        "roi_Doc": "只含标签文字。范围带上标签图标时，标签选中后常误识别为 Certifcate、Cerificate 等"
+        "roi": [776, 78, 138, 56]
     },
     "Store@ChooseMaxAmount": {
         "text": ["Max"]
