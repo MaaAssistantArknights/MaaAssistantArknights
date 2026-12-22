@@ -25,6 +25,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using JetBrains.Annotations;
 using MaaWpfGui.Utilities.ValueType;
+using Serilog;
 
 namespace MaaWpfGui.Extensions.UIBehaviors;
 
@@ -35,6 +36,8 @@ namespace MaaWpfGui.Extensions.UIBehaviors;
 public static class ComboBoxDisabledItemBehavior
 {
     private const long TextSearchTimeoutMs = 1000;
+
+    private static readonly ILogger _logger = Log.ForContext(typeof(ComboBoxDisabledItemBehavior));
 
     private static readonly Type? _itemNavigateArgsType =
         typeof(ItemsControl).GetNestedType("ItemNavigateArgs", BindingFlags.NonPublic);
@@ -332,8 +335,9 @@ public static class ComboBoxDisabledItemBehavior
         {
             return _highlightedElementProperty.GetValue(comboBox) as ComboBoxItem;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to read ComboBox HighlightedElement");
             return null;
         }
     }
@@ -350,9 +354,9 @@ public static class ComboBoxDisabledItemBehavior
                 _navigateToItemMethod.Invoke(comboBox, [comboBox.Items[index], index, navArgs]);
                 return;
             }
-            catch
+            catch (Exception ex)
             {
-                // 反射降级到公开 API
+                _logger.Debug(ex, "Failed to navigate ComboBox item via internal NavigateToItem; falling back to public API");
             }
         }
 
@@ -365,9 +369,9 @@ public static class ComboBoxDisabledItemBehavior
                 panel.UpdateLayout();
                 cbi = comboBox.ItemContainerGenerator.ContainerFromIndex(index) as ComboBoxItem;
             }
-            catch
+            catch (Exception ex)
             {
-                // 虚拟化面板未就绪时跳过聚焦
+                _logger.Debug(ex, "Failed to bring virtualized ComboBox item {Index} into view", index);
             }
         }
 
