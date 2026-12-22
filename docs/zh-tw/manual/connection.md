@@ -244,6 +244,18 @@ AVD 截圖增強模式在 MaaFramework 中實現，必須選擇 MaaFwAdb 觸控�
 
 ARPS 僅在常規 ADB 控制器中實作，不支援 `MaaFwAdb` 觸控模式（請使用 `MaaTouch` 等其他觸控模式）。ARPS 未能生效時 MAA 會停止任務並提示，請檢查 Android 版本與 ADB 連線，或改用 `通用模式`。
 
+### 在 Windows 上使用 PlayTools 連線
+
+Windows 桌面版 MAA（WPF）可以直接連線至支援 PlayTools 通訊協定的用戶端，無需 ADB 或模擬器。
+
+1. 先啟動用戶端，確認已開啟 PlayTools 連線。
+
+2. 在 `設定` - `連線設定` 中，將 `連線類型` 設為 `PlayTools`。若出現重新啟動的提示，請先重新啟動 MAA 再連線。
+
+3. 在 `連線位址` 中按 `host:port` 格式填入用戶端提供的位址，預設為 `127.0.0.1:1717`。
+
+4. 點選 `截圖測試`，確認預覽中顯示的是該用戶端的畫面。
+
 ## 觸控模式
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch)：基於 C 語言編寫的 Android 觸控事件驅動程式，透過操作 `evdev` 裝置，提供 Socket 介面供外部程式觸發觸控事件與手勢。自 Android 10 開始，若系統的 SELinux 為 `Enforcing`（強制）模式，Minitouch 將無法運作。<sup>[來源](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup>（預設）

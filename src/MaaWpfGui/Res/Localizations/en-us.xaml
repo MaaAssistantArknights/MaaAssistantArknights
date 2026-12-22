@@ -853,10 +853,12 @@ Please ensure only the target emulator is running during detection. Running mult
     <system:String x:Key="Connection.Config.MuMuArm">MuMu Player (Windows ARM)</system:String>
     <system:String x:Key="Connection.Config.Nox">Nox</system:String>
     <system:String x:Key="Connection.Config.PC">Arknights PC Client (Community-maintained)</system:String>
+    <system:String x:Key="Connection.Config.PlayTools">PlayTools</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">2nd Resolution</system:String>
     <system:String x:Key="Connection.Config.WSA">Old version of WSA</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">Connection Failed</system:String>
+    <system:String x:Key="Connection.ConnectSuccess">Connected</system:String>
     <system:String x:Key="Connection.Connecting">Connecting to emulator……</system:String>
     <system:String x:Key="Connection.EmulatorException">Error in emulator detection\nPlease use administrator privileges to open this software\nor set connection manually</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">No emulator detected\nPlease make sure the emulator is running\nIf the emulator is started with administrator privileges, please run this software as administrator\nIf still not detected, please set the connection manually</system:String>
@@ -933,6 +935,9 @@ Note:
     <system:String x:Key="Connection.MultipleEmulatorsDetected">Multiple emulator installation paths detected, please select the path you want to use:</system:String>
     <system:String x:Key="Connection.MultipleEmulatorsDetectedForConnection">Multiple emulators detected, please select the emulator you want to connect to:</system:String>
     <system:String x:Key="Connection.MuteGameWhileRunning">Mute the game while tasks are running</system:String>
+    <system:String x:Key="Connection.PlatformChangeRestart">Restart MAA to apply the new connection preset.</system:String>
+    <system:String x:Key="Connection.PlayTools.Address.Tip" xml:space="preserve">Start the PlayTools-compatible client first.&#10;No ADB or emulator is required.&#10;Enter the client’s address in host:port format (default: 127.0.0.1:1717).</system:String>
+    <system:String x:Key="Connection.PlayTools.CheckSettings">Make sure the PlayTools-compatible client is running and the connection address is correct.</system:String>
     <system:String x:Key="Connection.PleaseSelectItem">Please select an item</system:String>
     <system:String x:Key="Connection.RestartAdb">Trying to restart the ADB Server</system:String>
     <system:String x:Key="Connection.RetryOnDisconnected">Retry launching the emulator when ADB connection fails</system:String>

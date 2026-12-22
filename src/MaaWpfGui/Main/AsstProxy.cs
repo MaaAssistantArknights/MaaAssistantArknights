@@ -502,11 +502,31 @@ public class AsstProxy
         AsstSetUserDir(PathsHelper.BaseDir);
     }
 
+    private readonly System.Threading.Lock _resourceLoadLock = new();
+    private volatile string? _loadedPlatformDiff;
+    private bool _platformLoadFailed;
+
+    // Core 对任务字段做增量合并，重读基础资源无法撤销已加载的 PC 或 iOS 覆盖项。
+    public bool RequiresPlatformRestart => NeedsPlatformRestart(_loadedPlatformDiff, SettingsViewModel.ConnectSettings.PlatformDiff);
+
+    private static bool NeedsPlatformRestart(string? loaded, string? requested) =>
+        loaded != null && loaded != requested;
+
     /// <summary>
     /// 加载全局资源。新版 core 全惰性加载资源，所以可以无脑调用
     /// </summary>
     /// <returns>是否成功。</returns>
     public bool LoadResource()
+    {
+        lock (_resourceLoadLock)
+        {
+            // 暂不重启时，资源更新也继续使用当前进程已加载的平台。
+            var platform = SettingsViewModel.ConnectSettings.PlatformDiff;
+            return LoadResourceCore(NeedsPlatformRestart(_loadedPlatformDiff, platform) ? _loadedPlatformDiff : platform);
+        }
+    }
+
+    private bool LoadResourceCore(string? platformDiff)
     {
         using var log = new LogScope(_logger);
 
@@ -542,11 +562,12 @@ public class AsstProxy
             loaded &= LoadResIfExists(globalRes) && LoadResIfExists(globalCacheRes);
         }
 
-        // 使用窗口绑定模式时，额外加载 PC 平台差异资源
-        if (SettingsViewModel.ConnectSettings.IsPCConnectConfig)
+        if (loaded && platformDiff != null)
         {
-            string pcPlatformRes = Path.Combine(mainRes, "platform_diff", "PC", "resource");
-            loaded &= LoadResIfExists(pcPlatformRes);
+            // 失败时也可能已有部分字段被合并，只能重试同平台。
+            _loadedPlatformDiff = platformDiff;
+            loaded = LoadResIfExists(Path.Combine(mainRes, "platform_diff", platformDiff, "resource"));
+            _platformLoadFailed = !loaded;
         }
 
         return loaded;
@@ -776,9 +797,9 @@ public class AsstProxy
             ShowResourceBrokenPrompt();
         }
 
-        AsstSetInstanceOption(InstanceOptionKey.TouchMode, SettingsViewModel.ConnectSettings.TouchMode.ToCustomString());
+        AsstSetInstanceOption(InstanceOptionKey.TouchMode, SettingsViewModel.ConnectSettings.EffectiveTouchMode.ToCustomString());
         AsstSetInstanceOption(InstanceOptionKey.DeploymentWithPause, SettingsViewModel.GameSettings.DeploymentWithPause ? "1" : "0");
-        AsstSetInstanceOption(InstanceOptionKey.AdbLiteEnabled, SettingsViewModel.ConnectSettings.AdbLiteEnabled ? "1" : "0");
+        AsstSetInstanceOption(InstanceOptionKey.AdbLiteEnabled, SettingsViewModel.ConnectSettings.IsAdbConnectConfig && SettingsViewModel.ConnectSettings.AdbLiteEnabled ? "1" : "0");
         _runningState.SetInit(true);
 
         // Core 资源损坏待修复：修复完成重启前任务不可启动，也不进入启动自动运行
@@ -810,7 +831,7 @@ public class AsstProxy
                 bool isPcConnection = SettingsViewModel.ConnectSettings.IsPCConnectConfig;
                 bool openConnectionTarget = isPcConnection
                     ? SettingsViewModel.StartSettings.OpenPcClientAfterLaunch
-                    : SettingsViewModel.StartSettings.OpenEmulatorAfterLaunch;
+                    : SettingsViewModel.ConnectSettings.IsAdbConnectConfig && SettingsViewModel.StartSettings.OpenEmulatorAfterLaunch;
 
                 // 更新重启链写入的 --skip-startup-auto-run：跳过启动后自动开任务/连接目标
                 if (Bootstrapper.ShouldSkipStartupAutoRun)
@@ -846,7 +867,10 @@ public class AsstProxy
                     _runningState.BeginRun(RunOwner.TaskQueue);
                 }
 
-                await Task.Run(() => SettingsViewModel.StartSettings.TryToStartConnectionTarget(true));
+                if (openConnectionTarget)
+                {
+                    await Task.Run(() => SettingsViewModel.StartSettings.TryToStartConnectionTarget(true));
+                }
 
                 // 一般是点了“停止”按钮了
                 if (_runningState.GetStopping())
@@ -1049,7 +1073,7 @@ public class AsstProxy
                 Connected = true;
                 _connectedAdb = details["details"]!["adb"]!.ToString();
                 _connectedAddress = details["details"]!["address"]!.ToString();
-                SettingsViewModel.ConnectSettings.ConnectAddress = _connectedAddress;
+                SettingsViewModel.ConnectSettings.SetAdbAddress(_connectedAddress);
                 _lastConnectionError = string.Empty;
 
                 // MuMuExtrasInputStatus 在 Core 连接流程的 Connected 之后才发，此处清残留由本次报告重建；
@@ -1408,7 +1432,7 @@ public class AsstProxy
             return;
         }
 
-        if (!HasPrintedScreencapWarning && !SettingsViewModel.ConnectSettings.IsPCConnectConfig)
+        if (!HasPrintedScreencapWarning && SettingsViewModel.ConnectSettings.IsAdbConnectConfig)
         {
             static void AddLog(string message, string color)
             {
@@ -3360,14 +3384,49 @@ public class AsstProxy
     public bool AsstConnect(ref string error, out bool windowNotFound)
     {
         windowNotFound = false;
+        var settings = SettingsViewModel.ConnectSettings;
+        var mode = settings.ConnectConfig;
+        var address = settings.GetConnectAddress(mode);
+        var platform = ConnectSettingsUserControlModel.GetPlatformDiff(mode);
+
+        lock (_resourceLoadLock)
+        {
+            if (NeedsPlatformRestart(_loadedPlatformDiff, platform))
+            {
+                error = LocalizationHelper.GetString("Connection.PlatformChangeRestart");
+                return false;
+            }
+
+            // 在首次连接前按基础资源、区服、平台的顺序补载差异资源。
+            if (platform != null && (_loadedPlatformDiff != platform || _platformLoadFailed) && !LoadResourceCore(platform))
+            {
+                error = LocalizationHelper.GetString("TaskQueue.LoadResourceFailed");
+                return false;
+            }
+        }
 
         // 如果启用了 AttachWindow 模式，则使用窗口绑定而非 ADB 连接
-        if (SettingsViewModel.ConnectSettings.IsPCConnectConfig)
+        if (mode == ConnectConfig.PC)
         {
             return AsstAttachWindowConnect(ref error, out windowNotFound);
         }
 
-        return AsstAdbConnect(ref error);
+        if (mode == ConnectConfig.PlayTools)
+        {
+            // PlayTools 没有 ADB 的 Connected 回调。每次连接直接握手，不额外探测端口。
+            _lastConnectionError = string.Empty;
+            AsstSetInstanceOption(InstanceOptionKey.ClientType, string.Empty);
+            Connected = AsstSetInstanceOption(InstanceOptionKey.TouchMode, TouchMode.MacPlayTools.ToCustomString())
+                && AsstConnect(GetHandle(), string.Empty, address, nameof(ConnectConfig.General));
+            if (!Connected)
+            {
+                error = LocalizationHelper.GetString("Connection.ConnectFailed") + "\n" + LocalizationHelper.GetString("Connection.PlayTools.CheckSettings");
+            }
+
+            return Connected;
+        }
+
+        return AsstAdbConnect(ref error, mode, address);
     }
 
     /// <summary>
@@ -3600,8 +3659,10 @@ public class AsstProxy
     /// 通过 ADB 连接模拟器。
     /// </summary>
     /// <param name="error">具体的连接错误。</param>
+    /// <param name="mode">连接配置。</param>
+    /// <param name="connectAddress">ADB 地址。</param>
     /// <returns>是否成功。</returns>
-    private bool AsstAdbConnect(ref string error)
+    private bool AsstAdbConnect(ref string error, ConnectConfig mode, string connectAddress)
     {
         _lastConnectionError = string.Empty;
 
@@ -3631,7 +3692,7 @@ public class AsstProxy
             AsstSetConnectionExtrasArps(arps.Config);
         }
 
-        switch (SettingsViewModel.ConnectSettings.ConnectConfig)
+        switch (mode)
         {
             case ConnectConfig.WSA:
             case ConnectConfig.Androws:
@@ -3644,14 +3705,22 @@ public class AsstProxy
 
         if (SettingsViewModel.ConnectSettings.AutoDetectConnection)
         {
-            if (!AutoDetectConnection(ref error))
+            if (!AutoDetectConnection(ref error, mode, connectAddress))
             {
                 return false;
+            }
+
+            // 自动检测可能选中另一款模拟器及其地址。
+            var detectedMode = SettingsViewModel.ConnectSettings.ConnectConfig;
+            if (detectedMode is not (ConnectConfig.PC or ConnectConfig.PlayTools))
+            {
+                mode = detectedMode;
+                connectAddress = SettingsViewModel.ConnectSettings.GetConnectAddress(mode);
             }
         }
 
         if (Connected && _connectedAdb == SettingsViewModel.ConnectSettings.AdbPath &&
-            _connectedAddress == SettingsViewModel.ConnectSettings.ConnectAddress)
+            _connectedAddress == connectAddress)
         {
             var actualConnectionStatus = CheckConnection(_connectedAdb, _connectedAddress);
             if (!actualConnectionStatus)
@@ -3681,7 +3750,7 @@ public class AsstProxy
             }
         }
 
-        bool ret = AsstConnect(GetHandle(), SettingsViewModel.ConnectSettings.AdbPath, SettingsViewModel.ConnectSettings.ConnectAddress, SettingsViewModel.ConnectSettings.ConnectConfig.ToString());
+        bool ret = AsstConnect(GetHandle(), SettingsViewModel.ConnectSettings.AdbPath, connectAddress, mode.ToString());
 
         // 如果连接失败，等待回调完成以获取详细错误信息
         if (!ret)
@@ -3692,7 +3761,7 @@ public class AsstProxy
         // 尝试默认的备选端口
         if (!ret && SettingsViewModel.ConnectSettings.AutoDetectConnection)
         {
-            if (SettingsViewModel.ConnectSettings.DefaultAddress.TryGetValue(SettingsViewModel.ConnectSettings.ConnectConfig.ToString(), out var value))
+            if (SettingsViewModel.ConnectSettings.DefaultAddress.TryGetValue(mode.ToString(), out var value))
             {
                 foreach (var address in value
                              .TakeWhile(_ => !_runningState.GetIdle()))
@@ -3705,7 +3774,7 @@ public class AsstProxy
                         return false;
                     }
 
-                    ret = AsstConnect(handle, SettingsViewModel.ConnectSettings.AdbPath, address, SettingsViewModel.ConnectSettings.ConnectConfig.ToString());
+                    ret = AsstConnect(handle, SettingsViewModel.ConnectSettings.AdbPath, address, mode.ToString());
                     if (!ret)
                     {
                         continue;
@@ -3745,9 +3814,9 @@ public class AsstProxy
         return ret;
     }
 
-    private static bool AutoDetectConnection(ref string error)
+    private static bool AutoDetectConnection(ref string error, ConnectConfig mode, string connectAddress)
     {
-        if (SettingsViewModel.ConnectSettings.ConnectConfig == ConnectConfig.MuMuArm)
+        if (mode == ConnectConfig.MuMuArm)
         {
             return SettingsViewModel.ConnectSettings.DetectAdbConfig(ref error);
         }
@@ -3756,7 +3825,7 @@ public class AsstProxy
         bool adbResult = !string.IsNullOrEmpty(adbPath) &&
                          File.Exists(adbPath) &&
                          Path.GetFileName(adbPath).Contains("adb", StringComparison.InvariantCultureIgnoreCase) &&
-                         CheckConnection(adbPath, SettingsViewModel.ConnectSettings.ConnectAddress);
+                         CheckConnection(adbPath, connectAddress);
 
         if (adbResult)
         {

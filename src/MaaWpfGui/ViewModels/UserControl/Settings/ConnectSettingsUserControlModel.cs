@@ -77,7 +77,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         };
 
         // 从配置恢复时，若 MuMu 截图增强已启用，需将 MuMu 触控加入下拉列表
-        if (ExtraConfig is MuMu12Extra { Enable: true })
+        if (IncludeMuMuTouch)
         {
             if (!TouchModeList.Items.Any(item => item.Value == TouchMode.MumuExtras))
             {
@@ -115,6 +115,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (ConnectConfig.Nox, "Connection.Config.Nox"),
         (ConnectConfig.XYAZ, "Connection.Config.XYAZ"),
         (ConnectConfig.PC, "Connection.Config.PC"),
+        (ConnectConfig.PlayTools, "Connection.Config.PlayTools"),
         (ConnectConfig.WSA, "Connection.Config.WSA"),
         (ConnectConfig.Compatible, "Connection.Config.Compatible"),
         (ConnectConfig.SecondResolution, "Connection.Config.SecondResolution"),
@@ -162,12 +163,19 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
     public ObservableCollection<string> ConnectAddressHistory { get; set => SetAndNotify(ref field, value); } = [];
 
+    private string _adbAddress = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address;
+    private string _playToolsAddress = ConfigFactory.CurrentConfig.Gui.ConnectSettings.PlayToolsAddress;
+
+    internal string GetConnectAddress(ConnectConfig mode) => mode == ConnectConfig.PlayTools ? _playToolsAddress : _adbAddress;
+
     /// <summary>
     /// Gets or sets the connection address.
     /// </summary>
+    [PropertyDependsOn(nameof(ConnectConfig))]
     public string ConnectAddress
     {
-        get; set {
+        get => GetConnectAddress(ConnectConfig);
+        set {
             value = value
                 .Replace(" ", string.Empty)
                 .Replace("：", ":")
@@ -182,13 +190,28 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
             Instances.AsstProxy.Connected = false;
 
-            UpdateConnectionHistory(value);
-
-            SetAndNotify(ref field, value);
-            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address = value;
-            Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
+            if (IsPlayToolsConnectConfig)
+            {
+                SetAndNotify(ref _playToolsAddress, value);
+                ConfigFactory.CurrentConfig.Gui.ConnectSettings.PlayToolsAddress = value;
+                Instances.SettingsViewModel.UpdateWindowTitle();
+            }
+            else
+            {
+                SetAdbAddress(value);
+            }
         }
-    } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address;
+    }
+
+    internal void SetAdbAddress(string address)
+    {
+        if (SetAndNotify(ref _adbAddress, address, nameof(ConnectAddress)))
+        {
+            UpdateConnectionHistory(address);
+            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address = address;
+            Instances.SettingsViewModel.UpdateWindowTitle();
+        }
+    }
 
     private void UpdateConnectionHistory(string address)
     {
@@ -257,19 +280,54 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     {
         get;
         set {
+            var previousPlatform = PlatformDiff;
             Instances.AsstProxy.Connected = false;
             SetAndNotify(ref field, value);
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
             Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
 
             // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
-            var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
-            OnMuMuExtrasEnableChanged(mumuEnabled);
+            OnMuMuExtrasEnableChanged(IncludeMuMuTouch);
 
             // ARPS 仅支持 AdbController 链路，切换时隐藏或恢复 MaaFwAdb 触控选项
             OnArpsConfigChanged(value == ConnectConfig.ARPS);
+
+            if (previousPlatform != PlatformDiff)
+            {
+                TestLinkInfo = string.Empty;
+                if (_runningState.GetInit())
+                {
+                    UpdateInstanceSettings();
+                    if (Instances.AsstProxy.RequiresPlatformRestart)
+                    {
+                        SettingsViewModel.AskRestartToApplySettings();
+                    }
+                }
+            }
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+
+    [PropertyDependsOn(nameof(ConnectConfig))]
+    public bool IsPlayToolsConnectConfig => ConnectConfig == ConnectConfig.PlayTools;
+
+    [PropertyDependsOn(nameof(ConnectConfig))]
+    public bool IsAdbConnectConfig => !IsPCConnectConfig && !IsPlayToolsConnectConfig;
+
+    // PlayTools 下触控列表不可见，保留已选的 MuMu 触控以便切回模拟器。
+    private bool IncludeMuMuTouch => _extras.Mumu12.Enable &&
+        (ConnectConfig == ConnectConfig.MuMuEmulator12 || (IsPlayToolsConnectConfig && TouchMode == TouchMode.MumuExtras));
+
+    [PropertyDependsOn(nameof(ConnectConfig), nameof(TouchMode))]
+    public TouchMode EffectiveTouchMode => IsPlayToolsConnectConfig ? TouchMode.MacPlayTools : TouchMode;
+
+    [PropertyDependsOn(nameof(ConnectConfig))]
+    public string? PlatformDiff => GetPlatformDiff(ConnectConfig);
+
+    internal static string? GetPlatformDiff(ConnectConfig mode) => mode switch {
+        ConnectConfig.PC => "PC",
+        ConnectConfig.PlayTools => "iOS",
+        _ => null,
+    };
 
     [PropertyDependsOn(nameof(ConnectConfig))]
     public ExtraConfig? ExtraConfig => ConnectConfig switch {
@@ -457,6 +515,11 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     /// <returns>Whether the operation is successful.</returns>
     public bool DetectAdbConfig(ref string error)
     {
+        if (!IsAdbConnectConfig)
+        {
+            return false;
+        }
+
         var adapter = new WinAdapter();
         List<WinAdapter.DetectedEmulatorInfo> emulators;
         WinAdapter.DetectedEmulatorInfo? selectedEmulator = null;
@@ -755,7 +818,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 break;
         }
 
-        TestLinkInfo = ScreencapTestCost;
+        TestLinkInfo = IsPlayToolsConnectConfig ? LocalizationHelper.GetString("Connection.ConnectSuccess") : ScreencapTestCost;
 
         if (_imagePopupWindow == null)
         {
@@ -825,7 +888,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     /// <returns>success</returns>
     public string? TryToSetBlueStacksHyperVAddress()
     {
-        if (string.IsNullOrEmpty(_bluestacksConfig))
+        if (!IsAdbConnectConfig || string.IsNullOrEmpty(_bluestacksConfig))
         {
             return string.Empty;
         }
@@ -956,10 +1019,10 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
     public void UpdateInstanceSettings()
     {
-        Instances.AsstProxy.AsstSetInstanceOption(InstanceOptionKey.TouchMode, TouchMode.ToCustomString());
+        Instances.AsstProxy.AsstSetInstanceOption(InstanceOptionKey.TouchMode, EffectiveTouchMode.ToCustomString());
         Instances.AsstProxy.AsstSetInstanceOption(InstanceOptionKey.DeploymentWithPause, SettingsViewModel.GameSettings.DeploymentWithPause ? "1" : "0");
-        Instances.AsstProxy.AsstSetInstanceOption(InstanceOptionKey.AdbLiteEnabled, AdbLiteEnabled ? "1" : "0");
-        Instances.AsstProxy.AsstSetInstanceOption(InstanceOptionKey.KillAdbOnExit, KillAdbOnExit ? "1" : "0");
+        Instances.AsstProxy.AsstSetInstanceOption(InstanceOptionKey.AdbLiteEnabled, IsAdbConnectConfig && AdbLiteEnabled ? "1" : "0");
+        Instances.AsstProxy.AsstSetInstanceOption(InstanceOptionKey.KillAdbOnExit, IsAdbConnectConfig && KillAdbOnExit ? "1" : "0");
     }
 
     /// <summary>
@@ -978,12 +1041,18 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     /// <summary>
     /// Gets a value indicating whether 当前可触发替换 ADB（非进行中）。
     /// </summary>
-    public bool CanReplaceAdb => !IsReplacingAdb;
+    [PropertyDependsOn(nameof(ConnectConfig))]
+    public bool CanReplaceAdb => IsAdbConnectConfig && !IsReplacingAdb;
 
     // UI 绑定的方法
     [UsedImplicitly]
     public async Task ReplaceAdb()
     {
+        if (!CanReplaceAdb)
+        {
+            return;
+        }
+
         IsReplacingAdb = true;
         try
         {

@@ -222,7 +222,7 @@
                                     Foreground="{DynamicResource InfoBrush}"
                                     Text="{DynamicResource Guide.Clarification}"
                                     TextWrapping="Wrap"
-                                    Visibility="{c:Binding !IsPCConnectConfig}" />
+                                    Visibility="{c:Binding IsAdbConnectConfig}" />
 
                                 <settings:ConnectSettingsUserControl x:Name="GuideConnectSettings" ShowAdvancedConnectSettings="False" />
                             </StackPanel>

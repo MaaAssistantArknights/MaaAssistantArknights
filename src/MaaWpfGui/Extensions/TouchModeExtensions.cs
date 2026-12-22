@@ -27,6 +27,7 @@ public static class TouchModeExtensions
             TouchMode.MaaFwAdb => "MaaFwAdb",
             TouchMode.MumuExtras => "MumuExtras",
             TouchMode.ModAvdExtras => "ModAvdExtras",
+            TouchMode.MacPlayTools => "MacPlayTools",
             _ => throw new ArgumentOutOfRangeException(nameof(touchMode), touchMode, null),
         };
     }

@@ -40,6 +40,12 @@ public partial class ConnectSettings : NotifyPropertyChangedWithValue, IJsonOnDe
 
     public void OnDeserialized()
     {
+        // PlayTools 的触控模式由连接配置决定，不占用用户的 ADB 触控设置。
+        if (TouchMode == TouchMode.MacPlayTools)
+        {
+            TouchMode = TouchMode.MiniTouch;
+        }
+
         // MuMu 触控仅在截图增强开启时可选，残留的 MumuExtras 会让下拉框选中项悬空、Core 派生的控制器无 extras 可用
         if (!Extras.Mumu12.IsEnabled && TouchMode == TouchMode.MumuExtras)
         {
@@ -64,6 +70,8 @@ public partial class ConnectSettings : NotifyPropertyChangedWithValue, IJsonOnDe
     public bool AdbReplaced { get; set; }
 
     public string Address { get; set; } = string.Empty;
+
+    public string PlayToolsAddress { get; set; } = "127.0.0.1:1717";
 
     public List<string> AddressHistory { get; set; } = [];
 

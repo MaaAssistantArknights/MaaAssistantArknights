@@ -100,7 +100,7 @@ public class StartUpTaskUserControlModel : TaskSettingsViewModel, StartUpTaskUse
 
             var task = new AsstStartUpTask() {
                 ClientType = clientType,
-                StartGame = SettingsViewModel.GameSettings.StartGame,
+                StartGame = SettingsViewModel.ConnectSettings.IsAdbConnectConfig && SettingsViewModel.GameSettings.StartGame,
                 AccountName = accountName,
             };
 

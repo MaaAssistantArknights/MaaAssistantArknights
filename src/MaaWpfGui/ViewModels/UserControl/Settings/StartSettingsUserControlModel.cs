@@ -439,7 +439,8 @@ public class StartSettingsUserControlModel : PropertyChangedBase
         bool openWithMaaLaunch,
         bool test)
     {
-        if (string.IsNullOrEmpty(settings.Path)
+        if (ConnectSettings.IsPlayToolsConnectConfig
+            || string.IsNullOrEmpty(settings.Path)
             || !File.Exists(settings.Path)
             || (!test && openWithMaaLaunch && !settings.OpenAfterMaaLaunch))
         {
@@ -499,7 +500,7 @@ public class StartSettingsUserControlModel : PropertyChangedBase
     /// </summary>
     public void RestartAdb()
     {
-        if (!ConnectSettings.AllowAdbRestart)
+        if (!ConnectSettings.IsAdbConnectConfig || !ConnectSettings.AllowAdbRestart)
         {
             return;
         }
@@ -535,6 +536,11 @@ public class StartSettingsUserControlModel : PropertyChangedBase
     /// </summary>
     public void ReconnectByAdb()
     {
+        if (!ConnectSettings.IsAdbConnectConfig)
+        {
+            return;
+        }
+
         string adbPath = ConnectSettings.AdbPath;
         string address = ConnectSettings.ConnectAddress;
 
@@ -564,7 +570,7 @@ public class StartSettingsUserControlModel : PropertyChangedBase
     /// </summary>
     public void HardRestartAdb()
     {
-        if (!ConnectSettings.AllowAdbHardRestart)
+        if (!ConnectSettings.IsAdbConnectConfig || !ConnectSettings.AllowAdbHardRestart)
         {
             return;
         }
