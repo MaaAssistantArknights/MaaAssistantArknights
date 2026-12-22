@@ -46,15 +46,19 @@ OcrEvalOutcome OcrEvaluator::eval_case(const OcrEvalCase& eval_case)
     OcrEvalOutcome outcome;
     OcrPack& pack = eval_case.use_char_model ? static_cast<OcrPack&>(CharOcr::get_instance()) : WordOcr::get_instance();
 
-    auto image_opt = load_eval_image(eval_case.image_path);
-    if (!image_opt) {
-        outcome.error = "failed to load image";
-        outcome.runtime_status = pack.runtime_status();
-        return outcome;
-    }
-
-    const auto start = std::chrono::steady_clock::now();
+    auto start = std::chrono::steady_clock::now();
+    bool measured = false;
     try {
+        auto image_opt = load_eval_image(eval_case.image_path);
+        if (!image_opt) {
+            outcome.error = "failed to load image";
+            outcome.runtime_status = pack.runtime_status();
+            return outcome;
+        }
+
+        start = std::chrono::steady_clock::now();
+        measured = true;
+
         // 不设 required/replace，返回 OCR 引擎原始识别文本，确保兼容校验直面模型输出
         OCRer analyzer(*image_opt, eval_case.roi);
         analyzer.set_use_char_model(eval_case.use_char_model);
@@ -87,8 +91,10 @@ OcrEvalOutcome OcrEvaluator::eval_case(const OcrEvalCase& eval_case)
         outcome.error = "unknown exception";
     }
 
-    outcome.elapsed_ms =
-        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    if (measured) {
+        outcome.elapsed_ms =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    }
     outcome.runtime_status = pack.runtime_status();
     return outcome;
 }
