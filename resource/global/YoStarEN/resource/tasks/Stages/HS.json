@@ -1,5 +1,6 @@
 {
     "HS-OpenOcr": {
+        "ocrReplace": [],
         "text": ["Here", "People", "Sows"]
     },
     "HSChapterToHS": {

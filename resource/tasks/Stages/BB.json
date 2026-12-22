@@ -25,7 +25,6 @@
             "终如",
             "如一"
         ],
-        "roi": [103, 538, 175, 25],
         "next": ["BBChapterToBB"]
     },
     "BBChapterToBB": {

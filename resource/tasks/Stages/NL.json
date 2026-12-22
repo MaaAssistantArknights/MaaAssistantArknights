@@ -1,11 +1,16 @@
 {
     "NL-OpenOpt": {
         "algorithm": "JustReturn",
-        "next": ["NL-Open"]
+        "next": ["NL-OpenOcr", "NL-Open"]
     },
     "NL-Open": {
-        "action": "ClickSelf",
-        "roi": [471, 0, 530, 711],
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["NLChapterToNL"]
+    },
+    "NL-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["长夜临光", "零号地块", "城市霓虹"],
         "next": ["NLChapterToNL"]
     },
     "NLChapterToNL": {

@@ -1,8 +1,5 @@
 {
-    "OD-OpenOpt": {
-        "next": ["OD-Open"]
-    },
-    "OD-Open": {
-        "template": "StageSideStory.png"
+    "OD-OpenOcr": {
+        "text": ["Originium Dust"]
     }
 }

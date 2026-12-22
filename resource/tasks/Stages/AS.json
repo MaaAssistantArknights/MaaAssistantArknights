@@ -30,7 +30,6 @@
             "珍宝",
             "宝库"
         ],
-        "roi": [103, 538, 175, 25],
         "next": ["ASChapterToAS"]
     },
     "ASChapterToAS": {

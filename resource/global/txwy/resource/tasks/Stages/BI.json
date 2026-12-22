@@ -1,15 +1,17 @@
 {
     "BI-OpenOpt": {
         "algorithm": "JustReturn",
-        "next": ["BI-Open"]
+        "next": ["BI-OpenOcr", "BI-Open"]
     },
     "BI-Open": {
-        "action": "ClickSelf",
-        "algorithm": "OcrDetect",
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["BIChapterToBI"]
+    },
+    "BI-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
         "next": ["BIChapterToBI"],
-        "postDelay": 2000,
-        "roi": [0, 500, 500, 150],
-        "text": ["風雪", "復刻", "活動", "開放"]
+        "text": ["風雪過境", "風雪"]
     },
     "BIChapterToBI": {
         "action": "ClickSelf",

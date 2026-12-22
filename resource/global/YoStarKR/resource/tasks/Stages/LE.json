@@ -1,7 +1,7 @@
 {
-    "LE-Open": {
+    "LE-OpenOcr": {
         "ocrReplace": [[" ", ""]],
-        "text": ["링거링에코스", "스테이지", "개방중"]
+        "text": ["링거링에코스", "링거링에코즈"]
     },
     "LEChapterToLE": {
         "ocrReplace": [[".*?전당", "붉은노을전당"]],

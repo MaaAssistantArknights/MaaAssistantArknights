@@ -1,14 +1,16 @@
 {
     "CV-OpenOpt": {
         "algorithm": "JustReturn",
-        "next": ["CV-Open"]
+        "next": ["CV-OpenOcr", "CV-Open"]
     },
     "CV-Open": {
-        "action": "ClickSelf",
-        "algorithm": "OcrDetect",
-        "text": ["不义之财", "已开放"],
-        "postDelay": 2000,
-        "roi": [0, 500, 500, 150],
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["CVChapterToCV"]
+    },
+    "CV-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["不义之财", "黑色舰船"],
         "next": ["CVChapterToCV"]
     },
     "CVChapterToCV": {

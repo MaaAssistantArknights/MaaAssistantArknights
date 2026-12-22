@@ -4,14 +4,13 @@
         "next": ["SL-OpenOcr", "SL-Open"]
     },
     "SL-Open": {
-        "baseTask": "SS-OpenOcr",
-        "text": ["火山", "旅梦"],
-        "roi": [505, 57, 462, 628],
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
         "next": ["SLChapterToSL"]
     },
     "SL-OpenOcr": {
         "baseTask": "SS-OpenOcr",
-        "text": ["火山", "旅梦"],
+        "text": ["火山", "旅梦", "城市寻宝", "岩浆冲浪"],
         "next": ["SLChapterToSL"]
     },
     "SLChapterToSL": {

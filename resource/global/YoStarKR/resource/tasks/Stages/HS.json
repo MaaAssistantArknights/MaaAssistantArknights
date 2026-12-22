@@ -1,5 +1,6 @@
 {
     "HS-OpenOcr": {
+        "ocrReplace": [],
         "text": ["회서리"]
     },
     "HSChapterToHS": {

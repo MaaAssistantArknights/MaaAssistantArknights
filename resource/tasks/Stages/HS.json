@@ -10,7 +10,7 @@
     },
     "HS-OpenOcr": {
         "baseTask": "SS-OpenOcr",
-        "text": ["怀黍离", "荒城", "核心"],
+        "text": ["怀黍离", "荒城", "核心", "大江北岸"],
         "ocrReplace": [["怀.*离", "怀黍离"]],
         "next": ["HSChapterToHS"]
     },

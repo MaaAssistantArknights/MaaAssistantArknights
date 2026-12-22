@@ -1,13 +1,16 @@
 {
     "DV-OpenOpt": {
         "algorithm": "JustReturn",
-        "next": ["DV-Open"]
+        "next": ["DV-OpenOcr", "DV-Open"]
     },
     "DV-Open": {
-        "action": "ClickSelf",
-        "algorithm": "OcrDetect",
-        "text": ["绿野幻梦", "活动", "开放"],
-        "roi": [0, 500, 500, 150],
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["DVChapterToDV"]
+    },
+    "DV-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["绿野幻梦", "莱茵总部"],
         "next": ["DVChapterToDV"]
     },
     "DVChapterToDV": {

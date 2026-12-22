@@ -11,7 +11,7 @@
     },
     "TD-OpenOcr": {
         "baseTask": "SS-OpenOcr",
-        "text": ["泡影苍霆", "泡影", "苍霆"],
+        "text": ["泡影苍霆", "泡影", "苍霆", "踏破泡影"],
         "postDelay": 5000,
         "next": ["TDChapterToTD"]
     },

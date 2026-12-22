@@ -1,14 +1,16 @@
 {
     "WB-OpenOpt": {
         "algorithm": "JustReturn",
-        "next": ["WB-Open"]
+        "next": ["WB-OpenOcr", "WB-Open"]
     },
     "WB-Open": {
-        "action": "ClickSelf",
-        "algorithm": "OcrDetect",
-        "text": ["登临意", "关卡已开放"],
-        "roi": [0, 500, 500, 150],
-        "postDelay": 2000,
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["WBChapterToWB"]
+    },
+    "WB-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["登临意", "关外追凶"],
         "next": ["WBChapterToWB"]
     },
     "WBChapterToWB": {

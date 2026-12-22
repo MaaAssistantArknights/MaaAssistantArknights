@@ -12,7 +12,7 @@
     "CF-OpenOcr": {
         "baseTask": "SS-OpenOcr",
         "postDelay": 3000,
-        "text": ["落叶逐火"],
+        "text": ["落叶逐火", "艾露猫的委托柜台"],
         "next": ["CFChapterToCF"]
     },
     "CFChapterToCF": {

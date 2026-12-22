@@ -5,11 +5,12 @@
     },
     "FC-OpenOcr": {
         "baseTask": "SS-OpenOcr",
-        "text": ["照我以火", "关卡已开放"],
+        "text": ["照我以火", "记忆灰烬"],
         "next": ["FCChapterToFC"]
     },
     "FC-Open": {
         "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
         "next": ["FCChapterToFC"]
     },
     "FCChapterToFC": {

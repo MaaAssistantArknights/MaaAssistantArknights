@@ -1,13 +1,16 @@
 {
     "IW-OpenOpt": {
         "algorithm": "JustReturn",
-        "next": ["IW-Open"]
+        "next": ["IW-OpenOcr", "IW-Open"]
     },
     "IW-Open": {
-        "action": "ClickSelf",
-        "algorithm": "OcrDetect",
-        "text": ["将进酒", "关卡已开放"],
-        "roi": [0, 500, 500, 150],
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["IWChapterToIW"]
+    },
+    "IW-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["将进酒", "一十八峰"],
         "next": ["IWChapterToIW"]
     },
     "IWChapterToIW": {

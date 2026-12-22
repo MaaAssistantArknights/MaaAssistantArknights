@@ -5,12 +5,12 @@
     },
     "OR-Open": {
         "baseTask": "SS-Open",
-        "template": "StageSideStory.png",
+        "template": ["StageSideStory.png", "StageActivity.png"],
         "next": ["ORChapterToOR"]
     },
     "OR-OpenOcr": {
         "baseTask": "SS-OpenOcr",
-        "text": ["相见欢", "阅世情", "怅别离"],
+        "text": ["相见欢", "阅世情", "怅别离", "怅离别"],
         "next": ["ORChapterToOR"]
     },
     "ORChapterToOR": {

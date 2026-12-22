@@ -1,6 +1,6 @@
 {
-    "WB-Open": {
-        "text": ["Event <Where Vernal Winds Will Never", "Blow> is now open", "Criminal Pursuit,Offsite'stages opened"]
+    "WB-OpenOcr": {
+        "text": ["Where Vernal Winds Will Never", "Criminal Pursuit"]
     },
     "WBChapterToWB": {
         "action": "ClickSelf",

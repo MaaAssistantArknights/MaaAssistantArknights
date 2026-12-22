@@ -1,8 +1,6 @@
 {
-    "OD-OpenOpt": {
-        "next": ["OD-Open"]
-    },
-    "OD-Open": {
-        "template": "StageSideStory.png"
+    "OD-OpenOcr": {
+        "ocrReplace": [[" ", ""]],
+        "text": ["오리지늄더스트"]
     }
 }

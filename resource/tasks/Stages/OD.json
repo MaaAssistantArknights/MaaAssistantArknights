@@ -10,7 +10,7 @@
     },
     "OD-OpenOcr": {
         "baseTask": "SS-OpenOcr",
-        "text": ["源石尘行动", "源石", "石尘", "尘行"],
+        "text": ["源石尘行动", "源石", "石尘", "尘行", "备战训练"],
         "next": ["ODChapterToOD"]
     },
     "ODChapterToOD": {
