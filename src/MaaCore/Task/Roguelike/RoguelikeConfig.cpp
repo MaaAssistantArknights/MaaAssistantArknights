@@ -2,12 +2,14 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 #include "Config/TaskData.h"
 #include "Utils/Logger.hpp"
 
 bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
 {
+    // 全部参数先在局部变量中解析并校验，任一校验失败时不修改配置对象与全局任务表
     // ------------------ 肉鸽主题设置 ------------------
     std::string theme = params.get("theme", std::string(RoguelikeTheme::Phantom));
     if (!RoguelikeConfig::is_valid_theme(theme)) {
@@ -21,12 +23,12 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
         return false;
     }
 
-    m_blackflow_start_animals.clear();
-    m_blackflow_start_rewards = 0;
-    m_blackflow_start_utopia = false;
-    m_blackflow_start_reward_priority.clear();
-    m_blackflow_preparation_roles.reset();
-    m_blackflow_preparation_opers.reset();
+    std::vector<std::string> blackflow_start_animals;
+    int blackflow_start_rewards = 0;
+    bool blackflow_start_utopia = false;
+    std::vector<int> blackflow_start_reward_priority;
+    std::optional<std::string> blackflow_preparation_roles;
+    std::optional<std::vector<RoguelikeStartOper>> blackflow_preparation_opers;
     if (mode == RoguelikeMode::BlackFlowStartRun) {
         const auto animals = params.find<json::array>("blackflow_start_animals");
         const auto rewards = params.find<int>("blackflow_start_rewards");
@@ -43,23 +45,23 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
                 LogError << "Invalid BlackFlow start-run animal";
                 return false;
             }
-            m_blackflow_start_animals.emplace_back(animal.as_string());
+            blackflow_start_animals.emplace_back(animal.as_string());
         }
-        const auto serpents = std::ranges::count(m_blackflow_start_animals, "swaddled_feathered_serpent");
+        const auto serpents = std::ranges::count(blackflow_start_animals, "swaddled_feathered_serpent");
         if (serpents > 1) {
             LogError << "BlackFlow start-run permits at most one feathered serpent";
             return false;
         }
-        m_blackflow_start_rewards = serpents == 0 ? *rewards & 0x3F : *rewards;
-        if ((m_blackflow_start_rewards & ~0x3F) != 0 &&
+        blackflow_start_rewards = serpents == 0 ? *rewards & 0x3F : *rewards;
+        if ((blackflow_start_rewards & ~0x3F) != 0 &&
             Task.get<OcrTaskInfo>("BlackFlow@Roguelike@StartRunSerpentRewardNames") == nullptr) {
             LogError << "Missing BlackFlow start-run reward recognition resource:"
                      << "BlackFlow@Roguelike@StartRunSerpentRewardNames";
             return false;
         }
 
-        m_blackflow_start_utopia = params.get("blackflow_start_utopia", false);
-        if (m_blackflow_start_utopia) {
+        blackflow_start_utopia = params.get("blackflow_start_utopia", false);
+        if (blackflow_start_utopia) {
             // 下标与 blackflow_start_rewards 的位一致。顺序和开局动物无关：准备局没要求羽蛇也可能带上，
             // 目标局照样会出蓝色奖励
             constexpr std::array<std::string_view, 12> reward_ids {
@@ -76,13 +78,13 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
                 const auto found =
                     reward.is_string() ? std::ranges::find(reward_ids, reward.as_string()) : reward_ids.end();
                 const int index = static_cast<int>(std::distance(reward_ids.begin(), found));
-                if (found == reward_ids.end() || std::ranges::count(m_blackflow_start_reward_priority, index) != 0) {
+                if (found == reward_ids.end() || std::ranges::count(blackflow_start_reward_priority, index) != 0) {
                     LogError << "Invalid BlackFlow start-run reward priority";
                     return false;
                 }
-                m_blackflow_start_reward_priority.emplace_back(index);
+                blackflow_start_reward_priority.emplace_back(index);
             }
-            if (m_blackflow_start_reward_priority.empty()) {
+            if (blackflow_start_reward_priority.empty()) {
                 LogError << "BlackFlow start-run reward priority is empty";
                 return false;
             }
@@ -90,19 +92,79 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
 
         // 准备局另配的职业组和开局干员（准备局快速飞三层），只在准备局生效
         if (params.contains("collectible_mode_roles")) {
-            m_blackflow_preparation_roles = params.get("collectible_mode_roles", std::string());
+            blackflow_preparation_roles = params.get("collectible_mode_roles", std::string());
         }
         if (const auto list = params.find<json::array>("collectible_mode_core_char_list")) {
-            m_blackflow_preparation_opers = parse_start_oper_list(*list);
+            blackflow_preparation_opers = parse_start_oper_list(*list);
         }
     }
+
+    const bool start_with_elite_two = params.get("start_with_elite_two", false);
+    const bool only_start_with_elite_two = params.get("only_start_with_elite_two", false);
+    if (mode != RoguelikeMode::Collectible && (start_with_elite_two || only_start_with_elite_two)) {
+        Log.error(__FUNCTION__, "| Invalid mode for start_with_elite_two", static_cast<int>(mode));
+        return false;
+    }
+    if (!start_with_elite_two && only_start_with_elite_two) {
+        Log.error(__FUNCTION__, "| only_start_with_elite_two can only be used together with start_with_elite_two");
+        return false;
+    }
+
+    bool investment_with_more_score = false;
+    if (mode == RoguelikeMode::Investment) {
+        investment_with_more_score = params.get("investment_with_more_score", false);
+        if (params.contains("investment_enter_second_floor")) {
+            Log.warn("================  DEPRECATED  ================");
+            LogWarn << "`investment_enter_second_floor` has been deprecated since v5.2.1; Please use "
+                       "'investment_with_more_score'";
+            Log.warn("================  DEPRECATED  ================");
+            return false;
+        }
+    }
+
+    int find_playTime_target = 0;
+    if (mode == RoguelikeMode::FindPlaytime) {
+        find_playTime_target = params.get("find_playTime_target", 0);
+        if (find_playTime_target < 1 || find_playTime_target > 3) {
+            Log.error(__FUNCTION__, "| Invalid find_playTime_target", find_playTime_target);
+            return false;
+        }
+    }
+
+    if (theme == RoguelikeTheme::Sami) {
+        if (auto opt = params.find<json::array>("start_foldartal_list"); opt) {
+            bool has_valid_foldartal = false;
+            for (const auto& name : *opt) {
+                if (!name.is_string()) {
+                    LogError << __FUNCTION__ << "| Invalid start_foldartal_list item";
+                    return false;
+                }
+                if (!name.as_string().empty()) {
+                    has_valid_foldartal = true;
+                }
+            }
+            // 插件 load_params 返回值仅决定自身是否启用，此处提前校验空列表
+            if (!has_valid_foldartal) {
+                LogError << __FUNCTION__ << "| Empty start_foldartal_list";
+                return false;
+            }
+        }
+    }
+
+    // ------------------ 全部校验通过，统一提交状态 ------------------
+    m_blackflow_start_animals = std::move(blackflow_start_animals);
+    m_blackflow_start_rewards = blackflow_start_rewards;
+    m_blackflow_start_utopia = blackflow_start_utopia;
+    m_blackflow_start_reward_priority = std::move(blackflow_start_reward_priority);
+    m_blackflow_preparation_roles = std::move(blackflow_preparation_roles);
+    m_blackflow_preparation_opers = std::move(blackflow_preparation_opers);
 
     // 此时 m_mode 仍是上一次设参的模式：同一个未开始的任务从刷开局改设为其他模式时，
     // 清掉刷开局留下的准备局标记，免得难度插件继续按准备局难度选择
     if (m_mode == RoguelikeMode::BlackFlowStartRun) {
         m_run_for_collectible = false;
     }
-    m_theme = theme;
+    m_theme = std::move(theme);
     m_mode = mode;
     m_difficulty = params.get("difficulty", -1);
     m_monthly_squad_task.reset();
@@ -117,16 +179,8 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
         }
     }
 
-    m_start_with_elite_two = params.get("start_with_elite_two", false);
-    m_only_start_with_elite_two = params.get("only_start_with_elite_two", false);
-    if (mode != RoguelikeMode::Collectible && (m_start_with_elite_two || m_only_start_with_elite_two)) {
-        Log.error(__FUNCTION__, "| Invalid mode for start_with_elite_two", static_cast<int>(mode));
-        return false;
-    }
-    if (!m_start_with_elite_two && m_only_start_with_elite_two) {
-        Log.error(__FUNCTION__, "| only_start_with_elite_two can only be used together with start_with_elite_two");
-        return false;
-    }
+    m_start_with_elite_two = start_with_elite_two;
+    m_only_start_with_elite_two = only_start_with_elite_two;
 
     // 设置层数选点策略，相关逻辑在 RoguelikeStrategyChangeTaskPlugin
     {
@@ -175,15 +229,7 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
     }
 
     if (m_mode == RoguelikeMode::Investment) {
-        bool investment_with_more_score = params.get("investment_with_more_score", false);
-        if (params.contains("investment_enter_second_floor")) {
-            Log.warn("================  DEPRECATED  ================");
-            LogWarn << "`investment_enter_second_floor` has been deprecated since v5.2.1; Please use "
-                       "'investment_with_more_score'";
-            Log.warn("================  DEPRECATED  ================");
-            return false;
-        }
-        m_invest_with_more_score = (investment_with_more_score);
+        m_invest_with_more_score = investment_with_more_score;
     }
 
     if (m_mode == RoguelikeMode::BlackFlowStartRun) {
@@ -194,11 +240,7 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
     }
 
     if (m_mode == RoguelikeMode::FindPlaytime) {
-        m_find_playTime_target = params.get("find_playTime_target", 0);
-        if (m_find_playTime_target < 1 || m_find_playTime_target > 3) {
-            Log.error(__FUNCTION__, "| Invalid find_playTime_target", m_find_playTime_target);
-            return false;
-        }
+        m_find_playTime_target = find_playTime_target;
     }
 
     return true;
