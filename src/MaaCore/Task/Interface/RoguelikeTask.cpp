@@ -226,7 +226,6 @@ bool asst::RoguelikeTask::set_params(const json::value& params)
         return false;
     }
     if (!m_config_ptr->verify_and_load_params(params)) {
-        m_roguelike_task_ptr->set_tasks({ "Stop" });
         return false;
     }
 
@@ -270,22 +269,6 @@ bool asst::RoguelikeTask::set_params(const json::value& params)
     else {
         // 重置boss进点
         m_roguelike_task_ptr->set_times_limit(theme + "@Roguelike@StageDreadfulFoe-5", INT_MAX);
-    }
-
-    if (theme == RoguelikeTheme::Sami) {
-        if (auto opt = params.find<json::array>("start_foldartal_list"); opt) {
-            std::vector<std::string> list;
-            for (const auto& name : *opt) {
-                if (std::string name_str = name.as_string(); !name_str.empty()) {
-                    list.emplace_back(name_str);
-                }
-            }
-            /* 由于插件 load_param返回值仅决定自身是否启用，二次读取参数进行验证 */
-            if (list.empty()) {
-                Log.error(__FUNCTION__, "| Empty start_foldartal_list");
-                return false;
-            }
-        }
     }
 
     m_roguelike_task_ptr->set_times_limit(theme + "@Roguelike@StartExplore", params.get("starts_count", INT_MAX));
