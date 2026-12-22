@@ -1,7 +1,7 @@
 {
     "HS-OpenOcr": {
-        "ocrReplace": [],
-        "text": ["Here", "People", "Sows"]
+        "text": ["Here", "People", "Sows"],
+        "ocrReplace": []
     },
     "HSChapterToHS": {
         "text": ["Agricultural", "Plate", "AGRICULTURAL", "PLATE"]

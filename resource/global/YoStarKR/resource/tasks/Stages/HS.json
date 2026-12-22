@@ -1,7 +1,7 @@
 {
     "HS-OpenOcr": {
-        "ocrReplace": [],
-        "text": ["회서리"]
+        "text": ["회서리"],
+        "ocrReplace": []
     },
     "HSChapterToHS": {
         "text": ["경작지"]
