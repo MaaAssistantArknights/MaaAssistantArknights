@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <memory>
 
 #include "MaaUtils/ImageIo.h"
 #include "Utils/Logger.hpp"
@@ -41,10 +42,12 @@ std::optional<cv::Mat> OcrEvaluator::load_eval_image(const std::string& utf8_pat
     return image;
 }
 
-OcrEvalOutcome OcrEvaluator::eval_case(const OcrEvalCase& eval_case)
+OcrEvalOutcome OcrEvaluator::eval_case(const OcrEvalCase& eval_case, OcrPack* ocr_pack)
 {
     OcrEvalOutcome outcome;
-    OcrPack& pack = eval_case.use_char_model ? static_cast<OcrPack&>(CharOcr::get_instance()) : WordOcr::get_instance();
+    OcrPack& pack = ocr_pack != nullptr ? *ocr_pack
+                                        : (eval_case.use_char_model ? static_cast<OcrPack&>(CharOcr::get_instance())
+                                                                    : WordOcr::get_instance());
 
     auto start = std::chrono::steady_clock::now();
     bool measured = false;
@@ -61,6 +64,9 @@ OcrEvalOutcome OcrEvaluator::eval_case(const OcrEvalCase& eval_case)
 
         // 不设 required/replace，返回 OCR 引擎原始识别文本，确保兼容校验直面模型输出
         OCRer analyzer(*image_opt, eval_case.roi);
+        if (ocr_pack != nullptr) {
+            analyzer.set_ocr_pack(ocr_pack);
+        }
         analyzer.set_use_char_model(eval_case.use_char_model);
         analyzer.set_without_det(eval_case.without_det);
         OCRer::RawCache raw_cache;
@@ -199,17 +205,32 @@ bool OcrEvaluator::run_batch_json(
         cases.emplace_back(std::move(c));
     }
 
+    auto apply_configured_device = [](OcrPack& dst, const OcrPack& src) {
+        if (const auto& selector = src.gpu_selector()) {
+            dst.use_gpu(*selector);
+        }
+        else {
+            dst.use_cpu();
+        }
+    };
+
+    std::unique_ptr<OcrPack> word_ocr;
     if (need_word) {
+        word_ocr = std::make_unique<OcrPack>();
+        apply_configured_device(*word_ocr, WordOcr::get_instance());
         const auto word_dir = res_dir / "PaddleOCR"_p;
-        if (!WordOcr::get_instance().load_with_override(word_dir, override_word_dir)) {
+        if (!word_ocr->load_with_override(word_dir, override_word_dir)) {
             LogError << __FUNCTION__ << "failed to load WordOcr from:" << word_dir;
             return false;
         }
     }
 
+    std::unique_ptr<OcrPack> char_ocr;
     if (need_char) {
+        char_ocr = std::make_unique<OcrPack>();
+        apply_configured_device(*char_ocr, CharOcr::get_instance());
         const auto char_dir = res_dir / "PaddleCharOCR"_p;
-        if (!CharOcr::get_instance().load(char_dir)) {
+        if (!char_ocr->load(char_dir)) {
             LogError << __FUNCTION__ << "failed to load CharOcr from:" << char_dir;
             return false;
         }
@@ -219,7 +240,8 @@ bool OcrEvaluator::run_batch_json(
     const size_t total = cases.size();
     for (size_t i = 0; i < total; ++i) {
         const auto& c = cases[i];
-        OcrEvalOutcome outcome = eval_case(c);
+        OcrPack* target_pack = c.use_char_model ? char_ocr.get() : word_ocr.get();
+        OcrEvalOutcome outcome = eval_case(c, target_pack);
         if (!outcome.ok) {
             all_ok = false;
         }
@@ -267,11 +289,11 @@ bool OcrEvaluator::run_batch_json(
             { "total", total },
             { "all_ok", all_ok },
         };
-        if (need_word) {
-            summary["word_ocr"] = runtime_status_to_json(WordOcr::get_instance().runtime_status());
+        if (word_ocr) {
+            summary["word_ocr"] = runtime_status_to_json(word_ocr->runtime_status());
         }
-        if (need_char) {
-            summary["char_ocr"] = runtime_status_to_json(CharOcr::get_instance().runtime_status());
+        if (char_ocr) {
+            summary["char_ocr"] = runtime_status_to_json(char_ocr->runtime_status());
         }
         emit(
             AsstMsg::SubTaskExtraInfo,

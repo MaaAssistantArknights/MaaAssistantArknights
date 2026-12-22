@@ -58,6 +58,7 @@ public:
     using ResultsVec = std::vector<Result>;
 
 public:
+    OcrPack();
     virtual ~OcrPack() override;
 
     virtual bool load(const std::filesystem::path& path) override;
@@ -65,6 +66,8 @@ public:
 
     void use_cpu();
     void use_gpu(GpuDeviceSelector selector);
+
+    [[nodiscard]] const std::optional<GpuDeviceSelector>& gpu_selector() const noexcept { return m_gpu_selector; }
 
     [[nodiscard]] const OcrRuntimeStatus& runtime_status() const noexcept { return m_runtime_status; }
 
@@ -75,8 +78,6 @@ public:
     ResultsVec recognize(const cv::Mat& image, bool without_det = false, const std::optional<Rect>& base_roi = {});
 
 protected:
-    OcrPack();
-
     bool apply_model_paths(const std::filesystem::path& path);
     bool finalize_load();
     bool check_and_load();
