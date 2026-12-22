@@ -811,7 +811,14 @@ public class ConfigConverter
                 ConfigFactory.CurrentConfig.Gui.ConnectSettings.AllowAdbRestart = ConfigurationHelper.GetValue(ConfigurationKeys.AllowAdbRestart, true);
                 ConfigFactory.CurrentConfig.Gui.ConnectSettings.AllowAdbHardRestart = ConfigurationHelper.GetValue(ConfigurationKeys.AllowAdbHardRestart, true);
                 var touch = ConfigurationHelper.GetValue(ConfigurationKeys.TouchMode, "minitouch");
-                if (Enum.TryParse<TouchMode>(touch, true, out var touchMode))
+                if (string.Equals(touch, "MaaFwAdb", StringComparison.OrdinalIgnoreCase))
+                {
+                    ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode =
+                        ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config == ConnectConfig.AVD
+                            ? TouchMode.MaaTouch
+                            : TouchMode.MiniTouch;
+                }
+                else if (Enum.TryParse<TouchMode>(touch, true, out var touchMode) && Enum.IsDefined(touchMode))
                 {
                     ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode = touchMode;
                 }

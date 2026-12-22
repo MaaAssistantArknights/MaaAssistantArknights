@@ -112,6 +112,7 @@ class Asst:
             self.__ptr, int(option_type), option_value.encode("utf-8")
         )
 
+    @staticmethod
     def set_static_option(option_type: StaticOptionType, option_value: str):
         """
         设置进程级参数
@@ -161,6 +162,7 @@ class Asst:
         else:
             return None
 
+    @staticmethod
     def set_connection_extras(name: str, extras: JSON):
         """
         连接模拟器端的Extras
@@ -263,7 +265,7 @@ class Asst:
             ctypes.c_char_p,
         )
 
-        Asst.__lib.AsstSetConnectionExtras.restype = ctypes.c_void_p
+        Asst.__lib.AsstSetConnectionExtras.restype = None
         Asst.__lib.AsstSetConnectionExtras.argtypes = (
             ctypes.c_char_p,
             ctypes.c_char_p,

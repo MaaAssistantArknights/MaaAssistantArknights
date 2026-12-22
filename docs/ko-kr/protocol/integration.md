@@ -1857,7 +1857,7 @@ Value
 @type string  
 @default minitouch  
 @optional  
-터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras. 기본값 minitouch. 열거값: 2  
+터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MaaFw를 선택할 경우 `AsstSetConnectionExtras`를 반드시 호출해야 하며, MumuExtras 또는 ModAvdExtras에서 향상된 터치를 활성화하려면 `AsstSetConnectionExtras`를 호출해야 하고 미설정 또는 사용 불가 시 각각 `minitouch` / `maatouch`로 폴백됩니다. 기본값 minitouch. 열거값: 2  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1880,3 +1880,117 @@ AdbLite 사용 여부. 옵션: "0" 끄기, "1" 켜기. 열거값: 4
 클라이언트 종류(게임 채널). 대부분의 연결 설정에서는 필요하지 않습니다. `AsstConnect` / `AsstAsyncConnect` 에 전달하는 `config` 가 연결 단계에서 실행되는 명령에 `[PackageName]` 을 사용할 때만, 연결 전에 `AsstSetInstanceOption(..., ClientType, ...)` 를 호출해 설정해야 합니다. 현재 내장 설정 중에서는 `Androws` 와 `WSA` 의 `displayId` 조회만 이 값에 의존합니다. 이 옵션은 StartUp / CloseDown 등의 작업 파라미터 `client_type` 를 대체하지 않습니다. 열거값: 6  
 :::  
 ::::
+
+### `AsstSetConnectionExtras`
+
+#### 인터페이스 원형
+
+```cpp
+void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
+```
+
+#### 인터페이스 설명
+
+추가 연결 파라미터 설정 (프로세스 레벨)
+
+#### 반환 값
+
+- `void`
+
+#### 파라미터 설명
+
+:::: field-group  
+::: field name  
+@type const char*  
+@required  
+Key  
+:::  
+::: field extras  
+@type const char*  
+@required  
+JSON 값  
+:::  
+::::
+
+##### 키-값 목록
+
+- `MuMuEmulator12`  
+  MuMu 스크린샷 향상 및 터치 향상 파라미터
+
+  [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs) 참고
+
+- `LDPlayer`  
+  LD 스크린샷 향상 파라미터
+
+  [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) 참고
+
+- `ModAVD`  
+  ModAVD 스크린샷 향상 및 터치 파라미터
+
+  [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) 참고
+
+- `ARPS`  
+  ARPS 스크린샷 파라미터
+
+  [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs) 참고
+
+- `MaaFw`  
+  MaaFw 터치 모드 파라미터
+
+  :::: field-group  
+  ::: field control_unit  
+  @type string  
+  @required  
+  제어 유닛 동적 라이브러리명. 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`  
+  :::  
+  ::: field target_is_pc  
+  @type boolean  
+  @default false  
+  @optional  
+  PC 최적화 활성화 (스크린샷 전 마우스를 인식에 영향이 없는 위치로 이동)  
+  :::  
+  ::::
+
+  - `control_unit = MaaAndroidNativeControlUnit`일 때만 유효:
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Android Native 컨트롤러 설정 JSON, [MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate) 참고  
+    :::  
+    ::::
+
+  - `control_unit = MaaLinuxControlUnit`일 때만 유효:
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Linux 컨트롤러 설정 JSON, [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) 참고  
+    :::  
+    ::::
+
+::: info MaaFw 터치 모드와 `AsstConnect`  
+MaaFw 터치 모드의 모든 제어 유닛은 `AsstConnect`에 전달된 파라미터를 무시합니다.  
+:::
+
+<details>
+<summary>Example</summary>
+
+- `MaaLinuxControlUnit`
+
+```cpp
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
+AsstSetConnectionExtras("MaaFw",
+    R"({
+        "control_unit": "MaaLinuxControlUnit",
+        "target_is_pc": true,
+        "screencap_method": 1,
+        "input_method": 1,
+        "wlr_socket_path": "/run/user/1000/wayland-1"
+    })");
+AsstConnect(handle, "N/A", "N/A", "N/A");
+```
+
+</details>

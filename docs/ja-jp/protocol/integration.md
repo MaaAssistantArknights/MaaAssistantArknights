@@ -1855,7 +1855,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras。デフォルト minitouch。列挙値：2。  
+タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw（`MaaFwAdb` は廃止済みで、指定時は自動的に `maatouch` にフォールバックします）。MaaFw の場合は対応する `AsstSetConnectionExtras` の呼び出しが必須です。MumuExtras または ModAvdExtras で拡張タッチを有効にする場合も `AsstSetConnectionExtras` を呼び出す必要があり、未設定または利用不可時はそれぞれ `minitouch` / `maatouch` にフォールバックします。デフォルト minitouch。列挙値：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1878,3 +1878,117 @@ AdbLite を使用するかどうか。可能な値："0" または "1"。列挙�
 クライアント種別（ゲームチャネル）。ほとんどの接続設定では不要です。`AsstConnect` / `AsstAsyncConnect` に渡す `config` が、接続時に実行するコマンド内で `[PackageName]` を使用する場合にのみ、接続前に `AsstSetInstanceOption(..., ClientType, ...)` を設定してください。現在の組み込み設定では、`Androws` と `WSA` の `displayId` 取得のみがこの値に依存します。このオプションは StartUp / CloseDown などのタスクパラメータ `client_type` を置き換えるものではありません。列挙値：6。  
 :::  
 ::::
+
+### `AsstSetConnectionExtras`
+
+#### インターフェース プロトタイプ
+
+```cpp
+void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
+```
+
+#### インターフェースの説明
+
+追加接続パラメータを設定します（プロセス レベル）
+
+#### 返回値
+
+- `void`
+
+#### パラメータ説明
+
+:::: field-group  
+::: field name  
+@type const char*  
+@required  
+キー  
+:::  
+::: field extras  
+@type const char*  
+@required  
+JSON 値  
+:::  
+::::
+
+##### キー値一覧
+
+- `MuMuEmulator12`  
+  MuMu スクリーンショット強化およびタッチ強化パラメータ
+
+  [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs) を参照してください
+
+- `LDPlayer`  
+  LDPlayer スクリーンショット強化パラメータ
+
+  [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) を参照してください
+
+- `ModAVD`  
+  ModAVD スクリーンショット強化およびタッチパラメータ
+
+  [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) を参照してください
+
+- `ARPS`  
+  ARPS スクリーンショットパラメータ
+
+  [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs) を参照してください
+
+- `MaaFw`  
+  MaaFw タッチモードパラメータ
+
+  :::: field-group  
+  ::: field control_unit  
+  @type string  
+  @required  
+  制御ユニット動的ライブラリ名。可能な値：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  :::  
+  ::: field target_is_pc  
+  @type boolean  
+  @default false  
+  @optional  
+  PC 向け最適化を有効化（スクリーンショット前に認識に影響しない位置へマウスを移動）。  
+  :::  
+  ::::
+
+  - `control_unit = MaaAndroidNativeControlUnit` の場合のみ有効：
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Android Native コントローラ設定 JSON。[MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate) を参照  
+    :::  
+    ::::
+
+  - `control_unit = MaaLinuxControlUnit` の場合のみ有効：
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Linux コントローラ設定 JSON。[MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) を参照  
+    :::  
+    ::::
+
+::: info MaaFw タッチモードと `AsstConnect`  
+MaaFw タッチモードのすべての制御ユニットは、`AsstConnect` に渡されたパラメータを無視します。  
+:::
+
+<details>
+<summary>Example</summary>
+
+- `MaaLinuxControlUnit`
+
+```cpp
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
+AsstSetConnectionExtras("MaaFw",
+    R"({
+        "control_unit": "MaaLinuxControlUnit",
+        "target_is_pc": true,
+        "screencap_method": 1,
+        "input_method": 1,
+        "wlr_socket_path": "/run/user/1000/wayland-1"
+    })");
+AsstConnect(handle, "N/A", "N/A", "N/A");
+```
+
+</details>

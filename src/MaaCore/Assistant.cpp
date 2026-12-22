@@ -195,7 +195,8 @@ bool asst::Assistant::set_instance_option(InstanceOptionKey key, const std::stri
             return true;
         }
         else if (constexpr std::string_view MaaFwAdb = "MaaFwAdb"; value == MaaFwAdb) {
-            m_ctrler->set_touch_mode(TouchMode::MaaFwAdb);
+            LogWarn << __FUNCTION__ << "TouchMode \"MaaFwAdb\" is deprecated, falling back to \"maatouch\"";
+            m_ctrler->set_touch_mode(TouchMode::Maatouch);
             return true;
         }
         else if (constexpr std::string_view ModAvdExtras = "ModAvdExtras"; value == ModAvdExtras) {
@@ -214,6 +215,10 @@ bool asst::Assistant::set_instance_option(InstanceOptionKey key, const std::stri
             return true;
         }
 #endif
+        else if (constexpr std::string_view MaaFw = "MaaFw"; value == MaaFw) {
+            m_ctrler->set_touch_mode(TouchMode::MaaFw);
+            return true;
+        }
         break;
     case InstanceOptionKey::DeploymentWithPause:
         if (constexpr std::string_view Enable = "1"; value == Enable) {

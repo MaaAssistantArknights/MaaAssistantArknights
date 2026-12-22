@@ -766,10 +766,9 @@
     <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">恢复连接前状态</system:String>
     <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">熄屏</system:String>
     <system:String x:Key="Connection.ARPS.KeepScreenOn">保持屏幕常亮</system:String>
-    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截图后端未生效，请确认设备为 Android 12 及以上的实体机、未使用 MaaFwAdb 触控模式，并检查 USB 调试连接</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截图后端未生效，请确认设备为 Android 12 及以上的实体机，并检查 USB 调试连接</system:String>
     <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">熄屏时点亮屏幕</system:String>
-    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">适用于 Android 12 及以上的实体机，推荐使用 USB 调试连接。
-不支持 MaaFwAdb 触控模式。</system:String>
+    <system:String x:Key="Connection.ARPS.Tip">适用于 Android 12 及以上的实体机，推荐使用 USB 调试连接。</system:String>
     <system:String x:Key="Connection.AccountSwitch">账号切换</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">立即切换</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">需要切换至的账号，留空以禁用。
@@ -948,12 +947,15 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Connection.SelectItem">选择项目</system:String>
     <system:String x:Key="Connection.TouchMode">触控模式</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input（不推荐使用）</system:String>
-    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb（实验功能）</system:String>
+    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;是否仍要切换到 ADB Input？</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否仍要切换到 MaaTouch？</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否将触控模式切换回默认的 Minitouch？</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">已知雷电模拟器搭配 MaaTouch 触控模式时滑动操作会异常缓慢（滑动实际持续时间远大于设定值），可能导致后续操作在滑动尚未结束时提前执行，从而引发各种异常。</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch（默认）</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD 触控（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu 触控增强（实验功能）</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input 仅用于兼容系统版本过低的实体机设备，能用其他模式时不要选择。&#10;ADB Input 的滑动容易拖飞，为此滑动速度会设置得非常慢，且滑动距离与其他模式不同，需要精确控制坐标的场景下无法使用。&#10;&#10;MaaFwAdb 不支持额外滑动，依赖额外滑动防止拖飞的页面在该模式下会拖飞。&#10;额外滑动是主滑动结束后沿垂直方向追加一小段的 ｢刹车｣ 滑动（轨迹类似拐 90° 的 L 形），用于抵消列表惯性。</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">除非其他触控模式均无法使用，否则不建议选择 ADB Input（仅用于兼容系统版本过低的实体机设备）。&#10;ADB Input 的滑动容易拖飞，为此滑动速度会设置得非常慢，且滑动距离与其他模式不同，需要精确控制坐标的场景下无法使用。</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">正在尝试重连</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">正在尝试启动模拟器</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">正在尝试启动 PC 客户端</system:String>

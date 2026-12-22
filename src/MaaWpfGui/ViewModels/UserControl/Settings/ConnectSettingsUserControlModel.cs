@@ -84,16 +84,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 TouchModeList.Add(TouchMode.MumuExtras, "Connection.TouchMode.MumuExtras");
             }
         }
-
-        // ARPS 与 MaaFwAdb 控制器不兼容，从配置恢复时隐藏 MaaFwAdb 触控项
-        if (ConnectConfig == ConnectConfig.ARPS)
-        {
-            TouchModeList.Remove(TouchMode.MaaFwAdb);
-            if (TouchMode == TouchMode.MaaFwAdb)
-            {
-                TouchMode = TouchMode.MaaTouch;
-            }
-        }
     }
 
     public static ConnectSettingsUserControlModel Instance { get; }
@@ -250,26 +240,43 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.AdbPath;
 
+    private ConnectConfig _connectConfig = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+
     /// <summary>
     /// Gets or sets the connection config.
     /// </summary>
     public ConnectConfig ConnectConfig
     {
-        get;
-        set {
-            Instances.AsstProxy.Connected = false;
-            SetAndNotify(ref field, value);
-            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
-            Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
+        get => _connectConfig;
+        set => SetConnectConfig(value, promptOnLdPlayerMaaTouch: true);
+    }
 
-            // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
-            var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
-            OnMuMuExtrasEnableChanged(mumuEnabled);
+    private void SetConnectConfig(ConnectConfig value, bool promptOnLdPlayerMaaTouch)
+    {
+        var changed = _connectConfig != value;
+        Instances.AsstProxy.Connected = false;
+        SetAndNotify(ref _connectConfig, value, nameof(ConnectConfig));
+        ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
+        Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
 
-            // ARPS 仅支持 AdbController 链路，切换时隐藏或恢复 MaaFwAdb 触控选项
-            OnArpsConfigChanged(value == ConnectConfig.ARPS);
+        // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
+        var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
+        OnMuMuExtrasEnableChanged(mumuEnabled);
+
+        if (promptOnLdPlayerMaaTouch && changed && value == ConnectConfig.LDPlayer && TouchMode == TouchMode.MaaTouch)
+        {
+            var result = MessageBoxHelper.Show(
+                LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch"),
+                LocalizationHelper.GetString("Common.Warning"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                defaultResult: MessageBoxResult.Yes);
+            if (result == MessageBoxResult.Yes)
+            {
+                TouchMode = TouchMode.MiniTouch;
+            }
         }
-    } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+    }
 
     [PropertyDependsOn(nameof(ConnectConfig))]
     public ExtraConfig? ExtraConfig => ConnectConfig switch {
@@ -499,13 +506,13 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                     }
 
                     selectedEmulator = emulators.First(emulator => emulator.SelectionDisplayText == selectedEmulatorDisplayText);
-                    ConnectConfig = selectedEmulator.EmulatorName;
+                    SetConnectConfig(selectedEmulator.EmulatorName, promptOnLdPlayerMaaTouch: false);
                     break;
                 }
 
             default:
                 selectedEmulator = emulators.First();
-                ConnectConfig = selectedEmulator.EmulatorName;
+                SetConnectConfig(selectedEmulator.EmulatorName, promptOnLdPlayerMaaTouch: false);
                 break;
         }
 
@@ -869,7 +876,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (TouchMode.MiniTouch, "Connection.TouchMode.MiniTouch"),
         (TouchMode.MaaTouch, "Connection.TouchMode.MaaTouch"),
         (TouchMode.Adb, "Connection.TouchMode.AdbInput"),
-        (TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb"),
         (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"));
 
     public bool IsAdbTouchMode() => TouchMode == TouchMode.Adb;
@@ -877,11 +883,43 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     public TouchMode TouchMode
     {
         get; set {
-            if (!SetAndNotify(ref field, value))
+            if (field == value)
             {
                 return;
             }
 
+            if (value == TouchMode.Adb)
+            {
+                var result = MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.AdbInput.Warning"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Confirm"),
+                    cancel: LocalizationHelper.GetString("Common.Cancel"),
+                    defaultResult: MessageBoxResult.Cancel);
+                if (result != MessageBoxResult.OK)
+                {
+                    return;
+                }
+            }
+            else if (value == TouchMode.MaaTouch && ConnectConfig == ConnectConfig.LDPlayer)
+            {
+                var result = MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.Confirm"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Confirm"),
+                    cancel: LocalizationHelper.GetString("Common.Cancel"),
+                    defaultResult: MessageBoxResult.Cancel);
+                if (result != MessageBoxResult.OK)
+                {
+                    return;
+                }
+            }
+
+            SetAndNotify(ref field, value);
             UpdateInstanceSettings();
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode = value;
 
@@ -909,46 +947,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 if (TouchMode == TouchMode.MumuExtras)
                 {
                     TouchMode = TouchMode.MiniTouch; // 回到默认
-                }
-            }
-        });
-    }
-
-    /// <summary>
-    /// 根据是否选择 ARPS 连接配置，动态隐藏或恢复不兼容的 ｢MaaFwAdb｣ 触控选项。
-    /// </summary>
-    /// <param name="isArps">当前是否为 ARPS 连接配置。</param>
-    private void OnArpsConfigChanged(bool isArps)
-    {
-        Execute.OnUIThread(() => {
-            var hasMaaFwAdb = TouchModeList.Items.Any(item => item.Value == TouchMode.MaaFwAdb);
-            if (isArps && hasMaaFwAdb)
-            {
-                TouchModeList.Remove(TouchMode.MaaFwAdb);
-                if (TouchMode == TouchMode.MaaFwAdb)
-                {
-                    TouchMode = TouchMode.MaaTouch;
-                }
-            }
-            else if (!isArps && !hasMaaFwAdb)
-            {
-                var adbIndex = -1;
-                for (int i = 0; i < TouchModeList.Items.Count; i++)
-                {
-                    if (TouchModeList.Items[i].Value == TouchMode.Adb)
-                    {
-                        adbIndex = i;
-                        break;
-                    }
-                }
-
-                if (adbIndex >= 0)
-                {
-                    TouchModeList.Insert(adbIndex + 1, TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb");
-                }
-                else
-                {
-                    TouchModeList.Add(TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb");
                 }
             }
         });

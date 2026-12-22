@@ -18,7 +18,6 @@ enum class ControllerType
 #ifdef _WIN32
     Win32,
 #endif
-    MaaFwAdb,
     ModAvd,
 #if ASST_WITH_EMULATOR_EXTRAS
     Mumu,
@@ -26,6 +25,7 @@ enum class ControllerType
 #ifdef __ANDROID__
     MaaFwAndroidNative,
 #endif
+    MaaFw,
 };
 
 class ControllerAPI
