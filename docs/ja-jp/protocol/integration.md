@@ -778,11 +778,17 @@ OF-1 実行時に使用する編成スロットのインデックス。
 @optional  
 緑チケット商店 2 階の求人票を購入します。解放条件は上と同じです。実行中の設定はサポートされていません。（機械翻訳）  
 :::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+資格交換所の黄チケット商店（上級資格証エリア）でスカウト券（10 回分を含む）を購入します。すべて購入するには毎月合計で上級資格証 258 枚が必要で、足りない場合は購入しません。資格証の取り置きはしません。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
 ::: field yellow_ticket_module_data_block  
 @type boolean  
 @default false  
 @optional  
-資格交換所の黄チケット商店（上級資格証エリア）でモジュールデータのみを購入します。1 個につき上級資格証 20 枚、毎月 4 個（合計 80 枚）までです。資格証の取り置きはせず、足りない場合は買える分だけ購入します。実行中の設定はサポートされていません。（機械翻訳）  
+黄チケット商店でモジュールデータを購入します。1 個につき上級資格証 20 枚、毎月 4 個（合計 80 枚）までです。`yellow_ticket_headhunting_permit` も有効な場合は、スカウト券が売り切れてから購入します。資格証の取り置きはせず、足りない場合は買える分だけ購入します。実行中の設定はサポートされていません。（機械翻訳）  
 :::  
 ::: field red_ticket_module_data_block  
 @type boolean  
@@ -792,7 +798,7 @@ OF-1 実行時に使用する編成スロットのインデックス。
 :::  
 ::::
 
-実行のたびに有効な商店へ緑、黄、赤の順に入ります。呼び出し側で商店ごとに完了状況を記録し、交換が完了した商店をその月の残りの期間はスキップできます。黄チケット商店でモジュールデータの売り切れを確認すると `MonthlyYellowTicketCompleted` が通知されます。資格証が足りない場合は、次回もその商店を有効にしてください。（機械翻訳）
+実行のたびに有効な商店へ緑、黄、赤の順に入ります。呼び出し側で商店ごとに完了状況を記録し、交換が完了した商店をその月の残りの期間はスキップできます。黄チケット商店で有効にした商品がすべて売り切れると `MonthlyYellowTicketCompleted` が通知されます。資格証が足りない場合は、次回もその商店を有効にしてください。（機械翻訳）
 
 <details>
 <summary>Example</summary>
@@ -810,6 +816,7 @@ OF-1 実行時に使用する編成スロットのインデックス。
    "green_ticket_floor1": true,
    "green_ticket_floor2_headhunting_permit": true,
    "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
    "yellow_ticket_module_data_block": false,
    "red_ticket_module_data_block": false
 }

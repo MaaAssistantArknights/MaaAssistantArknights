@@ -83,9 +83,19 @@ public class AwardTask : BaseTask
     public DateTime GreenTicketStoreLastDate { get; set; } = DateTime.MinValue;
 
     /// <summary>
-    /// Gets or sets a value indicating whether 每月兑换黄票商店模组数据块
+    /// Gets or sets a value indicating whether 每月兑换黄票商店
     /// </summary>
     public bool YellowTicketStore { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 黄票商店购买寻访凭证
+    /// </summary>
+    public bool YellowTicketHeadhuntingPermit { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 黄票商店购买模组数据块
+    /// </summary>
+    public bool YellowTicketModuleDataBlock { get; set; } = true;
 
     /// <summary>
     /// Gets or sets 黄票商店最近一次兑换完成的游戏日

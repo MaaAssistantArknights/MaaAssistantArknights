@@ -4,6 +4,7 @@
 
 #include "Config/TaskData.h"
 #include "Task/Miscellaneous/ScreenshotTaskPlugin.h"
+#include "Task/Miscellaneous/YellowTicketBalanceTaskPlugin.h"
 #include "Task/ProcessTask.h"
 
 #include "Utils/Logger.hpp"
@@ -36,6 +37,7 @@ asst::AwardTask::AwardTask(const AsstCallback& callback, Assistant* inst) :
     red_ticket_task_ptr->set_tasks({ "Monthly@RedTicket@Store@Begin" });
 
     award_task_ptr->register_plugin<ScreenshotTaskPlugin>();
+    yellow_ticket_task_ptr->register_plugin<YellowTicketBalanceTaskPlugin>();
 
     m_subtasks.emplace_back(award_task_ptr);
     m_subtasks.emplace_back(mail_task_ptr);
@@ -77,19 +79,44 @@ bool asst::AwardTask::set_params(const json::value& params)
     bool green_ticket_floor1 = params.get("green_ticket_floor1", false);
     bool green_ticket_floor2_headhunting_permit = params.get("green_ticket_floor2_headhunting_permit", false);
     bool green_ticket_floor2_recruitment_permit = params.get("green_ticket_floor2_recruitment_permit", false);
+    bool yellow_ticket_headhunting_permit = params.get("yellow_ticket_headhunting_permit", false);
     bool yellow_ticket_module_data_block = params.get("yellow_ticket_module_data_block", false);
+    const bool yellow_ticket_store = yellow_ticket_headhunting_permit || yellow_ticket_module_data_block;
     bool red_ticket_module_data_block = params.get("red_ticket_module_data_block", false);
 
     // 旧资源会将月度黄票入口隐式解析为购买寻访凭证的任务链。
-    if (yellow_ticket_module_data_block && Task.get("MonthlyYellowTicketSelected") == nullptr) {
+    if (yellow_ticket_store && Task.get("MonthlyYellowTicketSelected") == nullptr) {
         LogError << __FUNCTION__ << "Monthly yellow ticket exchange requires updated resources";
         return false;
     }
 
     green_ticket_task_ptr->set_enable(
         green_ticket_floor1 || green_ticket_floor2_headhunting_permit || green_ticket_floor2_recruitment_permit);
-    yellow_ticket_task_ptr->set_enable(yellow_ticket_module_data_block);
+    yellow_ticket_task_ptr->set_enable(yellow_ticket_store);
     red_ticket_task_ptr->set_enable(red_ticket_module_data_block);
+
+    // 默认先买空寻访凭证，再兑换模组数据块；未勾选的商品直接跳过
+    if (yellow_ticket_store) {
+        constexpr std::string_view YellowTicketSelected = "MonthlyYellowTicketSelected";
+        if (yellow_ticket_headhunting_permit) {
+            yellow_ticket_task_ptr->remove_override_next(YellowTicketSelected);
+        }
+        else if (!yellow_ticket_task_ptr->override_next(
+                     YellowTicketSelected,
+                     { "MonthlyYellowTicketFindModuleDataBlock" })) {
+            return false;
+        }
+
+        constexpr std::string_view YellowTicketPermitSoldOut = "MonthlyYellowTicketHeadhuntingPermitSoldOut";
+        if (yellow_ticket_module_data_block) {
+            yellow_ticket_task_ptr->remove_override_next(YellowTicketPermitSoldOut);
+        }
+        else if (!yellow_ticket_task_ptr->override_next(
+                     YellowTicketPermitSoldOut,
+                     { "MonthlyYellowTicketCompleted" })) {
+            return false;
+        }
+    }
 
     // 不买第一层时直接去第二层；第二层每月需买空第一层才会解锁，未解锁时流程以未完成结束
     constexpr std::string_view GreenTicketChooseTicketType = "Monthly@GreenTicket@Store@ChooseTicketType";

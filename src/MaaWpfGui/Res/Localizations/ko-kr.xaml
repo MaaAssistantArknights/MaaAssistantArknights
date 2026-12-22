@@ -2017,6 +2017,7 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">2단계 헤드헌팅 허가증</system:String>
     <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">2단계 모집 허가증</system:String>
     <system:String x:Key="TaskQueue.Award.GreenTicketStore">매월 자격증명서 상점 교환</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}: 증명서 수량을 인식하지 못해 이번에는 교환하지 않습니다</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}: 이번 달 교환을 완료했습니다</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">자격증명서 상점</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">구매증명서 상점</system:String>
@@ -2031,8 +2032,10 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">가로형 레이아웃만 지원합니다. 다른 레이아웃은 지원되지 않으며 정상 동작하지 않을 수 있습니다</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">스페셜 액세스 보상 수령</system:String>
     <system:String x:Key="TaskQueue.Award.RedTicketStore">매월 구매증명서 상점의 모듈 데이터 칩 교환</system:String>
-    <system:String x:Key="TaskQueue.Award.YellowTicketStore">매월 고급증명서 상점의 모듈 데이터 칩 교환</system:String>
-    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning">모듈 데이터 칩 1개에 고급증명서 20장이 필요합니다. 매월 고급증명서를 최대 80장 사용해 4개까지 교환하며, 따로 남겨 두는 증명서는 없습니다. 매월 교환을 활성화할까요?</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">헤드헌팅 허가증</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">모듈 데이터 칩</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">매월 고급증명서 상점 교환</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">헤드헌팅 허가증을 모두 교환하려면 매월 고급증명서 258장이 필요합니다. 모듈 데이터 칩은 1개당 20장이며 매월 최대 4개(80장)까지 교환합니다.&#10;헤드헌팅 허가증을 먼저 교환한 뒤 모듈 데이터 칩을 교환합니다. 헤드헌팅 허가증을 모두 교환할 만큼 고급증명서가 없으면 둘 다 교환하지 않습니다.&#10;따로 남겨 두는 증명서는 없습니다. 매월 교환을 활성화할까요?</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">이 옵션은 한 번만 유효합니다</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">이 옵션은 우클릭 시 한 번만 적용됩니다</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">이 옵션은 우클릭 시 한 번만 건너뜁니다</system:String>

@@ -6376,22 +6376,130 @@
         "onErrorNext": ["Stop"]
     },
     "MonthlyYellowTicketSelected": {
-        "doc": "确认高级凭证区已选中，再检查本页的模组数据块",
+        "doc": [
+            "确认高级凭证区已选中。先买空寻访凭证，再兑换模组数据块；黄票不足以买空寻访凭证时，两种都不兑换",
+            "未勾选的商品由 AwardTask 跳过"
+        ],
         "template": "YellowTicket@Store@Selected.png",
         "roi": [55, 171, 72, 158],
         "templThreshold": 0.9,
-        "next": ["MonthlyYellowTicketClickModuleDataBlock", "MonthlyYellowTicketCompleted", "MonthlyYellowTicketSwipe"]
+        "next": [
+            "MonthlyYellowTicketHeadhuntingPermitInStock",
+            "MonthlyYellowTicketTenRollHeadhuntingPermitInStock",
+            "MonthlyYellowTicketHeadhuntingPermitSoldOut",
+            "MonthlyYellowTicketHeadhuntingPermitSwipe"
+        ]
     },
-    "MonthlyYellowTicketCompleted": {
-        "doc": "模组数据块图标与售罄斜条同时出现时，GUI 记录黄票商店本月兑换完成",
+    "MonthlyYellowTicketBalance": {
+        "doc": [
+            "顶栏的黄票图标。绿、黄、蓝、红、紫票靠右排列，数量每多一位，图标约左移 14 像素",
+            "roi 覆盖黄、蓝、红、紫票的数量都是 1 位到都是 6 位时的图标位置。绿票图标得分约 0.83，阈值须高于它"
+        ],
+        "template": "YellowTicket@Store@Balance.png",
+        "roi": [560, 0, 380, 64],
+        "templThreshold": 0.9
+    },
+    "MonthlyYellowTicketBalanceOcr": {
+        "doc": "黄票数量，roi 为相对 MonthlyYellowTicketBalance 图标的偏移",
+        "baseTask": "NumberOcrReplace",
+        "roi": [50, 14, 100, 28],
+        "binThreshold": [160, 255]
+    },
+    "MonthlyYellowTicketBalanceUnrecognized": {
+        "doc": "未识别到黄票数量，不兑换；GUI 据此输出日志",
+        "algorithm": "JustReturn"
+    },
+    "MonthlyYellowTicketHeadhuntingPermitInStock": {
+        "doc": [
+            "寻访凭证五档共用一张卡片，买完一档才会换成下一档，价格依次为 10、18、40、70、120，前三档为单抽，后两档为十连",
+            "YellowTicketBalanceTaskPlugin 识别黄票数量，不足 specialParams[0] 时改走 MonthlyYellowTicketUnderfunded"
+        ],
+        "baseTask": "YellowTicket@Store@ClickItem_Headhunting_Permit",
+        "template": "items/7003.png",
+        "action": "DoNothing",
+        "specialParams": [258],
+        "specialParams_Doc": "买空五档所需的黄票",
+        "next": ["MonthlyYellowTicketClickHeadhuntingPermit"]
+    },
+    "MonthlyYellowTicketTenRollHeadhuntingPermitInStock": {
+        "baseTask": "MonthlyYellowTicketHeadhuntingPermitInStock",
+        "template": "items/7004.png",
+        "specialParams": [190],
+        "specialParams_Doc": "单抽已买完，买空后两档所需的黄票",
+        "next": ["MonthlyYellowTicketClickTenRollHeadhuntingPermit"]
+    },
+    "MonthlyYellowTicketClickHeadhuntingPermit": {
+        "baseTask": "YellowTicket@Store@ClickItem_Headhunting_Permit",
+        "template": "items/7003.png",
+        "next": ["MonthlyYellowTicketPurchaseHeadhuntingPermit"],
+        "onErrorNext": ["MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketClickTenRollHeadhuntingPermit": {
+        "baseTask": "MonthlyYellowTicketClickHeadhuntingPermit",
+        "template": "items/7004.png"
+    },
+    "MonthlyYellowTicketPurchaseHeadhuntingPermit": {
+        "baseTask": "Monthly@YellowTicket@Store@Purchase",
+        "next": ["MonthlyYellowTicketHeadhuntingPermitPurchased"]
+    },
+    "MonthlyYellowTicketHeadhuntingPermitPurchased": {
+        "doc": "进店时已确认黄票足够买空，后续各档不再检查数量",
+        "baseTask": "MonthlyYellowTicketPurchasedConfirm",
+        "template": "ItemObtainedIcon.png",
+        "maxTimes": 20,
+        "next": [
+            "MonthlyYellowTicketHeadhuntingPermitPurchased",
+            "MonthlyYellowTicketClickHeadhuntingPermit",
+            "MonthlyYellowTicketClickTenRollHeadhuntingPermit",
+            "MonthlyYellowTicketHeadhuntingPermitSoldOut"
+        ]
+    },
+    "MonthlyYellowTicketHeadhuntingPermitSoldOut": {
+        "doc": "最后一档（批量寻访凭证）已售罄。模板须同时包含米色面板和售罄斜条，才能区分中坚寻访凭证和在售卡片",
+        "template": "YellowTicket@Store@HeadhuntingPermitSoldOut.png",
+        "templThreshold": 0.9,
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyYellowTicketFindModuleDataBlock"]
+    },
+    "MonthlyYellowTicketHeadhuntingPermitSwipe": {
+        "baseTask": "MonthlyYellowTicketSwipe",
+        "next": ["MonthlyYellowTicketSelected"]
+    },
+    "MonthlyYellowTicketFindModuleDataBlock": {
+        "doc": "确认已回到高级凭证区，再检查本页的模组数据块",
+        "baseTask": "MonthlyYellowTicketSelected",
+        "template": "YellowTicket@Store@Selected.png",
+        "next": [
+            "MonthlyYellowTicketModuleDataBlockInStock",
+            "MonthlyYellowTicketModuleDataBlockSoldOut",
+            "MonthlyYellowTicketSwipe"
+        ]
+    },
+    "MonthlyYellowTicketModuleDataBlockInStock": {
+        "doc": "黄票数量的判断同 MonthlyYellowTicketHeadhuntingPermitInStock",
+        "baseTask": "MonthlyYellowTicketClickModuleDataBlock",
+        "template": "YellowTicket@Store@ModuleDataBlockInStock.png",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "specialParams": [20],
+        "specialParams_Doc": "单价",
+        "next": ["MonthlyYellowTicketClickModuleDataBlock"]
+    },
+    "MonthlyYellowTicketModuleDataBlockSoldOut": {
+        "doc": "模组数据块图标与售罄斜条同时出现",
         "template": "YellowTicket@Store@ModuleDataBlockSoldOut.png",
         "templThreshold": 0.93,
-        "roi": [250, 139, 1030, 500]
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyYellowTicketCompleted"]
+    },
+    "MonthlyYellowTicketCompleted": {
+        "doc": "黄票商店本月勾选的商品已全部买到，GUI 据此记录本月完成",
+        "algorithm": "JustReturn"
     },
     "MonthlyYellowTicketSwipe": {
         "baseTask": "RedTicket@Store@Swipe",
         "maxTimes": 3,
-        "next": ["MonthlyYellowTicketSelected"],
+        "next": ["MonthlyYellowTicketFindModuleDataBlock"],
         "exceededNext": ["Stop"]
     },
     "MonthlyYellowTicketClickModuleDataBlock": {
@@ -6484,7 +6592,7 @@
     "MonthlyYellowTicketPurchasedConfirm": {
         "baseTask": "RedTicket@Store@PurchasedConfirm",
         "template": "ItemObtainedIcon.png",
-        "next": ["MonthlyYellowTicketPurchasedConfirm", "MonthlyYellowTicketSelected"]
+        "next": ["MonthlyYellowTicketPurchasedConfirm", "MonthlyYellowTicketFindModuleDataBlock"]
     },
     "Monthly@RedTicket@Store@EnterTicketStore@FirstGood": {
         "template": "RedTicket@Store@EnterTicketStore@FirstGood.png",

@@ -781,11 +781,17 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 @optional  
 자격증명서 상점 2단계의 모집 허가증을 구매합니다. 해금 조건은 위와 같습니다. 실행 중 설정 불가 (기계 번역)  
 :::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 고급증명서 상점에서 헤드헌팅 허가증(10회 허가증 포함)을 구매합니다. 모두 구매하려면 매월 고급증명서 258장이 필요하며, 부족하면 구매하지 않습니다. 따로 남겨 두는 고급증명서는 없습니다. 실행 중에는 설정을 변경할 수 없습니다. (기계 번역)  
+:::  
 ::: field yellow_ticket_module_data_block  
 @type boolean  
 @default false  
 @optional  
-증명서 교환소의 고급증명서 상점에서 모듈 데이터 칩만 구매합니다. 1개당 고급증명서 20장이 들고, 매월 최대 4개(총 80장)까지 구매합니다. 따로 남겨 두는 고급증명서는 없으며, 부족하면 구매 가능한 만큼만 구매합니다. 실행 중에는 설정을 변경할 수 없습니다. (기계 번역)  
+고급증명서 상점에서 모듈 데이터 칩을 구매합니다. 1개당 고급증명서 20장이 들고, 매월 최대 4개(총 80장)까지 구매합니다. `yellow_ticket_headhunting_permit`도 켜져 있으면 헤드헌팅 허가증이 품절된 뒤에 구매합니다. 따로 남겨 두는 고급증명서는 없으며, 부족하면 구매 가능한 만큼만 구매합니다. 실행 중에는 설정을 변경할 수 없습니다. (기계 번역)  
 :::  
 ::: field red_ticket_module_data_block  
 @type boolean  
@@ -795,7 +801,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 :::  
 ::::
 
-실행할 때마다 활성화된 상점에 자격증명서, 고급증명서, 구매증명서 상점 순으로 들어갑니다. 호출하는 쪽에서 상점별로 완료 여부를 기록하면 교환을 마친 상점은 그달에 건너뛸 수 있습니다. 고급증명서 상점에서 모듈 데이터 칩이 품절된 것을 확인하면 `MonthlyYellowTicketCompleted`가 발생합니다. 증명서가 부족하면 다음 실행에서 이어서 교환할 수 있도록 해당 상점을 켜 두세요. (기계 번역)
+실행할 때마다 활성화된 상점에 자격증명서, 고급증명서, 구매증명서 상점 순으로 들어갑니다. 호출하는 쪽에서 상점별로 완료 여부를 기록하면 교환을 마친 상점은 그달에 건너뛸 수 있습니다. 고급증명서 상점에서 켜 둔 물품이 모두 품절되면 `MonthlyYellowTicketCompleted`가 발생합니다. 증명서가 부족하면 다음 실행에서 이어서 교환할 수 있도록 해당 상점을 켜 두세요. (기계 번역)
 
 <details>
 <summary>Example</summary>
@@ -813,6 +819,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
    "green_ticket_floor1": true,
    "green_ticket_floor2_headhunting_permit": true,
    "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
    "yellow_ticket_module_data_block": false,
    "red_ticket_module_data_block": false
 }

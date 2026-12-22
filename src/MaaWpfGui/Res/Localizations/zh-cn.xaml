@@ -2016,6 +2016,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">第二层寻访凭证</system:String>
     <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">第二层招聘许可</system:String>
     <system:String x:Key="TaskQueue.Award.GreenTicketStore">每月兑换绿票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}：未识别到凭证数量，本次不兑换</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}：本月兑换完成</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">绿票商店</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">红票商店</system:String>
@@ -2030,8 +2031,10 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">仅支持常见横向版型；其他版型不支持，可能无法正常运作</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">领取周年赠送月卡奖励</system:String>
     <system:String x:Key="TaskQueue.Award.RedTicketStore">每月兑换红票商店的模组数据块</system:String>
-    <system:String x:Key="TaskQueue.Award.YellowTicketStore">每月兑换黄票商店的模组数据块</system:String>
-    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning">每个模组数据块消耗 20 张黄票，每月最多兑换 4 个，消耗 80 张黄票。兑换时不会预留黄票。是否开启每月兑换？</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">寻访凭证</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">模组数据块</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">每月兑换黄票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">寻访凭证每月买空共需 258 张黄票；模组数据块每个 20 张，每月最多 4 个，共 80 张。&#10;先兑换寻访凭证，再兑换模组数据块；黄票不足以买空寻访凭证时，两种都不兑换。&#10;兑换时不会预留黄票。是否开启每月兑换？</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">该选项仅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">该选项右键选中时仅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">该选项右键选中时仅跳过一次</system:String>

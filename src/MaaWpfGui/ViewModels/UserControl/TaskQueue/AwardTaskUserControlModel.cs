@@ -159,7 +159,7 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether to exchange module data blocks in the yellow ticket store monthly.
+    /// Gets or sets a value indicating whether to exchange the yellow ticket store monthly.
     /// </summary>
     public bool YellowTicketStore
     {
@@ -189,6 +189,24 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether to buy headhunting permits in the yellow ticket store.
+    /// </summary>
+    public bool YellowTicketHeadhuntingPermit
+    {
+        get => GetTaskConfig<AwardTask>().YellowTicketHeadhuntingPermit;
+        set => SetTaskConfig<AwardTask>(t => t.YellowTicketHeadhuntingPermit == value, t => SetYellowTicketTarget(t, () => t.YellowTicketHeadhuntingPermit = value));
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to buy module data blocks in the yellow ticket store.
+    /// </summary>
+    public bool YellowTicketModuleDataBlock
+    {
+        get => GetTaskConfig<AwardTask>().YellowTicketModuleDataBlock;
+        set => SetTaskConfig<AwardTask>(t => t.YellowTicketModuleDataBlock == value, t => SetYellowTicketTarget(t, () => t.YellowTicketModuleDataBlock = value));
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating whether to exchange module data blocks in the red ticket store monthly.
     /// </summary>
     public bool RedTicketStore
@@ -197,11 +215,17 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
         set => SetTaskConfig<AwardTask>(t => t.RedTicketStore == value, t => t.RedTicketStore = value);
     }
 
-    // 修改绿票商店的购买目标后清除本月完成记录，使新增的目标在本月内也会被购买
+    // 修改绿票、黄票商店的购买目标后清除该商店的本月完成记录，使新增的目标在本月内也会被购买
     private static void SetGreenTicketTarget(AwardTask task, Action setValue)
     {
         setValue();
         task.GreenTicketStoreLastDate = DateTime.MinValue;
+    }
+
+    private static void SetYellowTicketTarget(AwardTask task, Action setValue)
+    {
+        setValue();
+        task.YellowTicketStoreLastDate = DateTime.MinValue;
     }
 
     public override void RefreshUI(BaseTask baseTask)
@@ -238,6 +262,10 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
 
             case "MonthlyGreenTicketUnderfunded":
                 LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.Underfunded", GreenTicketStoreName, UiLogColor.Warning);
+                break;
+
+            case "MonthlyYellowTicketBalanceUnrecognized":
+                LogMonthlyExchange("TaskQueue.Award.MonthlyExchange.BalanceUnrecognized", YellowTicketStoreName, UiLogColor.Warning);
                 break;
 
             case "MonthlyYellowTicketUnderfunded":
@@ -300,7 +328,8 @@ public class AwardTaskUserControlModel : TaskSettingsViewModel, AwardTaskUserCon
                 GreenTicketFloor1 = greenTicketFloor1,
                 GreenTicketFloor2HeadhuntingPermit = greenTicketFloor1 && award.GreenTicketFloor2HeadhuntingPermit,
                 GreenTicketFloor2RecruitmentPermit = greenTicketFloor1 && award.GreenTicketFloor2RecruitmentPermit,
-                YellowTicketModuleDataBlock = yellowTicketDue,
+                YellowTicketHeadhuntingPermit = yellowTicketDue && award.YellowTicketHeadhuntingPermit,
+                YellowTicketModuleDataBlock = yellowTicketDue && award.YellowTicketModuleDataBlock,
                 RedTicketModuleDataBlock = redTicketDue,
             };
             return taskId switch {

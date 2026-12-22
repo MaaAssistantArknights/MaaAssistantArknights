@@ -778,11 +778,17 @@ Buy Headhunting Permits on the 2nd floor of the Green Ticket Store. The 2nd floo
 @optional  
 Buy Recruitment Permits on the 2nd floor of the Green Ticket Store. Same unlock condition as above. Editing in run-time is not supported. (machine-translated)  
 :::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Headhunting Permits (ten-roll permits included) from the Yellow Ticket Store (Distinctions) in the Certificate Store. Buying them out takes 258 Distinction Certificates per month; nothing is bought when there aren't enough to buy them out. No certificates are kept in reserve. Editing at runtime is not supported. (machine-translated)  
+:::  
 ::: field yellow_ticket_module_data_block  
 @type boolean  
 @default false  
 @optional  
-Buy only Module Data Blocks from the Yellow Ticket Store (Distinctions) in the Certificate Store. Each costs 20 Distinction Certificates, up to 4 blocks per month (80 certificates total). Buy as many as the available certificates allow, without keeping any in reserve. Editing at runtime is not supported. (machine-translated)  
+Buy Module Data Blocks from the Yellow Ticket Store. Each costs 20 Distinction Certificates, up to 4 blocks per month (80 certificates total). If `yellow_ticket_headhunting_permit` is also enabled, blocks are bought only after the permits are sold out. Buy as many as the available certificates allow, without keeping any in reserve. Editing at runtime is not supported. (machine-translated)  
 :::  
 ::: field red_ticket_module_data_block  
 @type boolean  
@@ -792,7 +798,7 @@ Buy Module Data Blocks in the Red Ticket Store (Purchase Certificate area) of th
 :::  
 ::::
 
-Each run visits the enabled stores in green, yellow, then red ticket order. Callers can track completion separately for each store and skip it for the rest of the month once complete. `MonthlyYellowTicketCompleted` signals that Module Data Blocks are sold out in the yellow ticket store. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
+Each run visits the enabled stores in green, yellow, then red ticket order. Callers can track completion separately for each store and skip it for the rest of the month once complete. `MonthlyYellowTicketCompleted` signals that all enabled items in the yellow ticket store are sold out. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
 
 <details>
 <summary>Example</summary>
@@ -810,6 +816,7 @@ Each run visits the enabled stores in green, yellow, then red ticket order. Call
    "green_ticket_floor1": true,
    "green_ticket_floor2_headhunting_permit": true,
    "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
    "yellow_ticket_module_data_block": false,
    "red_ticket_module_data_block": false
 }

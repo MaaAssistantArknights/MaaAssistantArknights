@@ -48,50 +48,76 @@
                 </CheckBox>
                 <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.Award.ReceiveSignInEvent.Tip}" />
             </StackPanel>
-            <CheckBox Margin="0,10,0,5" IsChecked="{Binding GreenTicketStore}">
-                <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketStore}" TextWrapping="Wrap" />
-            </CheckBox>
-            <StackPanel Visibility="{c:Binding GreenTicketStore}">
-                <StackPanel Orientation="Horizontal">
-                    <controls:TextBlock
-                        Margin="2.5,0,7.5,0"
-                        Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
-                                            Source={x:Static helper:Instances.TaskQueueViewModel}}"
-                        Text="├" />
-                    <CheckBox MaxWidth="202" IsChecked="{Binding GreenTicketFloor1}">
-                        <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketFloor1}" TextWrapping="Wrap" />
-                    </CheckBox>
-                </StackPanel>
-                <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
-                    <controls:TextBlock
-                        Margin="2.5,0,7.5,0"
-                        Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
-                                            Source={x:Static helper:Instances.TaskQueueViewModel}}"
-                        Text="├" />
-                    <CheckBox
-                        MaxWidth="202"
-                        IsChecked="{Binding GreenTicketFloor2HeadhuntingPermit}"
-                        IsEnabled="{Binding GreenTicketFloor1}">
-                        <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit}" TextWrapping="Wrap" />
-                    </CheckBox>
-                </StackPanel>
-                <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
-                    <controls:TextBlock
-                        Margin="2.5,0,7.5,0"
-                        Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
-                                            Source={x:Static helper:Instances.TaskQueueViewModel}}"
-                        Text="└" />
-                    <CheckBox
-                        MaxWidth="202"
-                        IsChecked="{Binding GreenTicketFloor2RecruitmentPermit}"
-                        IsEnabled="{Binding GreenTicketFloor1}">
-                        <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketFloor2RecruitmentPermit}" TextWrapping="Wrap" />
-                    </CheckBox>
+            <StackPanel Margin="0,10">
+                <CheckBox IsChecked="{Binding GreenTicketStore}">
+                    <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketStore}" TextWrapping="Wrap" />
+                </CheckBox>
+                <StackPanel Margin="0,5,0,0" Visibility="{c:Binding GreenTicketStore}">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:TextBlock
+                            Margin="2.5,0,7.5,0"
+                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
+                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Text="├" />
+                        <CheckBox MaxWidth="202" IsChecked="{Binding GreenTicketFloor1}">
+                            <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketFloor1}" TextWrapping="Wrap" />
+                        </CheckBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
+                        <controls:TextBlock
+                            Margin="2.5,0,7.5,0"
+                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
+                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Text="├" />
+                        <CheckBox
+                            MaxWidth="202"
+                            IsChecked="{Binding GreenTicketFloor2HeadhuntingPermit}"
+                            IsEnabled="{Binding GreenTicketFloor1}">
+                            <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit}" TextWrapping="Wrap" />
+                        </CheckBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
+                        <controls:TextBlock
+                            Margin="2.5,0,7.5,0"
+                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
+                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Text="└" />
+                        <CheckBox
+                            MaxWidth="202"
+                            IsChecked="{Binding GreenTicketFloor2RecruitmentPermit}"
+                            IsEnabled="{Binding GreenTicketFloor1}">
+                            <controls:TextBlock Text="{DynamicResource TaskQueue.Award.GreenTicketFloor2RecruitmentPermit}" TextWrapping="Wrap" />
+                        </CheckBox>
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
-            <CheckBox Margin="0,10" IsChecked="{Binding YellowTicketStore}">
-                <controls:TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketStore}" TextWrapping="Wrap" />
-            </CheckBox>
+            <StackPanel Margin="0,10">
+                <CheckBox IsChecked="{Binding YellowTicketStore}">
+                    <controls:TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketStore}" TextWrapping="Wrap" />
+                </CheckBox>
+                <StackPanel Margin="0,5,0,0" Visibility="{c:Binding YellowTicketStore}">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:TextBlock
+                            Margin="2.5,0,7.5,0"
+                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
+                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Text="├" />
+                        <CheckBox MaxWidth="202" IsChecked="{Binding YellowTicketHeadhuntingPermit}">
+                            <controls:TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketHeadhuntingPermit}" TextWrapping="Wrap" />
+                        </CheckBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
+                        <controls:TextBlock
+                            Margin="2.5,0,7.5,0"
+                            Opacity="{c:Binding 'Run.Idle and Run.Inited ? 1 : 0.5',
+                                                Source={x:Static helper:Instances.TaskQueueViewModel}}"
+                            Text="└" />
+                        <CheckBox MaxWidth="202" IsChecked="{Binding YellowTicketModuleDataBlock}">
+                            <controls:TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketModuleDataBlock}" TextWrapping="Wrap" />
+                        </CheckBox>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
             <CheckBox Margin="0,10" IsChecked="{Binding RedTicketStore}">
                 <controls:TextBlock Text="{DynamicResource TaskQueue.Award.RedTicketStore}" TextWrapping="Wrap" />
             </CheckBox>

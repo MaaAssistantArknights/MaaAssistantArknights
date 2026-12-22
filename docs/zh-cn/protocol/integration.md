@@ -778,11 +778,17 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @optional  
 购买绿票商店第二层的招聘许可。解锁条件同上。不支持运行中设置。  
 :::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所黄票商店（高级凭证区）的寻访凭证（含十连），每月买空共需 258 张高级凭证，凭证不足以买空时不购买。不保留黄票余额。不支持运行中设置。  
+:::  
 ::: field yellow_ticket_module_data_block  
 @type boolean  
 @default false  
 @optional  
-只购买凭证交易所黄票商店（高级凭证区）的模组数据块，每个 20 张高级凭证，每月最多 4 个（共 80 张）。不保留黄票余额，凭证不足时能买几个买几个。不支持运行中设置。  
+购买黄票商店的模组数据块，每个 20 张高级凭证，每月最多 4 个（共 80 张）。与 `yellow_ticket_headhunting_permit` 同时启用时，寻访凭证买空后才会购买。不保留黄票余额，凭证不足时能买几个买几个。不支持运行中设置。  
 :::  
 ::: field red_ticket_module_data_block  
 @type boolean  
@@ -792,7 +798,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 :::  
 ::::
 
-每次执行按绿票、黄票、红票的顺序进入已启用的商店。调用方可分别记录各商店的完成状态，当月跳过已完成的商店。黄票商店确认模组数据块售罄时会触发 `MonthlyYellowTicketCompleted`。凭证不足时，请保留对应选项供下次继续兑换。
+每次执行按绿票、黄票、红票的顺序进入已启用的商店。调用方可分别记录各商店的完成状态，当月跳过已完成的商店。黄票商店启用的物品全部售罄时会触发 `MonthlyYellowTicketCompleted`。凭证不足时，请保留对应选项供下次继续兑换。
 
 <details>
 <summary>Example</summary>
@@ -810,6 +816,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
    "green_ticket_floor1": true,
    "green_ticket_floor2_headhunting_permit": true,
    "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
    "yellow_ticket_module_data_block": false,
    "red_ticket_module_data_block": false
 }

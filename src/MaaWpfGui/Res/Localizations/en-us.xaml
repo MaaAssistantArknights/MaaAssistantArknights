@@ -2016,6 +2016,7 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">Headhunting Permits on the 2nd floor</system:String>
     <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">Recruitment Permits on the 2nd floor</system:String>
     <system:String x:Key="TaskQueue.Award.GreenTicketStore">Monthly Green Ticket Store exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}: could not read the certificate count, nothing was exchanged this time</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}: monthly exchange complete</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">Green Ticket Store</system:String>
     <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">Red Ticket Store</system:String>
@@ -2030,8 +2031,10 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">Only standard horizontal layouts are supported; other layouts are unsupported and may not work correctly</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">Collect Special Access rewards</system:String>
     <system:String x:Key="TaskQueue.Award.RedTicketStore">Monthly Module Data Block exchange in the Red Ticket Store</system:String>
-    <system:String x:Key="TaskQueue.Award.YellowTicketStore">Monthly Module Data Block exchange in the Yellow Ticket Store</system:String>
-    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning">Each Module Data Block costs 20 yellow tickets. MAA will spend up to 80 yellow tickets for 4 blocks each month and won’t keep any tickets in reserve. Enable monthly exchange?</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">Headhunting Permits</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">Module Data Blocks</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">Monthly Yellow Ticket Store exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">Buying out the Headhunting Permits takes 258 yellow tickets each month. Module Data Blocks cost 20 each, up to 4 per month (80 yellow tickets).&#10;MAA buys the permits first, then the blocks. If there aren’t enough yellow tickets to buy out the permits, it buys neither.&#10;MAA won’t keep any tickets in reserve. Enable monthly exchange?</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">This option is effective once</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">This option only takes effect once when right-clicked</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">This option only skips once when right-clicked</system:String>
