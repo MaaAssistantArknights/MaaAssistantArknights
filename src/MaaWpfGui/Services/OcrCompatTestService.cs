@@ -113,6 +113,18 @@ public static class OcrCompatTestService
             : clientKey;
         string clientTypeName = clientType.ToString();
 
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return CreateCancelledReport(
+                useGpu,
+                gpuDisplayName,
+                gpuSelector,
+                driverInfo,
+                isDeprecated,
+                backend,
+                clientTypeName);
+        }
+
         string manifestPath = Path.Combine(PathsHelper.ResourceDir, "ocr_compat", "cases.json");
         if (!File.Exists(manifestPath))
         {
@@ -159,7 +171,18 @@ public static class OcrCompatTestService
                     $"No test cases matched client: {clientTypeName}");
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            return CreateCancelledReport(
+                useGpu,
+                gpuDisplayName,
+                gpuSelector,
+                driverInfo,
+                isDeprecated,
+                backend,
+                clientTypeName);
+        }
+        catch (Exception ex)
         {
             _logger.Error(ex, "Failed to load OCR compatibility manifest");
             return CreateSetupErrorReport(
@@ -424,6 +447,18 @@ public static class OcrCompatTestService
                 CoreLogExcerpt = coreLogExcerpt,
                 Cases = caseResults,
             };
+        }
+        catch (OperationCanceledException)
+        {
+            return CreateCancelledReport(
+                useGpu,
+                gpuDisplayName,
+                gpuSelector,
+                driverInfo,
+                isDeprecated,
+                backend,
+                clientTypeName,
+                selectedCases.Count);
         }
         finally
         {
@@ -884,6 +919,30 @@ public static class OcrCompatTestService
         }
 
         return TestVerdict.Passed;
+    }
+
+    private static TestReport CreateCancelledReport(
+        bool useGpu,
+        string gpuDisplayName,
+        string gpuSelector,
+        string driverInfo,
+        bool isDeprecated,
+        InferenceBackend backend,
+        string clientTypeName,
+        int totalCases = 0)
+    {
+        return new TestReport
+        {
+            Verdict = TestVerdict.Cancelled,
+            UseGpu = useGpu,
+            GpuDisplayName = gpuDisplayName,
+            GpuSelector = gpuSelector,
+            DriverInfo = driverInfo,
+            IsDeprecatedGpu = isDeprecated,
+            RequestedBackend = backend,
+            ClientTypeName = clientTypeName,
+            TotalCases = totalCases,
+        };
     }
 
     private static TestReport CreateSetupErrorReport(

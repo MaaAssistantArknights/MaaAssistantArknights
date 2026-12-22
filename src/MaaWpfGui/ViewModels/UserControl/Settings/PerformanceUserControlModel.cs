@@ -286,6 +286,17 @@ public class PerformanceUserControlModel : PropertyChangedBase
                 report.EffectiveBackendSummary,
                 report.FellBackToCpu);
         }
+        catch (OperationCanceledException)
+        {
+            _lastOcrCompatReport = new OcrCompatTestService.TestReport
+            {
+                Verdict = OcrCompatTestService.TestVerdict.Cancelled,
+                UseGpu = gpuOption is GpuOption.EnableOption,
+                GpuDisplayName = gpuOption.ToString() ?? string.Empty,
+                RequestedBackend = backend,
+                ClientTypeName = clientType.ToString(),
+            };
+        }
         catch (Exception ex)
         {
             _logger.Error(ex, "Unexpected error while running OCR compatibility test");
