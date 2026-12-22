@@ -2448,9 +2448,13 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">1层全买。&#10;2层买寻访凭证和招聘许可。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">生息演算商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">请在活动商店页面开始。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">红票商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">只买模组数据块。&#10;每月最多 4 个。&#10;能买几个买几个。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">活动商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">请在活动商店页面开始。&#10;不买无限池。</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄票商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">黄票商店模组数据块</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">每个 20 张黄票。&#10;每月最多 4 个。&#10;能买几个买几个。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄票商店寻访凭证</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">请确保自己至少有258张黄票。</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">在上方选择小游戏以开始运行。</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-喀兰贸易技术研发部</system:String>

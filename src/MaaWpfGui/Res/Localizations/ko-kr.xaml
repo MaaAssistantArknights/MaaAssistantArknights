@@ -2449,9 +2449,13 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">1단계는 전부 구매하고&#10;2단계는 헤드헌팅 허가증과 모집 허가증을 구매해요</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">생존 연산 상점</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">생존 연산 상점 페이지에서 시작하세요</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">구매증명서 상점</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">모듈 데이터 칩만 구매해요&#10;매월 최대 4개까지 살 수 있는 만큼 구매해요</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">이벤트 상점</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">이벤트 상점 페이지에서 시작하세요&#10;구매 수량이 무제한인 아이템은 구매하지 않아요</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">고급증명서 상점</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">고급증명서 모듈 데이터 칩</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">1개당 고급증명서 20장이 필요해요&#10;매월 최대 4개까지 살 수 있는 만큼 구매해요</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">고급증명서 헤드헌팅 허가증</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">최소 258장의 고급증명서를 가지고 있는지 확인해주세요</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">위에서 미니게임을 선택하여 실행을 시작하세요.</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-카란 무역 연구개발부</system:String>

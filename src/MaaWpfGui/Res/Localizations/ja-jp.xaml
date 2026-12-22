@@ -2450,9 +2450,13 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">1階は全部購入。&#10;2階はスカウト券と求人票を購入のみ。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">生息演算商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">イベントのショップページからのみ始めてください。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">赤チケット商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">モジュールデータのみを購入します。&#10;毎月最大4個まで、買えるだけ購入します。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">イベントショップ</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">イベントのショップページからのみ始めてください。&#10;購入数量無制限のアイテムは購入することはありません。</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄チケット商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">黄チケットのモジュールデータ</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">1個につき黄チケット20枚です。&#10;毎月最大4個まで、買えるだけ購入します。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄チケットのスカウト券</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">少なくとも258枚の黄チケットを持っていることを確認してください。</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">上からミニゲームを選択して実行を開始してください。</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-カランド貿易 研究開発部</system:String>

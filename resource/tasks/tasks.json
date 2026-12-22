@@ -6375,6 +6375,14 @@
         "next": ["Monthly@YellowTicket@Store@EnterTicketStore@LoadingIcon", "MonthlyYellowTicketSelected"],
         "onErrorNext": ["Stop"]
     },
+    "ModuleDataBlock@YellowTicket@Store@ChooseTicketType": {
+        "doc": "入口为 ModuleDataBlock@YellowTicket@Store@Begin，只兑换模组数据块，不检查寻访凭证",
+        "baseTask": "Monthly@YellowTicket@Store@ChooseTicketType",
+        "next": [
+            "ModuleDataBlock@YellowTicket@Store@EnterTicketStore@LoadingIcon",
+            "MonthlyYellowTicketFindModuleDataBlock"
+        ]
+    },
     "MonthlyYellowTicketSelected": {
         "doc": [
             "确认高级凭证区已选中。先买空寻访凭证，再兑换模组数据块；黄票不足以买空寻访凭证时，两种都不兑换",

@@ -2448,9 +2448,13 @@ Then delete the entries corresponding to the paths.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">Buy everything on the 1st floor.&#10;Buy Headhunting Permits and Recruitment Permits on the 2nd floor.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">Reclamation Algorithm Shop</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">Please start from the event shop page.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">Red Ticket Store</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">Buys only Module Data Blocks.&#10;Up to 4 per month.&#10;Buys as many as you can afford.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">Event Shop</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">Please start from the event shop page.&#10;Won't buy items with unlimited purchase quantities.</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">Yellow Ticket Store</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">Yellow Ticket Module Data Block</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">Each costs 20 yellow tickets.&#10;Up to 4 per month.&#10;Buys as many as you can afford.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">Yellow Ticket Headhunting Permit</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">Please ensure you have at least 258 yellow tickets.</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">Select a mini-game from above to start running.</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-Karlan Trade R&amp;D</system:String>
