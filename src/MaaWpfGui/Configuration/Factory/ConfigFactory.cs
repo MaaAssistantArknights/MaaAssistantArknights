@@ -499,7 +499,13 @@ public static class ConfigFactory
                 return false;
             }
 
-            Root.Configurations[configName] = JsonSerializer.Deserialize<SpecificConfig>(JsonSerializer.Serialize(Root.Configurations[copyFrom], _options), _options) ?? new();
+            var config = JsonSerializer.Deserialize<SpecificConfig>(JsonSerializer.Serialize(Root.Configurations[copyFrom], _options), _options) ?? new();
+            foreach (var task in config.TaskQueue)
+            {
+                task.ClearInstanceRecords();
+            }
+
+            Root.Configurations[configName] = config;
         }
 
         return true;

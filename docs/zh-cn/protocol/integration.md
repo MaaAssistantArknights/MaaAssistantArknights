@@ -759,7 +759,45 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 ::: field name="signinevent" type="boolean" optional default="false"  
 领取限时签到活动奖励（仅支持常见横向版型）。  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所绿票商店（资质凭证区）第一层的全部物品。不支持运行中设置。  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+购买绿票商店第二层的寻访凭证。第二层每月需先买空第一层才会解锁，未解锁时不购买。不支持运行中设置。  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+购买绿票商店第二层的招聘许可。解锁条件同上。不支持运行中设置。  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所黄票商店（高级凭证区）的寻访凭证（含十连），每月买空共需 258 张高级凭证，不足 258 张（单抽已买完时为 190 张）时不购买。不保留黄票余额。不支持运行中设置。  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+购买黄票商店的模组数据块，每个 20 张高级凭证，每月最多 4 个（共 80 张）。与 `yellow_ticket_headhunting_permit` 同时启用时，寻访凭证买空后才会购买。不保留黄票余额，凭证不足时能买几个买几个。不支持运行中设置。  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所红票商店（采购凭证区）的模组数据块，每月限购 4 个，凭证不足时能买几个买几个。不支持运行中设置。  
+:::  
 ::::
+
+每次执行按绿票、黄票、红票的顺序进入已启用的商店。商店启用的物品全部售罄时会触发 `SubTaskCompleted`，其 `details.task` 分别为 `MonthlyGreenTicketCompleted`、`MonthlyYellowTicketCompleted`、`MonthlyRedTicketCompleted`。调用方可据此分别记录各商店的完成状态，当月跳过已完成的商店。凭证不足时，请保留对应选项供下次继续兑换。
 
 <details>
 <summary>Example</summary>
@@ -773,7 +811,13 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 

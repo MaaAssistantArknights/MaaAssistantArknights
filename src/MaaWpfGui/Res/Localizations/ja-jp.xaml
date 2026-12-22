@@ -2027,6 +2027,17 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Annihilation.Stage">殲滅ステージ</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">カスタム{key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">リソースを自動リロード</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">1階をすべて購入</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">2階のスカウト券</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">2階の求人票</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">緑チケット商店を毎月交換</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}：資格証の枚数を認識できなかったため、今回は交換しません</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}：今月の交換が完了しました</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">緑チケット商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">赤チケット商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}：今月は交換済みのため、スキップします</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}：資格証が足りないため、次回の実行で続けて交換します</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">黄チケット商店</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">毎日/毎週任務報酬を受取</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">すべてのメール報酬を受取</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">期間限定の採掘許可で毎日合成玉の報酬を受け取る</system:String>
@@ -2034,6 +2045,11 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">期間限定スタンプラリー報酬を受け取る</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">横型レイアウトのみ対応。それ以外のレイアウトは非対応で、正常に動作しない可能性があります</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">スペシャルアクセス特典を集める</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">赤チケット商店のモジュールデータを毎月交換</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">スカウト券</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">モジュールデータ</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">黄チケット商店を毎月交換</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">スカウト券をすべて交換するには、毎月合計で黄チケット258枚が必要です。モジュールデータは1個につき20枚、毎月最大4個（80枚）まで交換します。&#10;先にスカウト券、次にモジュールデータを交換します。スカウト券をすべて交換できる枚数がない場合は、どちらも交換しません。&#10;交換時に黄チケットは取り置きしません。毎月の交換を有効にしますか？</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">このオプションは一度有効です</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">このオプションは、右クリックで選択した時のみ一度だけ有効です</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">このオプションは、右クリックで選択した時のみ一度だけスキップします</system:String>
@@ -2447,9 +2463,13 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">1階は全部購入。&#10;2階はスカウト券と求人票を購入のみ。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">生息演算商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">イベントのショップページからのみ始めてください。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">赤チケット商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">モジュールデータのみを購入します。&#10;毎月最大4個まで、買えるだけ購入します。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">イベントショップ</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">イベントのショップページからのみ始めてください。&#10;購入数量無制限のアイテムは購入することはありません。</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄チケット商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">黄チケットのモジュールデータ</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">1個につき黄チケット20枚です。&#10;毎月最大4個まで、買えるだけ購入します。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄チケットのスカウト券</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">少なくとも258枚の黄チケットを持っていることを確認してください。</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">上からミニゲームを選択して実行を開始してください。</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-カランド貿易 研究開発部</system:String>

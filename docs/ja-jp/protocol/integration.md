@@ -759,7 +759,45 @@ OF-1 実行時に使用する編成スロットのインデックス。
 ::: field name="signinevent" type="boolean" optional default="false"  
 期間限定スタンプイベント報酬を受け取るかどうか（横型レイアウトのみ対応）。  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+資格交換所の緑チケット商店（一般資格証エリア）の 1 階をすべて購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+緑チケット商店 2 階のスカウト券を購入します。2 階は毎月 1 階を買い切った後に解放され、解放前は購入しません。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+緑チケット商店 2 階の求人票を購入します。解放条件は上と同じです。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+資格交換所の黄チケット商店（上級資格証エリア）でスカウト券（10 回分を含む）を購入します。すべて購入するには毎月合計で上級資格証 258 枚が必要で、258 枚（単発分を買い切っている場合は 190 枚）に満たない場合は購入しません。資格証の取り置きはしません。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+黄チケット商店でモジュールデータを購入します。1 個につき上級資格証 20 枚、毎月 4 個（合計 80 枚）までです。`yellow_ticket_headhunting_permit` も有効な場合は、スカウト券が売り切れてから購入します。資格証の取り置きはせず、足りない場合は買える分だけ購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+資格交換所の赤チケット商店（購買資格証エリア）でモジュールデータを購入します。毎月 4 個まで、資格証が足りない場合は買える分だけ購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
 ::::
+
+実行のたびに有効な商店へ緑、黄、赤の順に入ります。有効にした商品がすべて売り切れると `SubTaskCompleted` が通知され、`details.task` は商店ごとに `MonthlyGreenTicketCompleted`、`MonthlyYellowTicketCompleted`、`MonthlyRedTicketCompleted` になります。呼び出し側はこれをもとに商店ごとの完了状況を記録し、交換が完了した商店をその月の残りの期間はスキップできます。資格証が足りない場合は、次回もその商店を有効にしてください。（機械翻訳）
 
 <details>
 <summary>Example</summary>
@@ -773,7 +811,13 @@ OF-1 実行時に使用する編成スロットのインデックス。
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 

@@ -2024,6 +2024,17 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.Annihilation.Stage">Annihilation Stage</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">Custom {key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">Auto Reload Resource</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">Buy everything on the 1st floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">Headhunting Permits on the 2nd floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">Recruitment Permits on the 2nd floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">Monthly Green Ticket Store exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}: could not read the certificate count, nothing was exchanged this time</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}: monthly exchange complete</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">Green Ticket Store</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">Red Ticket Store</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}: already exchanged this month, skipped</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}: not enough certificates, the next run will continue the exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">Yellow Ticket Store</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">Collect daily/weekly mission rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">Collect all mail rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">Collect daily Orundum reward from the provisional mining permit</system:String>
@@ -2031,6 +2042,11 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">Collect Sign-In Event rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">Only standard horizontal layouts are supported; other layouts are unsupported and may not work correctly</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">Collect Special Access rewards</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">Monthly Module Data Block exchange in the Red Ticket Store</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">Headhunting Permits</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">Module Data Blocks</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">Monthly Yellow Ticket Store exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">Buying out the Headhunting Permits takes 258 yellow tickets each month. Module Data Blocks cost 20 each, up to 4 per month (80 yellow tickets).&#10;MAA buys the permits first, then the blocks. If there aren’t enough yellow tickets to buy out the permits, it buys neither.&#10;MAA won’t keep any tickets in reserve. Enable monthly exchange?</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">This option is effective once</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">This option only takes effect once when right-clicked</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">This option only skips once when right-clicked</system:String>
@@ -2445,9 +2461,13 @@ Then delete the entries corresponding to the paths.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">Buy everything on the 1st floor.&#10;Buy Headhunting Permits and Recruitment Permits on the 2nd floor.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">Reclamation Algorithm Shop</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">Please start from the event shop page.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">Red Ticket Store</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">Buys only Module Data Blocks.&#10;Up to 4 per month.&#10;Buys as many as you can afford.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">Event Shop</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">Please start from the event shop page.&#10;Won't buy items with unlimited purchase quantities.</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">Yellow Ticket Store</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">Yellow Ticket Module Data Block</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">Each costs 20 yellow tickets.&#10;Up to 4 per month.&#10;Buys as many as you can afford.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">Yellow Ticket Headhunting Permit</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">Please ensure you have at least 258 yellow tickets.</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">Select a mini-game from above to start running.</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-Karlan Trade R&amp;D</system:String>

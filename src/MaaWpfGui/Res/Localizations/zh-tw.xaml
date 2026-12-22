@@ -2024,6 +2024,17 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Annihilation.Stage">剿滅關卡</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">自訂{key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">自動重新載入資源</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">第一層全部購買</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">第二層尋訪憑證</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">第二層招聘許可</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">每月兌換綠票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}：未識別到憑證數量，本次不兌換</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}：本月兌換完成</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">綠票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">紅票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}：本月已兌換完成，略過</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}：憑證不足，下次執行時繼續兌換</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">黃票商店</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">領取每日 / 每週任務獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">領取所有郵件獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">領取限時開採許可的每日合成玉獎勵</system:String>
@@ -2031,6 +2042,11 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">領取限時簽到活動獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">僅支援常見橫向版型；其他版型不支援，可能無法正常運作</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">領取特殊贈送月卡獎勵</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">每月兌換紅票商店的模組數據塊</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">尋訪憑證</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">模組數據塊</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">每月兌換黃票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">尋訪憑證每月買空共需 258 張黃票；模組數據塊每個 20 張，每月最多 4 個，共 80 張。&#10;先兌換尋訪憑證，再兌換模組數據塊；黃票不足以買空尋訪憑證時，兩種都不兌換。&#10;兌換時不會預留黃票。是否開啟每月兌換？</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">該選項僅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">該選項點擊右鍵選取時僅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">該選項點擊右鍵選取時僅跳過一次</system:String>
@@ -2445,9 +2461,13 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">第 1 層全買。&#10;第 2 層買 ｢尋訪憑證｣ 和 ｢招聘許可｣。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">生息演算商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">請在活動商店頁面開始。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">紅票商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">只買模組數據塊。&#10;每月最多 4 個。&#10;能買幾個買幾個。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">活動商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">請在活動商店頁面開始。&#10;不購買無限量物品。</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黃票商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">黃票商店模組數據塊</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">每個 20 張黃票。&#10;每月最多 4 個。&#10;能買幾個買幾個。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黃票商店尋訪憑證</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">請確保自己至少有 258 張黃票。</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">在上方選擇小遊戲以開始執行。</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-喀蘭貿易技術研發部</system:String>

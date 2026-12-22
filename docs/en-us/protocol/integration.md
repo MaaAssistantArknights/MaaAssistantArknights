@@ -759,7 +759,45 @@ Collect monthly card rewards from 5th anniversary.
 ::: field name="signinevent" type="boolean" optional default="false"  
 Collect rewards from limited-time sign-in events (only standard horizontal layouts are supported).  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+Buy everything on the 1st floor of the Green Ticket Store (Commendations Certificate area) in the Certificate Store. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Headhunting Permits on the 2nd floor of the Green Ticket Store. The 2nd floor unlocks each month only after the 1st floor is sold out; nothing is bought while it is locked. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Recruitment Permits on the 2nd floor of the Green Ticket Store. Same unlock condition as above. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Headhunting Permits (ten-roll permits included) from the Yellow Ticket Store (Distinctions) in the Certificate Store. Buying them out takes 258 Distinction Certificates per month; nothing is bought with fewer than 258 (190 once the single permits are sold out). No certificates are kept in reserve. Editing at runtime is not supported. (machine-translated)  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+Buy Module Data Blocks from the Yellow Ticket Store. Each costs 20 Distinction Certificates, up to 4 blocks per month (80 certificates total). If `yellow_ticket_headhunting_permit` is also enabled, blocks are bought only after the permits are sold out. Buy as many as the available certificates allow, without keeping any in reserve. Editing at runtime is not supported. (machine-translated)  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+Buy Module Data Blocks in the Red Ticket Store (Purchase Certificate area) of the Certificate Store. Up to 4 per month; buys as many as the certificates allow. Editing in run-time is not supported. (machine-translated)  
+:::  
 ::::
+
+Each run visits the enabled stores in green, yellow, then red ticket order. When all enabled items in a store are sold out, `SubTaskCompleted` is sent with `details.task` set to `MonthlyGreenTicketCompleted`, `MonthlyYellowTicketCompleted`, or `MonthlyRedTicketCompleted`. Callers can use this to track completion separately for each store and skip it for the rest of the month. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
 
 <details>
 <summary>Example</summary>
@@ -773,7 +811,13 @@ Collect rewards from limited-time sign-in events (only standard horizontal layou
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 

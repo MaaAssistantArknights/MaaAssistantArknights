@@ -23,5 +23,8 @@ private:
     std::shared_ptr<ProcessTask> mining_task_ptr = nullptr;
     std::shared_ptr<ProcessTask> specialaccess_task_ptr = nullptr;
     std::shared_ptr<ProcessTask> signinevent_task_ptr = nullptr;
+    std::shared_ptr<ProcessTask> green_ticket_task_ptr = nullptr;
+    std::shared_ptr<ProcessTask> yellow_ticket_task_ptr = nullptr;
+    std::shared_ptr<ProcessTask> red_ticket_task_ptr = nullptr;
 };
 }
