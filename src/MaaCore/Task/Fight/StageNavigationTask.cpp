@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "Config/TaskData.h"
+#include "Task/Fight/SideStoryStageNavigator.h"
 #include "Task/ProcessTask.h"
 #include "Task/StageNavigationHelper.h"
 #include "Utils/Logger.hpp"
@@ -129,7 +130,7 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
         return true;
     }
 
-    // SideStory 第一期普通关通用导航：入口固定为 <XX>-OpenOpt，进图后复用通用扫图找关
+    // SideStory 第一期普通关通用导航：入口固定为 <XX>-OpenOpt（排除带 CustomStageNavFlag 的特例活动）
     static const boost::regex sidestory_regex(R"(^([A-Za-z]{2})-(\d{1,2})$)");
     boost::smatch sidestory_sm;
     if (boost::regex_match(stage_name, sidestory_sm, sidestory_regex)) {
@@ -137,15 +138,28 @@ bool asst::StageNavigationTask::set_stage_name(const std::string& stage_name)
         std::ranges::transform(upper_prefix, upper_prefix.begin(), [](const char ch) -> char {
             return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
         });
+        const std::string index_str = sidestory_sm[2].str();
+        if (index_str.size() > 1 && index_str[0] == '0') {
+            LogError << __FUNCTION__ << "| sidestory stage index has leading zero:" << stage_name;
+            return false;
+        }
+        const auto index_opt = parse_chapter_number(index_str);
+        if (!index_opt.has_value() || *index_opt < 1) {
+            LogError << __FUNCTION__ << "| sidestory stage index invalid:" << stage_name;
+            return false;
+        }
         const std::string open_task = upper_prefix + "-OpenOpt";
-        if (Task.get(open_task)) {
+        if (!Task.has(upper_prefix + "-CustomStageNavFlag") && Task.get(open_task)) {
             clear();
+            m_is_sidestory_stage = true;
+            m_sidestory_prefix = upper_prefix;
+            m_sidestory_stage_index = *index_opt;
             m_chapter_task = open_task;
-            m_stage_code = upper_prefix + "-" + sidestory_sm[2].str();
+            m_stage_code = upper_prefix + "-" + std::to_string(*index_opt);
             LogInfo << __FUNCTION__ << "| sidestory task:" << m_chapter_task << "stage code:" << m_stage_code;
             return true;
         }
-        LogError << __FUNCTION__ << "| sidestory open task not exists:" << open_task;
+        LogError << __FUNCTION__ << "| sidestory generic nav not available for:" << stage_name;
         return false;
     }
 
@@ -348,6 +362,9 @@ void asst::StageNavigationTask::clear() noexcept
     m_is_resource_stage = false;
     m_resource_prefix.clear();
     m_resource_auto_max_level = 0;
+    m_is_sidestory_stage = false;
+    m_sidestory_prefix.clear();
+    m_sidestory_stage_index = 0;
     m_chapter_task.clear();
     m_difficulty_tasks.clear();
     m_stage_code.clear();
@@ -382,6 +399,13 @@ bool asst::StageNavigationTask::chapter_wayfinding()
 bool asst::StageNavigationTask::swipe_and_find_stage()
 {
     LogTraceFunction;
+
+    if (m_is_sidestory_stage) {
+        SideStoryStageNavigator navigator(m_callback, m_inst, m_task_chain);
+        navigator.set_task_id(m_task_id);
+        return navigator.select(m_sidestory_prefix, m_sidestory_stage_index, true) ==
+               SideStoryStageNavigator::SelectResult::Selected;
+    }
 
     std::string replace_m_stage_code = m_stage_code;
     utils::string_replace_all_in_place(replace_m_stage_code, { { "-", "" } });

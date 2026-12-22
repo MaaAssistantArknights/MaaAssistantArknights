@@ -282,6 +282,35 @@
         "baseTask": "ClickedCorrectStageHotfix",
         "roi": [845, 72, 220, 40]
     },
+    "StageDetailOpened": {
+        "Doc": "选关后等待关卡详情面板弹出并稳定（后续校验右上角关卡名）",
+        "baseTask": "StartButton1",
+        "action": "DoNothing",
+        "postDelay": 300,
+        "reduceOtherTimes": [],
+        "exceededNext": [],
+        "next": []
+    },
+    "CloseStageDetail": {
+        "Doc": "选关点错、跳过不可代理关或复刻战后切关前，点击顶栏中段安全空白区收起右侧详情面板；特殊地图可通过 <前缀>@CloseStageDetail 覆写",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [480, 10, 120, 30],
+        "postDelay": 400,
+        "next": []
+    },
+    "StageNavigationSwipeToPrev": {
+        "Doc": "活动关向小编号方向步进滑动，纵向或反向活动可通过 <前缀>@StageNavigationSwipeToPrev 覆写",
+        "baseTask": "ChapterSlowlySwipeToTheLeft",
+        "next": []
+    },
+    "StageNavigationSwipeToNext": {
+        "Doc": "活动关向大编号方向步进滑动（起点避开右侧关卡详情面板），纵向或反向活动可通过 <前缀>@StageNavigationSwipeToNext 覆写",
+        "baseTask": "ChapterSlowlySwipeToTheRight",
+        "specificRect": [600, 100, 20, 20],
+        "rectMove": [100, 100, 20, 20],
+        "next": []
+    },
     "StageNavigationByTemplateMatchBegin": {
         "doc": "模板匹配导航入口（对应 OCR 的 StageNavigationBegin）",
         "algorithm": "JustReturn",

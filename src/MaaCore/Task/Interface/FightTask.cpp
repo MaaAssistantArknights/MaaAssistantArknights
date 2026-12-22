@@ -129,7 +129,8 @@ bool asst::FightTask::set_params(const json::value& params)
             std::ranges::transform(reopen_prefix, reopen_prefix.begin(), [](const char ch) -> char {
                 return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
             });
-            if (!m_stage_navigation_task_ptr->set_stage_name(reopen_prefix + "-OpenOpt")) {
+            if (Task.has(reopen_prefix + "-CustomStageNavFlag") ||
+                !m_stage_navigation_task_ptr->set_stage_name(reopen_prefix + "-OpenOpt")) {
                 LogError << __FUNCTION__ << "| StageNavigationTask not support sidestory reopen stage:" << stage;
                 return false;
             }

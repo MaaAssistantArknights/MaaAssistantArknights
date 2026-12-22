@@ -36,6 +36,10 @@ protected:
     bool m_is_resource_stage = false;
     std::string m_resource_prefix;
     int m_resource_auto_max_level = 0;
+    // 常规 SideStory 普通关（第一期 <XX>-<N>），走按序号定向寻关
+    bool m_is_sidestory_stage = false;
+    std::string m_sidestory_prefix;
+    int m_sidestory_stage_index = 0;
     // Not directly
     std::string m_chapter_task;
     std::vector<std::string> m_difficulty_tasks;

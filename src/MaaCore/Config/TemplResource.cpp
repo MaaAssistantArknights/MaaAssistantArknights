@@ -1,5 +1,6 @@
 #include "TemplResource.h"
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <string_view>
@@ -82,6 +83,7 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
                 m_templs.erase(name);
                 m_templ_paths.insert_or_assign(name, full_path);
             }
+            m_required_templ_keys.insert(name);
             template_found = true;
         }
 
@@ -100,15 +102,16 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
     }
 #endif
 
-    // 将所有图片按完整相对路径注册到索引，支持 C++ 代码动态引用（如活动关卡截图模板）
-    // 仅当该路径尚未被注册时才插入，不影响已有的 m_load_required 匹配逻辑
+    // 将所有图片按完整相对路径注册到索引，支持 C++ 代码动态引用（如活动关卡截图模板）；
+    // 外服叠加加载时允许覆写非 m_load_required 绑定的动态模板，同时保护 m_load_required 已绑定的短名键
     for (const auto& [rel_path, full_path] : relative_path_index) {
         if (!rel_path.ends_with(".png")) {
             continue;
         }
-        if (!m_templ_paths.contains(rel_path)) {
-            m_templ_paths.emplace(rel_path, full_path);
+        if (m_required_templ_keys.contains(rel_path)) {
+            continue;
         }
+        m_templ_paths.insert_or_assign(rel_path, full_path);
     }
 
     m_templs.clear();
@@ -143,4 +146,21 @@ const cv::Mat& asst::TemplResource::get_templ(const std::string& name)
         m_templs.emplace(name, std::move(templ));
     }
     return m_templs.at(name);
+}
+
+bool asst::TemplResource::has_templ(std::string_view name) const
+{
+    return m_templ_paths.contains(std::string(name));
+}
+
+std::vector<std::string> asst::TemplResource::list_templs_with_prefix(std::string_view prefix) const
+{
+    std::vector<std::string> matched;
+    for (const auto& [rel_path, _] : m_templ_paths) {
+        if (rel_path.starts_with(prefix) && rel_path.ends_with(".png")) {
+            matched.emplace_back(rel_path);
+        }
+    }
+    std::ranges::sort(matched);
+    return matched;
 }
