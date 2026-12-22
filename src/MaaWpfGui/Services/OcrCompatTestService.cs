@@ -29,6 +29,9 @@ using MaaWpfGui.Main;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Serilog;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.System.JobObjects;
 
 namespace MaaWpfGui.Services;
 
@@ -271,6 +274,9 @@ public static class OcrCompatTestService
                     clientTypeName,
                     "Failed to start OCR compatibility test worker process.");
             }
+
+            // 绑定 KILL_ON_JOB_CLOSE，避免父进程关闭或异常终止时卡在驱动调用中的测试子进程残留锁文件
+            using var workerJob = ChildProcessJob.TryAttach(process);
 
             using var timeoutCts = new CancellationTokenSource(DefaultTimeout);
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
@@ -1147,6 +1153,92 @@ public static class OcrCompatTestService
         public int Total { get; init; }
 
         public string CurrentCaseId { get; init; } = string.Empty;
+    }
+
+    private sealed class ChildProcessJob : IDisposable
+    {
+        private SafeHandle? _handle;
+
+        private ChildProcessJob(SafeHandle handle)
+        {
+            _handle = handle;
+        }
+
+        public static ChildProcessJob? TryAttach(Process process)
+        {
+            SafeHandle? job = null;
+            try
+            {
+                job = PInvoke.CreateJobObject(null, null);
+                if (job.IsInvalid)
+                {
+                    _logger.Warning(
+                        "Failed to create Job Object for OCR compatibility worker (Win32Error={Error})",
+                        Marshal.GetLastWin32Error());
+                    job.Dispose();
+                    return null;
+                }
+
+                unsafe
+                {
+                    var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+                    {
+                        BasicLimitInformation = new JOBOBJECT_BASIC_LIMIT_INFORMATION
+                        {
+                            LimitFlags = JOB_OBJECT_LIMIT.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+                        },
+                    };
+
+                    if (!PInvoke.SetInformationJobObject(
+                        new HANDLE(job.DangerousGetHandle()),
+                        JOBOBJECTINFOCLASS.JobObjectExtendedLimitInformation,
+                        &info,
+                        (uint)sizeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION)))
+                    {
+                        _logger.Warning(
+                            "Failed to configure KILL_ON_JOB_CLOSE on OCR compatibility Job Object (Win32Error={Error})",
+                            Marshal.GetLastWin32Error());
+                        job.Dispose();
+                        return null;
+                    }
+                }
+
+                if (!PInvoke.AssignProcessToJobObject(job, process.SafeHandle))
+                {
+                    int err = Marshal.GetLastWin32Error();
+                    if (process.HasExited)
+                    {
+                        _logger.Debug(
+                            "OCR compatibility worker exited before Job Object assignment (Win32Error={Error})",
+                            err);
+                    }
+                    else
+                    {
+                        _logger.Warning(
+                            "Failed to assign OCR compatibility worker process {Pid} to Job Object (Win32Error={Error})",
+                            process.Id,
+                            err);
+                    }
+
+                    job.Dispose();
+                    return null;
+                }
+
+                return new ChildProcessJob(job);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Failed to attach OCR compatibility worker process to Job Object");
+                job?.Dispose();
+                return null;
+            }
+        }
+
+        public void Dispose()
+        {
+            _handle?.Dispose();
+            _handle = null;
+        }
     }
 
     private sealed class WorkerRequest
