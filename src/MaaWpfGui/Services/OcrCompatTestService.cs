@@ -219,6 +219,7 @@ public static class OcrCompatTestService
             string fallbackReason = string.Empty;
             string workerError = string.Empty;
             bool receivedDone = false;
+            bool doneOk = false;
 
             var psi = new ProcessStartInfo
             {
@@ -327,6 +328,7 @@ public static class OcrCompatTestService
                     else if (string.Equals(type, "done", StringComparison.Ordinal))
                     {
                         receivedDone = true;
+                        doneOk = evt["ok"]?.Value<bool>() ?? false;
                     }
                 }
 
@@ -383,6 +385,7 @@ public static class OcrCompatTestService
                 ref fellBackToCpu,
                 ref fallbackReason,
                 receivedDone,
+                doneOk,
                 exitCode,
                 workerError);
 
@@ -394,6 +397,10 @@ public static class OcrCompatTestService
                 {
                     errorDetail += Environment.NewLine + stderrText.Trim();
                 }
+            }
+            else if (string.IsNullOrEmpty(errorDetail) && verdict == TestVerdict.SetupError)
+            {
+                errorDetail = "OCR evaluation failed before running test cases.";
             }
 
             return new TestReport
@@ -829,6 +836,7 @@ public static class OcrCompatTestService
         ref bool fellBackToCpu,
         ref string fallbackReason,
         bool receivedDone,
+        bool doneOk,
         int exitCode,
         string workerError)
     {
@@ -839,6 +847,13 @@ public static class OcrCompatTestService
                 return TestVerdict.SetupError;
             }
 
+            return TestVerdict.ProcessCrashed;
+        }
+
+        // 即使识别阶段已输出 done，子进程在退出清理 GPU 或原生库时崩溃产生非预期退出码仍应判为崩溃
+        bool expectedExitCode = doneOk ? exitCode == 0 : exitCode == 1;
+        if (!expectedExitCode)
+        {
             return TestVerdict.ProcessCrashed;
         }
 
@@ -861,9 +876,11 @@ public static class OcrCompatTestService
             }
         }
 
-        if (results.Count < expectedCaseCount || results.Any(r => !r.Passed))
+        if (!doneOk || results.Count < expectedCaseCount || results.Any(r => !r.Passed))
         {
-            return TestVerdict.RecognitionFailed;
+            return results.Count == 0 && !doneOk
+                ? TestVerdict.SetupError
+                : TestVerdict.RecognitionFailed;
         }
 
         return TestVerdict.Passed;
