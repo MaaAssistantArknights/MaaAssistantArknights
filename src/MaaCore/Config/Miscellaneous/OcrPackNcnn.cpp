@@ -37,6 +37,30 @@ OcrPack::~OcrPack()
     LogTraceFunction;
 }
 
+void OcrPack::use_cpu()
+{
+    if (!m_gpu_selector && !m_gpu_active) {
+        return;
+    }
+
+    m_impl->ncnn.reset();
+    m_gpu_selector = std::nullopt;
+    m_gpu_active = false;
+    m_runtime_status = {};
+}
+
+void OcrPack::use_gpu(GpuDeviceSelector selector)
+{
+    if (m_gpu_selector == selector) {
+        return;
+    }
+
+    m_impl->ncnn.reset();
+    m_gpu_selector = std::move(selector);
+    m_gpu_active = false;
+    m_runtime_status = {};
+}
+
 bool OcrPack::apply_model_paths(const std::filesystem::path& path)
 {
     using namespace asst::utils::path_literals;

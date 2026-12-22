@@ -63,18 +63,8 @@ public:
     virtual bool load(const std::filesystem::path& path) override;
     bool load_with_override(const std::filesystem::path& base_path, const std::filesystem::path& override_path);
 
-    void use_cpu()
-    {
-        m_gpu_selector = std::nullopt;
-        m_gpu_active = false;
-        m_runtime_status = {};
-    }
-
-    void use_gpu(GpuDeviceSelector selector)
-    {
-        m_gpu_selector = std::move(selector);
-        m_runtime_status = {};
-    }
+    void use_cpu();
+    void use_gpu(GpuDeviceSelector selector);
 
     [[nodiscard]] const OcrRuntimeStatus& runtime_status() const noexcept { return m_runtime_status; }
 
