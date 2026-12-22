@@ -87,9 +87,11 @@ class CoreEval:
         self._results = []
 
         self._lib.AsstSetUserDir(str(self._user_dir).encode("utf-8"))
-        if gpu:
-            if not self._lib.AsstSetStaticOption(2, str(gpu).encode("utf-8")):
-                raise RuntimeError(f"set GpuOCR failed: {gpu}")
+        gpu_selector = "" if gpu is None or gpu is False else str(gpu)
+        if gpu_selector and not self._lib.AsstSetStaticOption(
+            2, gpu_selector.encode("utf-8")
+        ):
+            raise RuntimeError(f"set GpuOCR failed: {gpu}")
         if not self._lib.AsstLoadResource(str(self._resource).encode("utf-8")):
             raise RuntimeError(f"load resource failed: {resource}")
         self._global_resource = None
