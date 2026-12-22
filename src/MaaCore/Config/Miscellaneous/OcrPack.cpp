@@ -11,6 +11,15 @@
 #include <unordered_map>
 
 #include "Config/WebGpuDevice.h"
+#ifdef _WIN32
+#if __has_include(<onnxruntime_c_api.h>)
+#include <onnxruntime_c_api.h>
+#elif __has_include(<onnxruntime/onnxruntime_c_api.h>)
+#include <onnxruntime/onnxruntime_c_api.h>
+#else
+#include <onnxruntime/core/session/onnxruntime_c_api.h>
+#endif
+#endif
 #include "MaaUtils/NoWarningCV.hpp"
 MAA_SUPPRESS_CV_WARNINGS_BEGIN
 #include "fastdeploy/vision/ocr/ppocr/dbdetector.h"
@@ -26,6 +35,38 @@ MAA_SUPPRESS_CV_WARNINGS_END
 
 namespace asst
 {
+
+#ifdef _WIN32
+static bool is_directml_provider_available()
+{
+    const OrtApi* api = OrtGetApiBase()->GetApi(ORT_API_VERSION);
+    if (api == nullptr) {
+        LogError << __FUNCTION__ << "| failed to get the onnxruntime C API";
+        return false;
+    }
+
+    char** providers = nullptr;
+    int provider_count = 0;
+    if (OrtStatus* status = api->GetAvailableProviders(&providers, &provider_count)) {
+        LogError << __FUNCTION__
+                 << "| failed to query onnxruntime execution providers:" << api->GetErrorMessage(status);
+        api->ReleaseStatus(status);
+        return false;
+    }
+
+    bool has_dml = false;
+    for (int index = 0; index < provider_count; ++index) {
+        if (std::string_view(providers[index]) == "DmlExecutionProvider") {
+            has_dml = true;
+            break;
+        }
+    }
+    if (OrtStatus* status = api->ReleaseAvailableProviders(providers, provider_count)) {
+        api->ReleaseStatus(status);
+    }
+    return has_dml;
+}
+#endif
 
 struct OcrPack::Impl
 {
@@ -342,11 +383,20 @@ bool OcrPack::create_pipeline(bool force_cpu)
         }
 #ifdef _WIN32
         else if (device_id) {
-            m_gpu_active = true;
-            configured_backend = OcrRuntimeBackend::DirectML;
-            det_option.UseDirectML(*device_id);
-            rec_option.UseDirectML(*device_id);
-            Log.info(__FUNCTION__, "| FastDeploy DirectML mode with device", *device_id);
+            // FastDeploy 在 DmlExecutionProvider 不可用时会静默切回 CPU 并继续初始化成功，
+            // 先查 ORT 可用执行提供程序，避免把实际运行在 CPU 上的会话误报为 DirectML。
+            if (is_directml_provider_available()) {
+                m_gpu_active = true;
+                configured_backend = OcrRuntimeBackend::DirectML;
+                det_option.UseDirectML(*device_id);
+                rec_option.UseDirectML(*device_id);
+                Log.info(__FUNCTION__, "| FastDeploy DirectML mode with device", *device_id);
+            }
+            else {
+                m_runtime_status.fell_back_to_cpu = true;
+                m_runtime_status.fallback_reason = "DirectML execution provider is unavailable";
+                LogError << __FUNCTION__ << "| DirectML execution provider is unavailable, falling back to CPU";
+            }
         }
 #endif
         else if (backend == InferenceBackend::DirectML) {
