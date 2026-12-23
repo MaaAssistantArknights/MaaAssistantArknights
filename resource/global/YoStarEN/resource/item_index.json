@@ -3365,6 +3365,14 @@
         "sortId": -10000,
         "usage": "HR resource pack for recruitment, allowing a large number of Operators to be recruited via public channels."
     },
+    "itempack_stickers_amiya2026": {
+        "classifyType": "NONE",
+        "description": "Blossoms sway beneath a gentle moon and night skies, blessing this wonderful hour we share together.",
+        "icon": "itempack_stickers_amiya2026.png",
+        "name": "Looseleaf/Auspicious Hour",
+        "sortId": -10000,
+        "usage": "Special Custom Looseleaf and Looseleaf Stickers for Fashion Collections usable as decorations."
+    },
     "itempack_stickers_rog1": {
         "classifyType": "NONE",
         "description": "A grand encompassing performance.",

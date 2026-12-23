@@ -3373,6 +3373,14 @@
         "sortId": -10000,
         "usage": "求人の需要を満たすために用意された人材リソースパック。関係者が公開ルートを通じて多くのオペレーターを募集するために使用される。"
     },
+    "itempack_stickers_amiya2026": {
+        "classifyType": "NONE",
+        "description": "花は軽やかにそよぎ、月は優しく溶けて、祝福を届ける。清らかな雲の浮かぶ澄んだ空の下で、このひとときを共に。",
+        "icon": "itempack_stickers_amiya2026.png",
+        "name": "特集/吉時溶月",
+        "sortId": -10000,
+        "usage": "コーデ特集専用の特集表紙と特集シール。表紙編集に使うことができる。"
+    },
     "itempack_stickers_rog1": {
         "classifyType": "NONE",
         "description": "気迫溢れる一幕。",

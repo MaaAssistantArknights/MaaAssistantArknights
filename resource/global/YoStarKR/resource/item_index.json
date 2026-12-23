@@ -3365,6 +3365,14 @@
         "sortId": -10000,
         "usage": "모집 수요를 충족시키기 위해 준비한 인적 자원 패키지. 공개적인 루트를 통한 오퍼레이터를 대량 채용할 수 있다."
     },
+    "itempack_stickers_amiya2026": {
+        "classifyType": "NONE",
+        "description": "꽃잎은 흔들리고 달빛은 녹아들어 길한 뜻을 내리며, 맑은 하늘에 구름마저 걷히니 우리 함께 이 순간을 누리네.",
+        "icon": "itempack_stickers_amiya2026.png",
+        "name": "특집/길시용월",
+        "sortId": -10000,
+        "usage": "스타일 특집 전용 커버와 스티커. 템플릿 편집에 사용할 수 있다."
+    },
     "itempack_stickers_rog1": {
         "classifyType": "NONE",
         "description": "압도적인 기백이 서린 웅장한 연출.",

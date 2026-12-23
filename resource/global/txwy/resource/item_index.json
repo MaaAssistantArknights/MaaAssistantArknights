@@ -3349,6 +3349,14 @@
         "sortId": -10000,
         "usage": "為滿足招募需求而準備的人力資源包，供相關人員透過公開管道大量招募幹員。"
     },
+    "itempack_stickers_amiya2026": {
+        "classifyType": "NONE",
+        "description": "花搖月溶賜良意，天澄雲淨共此時。",
+        "icon": "itempack_stickers_amiya2026.png",
+        "name": "特輯/吉時溶月",
+        "sortId": -10000,
+        "usage": "形藝特輯專用的特輯封面和特輯收藏貼，可用於版面編輯。"
+    },
     "itempack_stickers_rog1": {
         "classifyType": "NONE",
         "description": "一場氣勢恢宏的演出。",

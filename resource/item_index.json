@@ -111,6 +111,30 @@
         "sortId": 50109,
         "usage": "罗德岛人事部特别批发的许可书，向猎头公司提出了若干项特殊需求，一次可以招聘十位干员。"
     },
+    "2027recruitment10_1": {
+        "classifyType": "CONSUME",
+        "description": "出于罗德岛在战略上的种种考量，在批量招揽人才的同时也进行了针对性的寻访，以便获得个别特殊人才的协助。",
+        "icon": "2027recruitment10_1.png",
+        "name": "α类新年寻访凭证",
+        "sortId": 50108,
+        "usage": "罗德岛人事部特别批发的许可书，向猎头公司提出了若干项特殊需求，一次可以招聘十位干员。"
+    },
+    "2027recruitment10_2": {
+        "classifyType": "CONSUME",
+        "description": "出于罗德岛在战略上的种种考量，在批量招揽人才的同时也进行了针对性的寻访，以便获得个别特殊人才的协助。",
+        "icon": "2027recruitment10_2.png",
+        "name": "β类新年寻访凭证",
+        "sortId": 50108,
+        "usage": "罗德岛人事部特别批发的许可书，向猎头公司提出了若干项特殊需求，一次可以招聘十位干员。"
+    },
+    "2027recruitment10_3": {
+        "classifyType": "CONSUME",
+        "description": "出于罗德岛在战略上的种种考量，在批量招揽人才的同时也进行了针对性的寻访，以便获得个别特殊人才的协助。",
+        "icon": "2027recruitment10_3.png",
+        "name": "γ类新年寻访凭证",
+        "sortId": 50108,
+        "usage": "罗德岛人事部特别批发的许可书，向猎头公司提出了若干项特殊需求，一次可以招聘十位干员。"
+    },
     "30011": {
         "classifyType": "MATERIAL",
         "description": "富含有机物，常见于源石挥发殆尽后的地区。相对源石来说是较为容易采集的材料。",
@@ -3522,6 +3546,14 @@
         "description": "满载着浪花与积云的美好记忆。",
         "icon": "itempack_stickers_act5unique.png",
         "name": "特辑/夏日音轨",
+        "sortId": -10000,
+        "usage": "形艺特辑专用的特辑封面和特辑收藏贴，可用于版面编辑。"
+    },
+    "itempack_stickers_amiya2026": {
+        "classifyType": "NONE",
+        "description": "花摇月溶赐良意，天澄云净共此时。",
+        "icon": "itempack_stickers_amiya2026.png",
+        "name": "特辑/吉时溶月",
         "sortId": -10000,
         "usage": "形艺特辑专用的特辑封面和特辑收藏贴，可用于版面编辑。"
     },
