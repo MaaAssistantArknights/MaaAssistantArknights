@@ -96,8 +96,17 @@ bool asst::TaskData::lazy_parse(const json::value& json)
             m_json_all_tasks_info.emplace(name_view, task_json.as_object());
             continue;
         }
+        // 同名任务跨服覆盖时，以后加载的 OCR 过滤配置为准。
+        auto& merged = m_json_all_tasks_info[name_view];
+        const auto filter = task_json.find("colorFilter");
+        if (filter && !(filter->is_object() && filter->as_object().empty())) {
+            merged.erase("binThreshold");
+        }
+        else if (task_json.contains("binThreshold")) {
+            merged["colorFilter"] = json::object {};
+        }
         for (const auto& [key, value] : task_json.as_object()) {
-            m_json_all_tasks_info[name_view][key] = value;
+            merged[key] = value;
         }
     }
 
