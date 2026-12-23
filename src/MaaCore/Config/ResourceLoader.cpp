@@ -357,10 +357,10 @@ bool asst::ResourceLoader::load(const std::filesystem::path& path)
     if (std::filesystem::is_regular_file(blackflow_model_path)) {
         blackflow_model = blackflow_model_path;
     }
-    else {
+    else if (!m_loaded) {
         Log.warn("Optional BlackFlow map model is missing, path:", blackflow_model_path);
     }
-    if (!std::filesystem::is_directory(blackflow_map_perception_path)) {
+    if (!std::filesystem::is_directory(blackflow_map_perception_path) && !m_loaded) {
         Log.warn("Optional BlackFlow map perception metadata is missing, path:", blackflow_map_perception_path);
     }
     BlackFlowMapPerceptionResource::get_instance().load(blackflow_map_perception_path, blackflow_model);
