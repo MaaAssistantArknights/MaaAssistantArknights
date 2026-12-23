@@ -123,7 +123,6 @@ public static class LocalizationKeyExtensions
         SettingKey.GameSettings => "Settings.Game.Title",
         SettingKey.ConnectionSettings => "Settings.Connection.Title",
         SettingKey.StartupSettings => "Settings.Startup.Title",
-        SettingKey.AccountSwitchSettings => "Settings.AccountSwitch.Title",
         SettingKey.RemoteControlSettings => "Settings.RemoteControl.Title",
         SettingKey.UiSettings => "Settings.Ui.Title",
         SettingKey.NotificationSettings => "Settings.Notification.Title",

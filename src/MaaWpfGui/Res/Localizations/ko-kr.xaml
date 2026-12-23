@@ -1774,7 +1774,6 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     <system:String x:Key="Settings.About.Administrator">관리자</system:String>
     <system:String x:Key="Settings.About.Title">정보</system:String>
     <system:String x:Key="Settings.About.UiPreviewMode">UI 미리보기</system:String>
-    <system:String x:Key="Settings.AccountSwitch.Title">계정 전환</system:String>
     <system:String x:Key="Settings.Achievement.Title">도전과제</system:String>
     <system:String x:Key="Settings.Advanced.Hide">고급 설정 숨기기</system:String>
     <system:String x:Key="Settings.Advanced.Show">고급 설정 표시</system:String>

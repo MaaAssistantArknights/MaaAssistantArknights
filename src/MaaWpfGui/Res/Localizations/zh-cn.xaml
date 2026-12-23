@@ -1773,7 +1773,6 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Settings.About.Administrator">管理员</system:String>
     <system:String x:Key="Settings.About.Title">关于我们</system:String>
     <system:String x:Key="Settings.About.UiPreviewMode">UI 预览</system:String>
-    <system:String x:Key="Settings.AccountSwitch.Title">账号切换</system:String>
     <system:String x:Key="Settings.Achievement.Title">成就设置</system:String>
     <system:String x:Key="Settings.Advanced.Hide">隐藏高级设置</system:String>
     <system:String x:Key="Settings.Advanced.Show">显示高级设置</system:String>

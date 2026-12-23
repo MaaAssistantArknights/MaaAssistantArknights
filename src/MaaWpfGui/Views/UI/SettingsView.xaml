@@ -145,7 +145,6 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <hc:Divider
@@ -480,28 +479,6 @@
                             BorderThickness="1,0,1,1"
                             CornerRadius="0,0,4,4">
                             <settings:AboutUserControl Margin="0,20" HorizontalAlignment="Center" />
-                        </Border>
-                    </Expander>
-                </Grid>
-
-                <Grid
-                    Grid.Row="{Binding AccountSwitchSettingsSetting.GridRow}"
-                    Margin="0,5,0,0"
-                    d:Grid.Row="15"
-                    Visibility="{c:Binding AccountSwitchSettingsSetting.IsVisible}">
-                    <Expander
-                        d:IsExpanded="True"
-                        Background="Transparent"
-                        Header="{Binding AccountSwitchSettingsSetting.Display}"
-                        IsExpanded="{Binding IsAccountSwitchSettingsExpanded}">
-                        <Border
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1,0,1,1"
-                            CornerRadius="0,0,4,4">
-                            <settings:AccountSwitchSettingsUserControl
-                                Margin="0,20"
-                                HorizontalAlignment="Center"
-                                DataContext="{Binding AccountSwitchSettings}" />
                         </Border>
                     </Expander>
                 </Grid>

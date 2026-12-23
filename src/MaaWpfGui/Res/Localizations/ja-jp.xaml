@@ -1776,7 +1776,6 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Settings.About.Administrator">管理者</system:String>
     <system:String x:Key="Settings.About.Title">私たちについて</system:String>
     <system:String x:Key="Settings.About.UiPreviewMode">UI プレビュー</system:String>
-    <system:String x:Key="Settings.AccountSwitch.Title">アカウントの切り替え</system:String>
     <system:String x:Key="Settings.Achievement.Title">実績設定</system:String>
     <system:String x:Key="Settings.Advanced.Hide">詳細設定を非表示</system:String>
     <system:String x:Key="Settings.Advanced.Show">詳細設定を表示</system:String>

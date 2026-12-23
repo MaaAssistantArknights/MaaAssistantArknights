@@ -215,8 +215,6 @@ public class SettingsViewModel : Screen
 
     public SettingItemViewModel StartupSettingsSetting => GetSettingItemByKey("StartupSettings");
 
-    public SettingItemViewModel AccountSwitchSettingsSetting => GetSettingItemByKey("AccountSwitchSettings");
-
     public SettingItemViewModel RemoteControlSettingsSetting => GetSettingItemByKey("RemoteControlSettings");
 
     public SettingItemViewModel UiSettingsSetting => GetSettingItemByKey("UiSettings");
@@ -1899,12 +1897,6 @@ public class SettingsViewModel : Screen
     {
         get => GetExpanderState(SettingKey.StartupSettings);
         set => SetExpanderState(SettingKey.StartupSettings, value);
-    }
-
-    public bool IsAccountSwitchSettingsExpanded
-    {
-        get => GetExpanderState(SettingKey.AccountSwitchSettings);
-        set => SetExpanderState(SettingKey.AccountSwitchSettings, value);
     }
 
     public bool IsRemoteControlSettingsExpanded

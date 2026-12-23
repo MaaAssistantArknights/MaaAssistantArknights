@@ -13,7 +13,7 @@ If the game is showing the disconnection popup, Startup taps confirm to reconnec
 
 ## Account Switch
 
-Enable this feature and fill in the account in `Settings - Advanced settings - Account Switch`. It needs to be used together with configuration switching or scheduled execution. An account switch operation will be performed each time the `Startup` task is executed.
+Enable this feature and fill in the account in `Settings - Configuration`. It needs to be used together with configuration switching or scheduled execution. An account switch operation will be performed each time the `Startup` task is executed.
 
 Only supports switching to already logged-in accounts, using the login name for identification. Please ensure that the input content is unique among all logged-in accounts.
 
