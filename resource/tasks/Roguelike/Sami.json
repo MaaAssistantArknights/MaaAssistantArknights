@@ -159,6 +159,7 @@
         ],
         "algorithm": "OcrDetect",
         "text": ["坍缩范式加深"],
+        "roi": [0, 0, 0, 0],
         "sub": ["Sami@Roguelike@MissionCompletedFlag"],
         "next": [
             "Sami@Roguelike@GetDrop1",

@@ -518,6 +518,7 @@
         "algorithm": "OcrDetect",
         "action": "ClickSelf",
         "text": ["维什", "什戴", "戴尔"],
+        "roi": [138, 577, 1077, 30],
         "next": ["RelaunchAnchor@RA@RA4-EW-Skill"]
     },
     "RelaunchAnchor@RA@RA4-EW1": {
@@ -1225,6 +1226,7 @@
         "algorithm": "OcrDetect",
         "action": "ClickSelf",
         "text": ["圣聆初雪"],
+        "roi": [138, 577, 1077, 30],
         "next": ["RelaunchAnchor@RA@RA15-CX-Skill"]
     },
     "RelaunchAnchor@RA@RA15-CX1": {
