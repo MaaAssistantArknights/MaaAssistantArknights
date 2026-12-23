@@ -1,6 +1,7 @@
 #include "DepotRecognitionTask.h"
 
 #include <future>
+#include <memory>
 
 #include <meojson/json.hpp>
 
@@ -76,12 +77,15 @@ bool asst::DepotRecognitionTask::swipe_and_analyze()
     while (true) {
         DepotImageAnalyzer analyzer(ctrler()->get_image());
 
-        auto future = std::async(std::launch::async, [&]() { swipe(); });
+        // 在主线程先构造 ProcessTask，避免异步线程与主线程并发读写 *this（如 m_basic_info_cache）
+        auto swipe_task = std::make_unique<ProcessTask>(*this, TaskList { "DepotSlowlySwipeToTheRight" });
+        auto future = std::async(std::launch::async, [task = std::move(swipe_task)]() { task->run(); });
 
         // 因为滑动不是完整的一页，有可能上一次识别过的物品，这次仍然在页面中
         // 所以这个 begin pos 不能设置
         // analyzer.set_match_begin_pos(pre_pos);
         const bool analyzed = analyzer.analyze();
+        future.wait();
         if (report_invalid_templates(analyzer) || !analyzed) {
             break;
         }
@@ -94,7 +98,6 @@ bool asst::DepotRecognitionTask::swipe_and_analyze()
         auto cur_result = analyzer.get_result();
         m_all_items.merge(std::move(cur_result));
 
-        future.wait();
         callback_analyze_result(false);
     }
     DepotImageAnalyzer::clear_cached_templates();
@@ -133,9 +136,4 @@ void asst::DepotRecognitionTask::callback_analyze_result(bool done)
     details["data"] = data_obj.to_string();
 
     callback(AsstMsg::SubTaskExtraInfo, info);
-}
-
-void asst::DepotRecognitionTask::swipe()
-{
-    ProcessTask(*this, { "DepotSlowlySwipeToTheRight" }).run();
 }

@@ -844,13 +844,13 @@ The following task types are supported:
 | `ReachThirdFloor` | None | End the run upon entering the third floor |
 | `DeployOperator` | `operator`, `count` | Deploy the specified operator, then abandon the battle |
 | `DeployOperatorSummon` | `operator`, `count` | Deploy the specified operator, then deploy and immediately retreat each summon; abandon the battle after `count` summons in that battle |
-| `UseOperatorSkill` | `operator`, `count`, `skill` | Select and use the specified operator's first, second, or third skill |
+| `UseOperatorSkill` | `operator`, `count`, `skill` | Select the specified operator's first, second, or third skill and use it whenever it is ready in battle |
 
 Whether a task is complete is decided by the reward completion mark on the squad screen; MAA does not keep a count across runs. Before each exploration, if the reward is complete and automatic squad rotation is off, MAA ends the current Integrated Strategies task and continues with the next task in the queue. With rotation on, MAA moves to the next squad once the reward is complete and, if communications checks are enabled, all of the current squad's communications are unlocked.
 
 `count` must be a positive integer. `skill` must be from `1` to `3`.
 
-When a monthly squad task requires skill 3, MAA selects skill 3 and uses it `count` times only after the recruitment record confirms Elite 2; before that, the operator's skill selection and usage follow its existing configuration.
+When a monthly squad task requires skill 3, MAA selects skill 3 only after the recruitment record confirms Elite 2, and then uses it whenever it is ready; before that, the operator's skill selection and usage follow its existing configuration.
 
 A `UseOperatorSkill` task that requires skill 3 reserves Hope to promote the target operator to Elite 2. While saving Hope, MAA can recruit operators of 3 stars or lower. In `JieGarden` and `Sarkaz`, it can also recruit a 4-star operator for the first time at zero Hope. It skips promotions for 4-star operators already on the roster and other higher-rarity recruits, including temporary recruits.
 

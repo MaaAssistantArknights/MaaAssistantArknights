@@ -6,10 +6,6 @@
         "algorithm": "JustReturn",
         "baseTask": "#none"
     },
-    "FightSeries-OldMethodFlag": {
-        "algorithm": "JustReturn",
-        "doc": "whether to use old series method"
-    },
     "ClickChapter1": {
         "text": ["覚醒"]
     },
@@ -41,43 +37,6 @@
     },
     "EnterChapterDifficultyNormal": {
         "text": ["作戦へ"]
-    },
-    "ClickStageName": {
-        "Doc": "国服用否定字符类 [^A-Za-z0-9-] 清理符号。日服等价类会把字符类中的 ｢-｣ 展开成分组，取反后数字会被删除，所以这里逐个列举要删除的字符。其余规则和国服同步",
-        "ocrReplace": [
-            ["-\\]", "-1"],
-            ["[ !\"#$%&'()*+,./:;<=>?@\\[\\\\\\]^_`{|}~]", ""],
-            ["-I$", "-1"],
-            ["s", "S"],
-            ["c", "C"],
-            ["o", "O"],
-            ["^O(?=-\\d)", "0"],
-            ["g", "8"],
-            ["t", "T"],
-            ["(H\\d+)O(?=-)", "${1}0"],
-            ["(-\\d+)O", "${1}0"],
-            ["([A-Z])0(?=-)", "${1}O"],
-            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
-        ]
-    },
-    "ClickedCorrectStage": {
-        "Doc": "和 ClickStageName 同步",
-        "ocrReplace": [
-            ["-\\]", "-1"],
-            ["[ !\"#$%&'()*+,./:;<=>?@\\[\\\\\\]^_`{|}~]", ""],
-            ["^.*?ATI[O0]?N?", ""],
-            ["-I$", "-1"],
-            ["s", "S"],
-            ["c", "C"],
-            ["o", "O"],
-            ["^O(?=-\\d)", "0"],
-            ["g", "8"],
-            ["t", "T"],
-            ["(H\\d+)O(?=-)", "${1}0"],
-            ["(-\\d+)O", "${1}0"],
-            ["([A-Z])0(?=-)", "${1}O"],
-            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
-        ]
     },
     "CharsNameOcrReplace": {
         "Doc": "干员名 OCR 纠错，数据体在 tasks/hotfix/ocr_replace.json（CharsNameOcrReplaceHotfix），随资源更新分发",
@@ -112,27 +71,6 @@
     },
     "AnnihilationSwitchButton": {
         "text": ["切替"]
-    },
-    "FightSeries-Opened": {
-        "maskRange": [1, 255],
-        "templThreshold": 0.9,
-        "template": "FightSeries-Indicator.png",
-        "roi": [940, 190, 80, 380],
-        "method": "Ccoeff"
-    },
-    "FightSeries-Close": {
-        "baseTask": "FightSeries-Icon",
-        "template": "FightSeries-Icon.png",
-        "action": "ClickSelf",
-        "next": ["FightSeries-CloseList"]
-    },
-    "FightSeries-List-Multiply": {
-        "Doc": "代理倍率列表每个选项的乘号, rectMove到次数, 灰度低于150为碎石才能打",
-        "action": "ClickRect",
-        "roi": [970, 200, 40, 360],
-        "rectMove": [25, 10, 20, 25],
-        "specificRect": [0, 0, 55, 40],
-        "specialParams": [150]
     },
     "StartButton1": {
         "ocrReplace": [["行重動", "行動"]],

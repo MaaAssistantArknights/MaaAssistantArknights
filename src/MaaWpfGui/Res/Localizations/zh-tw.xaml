@@ -765,10 +765,9 @@
     <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">恢復連線前狀態</system:String>
     <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">熄屏</system:String>
     <system:String x:Key="Connection.ARPS.KeepScreenOn">保持螢幕常亮</system:String>
-    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截圖後端未生效，請確認裝置為 Android 12 及以上的實體機、未使用 MaaFwAdb 觸控模式，並檢查 USB 偵錯連線</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截圖後端未生效，請確認裝置為 Android 12 及以上的實體機，並檢查 USB 偵錯連線</system:String>
     <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">熄屏時點亮螢幕</system:String>
-    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">適用於 Android 12 及以上的實體機，建議使用 USB 偵錯連線。
-不支援 MaaFwAdb 觸控模式。</system:String>
+    <system:String x:Key="Connection.ARPS.Tip">適用於 Android 12 及以上的實體機，建議使用 USB 偵錯連線。</system:String>
     <system:String x:Key="Connection.AccountSwitch">帳號切換</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">立即切換</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">需要切換到的帳號，留空以停用。
@@ -948,12 +947,15 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Connection.SelectItem">選擇項目</system:String>
     <system:String x:Key="Connection.TouchMode">觸控模式</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input（不推薦使用）</system:String>
-    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb（實驗功能）</system:String>
+    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;是否仍要切換到 ADB Input？</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否仍要切換到 MaaTouch？</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否將觸控模式切換回預設的 Minitouch？</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">已知雷電模擬器搭配 MaaTouch 觸控模式時滑動操作會異常緩慢（滑動實際持續時間遠大於設定值），可能導致後續操作在滑動尚未結束時提前執行，從而引發各種異常。</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch（實驗功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch（預設）</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD 觸控（實驗功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu 觸控增強（實驗功能）</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input 僅用於相容系統版本過低的實體機裝置，能用其他模式時不要選擇。&#10;ADB Input 的滑動容易拖飛，為此滑動速度會設定得非常慢，且滑動距離與其他模式不同，需要精確控制座標的場景下無法使用。&#10;&#10;MaaFwAdb 不支援額外滑動，依賴額外滑動防止拖飛的頁面在該模式下會拖飛。&#10;額外滑動是主滑動結束後沿垂直方向追加一小段的 ｢剎車｣ 滑動（軌跡類似拐 90° 的 L 形），用於抵消列表慣性。</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">除非其他觸控模式均無法使用，否則不建議選擇 ADB Input（僅用於相容系統版本過低的實體機裝置）。&#10;ADB Input 的滑動容易拖飛，為此滑動速度會設定得非常慢，且滑動距離與其他模式不同，需要精確控制座標的場景下無法使用。</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">正在嘗試重連</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">正在嘗試啟動模擬器</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">正在嘗試啟動 PC 客戶端</system:String>
@@ -1158,11 +1160,10 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="Error.Solution">解決方法</system:String>
     <system:String x:Key="Error.Solution.Crash">請參閱說明文件：常見問題 - 閃退 進行操作。</system:String>
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">這通常是顯示卡驅動程式瞬時異常導致 DWM 桌面組合不可用，程式將嘗試繼續執行。如果介面顯示異常，請手動重新啟動 MAA；並建議檢查並更新顯示卡驅動程式。</system:String>
-    <system:String x:Key="Error.Solution.DragDrop">這通常是在拖曳操作進行過程中重複拖曳導致的偶發錯誤，不影響功能，可忽略。如頻繁出現，請避免在拖曳過程中重複操作。</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">檔案被佔用，請重新啟動電腦後重試。</system:String>
+    <system:String x:Key="Error.Solution.FileLockedByProcess">檔案 {0} 正被以下程式占用：\n{1}\n\n請先關閉上述程式後再試。若是安全軟體所致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重新開機後再試。</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">請勿直接移動 MAA.exe 檔案。若需變更軟體位置，請移動整個資料夾；或右鍵點擊 MAA.exe 建立捷徑，然後將捷徑移動到其他位置。</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">開啟連結失敗，請前往 ｢Windows 設定｣ 選擇預設瀏覽器。</system:String>
-    <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">解壓縮更新檔案失敗。建議先嘗試重新啟動 MAA.exe，若仍無法解決，請重新啟動電腦後再試。請勿手動解壓縮更新檔案，以免漏刪必要的檔案。</system:String>
     <system:String x:Key="Error.UnknownErrorOccurs">出現未知錯誤</system:String>
     <system:String x:Key="ExternalNotification.AddConfig">新增推送</system:String>
     <system:String x:Key="ExternalNotification.Bark.SendKey">Bark 發送金鑰</system:String>
@@ -1186,11 +1187,17 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="ExternalNotification.Discord.BotToken">機器人 Token</system:String>
     <system:String x:Key="ExternalNotification.Discord.UserId">使用者 ID</system:String>
     <system:String x:Key="ExternalNotification.Discord.WebhookUrl">Webhook URL</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipNotification">通知</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipStalled">任務停滯</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskComplete">任務完成</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskError">任務出錯</system:String>
+    <system:String x:Key="ExternalNotification.Email.ExternalNotification">外部通知</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineOne">您會收到此郵件，是因為您在 MAA 中設定了 SMTP 伺服器並開啟了郵件通知服務。</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineTwo">此郵件為系統自動寄送，請勿直接回覆。</system:String>
     <system:String x:Key="ExternalNotification.Email.Hello">博士，有新的通知哦！</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkCopilotSite">作業站</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkOfficialSite">官網</system:String>
+    <system:String x:Key="ExternalNotification.Email.PageTitle">MAA 通知</system:String>
     <system:String x:Key="ExternalNotification.Enable">啟用外部通知</system:String>
     <system:String x:Key="ExternalNotification.EncryptionError">加解密失敗，請重新進行相關設定，否則加密內容將以純文字形式儲存在設定檔中。</system:String>
     <system:String x:Key="ExternalNotification.FilterPreviousLogs">篩選附帶日誌內容</system:String>
@@ -1833,11 +1840,16 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="Settings.Language.SwitchNow">切換</system:String>
     <system:String x:Key="Settings.Language.Title">語言</system:String>
     <system:String x:Key="Settings.Notification.Title">通知設定</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">目前選擇的推論加速 GPU（{0}）存在相容性問題，可能導致辨識錯誤、錯位或其他異常結果。\n建議前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更換其他 GPU。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DefaultDeprecatedMessage">預設的推論加速 GPU（{0}）存在相容性問題，已改用 CPU 推論。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DefaultUnavailableMessage">預設的推論加速 GPU（{0}）不可用，已改用 CPU 推論。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">目前選擇的推論加速 GPU（{0}）存在相容性問題，可能導致辨識錯誤、錯位或其他異常結果。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedSuffix">相容性問題</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">不使用</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">目前選擇的推論加速 GPU（{0}）的驅動程式資訊無法讀取，驅動程式可能未正確安裝或狀態異常，可能存在相容性問題。\n建議更新或重新安裝顯示卡驅動程式，或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更換其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">目前選擇的推論加速 GPU（{0}）的驅動程式版本（{1}，發布日期：{2}）距今已超過約 {3} 年，可能存在相容性問題。\n建議更新顯示卡驅動程式或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更換其他 GPU。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">建議前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更換其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">系統預設 GPU</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">不可用</system:String>
     <system:String x:Key="Settings.Performance.Title">效能設定</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">使用 GPU 加速推論</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">使用 GPU 推論能以極低的 GPU 佔用顯著降低 CPU 的負擔</system:String>
@@ -2012,6 +2024,17 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Annihilation.Stage">剿滅關卡</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">自訂{key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">自動重新載入資源</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">第一層全部購買</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">第二層尋訪憑證</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">第二層招聘許可</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">每月兌換綠票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}：未識別到憑證數量，本次不兌換</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}：本月兌換完成</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">綠票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">紅票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}：本月已兌換完成，略過</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}：憑證不足，下次執行時繼續兌換</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">黃票商店</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">領取每日 / 每週任務獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">領取所有郵件獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">領取限時開採許可的每日合成玉獎勵</system:String>
@@ -2019,6 +2042,11 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">領取限時簽到活動獎勵</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">僅支援常見橫向版型；其他版型不支援，可能無法正常運作</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">領取特殊贈送月卡獎勵</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">每月兌換紅票商店的模組數據塊</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">尋訪憑證</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">模組數據塊</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">每月兌換黃票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">尋訪憑證每月買空共需 258 張黃票；模組數據塊每個 20 張，每月最多 4 個，共 80 張。&#10;先兌換尋訪憑證，再兌換模組數據塊；黃票不足以買空尋訪憑證時，兩種都不兌換。&#10;兌換時不會預留黃票。是否開啟每月兌換？</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">該選項僅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">該選項點擊右鍵選取時僅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">該選項點擊右鍵選取時僅跳過一次</system:String>
@@ -2029,7 +2057,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAA 正在執行任務</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">任務名</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">手動輸入關卡名稱</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">支援大部分主線關卡名稱與原列表的關卡名稱（如 4-10、AP-5、H10-1-Hard）
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">支援大部分主線關卡、全部資源收集關卡與當期 SS 活動的全部普通關（如 4-10、CE-5、AP-4、H10-1-Hard）
+資源關僅輸入前綴（CE/LS/CA/AP/SK）將自動尋找開放且可代理的最高關卡
 可在關卡結尾輸入 ｢Normal/Hard｣ 切換難度：10-14 章對應標準/磨難，15 章及以後對應常規/險地
 可輸入 ｢SSReopen-XX｣ 一次性代理 SS 複刻的普通關</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">長條圖</system:String>
@@ -2273,12 +2302,12 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">定時啟動前兩分鐘重新啟動 MAA 並切換設定檔</system:String>
     <system:String x:Key="TaskQueue.SelectAll">全選</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP-5">紅票-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP-5: 紅票</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA-5">技能書-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA-5: 技能書</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE-6">龍門幣-6/5</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE-6: 龍門幣</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP">紅票</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP: 紅票</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA">技能書</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA: 技能書</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE">龍門幣</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE: 龍門幣</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Caster">術</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Defender">盾</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Guard">近</system:String>
@@ -2287,8 +2316,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Stage.ChipShort.Specialist">特</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Supporter">輔</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Vanguard">先</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS-6">經驗-6/5</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS-6: 經驗</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS">經驗</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS: 經驗</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.DaysLeftOpen" xml:space="preserve">剩餘天數: </system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Default">目前/上次</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">庫存</system:String>
@@ -2307,8 +2336,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Stage.PR-D-1">近/特晶片</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D-2">近/特晶片組</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D.Tip">PR-D-1/2: {0}&amp;{1}晶片</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK-5">碳-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK-5: 碳</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK">碳</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK: 碳</system:String>
     <system:String x:Key="TaskQueue.Stage.TodaysStage.Tip" xml:space="preserve">今日關卡小提示: </system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutEnabled">啟用日誌更新停滯偵測</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutMinutes">日誌輸出停滯逾時時間（分鐘）</system:String>
@@ -2432,9 +2461,13 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">第 1 層全買。&#10;第 2 層買 ｢尋訪憑證｣ 和 ｢招聘許可｣。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">生息演算商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">請在活動商店頁面開始。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">紅票商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">只買模組數據塊。&#10;每月最多 4 個。&#10;能買幾個買幾個。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">活動商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">請在活動商店頁面開始。&#10;不購買無限量物品。</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黃票商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">黃票商店模組數據塊</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">每個 20 張黃票。&#10;每月最多 4 個。&#10;能買幾個買幾個。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黃票商店尋訪憑證</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">請確保自己至少有 258 張黃票。</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">在上方選擇小遊戲以開始執行。</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-喀蘭貿易技術研發部</system:String>
@@ -2630,6 +2663,7 @@ MAA 會從自選編隊中每階選 2 名六星幹員，優先順序如下：
     <system:String x:Key="VersionUpdate.CheckNetworking">請檢查網路連線或 Proxy 代理設定。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.Detected">上次自動更新失敗，目前的安裝可能不完整，本次啟動已跳過資源載入。請在接下來的對話方塊中選擇修復方式。\n\n失敗原因：{0}</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLocked">更新過程中移動檔案失敗。檔案可能被安全軟體掃描、攔截或鎖定，也可能被其他程式占用。若是安全軟體所致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重新開機後再試。</system:String>
+    <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLockedByProcess">更新過程中移動檔案失敗，檔案 {0} 正被以下程式占用：\n{1}\n\n請先關閉上述程式後再試。若是安全軟體所致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重新開機後再試。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonPackageError">更新包或其解壓產物可能已損毀或不完整。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonUnknown">未知原因，詳情請查看 debug 資料夾中的 gui.log。</system:String>
     <system:String x:Key="VersionUpdate.FullPackageUpgrade.Tip">請下載完整安裝檔並解壓縮至新的資料夾中，切勿直接覆蓋原資料夾。\n可將原有的 config、data 與 debug 資料夾複製到新資料夾中，以保留原有設定與日誌。</system:String>

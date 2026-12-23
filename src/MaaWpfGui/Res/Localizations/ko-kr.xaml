@@ -765,11 +765,10 @@ MAA를 독립된 새 폴더에 압축 해제하거나, MAA에 속하지 않는 D
     <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">연결 전 상태로 복원</system:String>
     <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">끄기</system:String>
     <system:String x:Key="Connection.ARPS.KeepScreenOn">화면 항상 켜기</system:String>
-    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 스크린샷 백엔드가 활성화되지 않았습니다. Android 12 이상의 실제 기기인지, 터치 모드가 MaaFwAdb로 설정되어 있지 않은지, USB 디버깅 연결을 확인하세요</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 스크린샷 백엔드가 활성화되지 않았습니다. Android 12 이상의 실제 기기인지 확인하고 USB 디버깅 연결을 점검하세요</system:String>
     <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">화면이 꺼져 있으면 켜기</system:String>
     <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">Android 12 이상의 실제 기기용입니다.
-USB 디버깅 연결을 권장합니다.
-MaaFwAdb 터치 모드와는 호환되지 않습니다.</system:String>
+USB 디버깅 연결을 권장합니다.</system:String>
     <system:String x:Key="Connection.AccountSwitch">계정 전환</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">수동 스위치</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">전환할 계정을 입력하고, 계정 전환을 비활성화하려면 공백으로 남겨두세요.
@@ -949,12 +948,15 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Connection.SelectItem">항목 선택</system:String>
     <system:String x:Key="Connection.TouchMode">터치 수행 방식</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (비권장)</system:String>
-    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb (실험적)</system:String>
+    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;그래도 ADB Input으로 전환하시겠습니까?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;그래도 MaaTouch로 전환하시겠습니까?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;터치 모드를 기본값인 Minitouch로 되돌리시겠습니까?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">LDPlayer 에뮬레이터와 MaaTouch 터치 모드 조합은 스와이프 작업이 비정상적으로 느려지는 것으로 알려져 있습니다(실제 스와이프 지속 시간이 설정값을 훨씬 초과함). 스와이프가 끝나기 전에 다음 작업이 실행되어 다양한 문제가 발생할 수 있습니다.</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (실험적)</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch (기본값)</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD 터치 (실험적)</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu 터치 (실험적)</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input는 OS 버전이 낮은 물리적 기기 전용입니다. 다른 모드를 사용할 수 있다면 ADB Input를 선택하지 마세요.&#10;ADB Input 스와이프는 오프셋이 발생하기 쉬워 스와이프 속도가 매우 느리게 설정되고 스와이프 거리도 다른 모드와 다릅니다. 정확한 좌표 제어가 필요한 상황에서는 사용할 수 없습니다.&#10;&#10;MaaFwAdb는 추가 스와이프를 지원하지 않아, 추가 스와이프로 드래그 과다를 방지하는 페이지는 이 모드에서 과다하게 드래그됩니다.&#10;추가 스와이프는 메인 스와이프가 끝난 후 수직 방향으로 짧게 덧붙이는 ｢브레이크｣ 스와이프(궤적이 90° 꺾이는 L자 형태)로, 목록 관성을 상쇄하는 데 사용됩니다.</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">다른 터치 모드를 모두 사용할 수 없는 경우를 제외하면 ADB Input 선택을 권장하지 않습니다(OS 버전이 낮은 물리적 기기 호환 전용).&#10;ADB Input 스와이프는 오프셋이 발생하기 쉬워 스와이프 속도가 매우 느리게 설정되고 스와이프 거리도 다른 모드와 다릅니다. 정확한 좌표 제어가 필요한 상황에서는 사용할 수 없습니다.</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">재접속을 시도하고 있습니다</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">에뮬레이터를 시작하는 중입니다</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">PC 클라이언트를 시작하는 중입니다</system:String>
@@ -1159,11 +1161,10 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="Error.Solution">해결 방법</system:String>
     <system:String x:Key="Error.Solution.Crash">FAQ 문서의 크래시 관련 문단을 참고하세요.</system:String>
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">이는 일반적으로 그래픽 드라이버의 일시적인 문제로 인해 DWM 데스크톱 합성이 비활성화된 것입니다. MAA는 계속 실행을 시도합니다. UI가 비정상적으로 표시되면 MAA를 수동으로 다시 시작하고, 그래픽 드라이버를 확인하고 업데이트하세요.</system:String>
-    <system:String x:Key="Error.Solution.DragDrop">이는 일반적으로 드래그 조작이 진행 중일 때 반복적으로 드래그하여 발생한 우발적인 크래시입니다. 기능에 영향을 주지 않으며 무시해도 됩니다. 자주 발생한다면 조작 중 반복 드래그를 피해 주세요.</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">파일이 사용 중입니다. 컴퓨터를 재시작한 후 다시 시도하세요.</system:String>
+    <system:String x:Key="Error.Solution.FileLockedByProcess">파일 {0}이(가) 다음 프로그램에 의해 점유되어 있습니다:\n{1}\n\n위 프로그램을 종료한 뒤 다시 시도해 주세요. 보안 소프트웨어가 원인이라면 {key=VersionUpdate.SecurityWhitelist.Tip} 컴퓨터를 다시 시작한 후 다시 시도해 볼 수도 있습니다.</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">MAA.exe 파일을 단독으로 옮기지 마세요. 소프트웨어 위치를 변경해야 하는 경우, 전체 폴더를 이동시키거나 MAA.exe의 바로 가기를 만든 다음 바로 가기를 옮기세요.</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">링크 열기 실패. ｢Windows 설정｣으로 이동하여 기본 브라우저를 선택하세요.</system:String>
-    <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">업데이트 패키지 압축 해제에 실패했습니다. 먼저 MAA.exe를 재시작해 보세요. 문제가 계속되면 컴퓨터를 재부팅한 후 다시 시도해 주세요. 필수 파일 삭제가 누락될 수 있으므로 수동으로 압축을 해제하지 마세요.</system:String>
     <system:String x:Key="Error.UnknownErrorOccurs">예상치 못한 오류가 발생했습니다</system:String>
     <system:String x:Key="ExternalNotification.AddConfig">알림 추가</system:String>
     <system:String x:Key="ExternalNotification.Bark.SendKey">Bark 전송 키</system:String>
@@ -1187,11 +1188,17 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="ExternalNotification.Discord.BotToken">봇 토큰</system:String>
     <system:String x:Key="ExternalNotification.Discord.UserId">사용자 ID</system:String>
     <system:String x:Key="ExternalNotification.Discord.WebhookUrl">웹후크 URL</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipNotification">알림</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipStalled">작업 정체</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskComplete">작업 완료</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskError">작업 오류</system:String>
+    <system:String x:Key="ExternalNotification.Email.ExternalNotification">외부 알림</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineOne">MAA에서 SMTP 서버를 설정하고 메일 알림 서비스가 켜져 있기 때문에 이 메시지가 표시됩니다.</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineTwo">이 이메일은 자동으로 전송되므로 회신하지 마세요.</system:String>
     <system:String x:Key="ExternalNotification.Email.Hello">박사님, 새로운 발표가 있습니다!</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkCopilotSite">Copilot 홈페이지</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkOfficialSite">공식 홈페이지</system:String>
+    <system:String x:Key="ExternalNotification.Email.PageTitle">MAA 알림</system:String>
     <system:String x:Key="ExternalNotification.Enable">외부 알림 활성화</system:String>
     <system:String x:Key="ExternalNotification.EncryptionError">암호화 또는 복호화에 실패했습니다. 관련 설정을 다시 구성해 주세요. 그렇지 않으면 암호화된 내용이 설정 파일에 그대로 저장됩니다.</system:String>
     <system:String x:Key="ExternalNotification.FilterPreviousLogs">첨부 로그 내용 필터링</system:String>
@@ -1834,11 +1841,16 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     <system:String x:Key="Settings.Language.SwitchNow">전환</system:String>
     <system:String x:Key="Settings.Language.Title">언어</system:String>
     <system:String x:Key="Settings.Notification.Title">알림 설정</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">현재 선택된 추론 가속 GPU({0})는 호환성 문제가 있어, 인식 오류, 위치 이상 또는 기타 예기치 않은 문제가 발생할 수 있습니다.\n｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DefaultDeprecatedMessage">시스템 기본 GPU({0})에 호환성 문제가 있어 GPU 가속을 끄고 CPU 추론을 사용합니다.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DefaultUnavailableMessage">시스템 기본 GPU({0})를 사용할 수 없어 GPU 가속을 끄고 CPU 추론을 사용합니다.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">현재 선택된 추론 가속 GPU({0})는 호환성 문제가 있어, 인식 오류, 위치 이상 또는 기타 예기치 않은 문제가 발생할 수 있습니다.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedSuffix">호환성 문제</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">미사용</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">현재 선택된 추론 가속 GPU({0})의 드라이버 정보를 읽을 수 없습니다. 드라이버가 올바르게 설치되지 않았거나 상태가 비정상일 수 있으며, 호환성 문제가 발생할 수 있습니다.\n그래픽 드라이버를 업데이트하거나 다시 설치하거나, ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">현재 선택된 추론 가속 GPU({0})의 드라이버 버전({1}, 릴리스 날짜: {2})이 {3}년 이상 경과되어 호환성 문제가 발생할 수 있습니다.\n그래픽 드라이버를 업데이트하거나 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">현재 선택된 추론 가속 GPU({0})의 드라이버 정보를 읽을 수 없습니다. 드라이버가 올바르게 설치되지 않았거나 상태가 비정상일 수 있으며, 호환성 문제가 발생할 수 있습니다.\n그래픽 드라이버를 업데이트하거나 다시 설치하거나, {key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">현재 선택된 추론 가속 GPU({0})의 드라이버 버전({1}, 릴리스 날짜: {2})이 {3}년 이상 경과되어 호환성 문제가 발생할 수 있습니다.\n그래픽 드라이버를 업데이트하거나 {key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">｢{key=Settings.Title} - {key=Settings.Performance.Title}｣에서 다른 GPU로 변경하는 것을 권장합니다.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">시스템 기본 GPU</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">사용 불가</system:String>
     <system:String x:Key="Settings.Performance.Title">성능 설정</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">추론 가속화를 위해 GPU 사용</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">GPU 추론을 사용하면 매우 적은 GPU 점유로 CPU 부담을 크게 줄일 수 있습니다</system:String>
@@ -2013,6 +2025,17 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Annihilation.Stage">섬멸 작전</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">커스텀 {key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">리소스 자동 재로딩</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">1단계 전부 구매</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">2단계 헤드헌팅 허가증</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">2단계 모집 허가증</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">매월 자격증명서 상점 교환</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}: 증명서 수량을 인식하지 못해 이번에는 교환하지 않습니다</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}: 이번 달 교환을 완료했습니다</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">자격증명서 상점</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">구매증명서 상점</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}: 이번 달 교환을 이미 완료해 건너뜁니다</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}: 증명서가 부족해 다음 실행 때 이어서 교환합니다</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">고급증명서 상점</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">일일/주간 임무 보상 수령</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">모든 메일 보상 수령</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">한정 채굴 일일 합성옥 수령</system:String>
@@ -2020,6 +2043,11 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">기간 한정 출석 이벤트 보상 수령</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">가로형 레이아웃만 지원합니다. 다른 레이아웃은 지원되지 않으며 정상 동작하지 않을 수 있습니다</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">스페셜 액세스 보상 수령</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">매월 구매증명서 상점의 모듈 데이터 칩 교환</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">헤드헌팅 허가증</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">모듈 데이터 칩</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">매월 고급증명서 상점 교환</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">헤드헌팅 허가증을 모두 교환하려면 매월 고급증명서 258장이 필요합니다. 모듈 데이터 칩은 1개당 20장이며 매월 최대 4개(80장)까지 교환합니다.&#10;헤드헌팅 허가증을 먼저 교환한 뒤 모듈 데이터 칩을 교환합니다. 헤드헌팅 허가증을 모두 교환할 만큼 고급증명서가 없으면 둘 다 교환하지 않습니다.&#10;따로 남겨 두는 증명서는 없습니다. 매월 교환을 활성화할까요?</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">이 옵션은 한 번만 유효합니다</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">이 옵션은 우클릭 시 한 번만 적용됩니다</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">이 옵션은 우클릭 시 한 번만 건너뜁니다</system:String>
@@ -2030,7 +2058,8 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAA가 작업을 진행 중입니다</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">작업 이름</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">스테이지 코드 수동 입력</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">대부분의 기본 스테이지 이름과 원래 스테이지 이름 목록 지원 (예: 4-10, AP-5, H10-1-Hard)
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">대부분의 메인 스테이지, 모든 물자 비축 스테이지 및 진행 중인 SS 이벤트의 모든 일반 스테이지 지원 (예: 4-10, CE-5, AP-4, H10-1-Hard)
+물자 비축 스테이지는 접두사만 입력(CE/LS/CA/AP/SK)하면 개방되어 있고 대리 지휘가 가능한 최고 스테이지를 자동 선택합니다
 스테이지 이름 끝에 ｢Normal/Hard｣ 를 입력해 난이도를 전환할 수 있습니다 (10-14장은 표준/재앙, 15장 이후는 일반/험지)
 ｢SSReopen-XX｣ 일회성 프록시 SS 포크의 일반 수준을 입력할 수 있습니다</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">막대</system:String>
@@ -2274,12 +2303,12 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">예약 시작 2분 전에 MAA를 재실행하고 설정을 전환합니다</system:String>
     <system:String x:Key="TaskQueue.SelectAll">모두 선택</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP-5">AP-5 (구매증명서)</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP-5: 구매증명서</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA-5">CA-5 (스킬개론)</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA-5: 스킬개론</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE-6">CE-6 (용문폐)</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE-6: 용문폐</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP">AP (구매증명서)</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP: 구매증명서</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA">CA (스킬개론)</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA: 스킬개론</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE">CE (용문폐)</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE: 용문폐</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Caster">캐스터</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Defender">디펜더</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Guard">가드</system:String>
@@ -2288,8 +2317,8 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Stage.ChipShort.Specialist">스페셜리스트</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Supporter">서포터</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Vanguard">뱅가드</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS-6">LS-6 (작전기록)</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS-6: 작전기록</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS">LS (작전기록)</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS: 작전기록</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.DaysLeftOpen" xml:space="preserve">남은 오픈일 수: </system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Default">현재/최근</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">재고</system:String>
@@ -2308,8 +2337,8 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Stage.PR-D-1">PR-D-1 (가드/스페셜리스트)</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D-2">PR-D-2 (가드/스페셜리스트)</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D.Tip">PR-D-1/2: {0}&amp;{1} 칩</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK-5">SK-5 (카본)</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK-5: 카본</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK">SK (카본)</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK: 카본</system:String>
     <system:String x:Key="TaskQueue.Stage.TodaysStage.Tip" xml:space="preserve">오늘 오픈된 스테이지: </system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutEnabled">로그 업데이트 정지 감지 활성화</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutMinutes">로그 출력 정지 타임아웃 (분)</system:String>
@@ -2433,9 +2462,13 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">1단계는 전부 구매하고&#10;2단계는 헤드헌팅 허가증과 모집 허가증을 구매해요</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">생존 연산 상점</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">생존 연산 상점 페이지에서 시작하세요</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">구매증명서 상점</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">모듈 데이터 칩만 구매해요&#10;매월 최대 4개까지 살 수 있는 만큼 구매해요</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">이벤트 상점</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">이벤트 상점 페이지에서 시작하세요&#10;구매 수량이 무제한인 아이템은 구매하지 않아요</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">고급증명서 상점</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">고급증명서 모듈 데이터 칩</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">1개당 고급증명서 20장이 필요해요&#10;매월 최대 4개까지 살 수 있는 만큼 구매해요</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">고급증명서 헤드헌팅 허가증</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">최소 258장의 고급증명서를 가지고 있는지 확인해주세요</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">위에서 미니게임을 선택하여 실행을 시작하세요.</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-카란 무역 연구개발부</system:String>
@@ -2614,6 +2647,7 @@ MAA는 사용자 지정 편성에서 등급별로 6성 오퍼레이터를 2명�
     <system:String x:Key="VersionUpdate.CheckNetworking">네트워크 연결이나 프록시를 확인해 주세요.</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.Detected">지난번 자동 업데이트가 실패하여 현재 설치가 불완전할 수 있으므로, 이번 시작에서는 리소스 로드를 건너뛰었습니다. 다음 대화상자에서 복구 방법을 선택해 주세요.\n\n실패 사유: {0}</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLocked">업데이트 중 파일 이동에 실패했습니다. 보안 소프트웨어가 파일을 검사·차단·잠그었거나, 다른 프로그램이 파일을 점유하고 있을 수 있습니다. 보안 소프트웨어가 원인이라면 {key=VersionUpdate.SecurityWhitelist.Tip} 컴퓨터를 다시 시작한 후 다시 시도해 볼 수도 있습니다.</system:String>
+    <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLockedByProcess">업데이트 중 파일 이동에 실패했습니다. 파일 {0}이(가) 다음 프로그램에 의해 점유되어 있습니다:\n{1}\n\n위 프로그램을 종료한 뒤 다시 시도해 주세요. 보안 소프트웨어가 원인이라면 {key=VersionUpdate.SecurityWhitelist.Tip} 컴퓨터를 다시 시작한 후 다시 시도해 볼 수도 있습니다.</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonPackageError">업데이트 패키지 또는 압축 해제된 파일이 손상되었거나 불완전할 수 있습니다.</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonUnknown">원인을 알 수 없습니다. 자세한 내용은 debug 폴더의 gui.log를 확인해 주세요.</system:String>
     <system:String x:Key="VersionUpdate.FullPackageUpgrade.Tip">전체 패키지를 다운로드하여 기존 폴더를 덮어쓰지 말고 새 폴더에 압축을 푸세요.\n기존 설정과 로그를 유지하려면 기존 config, data 및 debug 폴더를 새 폴더로 복사하세요.</system:String>

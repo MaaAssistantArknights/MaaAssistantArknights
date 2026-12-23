@@ -69,7 +69,7 @@ public class CustomWebhookNotificationProvider(IHttpService httpService, CustomW
         }
         catch (HttpRequestException ex)
         {
-            _logger.Warning("Custom Webhook failed to send: " + ex.Message);
+            _logger.Warning(ex, "Custom Webhook failed to send");
             return false;
         }
     }

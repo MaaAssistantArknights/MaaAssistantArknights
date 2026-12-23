@@ -147,8 +147,7 @@ Stage name, by default empty, recognizes current/last stage. Editing in run-time
 Currently supported stages for navigation include:
 
 - All mainline stages. You can add `-NORMAL` or `-HARD` at the end of the stage to switch difficulty: Chapters 10-14 map to Standard/Adverse, while Chapters 15+ map to Normal/Raid.
-- For LMD and Battle Record stages 5/6, must input `CE-6` / `LS-6`. MAA will automatically switch to stage 5 if stage 6 cannot be delegated.
-- Skill Summary, Voucher, and Carbon stage 5, must input `CA-5` / `AP-5` / `SK-5`.
+- All regular resource stages (LMD `CE-1`–`CE-6`, Battle Record `LS-1`–`LS-6`, Skill Summary `CA-1`–`CA-5`, Purchase Certificate `AP-1`–`AP-5`, Carbon `SK-1`–`SK-5`). Input a specific code (e.g. `CE-5`, `AP-4`) to run that exact stage, or input a prefix alone (`CE`, `LS`, `CA`, `AP`, `SK`) to automatically find the highest open auto-deployable stage.
 - All chip stages. Must input complete stage code, e.g. `PR-A-1`.
 - Annihilation mode supports the following values, must use corresponding Value:
   - Current Annihilation: Annihilation
@@ -156,8 +155,8 @@ Currently supported stages for navigation include:
   - Lungmen Outskirts: LungmenOutskirts@Annihilation
   - Lungmen Downtown: LungmenDowntown@Annihilation
 - OF-1 / OF-F3 in side stories.
-- Last three stages of current SS events. Visit [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) for the list of supported stages. Requires additional loading of event stage navigation in [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) file.
-- Rerun SS events. Input `SSReopen-<stage prefix>` to farm XX-1 ~ XX-9 stages at once, e.g. `SSReopen-IC`.
+- All normal stages (Phase 1 stages) of current SS events. Visit [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) for current events and recommended stages. For newly released events not yet bundled in the client, load the event entry navigation from [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json).
+- Rerun SS events. Input `SSReopen-<stage prefix>` to farm all normal stages at once, e.g. `SSReopen-IC`.
 
 :::  
 ::: field medicine  
@@ -208,9 +207,9 @@ Input validation depends on whether the resource contains `FightSeries-OldMethod
 <br>
 
 - New list (CN main resources after 2026/8/1, without this flag): accepts `-1~10`
-- Old list (overseas resources with this flag): accepts only `-1~6`; larger values are rejected
+- Old list (only Traditional Chinese server resources still have this flag): accepts only `-1~6`; larger values are rejected
 
-Overseas servers are expected to follow in about six months, after which the limit becomes 10 with the resource update. The Windows GUI series dropdown currently always offers up to 10; on overseas clients, manually selecting 7~10 will be rejected by Core when the task is submitted.  
+The JP, EN and KR servers have switched to the new list with the 2026/12/17 resource update, and the limit is now 10. The Windows GUI series dropdown currently always offers up to 10; on the Traditional Chinese server, manually selecting 7~10 will be rejected by Core when the task is submitted.  
 :::  
 ::: field drops  
 @type object  
@@ -760,7 +759,45 @@ Collect monthly card rewards from 5th anniversary.
 ::: field name="signinevent" type="boolean" optional default="false"  
 Collect rewards from limited-time sign-in events (only standard horizontal layouts are supported).  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+Buy everything on the 1st floor of the Green Ticket Store (Commendations Certificate area) in the Certificate Store. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Headhunting Permits on the 2nd floor of the Green Ticket Store. The 2nd floor unlocks each month only after the 1st floor is sold out; nothing is bought while it is locked. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Recruitment Permits on the 2nd floor of the Green Ticket Store. Same unlock condition as above. Editing in run-time is not supported. (machine-translated)  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+Buy Headhunting Permits (ten-roll permits included) from the Yellow Ticket Store (Distinctions) in the Certificate Store. Buying them out takes 258 Distinction Certificates per month; nothing is bought with fewer than 258 (190 once the single permits are sold out). No certificates are kept in reserve. Editing at runtime is not supported. (machine-translated)  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+Buy Module Data Blocks from the Yellow Ticket Store. Each costs 20 Distinction Certificates, up to 4 blocks per month (80 certificates total). If `yellow_ticket_headhunting_permit` is also enabled, blocks are bought only after the permits are sold out. Buy as many as the available certificates allow, without keeping any in reserve. Editing at runtime is not supported. (machine-translated)  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+Buy Module Data Blocks in the Red Ticket Store (Purchase Certificate area) of the Certificate Store. Up to 4 per month; buys as many as the certificates allow. Editing in run-time is not supported. (machine-translated)  
+:::  
 ::::
+
+Each run visits the enabled stores in green, yellow, then red ticket order. When all enabled items in a store are sold out, `SubTaskCompleted` is sent with `details.task` set to `MonthlyGreenTicketCompleted`, `MonthlyYellowTicketCompleted`, or `MonthlyRedTicketCompleted`. Callers can use this to track completion separately for each store and skip it for the rest of the month. If certificates are insufficient, leave that store enabled for the next run. (machine-translated)
 
 <details>
 <summary>Example</summary>
@@ -774,7 +811,13 @@ Collect rewards from limited-time sign-in events (only standard horizontal layou
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 
@@ -1857,7 +1900,7 @@ Deprecated. Originally for enabling Minitouch; "1" - on, "0" - off. Note that th
 @type string  
 @default minitouch  
 @optional  
-Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras. Default minitouch. Enum value: 2.  
+Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw (`MaaFwAdb` is deprecated and falls back to `maatouch`). For MaaFw, `AsstSetConnectionExtras` must be called accordingly; for MumuExtras or ModAvdExtras, calling `AsstSetConnectionExtras` is required to enable enhanced touch, otherwise they fall back to `minitouch` / `maatouch` respectively. Default minitouch. Enum value: 2.  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1880,3 +1923,117 @@ Release Adb on exit. Options: "0" | "1". Enum value: 5.
 Client channel. Most connection configs do not need this option. Set it before `AsstConnect` / `AsstAsyncConnect` only when the selected `config` uses `[PackageName]` in commands executed during connect. In the built-in configs, only `Androws` and `WSA` currently require it for `displayId` lookup. This does not replace the `client_type` task parameter used by StartUp / CloseDown tasks. Enum value: 6.  
 :::  
 ::::
+
+### `AsstSetConnectionExtras`
+
+#### Prototype
+
+```cpp
+void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
+```
+
+#### Description
+
+Set additional connection parameters (process-level)
+
+#### Return Value
+
+- `void`
+
+#### Parameter Description
+
+:::: field-group  
+::: field name  
+@type const char*  
+@required  
+key  
+:::  
+::: field extras  
+@type const char*  
+@required  
+JSON value  
+:::  
+::::
+
+##### List of Key and value
+
+- `MuMuEmulator12`  
+  MuMu screenshot and touch enhancement parameters
+
+  Please refer to [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
+
+- `LDPlayer`  
+  LD screenshot enhancement parameters
+
+  Please refer to [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
+
+- `ModAVD`  
+  ModAVD screenshot enhancement and touch parameters
+
+  Please refer to [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
+
+- `ARPS`  
+  ARPS screenshot parameters
+
+  Please refer to [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs)
+
+- `MaaFw`  
+  MaaFw touch mode parameters
+
+  :::: field-group  
+  ::: field control_unit  
+  @type string  
+  @required  
+  Control unit dynamic library name. Options: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`.  
+  :::  
+  ::: field target_is_pc  
+  @type boolean  
+  @default false  
+  @optional  
+  Optimize for PC client (by moving mouse pointer to somewhere not interfering with recognition before taking a screenshot).  
+  :::  
+  ::::
+
+  - Effective only when `control_unit = MaaAndroidNativeControlUnit`:
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Android native controller config JSON, see [MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate)  
+    :::  
+    ::::
+
+  - Effective only when `control_unit = MaaLinuxControlUnit`:
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Linux controller config JSON, see [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
+    :::  
+    ::::
+
+::: info MaaFw Touch Mode and `AsstConnect`  
+All control units in MaaFw touch mode ignore parameters passed to `AsstConnect`.  
+:::
+
+<details>
+<summary>Example</summary>
+
+- `MaaLinuxControlUnit`
+
+```cpp
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
+AsstSetConnectionExtras("MaaFw",
+    R"({
+        "control_unit": "MaaLinuxControlUnit",
+        "target_is_pc": true,
+        "screencap_method": 1,
+        "input_method": 1,
+        "wlr_socket_path": "/run/user/1000/wayland-1"
+    })");
+AsstConnect(handle, "N/A", "N/A", "N/A");
+```
+
+</details>

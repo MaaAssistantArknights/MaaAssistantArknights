@@ -18,9 +18,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using MaaWpfGui.Configuration.Factory;
+using MaaWpfGui.Configuration.Global;
 using MaaWpfGui.Extensions;
 using Microsoft.Win32;
+using Serilog;
 using Windows.Win32;
 using Windows.Win32.Devices.DeviceAndDriverInstallation;
 using Windows.Win32.Devices.Display;
@@ -34,9 +37,9 @@ namespace MaaWpfGui.Helper;
 
 public abstract class GpuOption
 {
-    public static GpuOption Disable => DisableOption.Instance;
+    private static readonly ILogger _logger = Log.ForContext<GpuOption>();
 
-    private static readonly List<GpuOption> _unavailableOptions = [Disable];
+    public static GpuOption Disable => DisableOption.Instance;
 
     public static bool AllowDeprecatedGpu
     {
@@ -102,111 +105,170 @@ public abstract class GpuOption
         "\u13FA\u13FB\u1401\u1402\u1406\u1407\u1427\u1430\u1431\u1436\u1617\u1618\u1619\u161A\u1667\u174D\u174E" +
         "\u179C\u17C2\u17C8\u17F0\u17F1\u17FD");
 
-    private static IDXGIFactory4? _factory;
+    private static readonly Lock _dxgiLock = new();
 
-    private static IDXGIFactory4? GetDxgiFactory()
+    private static IDXGIFactory4? CreateDxgiFactory()
     {
-        if (_factory != null)
+        try
         {
-            try
+            var hr = PInvoke.CreateDXGIFactory2(0, typeof(IDXGIFactory4).GUID, out var comObj);
+            if (hr.Failed)
             {
-                if (!_factory.IsCurrent())
-                {
-                    _factory = null;
-                }
-                else
-                {
-                    return _factory;
-                }
+                return null;
             }
-            catch (Exception)
-            {
-                _factory = null;
-            }
-        }
 
-        var hr = PInvoke.CreateDXGIFactory2(0, typeof(IDXGIFactory4).GUID, out var comObj);
-        if (hr.Failed)
-        {
+            if (comObj is IDXGIFactory4 factory)
+            {
+                return factory;
+            }
+
+            if (comObj is not null && Marshal.IsComObject(comObj))
+            {
+                Marshal.ReleaseComObject(comObj);
+            }
+
             return null;
         }
-
-        _factory = (IDXGIFactory4)comObj;
-        return _factory;
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to create DXGI factory");
+            return null;
+        }
     }
 
     public static List<GpuOption> GetGpuOptions()
     {
-        var factory = GetDxgiFactory();
-
-        if (factory == null)
+        // 串行化 DXGI 枚举与 D3D12 设备探测，降低多卡/第三方 Overlay 钩子并发调用引发的驱动异常风险，
+        // 同时保持每次在锁内局部创建与释放工厂，避免跨线程套间长期缓存 RCW
+        lock (_dxgiLock)
         {
-            return _unavailableOptions;
-        }
+            var factory = CreateDxgiFactory();
 
-        uint i = 0;
-
-        var options = new List<GpuOption>() { Disable };
-
-        while (true)
-        {
-            var hr = factory.EnumAdapters1(i, out var adapter);
-            if (hr == HRESULT.DXGI_ERROR_NOT_FOUND)
+            if (factory == null)
             {
-                break;
+                return [Disable];
             }
 
-            var index = i;
-            i++;
+            uint i = 0;
 
-            var desc = adapter.GetDesc1();
-            var instancePath = GetAdapterInstancePath(desc.AdapterLuid);
-            var driverInfo = GetGpuDriverInformation(desc.Description.ToString(), instancePath);
+            var options = new List<GpuOption>() { Disable };
 
-            if (!CheckGpu(adapter, ref desc, instancePath, driverInfo, out var deprecated))
+            try
             {
-                continue;
+                while (true)
+                {
+                    var index = i;
+                    IDXGIAdapter1? adapter = null;
+                    try
+                    {
+                        var hr = factory.EnumAdapters1(index, out adapter);
+                        if (hr.Failed || adapter is null)
+                        {
+                            break;
+                        }
+
+                        i++;
+
+                        var desc = adapter.GetDesc1();
+                        if (((uint)desc.Flags & (uint)DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE) != 0)
+                        {
+                            // skip software device
+                            continue;
+                        }
+
+                        var instancePath = GetAdapterInstancePath(desc.AdapterLuid);
+                        var driverInfo = GetGpuDriverInformation(desc.Description.ToString(), instancePath);
+
+                        if (!CheckD3D12Support(adapter, requireFl12: false)
+                            || (instancePath != null && IsIndirectDisplayAdapter(instancePath)))
+                        {
+                            // skip adapters without D3D12 support (onnxruntime uses FL 11_0 for device creation)
+                            // and virtual adapters (streaming/RDP); a single adapter can be enumerated several times
+                            // with only some of the copies accepting device creation, so listing the rejected ones
+                            // would fill the list with duplicates; when the system default adapter is among them,
+                            // it is still listed as disabled so that the user can see which adapter the system picked
+                            if (index == 0)
+                            {
+                                options.Add(new SystemDefaultOption(driverInfo) { IsUnavailable = true });
+                            }
+
+                            continue;
+                        }
+
+                        var deprecated = IsGpuDeprecated(adapter, ref desc, instancePath, driverInfo);
+
+                        if (index == 0)
+                        {
+                            options.Add(new SystemDefaultOption(driverInfo) { IsDeprecated = deprecated });
+                        }
+
+                        var opt = new SpecificGpuOption(index, desc, instancePath ?? string.Empty, driverInfo) { IsDeprecated = deprecated };
+
+                        options.Add(opt);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warning(ex, "Failed to inspect DXGI adapter at index {Index}", index);
+                        if (adapter is null)
+                        {
+                            break;
+                        }
+                    }
+                    finally
+                    {
+                        if (adapter is not null && Marshal.IsComObject(adapter))
+                        {
+                            Marshal.ReleaseComObject(adapter);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (Marshal.IsComObject(factory))
+                {
+                    Marshal.ReleaseComObject(factory);
+                }
             }
 
-            if (index == 0)
+            if (i == 0)
             {
-                options.Add(new SystemDefaultOption(driverInfo) { IsDeprecated = deprecated });
+                return [Disable];
             }
 
-            var opt = new SpecificGpuOption(index, desc, instancePath ?? string.Empty, driverInfo) { IsDeprecated = deprecated };
-
-            options.Add(opt);
-        }
-
-        if (i == 0)
-        {
-            return _unavailableOptions;
-        }
-
-        // show index if multiple adapters with same name installed
-        var counter = new Dictionary<string, int>();
-        foreach (var option in options.OfType<SpecificGpuOption>())
-        {
-            counter[option.GpuInfo.Description] = counter.GetValueOrDefault(option.GpuInfo.Description, 0) + 1;
-        }
-
-        foreach (var option in options.OfType<SpecificGpuOption>())
-        {
-            if (counter.GetValueOrDefault(option.GpuInfo.Description, 0) > 1)
+            // show index if multiple adapters with same name installed
+            var counter = new Dictionary<string, int>();
+            foreach (var option in options.OfType<SpecificGpuOption>())
             {
-                option.ShowIndex = true;
+                counter[option.GpuInfo.Description] = counter.GetValueOrDefault(option.GpuInfo.Description, 0) + 1;
             }
-        }
 
-        return options;
+            foreach (var option in options.OfType<SpecificGpuOption>())
+            {
+                if (counter.GetValueOrDefault(option.GpuInfo.Description, 0) > 1)
+                {
+                    option.ShowIndex = true;
+                }
+            }
+
+            return options;
+        }
     }
 
     private static bool CheckD3D12Support(IDXGIAdapter1 adapter, bool requireFl12 = false)
     {
-        // using the same feature level as onnxruntime does
-        var hr = D3D12CreateDevice(adapter, requireFl12 ? D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_0 : D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_11_0, typeof(ID3D12Device).GUID, 0);
+        try
+        {
+            // using the same feature level as onnxruntime does
+            var hr = D3D12CreateDevice(adapter, requireFl12 ? D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_0 : D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_11_0, typeof(ID3D12Device).GUID, 0);
 
-        return hr == HRESULT.S_FALSE;
+            return hr == HRESULT.S_FALSE;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "D3D12CreateDevice check failed (requireFl12: {RequireFl12})", requireFl12);
+            return false;
+        }
 
         [DllImport("d3d12.dll", ExactSpelling = true)]
         static extern HRESULT D3D12CreateDevice([MarshalAs(UnmanagedType.IUnknown)] object pAdapter, D3D_FEATURE_LEVEL minimumFeatureLevel, in Guid riid, nint ppDevice);
@@ -266,8 +328,9 @@ public abstract class GpuOption
 
             return result;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to query display adapter instance path for LUID ({LowPart}, {HighPart})", luid.LowPart, luid.HighPart);
             return null;
         }
     }
@@ -288,9 +351,9 @@ public abstract class GpuOption
                     return sa.Any(s => s.Equals("IndirectKmd", StringComparison.InvariantCultureIgnoreCase));
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore
+            _logger.Debug(ex, "Failed to inspect UpperFilters registry key for display adapter {InstancePath}", instancePath);
         }
 
         return false;
@@ -303,148 +366,174 @@ public abstract class GpuOption
             return new(description, null, null);
         }
 
-        uint devInst;
-
-        fixed (char* ptr = instancePath)
+        try
         {
-            var err2 = PInvoke.CM_Locate_DevNode(out devInst, ptr, CM_LOCATE_DEVNODE_FLAGS.CM_LOCATE_DEVNODE_NORMAL);
+            uint devInst;
 
-            if (err2 != CONFIGRET.CR_SUCCESS)
+            fixed (char* ptr = instancePath)
             {
-                return new(description, null, null);
-            }
-        }
+                var err2 = PInvoke.CM_Locate_DevNode(out devInst, ptr, CM_LOCATE_DEVNODE_FLAGS.CM_LOCATE_DEVNODE_NORMAL);
 
-        System.Runtime.InteropServices.ComTypes.FILETIME ft;
-        uint size = (uint)sizeof(System.Runtime.InteropServices.ComTypes.FILETIME);
-
-        var ftSpan = new Span<byte>(&ft, (int)size);
-        var err = PInvoke.CM_Get_DevNode_Property(devInst, PInvoke.DEVPKEY_Device_DriverDate, out _, ftSpan, ref size, 0);
-
-        if (err != CONFIGRET.CR_SUCCESS)
-        {
-            return new(description, null, null);
-        }
-
-        var driverDate = ft.ToDateTime().Date;
-
-        size = 0;
-        err = PInvoke.CM_Get_DevNode_Property(devInst, PInvoke.DEVPKEY_Device_DriverVersion, out _, Span<byte>.Empty, ref size, 0);
-
-        if (err != CONFIGRET.CR_BUFFER_SMALL)
-        {
-            return new(description, null, driverDate);
-        }
-
-        var buf = new byte[size];
-        string? driverVersion;
-        err = PInvoke.CM_Get_DevNode_Property(devInst, PInvoke.DEVPKEY_Device_DriverVersion, out _, buf.AsSpan(), ref size, 0);
-        if (err != CONFIGRET.CR_SUCCESS)
-        {
-            return new(description, null, driverDate);
-        }
-
-        fixed (byte* ptr = buf)
-        {
-            driverVersion = Marshal.PtrToStringUni((nint)ptr);
-        }
-
-        return new(description, driverVersion, driverDate);
-    }
-
-    private static bool CheckGpu(IDXGIAdapter1 adapter, ref DXGI_ADAPTER_DESC1 desc, string? instancePath, GpuDriverInformation driverInfo, out bool deprecated)
-    {
-        deprecated = false;
-        if (((uint)desc.Flags & (uint)DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE) != 0)
-        {
-            // skip software device
-            return false;
-        }
-
-        if (!CheckD3D12Support(adapter, requireFl12: false))
-        {
-            // skip adapters without D3D12 support
-            // onnxruntime uses FL 11_0 for device creation
-            return false;
-        }
-
-        if (instancePath != null && IsIndirectDisplayAdapter(instancePath))
-        {
-            // skip virtual adapters (streaming/RDP)
-            return false;
-        }
-
-        // check for deprecated GPU
-        bool IsGpuDeprecated(ref DXGI_ADAPTER_DESC1 desc)
-        {
-            // reject GPUs without native D3D12 support (FL 12_0)
-            if (!CheckD3D12Support(adapter, requireFl12: true))
-            {
-                return true;
-            }
-
-            // reject drivers that predates DirectML (released alongside with Windows 10 1903, i.e. 2019-05-21)
-            if (instancePath != null)
-            {
-                var devDate = driverInfo.DriverDate;
-                if (devDate.HasValue && devDate.Value < new DateTime(2019, 5, 21))
+                if (err2 != CONFIGRET.CR_SUCCESS)
                 {
-                    return true;
+                    return new(description, null, null);
                 }
             }
 
-            // reject legacy GPUs
-            // since we filtered GPUs without FL 12_0, only a few generations will be listed here
-            // Intel: pre-Xe (Gen9, Gen11)
-            // AMD: pre-Polaris (Sea Islands, Volcanic Islands, Arctic Islands)
-            // NVIDIA: maybe pre-Pascal? (Kepler, Maxwell)
-            ReadOnlySpan<ushort> devIdBlacklist = desc.VendorId switch {
-                0x8086 => IntelBlacklist,
-                0x1002 => AmdBlacklist,
-                0x10de => NvidiaBlacklist,
-                _ => default,
-            };
+            System.Runtime.InteropServices.ComTypes.FILETIME ft;
+            uint size = (uint)sizeof(System.Runtime.InteropServices.ComTypes.FILETIME);
 
-            return devIdBlacklist.Contains((ushort)desc.DeviceId);
+            var ftSpan = new Span<byte>(&ft, (int)size);
+            var err = PInvoke.CM_Get_DevNode_Property(devInst, PInvoke.DEVPKEY_Device_DriverDate, out _, ftSpan, ref size, 0);
+
+            if (err != CONFIGRET.CR_SUCCESS)
+            {
+                return new(description, null, null);
+            }
+
+            var driverDate = ft.ToDateTime().Date;
+
+            size = 0;
+            err = PInvoke.CM_Get_DevNode_Property(devInst, PInvoke.DEVPKEY_Device_DriverVersion, out var type, Span<byte>.Empty, ref size, 0);
+
+            if (err != CONFIGRET.CR_BUFFER_SMALL || type != DEVPROPTYPE.DEVPROP_TYPE_STRING || size < sizeof(char))
+            {
+                return new(description, null, driverDate);
+            }
+
+            var buf = new byte[size];
+            string? driverVersion;
+            err = PInvoke.CM_Get_DevNode_Property(devInst, PInvoke.DEVPKEY_Device_DriverVersion, out _, buf.AsSpan(), ref size, 0);
+            if (err != CONFIGRET.CR_SUCCESS || size < sizeof(char))
+            {
+                return new(description, null, driverDate);
+            }
+
+            var cch = (int)(size / sizeof(char));
+            fixed (byte* ptr = buf)
+            {
+                driverVersion = Marshal.PtrToStringUni((nint)ptr, cch).TrimEnd('\0');
+            }
+
+            return new(description, driverVersion, driverDate);
         }
-
-        deprecated = IsGpuDeprecated(ref desc);
-
-        return true;
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to read GPU driver info for {Description}", description);
+            return new(description, null, null);
+        }
     }
 
-    public static GpuOption GetCurrent()
+    private static bool IsGpuDeprecated(IDXGIAdapter1 adapter, ref DXGI_ADAPTER_DESC1 desc, string? instancePath, GpuDriverInformation driverInfo)
     {
+        // reject GPUs without native D3D12 support (FL 12_0)
+        if (!CheckD3D12Support(adapter, requireFl12: true))
+        {
+            return true;
+        }
+
+        // reject drivers that predates DirectML (released alongside with Windows 10 1903, i.e. 2019-05-21)
+        if (instancePath != null)
+        {
+            var devDate = driverInfo.DriverDate;
+            if (devDate.HasValue && devDate.Value < new DateTime(2019, 5, 21))
+            {
+                return true;
+            }
+        }
+
+        // reject legacy GPUs
+        // since we filtered GPUs without FL 12_0, only a few generations will be listed here
+        // Intel: pre-Xe (Gen9, Gen11)
+        // AMD: pre-Polaris (Sea Islands, Volcanic Islands, Arctic Islands)
+        // NVIDIA: maybe pre-Pascal? (Kepler, Maxwell)
+        ReadOnlySpan<ushort> devIdBlacklist = desc.VendorId switch {
+            0x8086 => IntelBlacklist,
+            0x1002 => AmdBlacklist,
+            0x10de => NvidiaBlacklist,
+            _ => default,
+        };
+
+        return devIdBlacklist.Contains((ushort)desc.DeviceId);
+    }
+
+    /// <summary>
+    /// Selects the initial GPU for a newly created performance configuration: keeps the system default
+    /// GPU when usable, otherwise picks the first usable adapter, or disables GPU acceleration when none
+    /// is usable. Operates only on the passed instance without accessing <see cref="ConfigFactory.Root"/>.
+    /// </summary>
+    /// <param name="performance">The newly created performance configuration to initialize.</param>
+    internal static void ApplyInitialSelection(Performance performance)
+    {
+        try
+        {
+            var options = GetGpuOptions();
+            if (options.OfType<SystemDefaultOption>().Any(o => !o.IsUnavailable && !o.IsDeprecated))
+            {
+                return;
+            }
+
+            var firstAvailable = options.OfType<SpecificGpuOption>().FirstOrDefault(o => !o.IsUnavailable && !o.IsDeprecated);
+            if (firstAvailable is not null)
+            {
+                performance.UseGpu = true;
+                performance.GpuDescription = firstAvailable.GpuInfo.Description;
+                performance.GpuInstancePath = firstAvailable.InstancePath;
+                return;
+            }
+
+            performance.UseGpu = false;
+            performance.GpuDescription = string.Empty;
+            performance.GpuInstancePath = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to determine initial GPU selection; keeping default configuration");
+        }
+    }
+
+    /// <summary>
+    /// The selection resolved from the configuration and the usability of the adapters.
+    /// </summary>
+    /// <param name="Option">The option that takes effect.</param>
+    /// <param name="UnusableDefault">
+    /// The system default adapter when it exists but is not selectable, so that the selection falls back to
+    /// <see cref="Disable"/>; <c>null</c> in every other case.
+    /// </param>
+    public sealed record GpuSelection(GpuOption Option, SystemDefaultOption? UnusableDefault);
+
+    internal static GpuSelection ResolveCurrent(IEnumerable<GpuOption>? availableOptions)
+    {
+        if (!ConfigFactory.Root.Gui.Performance.UseGpu)
+        {
+            return new(Disable, null);
+        }
+
         var preferredGpuInstancePath = ConfigFactory.Root.Gui.Performance.GpuInstancePath;
         var preferredGpuDescription = ConfigFactory.Root.Gui.Performance.GpuDescription;
 
-        GpuOption result;
-        if (ConfigFactory.Root.Gui.Performance.UseGpu)
-        {
-            var options = GetGpuOptions();
-            if (ReferenceEquals(options, _unavailableOptions))
-            {
-                return Disable;
-            }
+        var options = availableOptions ?? GetGpuOptions();
 
-            result = options.OfType<SystemDefaultOption>().FirstOrDefault(Disable);
-            if (preferredGpuInstancePath != string.Empty)
-            {
-                result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(((SpecificGpuOption)x).InstancePath, preferredGpuInstancePath, StringComparison.Ordinal), result);
-            }
-
-            if (result is SystemDefaultOption && preferredGpuDescription != string.Empty)
-            {
-                // instance path lookup failed, fallback to description (name) lookup
-                result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(((SpecificGpuOption)x).GpuInfo.Description, preferredGpuDescription, StringComparison.OrdinalIgnoreCase), result);
-            }
-        }
-        else
+        var result = options.OfType<SystemDefaultOption>().FirstOrDefault(Disable);
+        if (!string.IsNullOrEmpty(preferredGpuInstancePath))
         {
-            result = Disable;
+            result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.InstancePath, preferredGpuInstancePath, StringComparison.Ordinal)) ?? result;
         }
 
-        return result;
+        if (result is not SpecificGpuOption && !string.IsNullOrEmpty(preferredGpuDescription))
+        {
+            // instance path lookup failed, fallback to description (name) lookup
+            result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.GpuInfo.Description, preferredGpuDescription, StringComparison.OrdinalIgnoreCase)) ?? result;
+        }
+
+        // the system default adapter is picked by the system rather than the user, so an unusable one is
+        // not used; an explicitly selected deprecated adapter is kept and reported by the caller instead
+        if (result is SystemDefaultOption systemDefault && !systemDefault.IsSelectable)
+        {
+            return new(Disable, systemDefault);
+        }
+
+        return new(result, null);
     }
 
     public static void SetCurrent(GpuOption option)
@@ -471,7 +560,22 @@ public abstract class GpuOption
 
     public record GpuDriverInformation(string Description, string? DriverVersion, DateTime? DriverDate);
 
-    public bool IsDeprecated { get; set; }
+    /// <summary>
+    /// Gets a value indicating whether the adapter is deprecated, i.e. known to have compatibility issues
+    /// with GPU inference; selectable only when <see cref="AllowDeprecatedGpu"/> is set.
+    /// </summary>
+    public bool IsDeprecated { get; internal set; }
+
+    /// <summary>
+    /// Gets a value indicating whether no inference device can be created on the adapter at all.
+    /// Only the system default option carries this state, since every other adapter in this state is not listed.
+    /// </summary>
+    public bool IsUnavailable { get; internal set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the adapter can be selected for GPU inference.
+    /// </summary>
+    public bool IsSelectable => !IsUnavailable && (!IsDeprecated || AllowDeprecatedGpu);
 
     public class DisableOption : GpuOption
     {
@@ -551,8 +655,8 @@ public abstract class GpuOption
             return false;
         }
 
-        public override int GetHashCode() => HashCode.Combine(typeof(SpecificGpuOption), _description, _index, _instancePath);
+        public override int GetHashCode() => HashCode.Combine(typeof(SpecificGpuOption), _description.AdapterLuid.AsLong());
 
-        public override string ToString() => ShowIndex ? _description + $" (GPU {_index})" : _description.Description.ToString();
+        public override string ToString() => ShowIndex ? $"{GpuInfo.Description} (GPU {_index})" : GpuInfo.Description;
     }
 }

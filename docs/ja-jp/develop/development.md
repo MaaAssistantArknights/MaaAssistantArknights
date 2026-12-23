@@ -90,9 +90,9 @@ Pull request は中国語または英語のみ受け付けておりますので�
    - F5 キーを押して実行
 
    ::: tip  
-   Win32Controller（Windows ウィンドウ制御）/ MaaFwAdbController（MaaFramework のタッチモード）関連機能を実行する場合は、`python tools/maafw-control-unit-download.py` を実行すると、対応プラットフォームの `MaaWin32ControlUnit.dll` / `MaaAdbControlUnit.dll` をビルド出力ディレクトリ（デフォルトでは `build/bin` 配下の最新ディレクトリ、`--output-dir` で指定可）に自動で配置します。
+   Win32Controller（Windows ウィンドウ制御）関連機能を実行する場合は、`python tools/maafw-control-unit-download.py` を実行すると、`MaaWin32ControlUnit.dll` をビルド出力ディレクトリ（デフォルトでは `build/bin` 配下の最新ディレクトリ、`--output-dir` で指定可）に自動で配置します。
 
-   関連機能をデバッグする場合は、[MaaFramework の Debug バージョンを自分でコンパイル](https://maafw.com/docs/4.1-BuildGuide)し、対応する DLL ファイルを使用する必要があります。そうしないと、ブレークポイントデバッグ中に謎のクラッシュが発生します。  
+   関連機能をデバッグする場合は、[MaaFramework の Debug バージョンを自分でコンパイル](https://maafw.com/en/docs/4.1-BuildGuide)し、対応する DLL ファイルを使用する必要があります。そうしないと、ブレークポイントデバッグ中に謎のクラッシュが発生します。  
    :::
 
 9. これで自由に ~~改造~~ 開発を始められます

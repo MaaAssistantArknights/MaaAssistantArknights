@@ -122,5 +122,56 @@
             ["((睁)|(峰))蝶战功", "峥嵘战功"],
             ["夕娅忆", "夕娥忆"]
         ]
+    },
+    "ClickStageNameHotfix": {
+        "Doc": "选关界面关卡名 OCR 纠错数据体，经 tasks.json 的 ClickStageName 转发引用；与 ClickedCorrectStageHotfix 同步但去除 OPERATION，日服在同名文件单独覆写",
+        "algorithm": "OcrDetect",
+        "fullMatch": true,
+        "isAscii": true,
+        "text": [],
+        "ocrReplace": [
+            ["-\\]", "-1"],
+            ["[^A-Za-z0-9-]", ""],
+            ["-I$", "-1"],
+            ["s", "S"],
+            ["c", "C"],
+            ["o", "O"],
+            ["^O(?=-\\d)", "0"],
+            ["g", "8"],
+            ["t", "T"],
+            ["(H\\d+)O(?=-)", "${1}0"],
+            ["(-\\d+)O", "${1}0"],
+            ["([A-Z])0(?=-)", "${1}O"],
+            ["^5R-", "SR-"],
+            ["^1C-", "IC-"],
+            ["^SL8$", "SL-8"],
+            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
+        ]
+    },
+    "ClickedCorrectStageHotfix": {
+        "Doc": "选关后详情页关卡名 OCR 纠错数据体，经 tasks.json 的 ClickedCorrectStage 转发引用；与 ClickStageNameHotfix 同步，日服在同名文件单独覆写",
+        "algorithm": "OcrDetect",
+        "fullMatch": true,
+        "isAscii": true,
+        "text": [],
+        "ocrReplace": [
+            ["-\\]", "-1"],
+            ["[^A-Za-z0-9-]", ""],
+            ["^.*?ATI[O0]?N?", ""],
+            ["-I$", "-1"],
+            ["s", "S"],
+            ["c", "C"],
+            ["o", "O"],
+            ["^O(?=-\\d)", "0"],
+            ["g", "8"],
+            ["t", "T"],
+            ["(H\\d+)O(?=-)", "${1}0"],
+            ["(-\\d+)O", "${1}0"],
+            ["([A-Z])0(?=-)", "${1}O"],
+            ["^5R-", "SR-"],
+            ["^1C-", "IC-"],
+            ["^SL8$", "SL-8"],
+            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
+        ]
     }
 }

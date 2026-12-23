@@ -561,6 +561,9 @@ public class RemoteControlService
             // TaskQueueViewModel.InfrastTask.InfrastOrderSelectionChanged();
             Instances.TaskQueueViewModel.ClearLog();
 
+            // 领取奖励会绑定 core 任务 ID，出错状态会留在条目上，不清除会让之后的运行一直报告出错
+            Instances.TaskQueueViewModel.ResetTaskItemStatuses();
+
             /*await Task.Run(() => Instances.SettingsViewModel.RunScript(GameSettingsUserControlModel.StartWithScriptKey));*/
 
             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.Connecting"));
@@ -664,7 +667,11 @@ public class RemoteControlService
                             var tasks = ConfigFactory.CurrentConfig.TaskQueue.OfType<AwardTask>().ToList();
                             if (tasks.Count == 1)
                             {
-                                taskRet &= AwardTaskUserControlModel.Instance.SerializeTask(tasks[0]).IsSuccess ?? false;
+                                var (isSuccess, taskIds) = AwardTaskUserControlModel.Instance.SerializeTask(tasks[0]);
+
+                                // 绑定 core 任务 ID，完成回调才能找到该任务记录本月兑换完成
+                                Instances.TaskQueueViewModel.TaskItemViewModels.ElementAtOrDefault(ConfigFactory.CurrentConfig.TaskQueue.IndexOf(tasks[0]))?.SetTaskIds(taskIds);
+                                taskRet &= isSuccess ?? false;
                                 break;
                             }
 
@@ -776,6 +783,7 @@ public class RemoteControlService
         }
         catch (Exception e)
         {
+            _logger.Warning(e, "Remote control connection test failed");
             var error = e.Message;
             if (e.InnerException != null)
             {

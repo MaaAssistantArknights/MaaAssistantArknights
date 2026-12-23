@@ -1,7 +1,6 @@
 {
     "AS-OpenOcr": {
-        "text": ["Adventure", "Cannot", "Wait", "Sun", "Harvest", "Gathering", "Treasure", "House"],
-        "roi": [0, 500, 500, 150]
+        "text": ["Adventure", "Cannot", "Wait", "Sun", "Harvest", "Gathering", "Treasure", "House"]
     },
     "ASChapterToAS": {
         "text": ["Citizen", "CITIZEN", "Garden", "GARDEN"]

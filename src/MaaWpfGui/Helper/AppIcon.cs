@@ -23,25 +23,17 @@ public class AppIcon
 
     private static BitmapSource ExtractIcon()
     {
-        try
+        var sri = Application.GetResourceStream(new Uri("pack://application:,,,/newlogo.ico"));
+        if (sri == null)
         {
-            var sri = Application.GetResourceStream(new Uri("pack://application:,,,/newlogo.ico"));
-            if (sri == null)
-            {
-                return new BitmapImage();
-            }
-
-            using var s = sri.Stream;
-            var decoder = BitmapDecoder.Create(s, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-            var imageSource = decoder.Frames[0];
-
-            return imageSource;
+            return new BitmapImage();
         }
-        catch (Exception)
-        {
-            throw;
-            ////return new BitmapImage();
-        }
+
+        using var s = sri.Stream;
+        var decoder = BitmapDecoder.Create(s, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        var imageSource = decoder.Frames[0];
+
+        return imageSource;
     }
 
     public static BitmapSource GetIcon() => _lazyIcon.Value;

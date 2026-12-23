@@ -296,7 +296,7 @@ public class WinAdapter
         }
         catch (Exception e)
         {
-            _logger.Error(e.Message);
+            _logger.Error(e, "WinAdapter operation failed");
             return string.Empty;
         }
     }

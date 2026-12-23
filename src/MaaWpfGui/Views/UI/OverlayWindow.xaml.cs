@@ -92,8 +92,9 @@ public partial class OverlayWindow : Window
                 return;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to set overlay target HWND {Hwnd}", hwnd);
         }
     }
 
@@ -140,8 +141,9 @@ public partial class OverlayWindow : Window
                 };
             }
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to initialize overlay window on loaded");
         }
     }
 

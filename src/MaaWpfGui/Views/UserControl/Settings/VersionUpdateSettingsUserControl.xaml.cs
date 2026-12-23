@@ -101,7 +101,7 @@ public partial class VersionUpdateSettingsUserControl : System.Windows.Controls.
                     }
                     catch (Exception e)
                     {
-                        _logger.Error($"Clipboard operation failed (attempt {i + 1}): {e.Message}");
+                        _logger.Error(e, "Clipboard operation failed (attempt {Attempt})", i + 1);
 
                         if (i == 0)
                         {
@@ -116,7 +116,7 @@ public partial class VersionUpdateSettingsUserControl : System.Windows.Controls.
         }
         catch (Exception e)
         {
-            _logger.Error("Clipboard operation failed: " + e.Message);
+            _logger.Error(e, "Clipboard operation failed");
         }
     }
 

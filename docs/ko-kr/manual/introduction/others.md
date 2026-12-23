@@ -13,7 +13,7 @@ icon: icon-park-solid:other
 
 DirectML을 사용하여 GPU를 호출하여 인식 추론을 가속화합니다<sup>[PR](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9236)</sup>. 적은 GPU 사용량으로 CPU 사용량을 크게 줄일 수 있으므로 활성화하는 것을 권장합니다.
 
-테스트 결과, 일부 그래픽 카드는 기능 부족이나 성능 저하로 인해 이 기능을 사용할 때 인식 문제가 발생할 수 있습니다. MAA에는 이미 일부 GPU 블랙리스트가 내장되어 있습니다<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>. 목록에 없는 그래픽 카드에서 이 기능을 활성화한 후 인식 문제가 발생하면 Issue를 제출해 주세요.
+테스트 결과, 일부 그래픽 카드는 기능 부족이나 성능 저하로 인해 이 기능을 사용할 때 인식 문제가 발생할 수 있습니다. MAA에는 이미 일부 GPU 블랙리스트가 내장되어 있습니다<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>. 목록에 없는 그래픽 카드에서 이 기능을 활성화한 후 인식 문제가 발생하면 Issue를 제출해 주세요. `설정` - `성능 설정`의 GPU 드롭다운에서 ｢호환성 문제｣ 또는 ｢사용 불가｣로 표시된 GPU는 선택할 수 없습니다. 새 구성 생성 시 선택할 수 없는 시스템 기본 GPU는 건너뛰고 다른 사용 가능한 GPU를 우선 선택하며, 사용 가능한 GPU가 없으면 ｢미사용｣이 선택됩니다. 기존 구성이 선택할 수 없는 시스템 기본 GPU로 되어 있는 경우에는 GPU 가속이 활성화되지 않습니다.
 
 `설정` - `성능 설정`에서 추론 백엔드를 선택할 수 있습니다. `자동`과 `DirectML`은 위의 DirectML 방식(Windows 전용)을 사용하며, `WebGPU`는 실험적 옵션으로 Windows / macOS / Linux에서 사용할 수 있습니다. WebGPU를 사용한 후 인식 문제가 발생하면 `자동` 또는 `DirectML`로 되돌리세요.
 
@@ -40,7 +40,7 @@ MAA는 시작 매개변수를 통해 구성을 자동으로 전환할 수 있습
 
 v4.13.0 이후에는 시작 전/후 스크립트를 설정할 수 있으며, 작업 전후에 배치 파일을 자동으로 실행할 수 있습니다.
 
-배치 파일인 `*.bat` 파일의 경로를 입력해야 합니다.
+`설정` - `실행 설정`에서 `시작 시 추가 스크립트` 또는 `종료 시 추가 스크립트`를 체크한 뒤, 해당 입력란에 배치 파일인 `*.bat` 파일의 절대 또는 상대 경로를 입력해야 합니다. 체크를 해제하면 경로를 유지한 채 일시적으로 비활성화할 수 있습니다.
 
 ## 구성 마이그레이션
 

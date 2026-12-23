@@ -147,8 +147,7 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
 현재 내비게이션을 지원하는 스테이지는 다음과 같음:
 
 - 모든 메인 스토리 스테이지. 스테이지명 끝에 `-NORMAL` 또는 `-HARD`를 추가해 난이도 전환 가능 (10-14장은 표준/재앙, 15장 이후는 일반/험지)
-- 용문폐, 작전기록 5/6 스테이지. 단, 반드시 `CE-6` / `LS-6`으로 입력해야 함. 6 스테이지를 대리 지휘할 수 없는 경우 MAA가 자동으로 5 스테이지로 전환함
-- 스킬개론, 구매증명서, 카본 제5 스테이지. 반드시 `CA-5` / `AP-5` / `SK-5`로 입력해야 함
+- 모든 일반 물자 비축 스테이지(용문폐 `CE-1`~`CE-6`, 작전기록 `LS-1`~`LS-6`, 스킬개론 `CA-1`~`CA-5`, 구매증명서 `AP-1`~`AP-5`, 카본 `SK-1`~`SK-5`). 구체적인 번호(예: `CE-5`, `AP-4`)를 입력하면 해당 스테이지만 정확히 실행하며, 접두사만(`CE`, `LS`, `CA`, `AP`, `SK`) 입력하면 개방되어 있고 대리 지휘가 가능한 최고 스테이지를 자동으로 찾음
 - 모든 칩 스테이지. 반드시 `PR-A-1`과 같이 전체 스테이지 번호를 입력해야 함
 - 섬멸 모드는 다음 입력값을 지원하며, 반드시 대응하는 Value를 사용해야 함:
   - 이번 섬멸 작전: Annihilation
@@ -156,8 +155,8 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
   - 용문 외곽: LungmenOutskirts@Annihilation
   - 용문 시내: LungmenDowntown@Annihilation
 - SideStory의 OF-1 / OF-F3
-- 현재 진행 중인 SS 이벤트의 마지막 3개 스테이지. 지원되는 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 이벤트 스테이지 내비게이션을 위해 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 파일을 추가로 로드해야 함
-- 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 XX-1 ~ XX-9 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
+- 현재 진행 중인 SS 이벤트의 모든 일반 스테이지(1차 스테이지). 진행 중인 이벤트와 추천 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 클라이언트에 아직 포함되지 않은 신규 이벤트는 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json)의 이벤트 진입 내비게이션을 추가로 로드해야 함
+- 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 해당 이벤트의 모든 일반 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
 
 :::  
 ::: field medicine  
@@ -209,9 +208,9 @@ v6.8.0부터 폐기됨. 대신 `medicine_expire_days`를 사용하세요.
 <br>
 
 - 새 목록(중국 서버 2026/8/1 이후 주 리소스, 해당 flag 없음): `-1~10` 허용
-- 이전 목록(해외 리소스에 해당 flag 있음): `-1~6`만 허용, 더 큰 값은 거부
+- 이전 목록(번체 중국어 서버만 해당 flag 있음): `-1~6`만 허용, 더 큰 값은 거부
 
-해외 서버는 약 반년 후 따를 예정이며, 그때 상한은 리소스에 맞춰 10이 됩니다. Windows GUI의 연속 전투 드롭다운은 현재 고정으로 10까지 제공합니다. 해외에서 수동으로 7~10을 선택하면 작업 전달 시 Core에서 거부됩니다.  
+일본·글로벌·한국 서버는 2026/12/17 리소스 업데이트에서 새 목록으로 전환되어 상한은 10이 되었습니다. Windows GUI의 연속 전투 드롭다운은 현재 고정으로 10까지 제공합니다. 번체 중국어 서버에서 수동으로 7~10을 선택하면 작업 전달 시 Core에서 거부됩니다.  
 :::  
 ::: field drops  
 @type object  
@@ -763,7 +762,45 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 ::: field name="signinevent" type="boolean" optional default="false"  
 기간 한정 출석 이벤트 보상 수령 (가로형 레이아웃만 지원)  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 자격증명서 상점 1단계 물품을 모두 구매합니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+자격증명서 상점 2단계의 헤드헌팅 허가증을 구매합니다. 2단계는 매월 1단계를 모두 구매해야 열리며, 열리기 전에는 구매하지 않습니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+자격증명서 상점 2단계의 모집 허가증을 구매합니다. 해금 조건은 위와 같습니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 고급증명서 상점에서 헤드헌팅 허가증(10회 허가증 포함)을 구매합니다. 모두 구매하려면 매월 고급증명서 258장이 필요하며, 258장(1회 허가증이 품절된 경우 190장)보다 적으면 구매하지 않습니다. 따로 남겨 두는 고급증명서는 없습니다. 실행 중에는 설정을 변경할 수 없습니다. (기계 번역)  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+고급증명서 상점에서 모듈 데이터 칩을 구매합니다. 1개당 고급증명서 20장이 들고, 매월 최대 4개(총 80장)까지 구매합니다. `yellow_ticket_headhunting_permit`도 켜져 있으면 헤드헌팅 허가증이 품절된 뒤에 구매합니다. 따로 남겨 두는 고급증명서는 없으며, 부족하면 구매 가능한 만큼만 구매합니다. 실행 중에는 설정을 변경할 수 없습니다. (기계 번역)  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 구매증명서 상점에서 모듈 데이터 칩을 구매합니다. 매월 최대 4개까지이며, 증명서가 부족하면 구매 가능한 만큼만 구매합니다. 실행 중 설정 불가 (기계 번역)  
+:::  
 ::::
+
+실행할 때마다 활성화된 상점에 자격증명서, 고급증명서, 구매증명서 상점 순으로 들어갑니다. 켜 둔 물품이 모두 품절되면 `SubTaskCompleted`가 발생하며, `details.task`는 상점별로 `MonthlyGreenTicketCompleted`, `MonthlyYellowTicketCompleted`, `MonthlyRedTicketCompleted`입니다. 호출하는 쪽에서 이를 바탕으로 상점별 완료 여부를 기록하면 교환을 마친 상점은 그달에 건너뛸 수 있습니다. 증명서가 부족하면 다음 실행에서 이어서 교환할 수 있도록 해당 상점을 켜 두세요. (기계 번역)
 
 <details>
 <summary>Example</summary>
@@ -777,7 +814,13 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 
@@ -1858,7 +1901,7 @@ Value
 @type string  
 @default minitouch  
 @optional  
-터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras. 기본값 minitouch. 열거값: 2  
+터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MaaFw를 선택할 경우 `AsstSetConnectionExtras`를 반드시 호출해야 하며, MumuExtras 또는 ModAvdExtras에서 향상된 터치를 활성화하려면 `AsstSetConnectionExtras`를 호출해야 하고 미설정 또는 사용 불가 시 각각 `minitouch` / `maatouch`로 폴백됩니다. 기본값 minitouch. 열거값: 2  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1881,3 +1924,117 @@ AdbLite 사용 여부. 옵션: "0" 끄기, "1" 켜기. 열거값: 4
 클라이언트 종류(게임 채널). 대부분의 연결 설정에서는 필요하지 않습니다. `AsstConnect` / `AsstAsyncConnect` 에 전달하는 `config` 가 연결 단계에서 실행되는 명령에 `[PackageName]` 을 사용할 때만, 연결 전에 `AsstSetInstanceOption(..., ClientType, ...)` 를 호출해 설정해야 합니다. 현재 내장 설정 중에서는 `Androws` 와 `WSA` 의 `displayId` 조회만 이 값에 의존합니다. 이 옵션은 StartUp / CloseDown 등의 작업 파라미터 `client_type` 를 대체하지 않습니다. 열거값: 6  
 :::  
 ::::
+
+### `AsstSetConnectionExtras`
+
+#### 인터페이스 원형
+
+```cpp
+void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
+```
+
+#### 인터페이스 설명
+
+추가 연결 파라미터 설정 (프로세스 레벨)
+
+#### 반환 값
+
+- `void`
+
+#### 파라미터 설명
+
+:::: field-group  
+::: field name  
+@type const char*  
+@required  
+Key  
+:::  
+::: field extras  
+@type const char*  
+@required  
+JSON 값  
+:::  
+::::
+
+##### 키-값 목록
+
+- `MuMuEmulator12`  
+  MuMu 스크린샷 향상 및 터치 향상 파라미터
+
+  [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs) 참고
+
+- `LDPlayer`  
+  LD 스크린샷 향상 파라미터
+
+  [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) 참고
+
+- `ModAVD`  
+  ModAVD 스크린샷 향상 및 터치 파라미터
+
+  [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) 참고
+
+- `ARPS`  
+  ARPS 스크린샷 파라미터
+
+  [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs) 참고
+
+- `MaaFw`  
+  MaaFw 터치 모드 파라미터
+
+  :::: field-group  
+  ::: field control_unit  
+  @type string  
+  @required  
+  제어 유닛 동적 라이브러리명. 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`  
+  :::  
+  ::: field target_is_pc  
+  @type boolean  
+  @default false  
+  @optional  
+  PC 최적화 활성화 (스크린샷 전 마우스를 인식에 영향이 없는 위치로 이동)  
+  :::  
+  ::::
+
+  - `control_unit = MaaAndroidNativeControlUnit`일 때만 유효:
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Android Native 컨트롤러 설정 JSON, [MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate) 참고  
+    :::  
+    ::::
+
+  - `control_unit = MaaLinuxControlUnit`일 때만 유효:
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Linux 컨트롤러 설정 JSON, [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) 참고  
+    :::  
+    ::::
+
+::: info MaaFw 터치 모드와 `AsstConnect`  
+MaaFw 터치 모드의 모든 제어 유닛은 `AsstConnect`에 전달된 파라미터를 무시합니다.  
+:::
+
+<details>
+<summary>Example</summary>
+
+- `MaaLinuxControlUnit`
+
+```cpp
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
+AsstSetConnectionExtras("MaaFw",
+    R"({
+        "control_unit": "MaaLinuxControlUnit",
+        "target_is_pc": true,
+        "screencap_method": 1,
+        "input_method": 1,
+        "wlr_socket_path": "/run/user/1000/wayland-1"
+    })");
+AsstConnect(handle, "N/A", "N/A", "N/A");
+```
+
+</details>

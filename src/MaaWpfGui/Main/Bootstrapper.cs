@@ -71,6 +71,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     private static CancellationTokenSource _instanceKeepAwakeListenerCancellation;
     private static MemoryMappedFile _keepAwakeDataFile;
     private static MemoryMappedViewAccessor _keepAwakeDataView;
+    private static string _pendingUpdatePreApplyWarningReason;
 
     private static string KeepAwakeDataName => "MAA_KEEPAWAKEDATA_" + InstanceKey;
 
@@ -134,8 +135,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                 .Select(Path.GetFileName)
                 .Where(fileName => !maaDlls.Contains(fileName) && !fileName.Contains("maa", StringComparison.OrdinalIgnoreCase))];
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to scan unknown DLLs in application directory");
             return [];
         }
     }
@@ -146,12 +148,17 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         try
         {
             handle = LoadLibrary("MaaCore.dll");
+            if (handle == IntPtr.Zero)
+            {
+                _logger.Warning("Failed to load MaaCore.dll during VC++ runtime check (Win32Error={Win32Error})", Marshal.GetLastWin32Error());
+            }
 
             // 如果句柄非空，说明 DLL 存在且可加载
             return handle != IntPtr.Zero;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Exception occurred while checking VC++ runtime via LoadLibrary(MaaCore.dll)");
             return false;
         }
         finally
@@ -172,8 +179,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             File.Delete(testFile);
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Directory writability check failed for {Path}", path);
             return false;
         }
     }
@@ -220,8 +228,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
             return false;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to evaluate unsupported install location");
             return false;
         }
     }
@@ -307,8 +316,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         {
             paths.Add(NormalizeDirectoryPath(path));
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to normalize candidate directory path {Path}", path);
         }
     }
 
@@ -437,14 +447,14 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             {
                 File.Delete(crashFile);
             }
-            catch
+            catch (Exception ex)
             {
-                // ignored
+                _logger.Warning(ex, "Failed to delete crash log file {CrashFile}", crashFile);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to parse crash log {CrashFile}", crashFile);
         }
     }
 
@@ -462,6 +472,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
         var args = Environment.GetCommandLineArgs();
         InitializeLogger(args);
+        RegisterGlobalExceptionHandlers();
         ConfigureWineEnvironment();
 
         ParseEarlyLaunchArgs(args, launchDir);
@@ -764,6 +775,12 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             PendingUpdateApplier.MarkDelegatedUpdateFailure(pendingUpdateResult.FailureReason ?? string.Empty);
             MarkResourceBroken();
         }
+        else if (pendingUpdateResult.Status == PendingUpdateApplyResult.StatusKind.Failed &&
+                 PendingUpdateApplier.HasFileLockDetails(pendingUpdateResult.FailureReason))
+        {
+            // 安装尚未改动但明确因文件被其他进程占用导致本次更新中止：延后至主窗口显示后提示具体占用软件
+            _pendingUpdatePreApplyWarningReason = pendingUpdateResult.FailureReason;
+        }
 
         _logger.Warning("Pending update package could not be applied, continuing with normal startup");
         return true;
@@ -905,16 +922,18 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             MessageBoxHelper.Show(LocalizationHelper.GetString("Boot.MultiInstanceUnderSamePath"), "MAA", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
-        catch (AbandonedMutexException)
+        catch (AbandonedMutexException ex)
         {
             // 上一个程序没有正常释放互斥量
             // 即使捕获到这个异常，此时也已经获得了锁
+            _logger.Warning(ex, "Acquired abandoned instance mutex; previous instance may have exited abnormally");
             EnsureInstanceActivationEvent(activationEventName);
             EnsureInstanceKeepAwakeEvent(keepAwakeEventName);
             return true;
         }
         catch (Exception e)
         {
+            _logger.Error(e, "Failed while checking single-instance mutex");
             MessageBoxHelper.Show(LocalizationHelper.GetString("Boot.MultiInstanceUnderSamePath") + e.Message, "MAA", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
@@ -1156,8 +1175,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to read UAC EnableLUA registry value, assuming enabled");
             return true;
         }
     }
@@ -1214,6 +1234,17 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         StartInstanceActivationListener();
         StartInstanceKeepAwakeListener();
 
+        if (!string.IsNullOrEmpty(_pendingUpdatePreApplyWarningReason))
+        {
+            string warningReason = _pendingUpdatePreApplyWarningReason;
+            _pendingUpdatePreApplyWarningReason = null;
+            _ = Task.Run(() => MessageBoxHelper.Show(
+                PendingUpdateApplier.GetDelegatedUpdateFailureDescription(warningReason),
+                LocalizationHelper.GetString("Common.Warning"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning));
+        }
+
         // 如果 IsFirstBootAfterUpdate 从 false 变为 true，说明这次启动只是解压更新包，不用执行后续逻辑
         if (!wasFirstBoot && Instances.VersionUpdateDialogViewModel.IsFirstBootAfterUpdate)
         {
@@ -1247,28 +1278,25 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         {
             Instances.TaskQueueViewModel.ResetAllTemporaryVariable(false);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to reset temporary task variables during exit");
         }
 
         Release();
 
-        _logger.Information("MaaAssistantArknights GUI exited");
-        _logger.Information("{Message}", string.Empty);
-        Log.CloseAndFlush();
-        base.OnExit(e);
-
         if (!_isRestartingAfterUpdate)
-        { // 如果是更新后重启，则不删除 .old
+        {
+            // 如果是更新后重启，则不删除 .old
             if (Directory.Exists(".old"))
             {
                 try
-                { // 退出时移除.old
+                {
                     Directory.Delete(".old", true);
                 }
-                catch (Exception)
-                { // ignored
+                catch (Exception ex)
+                {
+                    _logger.Warning(ex, "Failed to delete residual .old directory on exit");
                 }
             }
 
@@ -1278,8 +1306,9 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                 {
                     file.Delete();
                 }
-                catch (Exception)
-                { // ignored
+                catch (Exception ex)
+                {
+                    _logger.Warning(ex, "Failed to delete residual .old file {FilePath} on exit", file.FullName);
                 }
             }
 
@@ -1290,11 +1319,17 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
                 {
                     file.Delete();
                 }
-                catch (Exception)
-                { // ignored
+                catch (Exception ex)
+                {
+                    _logger.Warning(ex, "Failed to delete residual OTA temp file {FilePath} on exit", file.FullName);
                 }
             }
         }
+
+        _logger.Information("MaaAssistantArknights GUI exited");
+        _logger.Information("{Message}", string.Empty);
+        Log.CloseAndFlush();
+        base.OnExit(e);
 
         if (_restartStartInfo is not null)
         {
@@ -1731,28 +1766,66 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         }
     }
 
+    private static void RegisterGlobalExceptionHandlers()
+    {
+        AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+    }
+
+    private static void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        if (_logger == Logger.None)
+        {
+            return;
+        }
+
+        if (e.ExceptionObject is Exception ex)
+        {
+            _logger.Fatal(ex, "Unhandled AppDomain exception occurred (IsTerminating={IsTerminating})", e.IsTerminating);
+        }
+        else
+        {
+            _logger.Fatal("Unhandled non-Exception AppDomain error occurred (IsTerminating={IsTerminating}): {ExceptionObject}", e.IsTerminating, e.ExceptionObject);
+        }
+
+        if (e.IsTerminating)
+        {
+            Log.CloseAndFlush();
+        }
+    }
+
+    private static void OnUnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+    {
+        if (_logger != Logger.None)
+        {
+            _logger.Error(e.Exception, "Unobserved task exception occurred");
+        }
+    }
+
     /// <inheritdoc/>
     protected override void OnUnhandledException(DispatcherUnhandledExceptionEventArgs e)
     {
         // hc:Window 初始化竞态：SystemCommands.MaximizeWindowCommand.CanExecute 在 HWND
         // 未就绪时调 Win32 API 抛 ElementNotEnabledException（https://github.com/HandyOrg/HandyControl/issues/1757）。
-        // 属瞬时竞态，静默忽略即可，无需弹窗或写日志。
         if (e.Exception is ElementNotEnabledException)
         {
+            _logger.Debug(e.Exception, "Ignored transient ElementNotEnabledException during window initialization");
             e.Handled = true;
             return;
         }
 
-        // DragDrop.DoDragSourceMove 会在拖拽时偶发 COMException，属瞬时竞态，
-        // 静默忽略即可，无需弹窗或写日志。
-        if (e.Exception is COMException && e.Exception.ToString().Contains("DragDrop.DoDragSourceMove"))
+        // DragDrop.DoDragSourceMove 会在拖拽时偶发 COMException，属瞬时竞态，不弹窗但记录告警日志。
+        if (ErrorDialogView.IsDragDropSourceMoveException(e.Exception))
         {
+            _logger.Warning(e.Exception, "Ignored transient DragDrop.DoDragSourceMove COMException");
             e.Handled = true;
             return;
         }
 
+        // 立即查询占用进程，避免等错误弹窗打开后瞬时占用已释放
+        FileLockHelper.FileLockReport fileLockReport = FileLockHelper.TryInspectException(e.Exception);
         LogUnhandledException(e.Exception);
-        ShowErrorDialog(e.Exception);
+        ShowErrorDialog(e.Exception, fileLockReport);
         e.Handled = true;
     }
 
@@ -1766,23 +1839,22 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         _logger.Fatal(exception, "Unhandled exception occurred");
     }
 
-    private static void ShowErrorDialog(Exception exception)
+    private static void ShowErrorDialog(Exception exception, FileLockHelper.FileLockReport fileLockReport = null)
     {
         Application.Current.Dispatcher.Invoke(() => {
-            // 这些异常虽然会导致崩溃，但不需要退出程序
-            // 这是一坨屎，但是没办法，只能这样了
-            var comEx = exception as COMException;
-            var details = exception.ToString();
+            try
+            {
+                LocalizationHelper.EnsureLoaded();
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Failed to ensure localization is loaded before showing ErrorDialogView");
+            }
 
-            // DWM 桌面组合被禁用（0x80263001），通常是瞬时的显卡驱动问题，DWM 会自行恢复
-            // 同时用 HResult 与异常文本双重判断，避免不同 .NET 版本/语言环境下 HRESULT 暴露不一致
-            const int DwmECompositionDisabled = unchecked((int)0x80263001);
-            var isDwmCompositionDisabledException = comEx != null &&
-                (comEx.HResult == DwmECompositionDisabled ||
-                 details.Contains("Desktop composition is disabled") ||
-                 details.Contains("0x80263001"));
+            // DWM 桌面组合被禁用（0x80263001）通常是瞬时的显卡驱动问题，DWM 会自行恢复，弹窗后不强制退出程序
+            bool isDwmCompositionDisabledException = ErrorDialogView.IsDwmCompositionDisabledException(exception);
 
-            var errorView = new ErrorDialogView(exception, shouldExit: !isDwmCompositionDisabledException);
+            var errorView = new ErrorDialogView(exception, shouldExit: !isDwmCompositionDisabledException, fileLockReport);
             errorView.ShowDialog();
         });
     }
@@ -1827,7 +1899,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         }
         catch (Exception ex)
         {
-            _logger.Error("Error updating configuration: {DesiredConfig}, ex: {ExMessage}", desiredConfig, ex.Message);
+            _logger.Error(ex, "Error updating configuration: {DesiredConfig}", desiredConfig);
         }
 
         return false;

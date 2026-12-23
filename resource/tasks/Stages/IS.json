@@ -1,35 +1,17 @@
 {
-    "IS-10": {
+    "IS-OpenOpt": {
         "algorithm": "JustReturn",
-        "next": ["IS-10@IS-Open", "IS-10@IS-OpenOcr"]
-    },
-    "IS-9": {
-        "algorithm": "JustReturn",
-        "next": ["IS-9@IS-Open", "IS-9@IS-OpenOcr"]
-    },
-    "IS-8": {
-        "algorithm": "JustReturn",
-        "next": ["IS-8@IS-Open", "IS-8@IS-OpenOcr"]
+        "next": ["IS-OpenOcr", "IS-Open"]
     },
     "IS-Open": {
         "baseTask": "SS-Open",
-        "sub": ["EnterChapterIS"],
-        "next": ["SideStoryStage", "SwipeToStageIS"]
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["EnterChapterIS"]
     },
     "IS-OpenOcr": {
         "baseTask": "SS-OpenOcr",
-        "text": ["叙拉古人", "复刻"],
-        "sub": ["EnterChapterIS"],
-        "next": ["SideStoryStage", "SwipeToStageIS"]
-    },
-    "IS-10@SideStoryStage": {
-        "text": ["IS-10"]
-    },
-    "IS-9@SideStoryStage": {
-        "text": ["IS-9"]
-    },
-    "IS-8@SideStoryStage": {
-        "text": ["IS-8"]
+        "text": ["叙拉古人", "铳与秩序", "自诩荒野"],
+        "next": ["EnterChapterIS"]
     },
     "EnterChapterIS": {
         "algorithm": "OcrDetect",
@@ -46,13 +28,28 @@
     },
     "EnterStageIS": {
         "action": "ClickSelf",
-        "roi": [1142, 314, 138, 135]
+        "roi": [1142, 314, 138, 135],
+        "postDelay": 2000,
+        "next": ["#self", "Stop"]
     },
-    "SwipeToStageIS": {
-        "Doc": "IS关特殊的上下滑动",
-        "baseTask": "SlowlySwipeToTheRight",
+    "IS@StageNavigationSwipeToPrev": {
+        "Doc": "IS 关纵向滚动：向小编号方向滑动（extra_swipe 改为向右以垂直消惯性）",
+        "baseTask": "StageNavigationSwipeToPrev",
+        "specificRect": [145, 129, 100, 100],
+        "rectMove": [98, 469, 100, 100],
+        "specialParams": [200, 4, 37, 1]
+    },
+    "IS@StageNavigationSwipeToNext": {
+        "Doc": "IS 关纵向滚动：向大编号方向滑动（extra_swipe 改为向右以垂直消惯性）",
+        "baseTask": "StageNavigationSwipeToNext",
         "specificRect": [98, 469, 100, 100],
         "rectMove": [145, 129, 100, 100],
-        "next": ["SideStoryStage", "#self"]
+        "specialParams": [200, 4, 37, 1]
+    },
+    "IS@CloseStageDetail": {
+        "Doc": "IS 关收起右侧详情面板后，如左侧战斗列表已折叠则按需重开",
+        "baseTask": "CloseStageDetail",
+        "postDelay": 1000,
+        "next": ["EnterStageIS", "EnterChapterIS2", "Stop"]
     }
 }

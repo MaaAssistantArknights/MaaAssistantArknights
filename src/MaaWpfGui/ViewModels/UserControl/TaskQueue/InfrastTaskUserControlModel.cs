@@ -589,8 +589,9 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
                 AchievementTrackerHelper.Instance.Unlock(AchievementIds.PrivateDormManager);
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to parse custom infrast file");
             CustomInfrastPlanList = [];
             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Infrast.Custom.FileParseFailed"), UiLogColor.Error);
         }

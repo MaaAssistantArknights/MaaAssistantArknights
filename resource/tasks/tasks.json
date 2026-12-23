@@ -253,30 +253,16 @@
         "exceededNext": []
     },
     "ClickStageName": {
-        "algorithm": "OcrDetect",
+        "Doc": "选关界面关卡名 OCR，纠错规则数据体在 tasks/hotfix/ocr_replace.json（ClickStageNameHotfix），随资源更新分发",
+        "baseTask": "ClickStageNameHotfix",
         "action": "ClickSelf",
         "roi": [0, 0, 1280, 720],
-        "fullMatch": true,
-        "isAscii": true,
-        "text": [],
         "next": ["ClickedCorrectStageOrSwipe", "#self"],
-        "ocrReplaceDoc": "和 ClickedCorrectStage 同步，但去除 OPERATION；日服有单独覆写，改动时一并同步",
-        "ocrReplace": [
-            ["-\\]", "-1"],
-            ["[^A-Za-z0-9-]", ""],
-            ["-I$", "-1"],
-            ["s", "S"],
-            ["c", "C"],
-            ["o", "O"],
-            ["^O(?=-\\d)", "0"],
-            ["g", "8"],
-            ["t", "T"],
-            ["(H\\d+)O(?=-)", "${1}0"],
-            ["(-\\d+)O", "${1}0"],
-            ["([A-Z])0(?=-)", "${1}O"],
-            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
-        ],
         "specialParams": [0, 0, 160, 180, 30, 255]
+    },
+    "11-18@ClickStageName": {
+        "doc": "点击关卡号右下角，避开左上角的 ｢塔楼骑士之书｣",
+        "rectMove": [72, 27, 1, 1]
     },
     "StageNavigationSlowlySwipeLeft": {
         "baseTask": "ChapterSlowlySwipeToTheLeft",
@@ -287,32 +273,43 @@
     "ClickedCorrectStageOrSwipe": {
         "baseTask": "StartButton1",
         "action": "DoNothing",
+        "postDelay": 300,
         "reduceOtherTimes": [],
         "next": ["ClickedCorrectStage", "FullStageNavigation"]
     },
     "ClickedCorrectStage": {
-        "algorithm": "OcrDetect",
-        "fullMatch": true,
-        "isAscii": true,
-        "text": [],
-        "ocrReplaceDoc": "和 ClickStageName 同步；日服有单独覆写，改动时一并同步",
-        "ocrReplace": [
-            ["-\\]", "-1"],
-            ["[^A-Za-z0-9-]", ""],
-            ["^.*?ATI[O0]?N?", ""],
-            ["-I$", "-1"],
-            ["s", "S"],
-            ["c", "C"],
-            ["o", "O"],
-            ["^O(?=-\\d)", "0"],
-            ["g", "8"],
-            ["t", "T"],
-            ["(H\\d+)O(?=-)", "${1}0"],
-            ["(-\\d+)O", "${1}0"],
-            ["([A-Z])0(?=-)", "${1}O"],
-            [".*?([A-Z]{2}-EX-\\d+)", "$1"]
-        ],
+        "Doc": "选关后详情页关卡名校验 OCR，纠错规则数据体在 tasks/hotfix/ocr_replace.json（ClickedCorrectStageHotfix），随资源更新分发",
+        "baseTask": "ClickedCorrectStageHotfix",
         "roi": [880, 72, 185, 40]
+    },
+    "StageDetailOpened": {
+        "Doc": "选关后等待关卡详情面板弹出并稳定（后续校验右上角关卡名）",
+        "baseTask": "StartButton1",
+        "action": "DoNothing",
+        "postDelay": 300,
+        "reduceOtherTimes": [],
+        "exceededNext": [],
+        "next": []
+    },
+    "CloseStageDetail": {
+        "Doc": "选关点错、跳过不可代理关或复刻战后切关前，点击顶栏中段安全空白区收起右侧详情面板；特殊地图可通过 <前缀>@CloseStageDetail 覆写",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [480, 10, 120, 30],
+        "postDelay": 400,
+        "next": []
+    },
+    "StageNavigationSwipeToPrev": {
+        "Doc": "活动关向小编号方向步进滑动，纵向或反向活动可通过 <前缀>@StageNavigationSwipeToPrev 覆写",
+        "baseTask": "ChapterSlowlySwipeToTheLeft",
+        "next": []
+    },
+    "StageNavigationSwipeToNext": {
+        "Doc": "活动关向大编号方向步进滑动（起点避开右侧关卡详情面板），纵向或反向活动可通过 <前缀>@StageNavigationSwipeToNext 覆写",
+        "baseTask": "ChapterSlowlySwipeToTheRight",
+        "specificRect": [600, 100, 20, 20],
+        "rectMove": [100, 100, 20, 20],
+        "next": []
     },
     "StageNavigationByTemplateMatchBegin": {
         "doc": "模板匹配导航入口（对应 OCR 的 StageNavigationBegin）",
@@ -614,23 +611,45 @@
         "roi": [985, 523, 159, 165],
         "next": ["Stage", "UnableToAgent2@SwipeToTheLeft"]
     },
-    "ResourceStageLevel5": {
-        "Doc": "base_task",
-        "algorithm": "OcrDetect",
-        "baseTask": "Stage",
-        "isAscii": true,
-        "text": [],
-        "roi": [850, 140, 250, 220]
+    "ResourceStageListReady": {
+        "Doc": "检测资源关选关界面已加载完成（匹配该系列任意关卡名，不点击）",
+        "baseTask": "ClickStageNameHotfix",
+        "action": "DoNothing",
+        "roi": [0, 0, 1280, 720],
+        "next": []
     },
-    "ResourceStageLevel6": {
-        "Doc": "base_task",
-        "algorithm": "OcrDetect",
-        "baseTask": "Stage",
-        "isAscii": true,
-        "text": [],
-        "roi": [936, 101, 243, 143],
-        "postDelay": 1000,
-        "next": ["UnableToAgent", "UnableToAgent2", "Stop"]
+    "ClickResourceStageName": {
+        "Doc": "资源关单屏选关 OCR（不滑屏，通过 maxTimes 限制未解锁关重复点击），纠错复用 ClickStageNameHotfix",
+        "baseTask": "ClickStageNameHotfix",
+        "action": "ClickSelf",
+        "roi": [0, 0, 1280, 720],
+        "postDelay": 300,
+        "maxTimes": 3,
+        "exceededNext": [],
+        "next": ["ResourceStageDetailOpened", "#self"]
+    },
+    "ResourceStageDetailOpened": {
+        "Doc": "确认资源关右侧详情面板已弹出并稳定（后续由 C++ 校验右上角关卡名）",
+        "baseTask": "StartButton1",
+        "action": "DoNothing",
+        "postDelay": 300,
+        "reduceOtherTimes": [],
+        "exceededNext": [],
+        "next": []
+    },
+    "ResourceStageUnableToAgent": {
+        "Doc": "资源关详情页代理指挥小锁检测（五服通用纯图标），命中表示无法代理",
+        "baseTask": "UnableToAgent2",
+        "template": "UnableToAgent2.png",
+        "next": []
+    },
+    "CloseResourceStageDetail": {
+        "Doc": "点击资源关界面左侧空白处收起右侧关卡详情面板",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [10, 260, 30, 80],
+        "postDelay": 400,
+        "next": []
     },
     "ChipStageLevel1": {
         "Doc": "base_task",
@@ -3395,13 +3414,13 @@
         "template": "ControlCenter.png",
         "maskRange": [1, 255],
         "roi": [400, 0, 880, 300],
-        "templThreshold": 0.95
+        "templThreshold": 0.85
     },
     "InfrastControlMini": {
         "template": "ControlCenterMini.png",
         "maskRange": [1, 255],
-        "roi": [553, 82, 396, 248],
-        "templThreshold": 0.95
+        "roi": [180, 82, 770, 248],
+        "templThreshold": 0.85
     },
     "InfrastAssistantChangeTask": {
         "algorithm": "JustReturn",
@@ -3623,7 +3642,7 @@
     "InfrastBottomLeftTab": {
         "algorithm": "JustReturn",
         "action": "ClickRect",
-        "specificRect": [0, 719, 1, 1],
+        "specificRect": [24, 700, 1, 1],
         "preDelay": 1000,
         "postDelay": 2000
     },
@@ -4540,6 +4559,7 @@
     },
     "SkipThePreBattlePlot": {
         "action": "ClickSelf",
+        "templThreshold": 0.75,
         "roi": [1096, 0, 182, 131],
         "next": ["SkipThePreBattlePlotConfirm", "SkipThePreBattlePlot"],
         "maskRange": [100, 255]
@@ -5514,6 +5534,7 @@
             "Copilot@EndOfAction",
             "Copilot@EndOfAction-Sandbox",
             "Copilot@FightMissionFailed",
+            "Copilot@CheckLevelUp",
             "Copilot@WaitUntilEndOfAction"
         ]
     },
@@ -5536,7 +5557,7 @@
     "Copilot@EndOfAction": {
         "template": "EndOfAction.png",
         "reduceOtherTimes": [],
-        "next": ["Copilot@StageDrops-Stars-3", "Copilot@StageDrops-Stars-Adverse"]
+        "next": ["Copilot@StageDrops-Stars-3", "Copilot@StageDrops-Stars-Adverse", "Copilot@CheckLevelUp"]
     },
     "Copilot@EndOfAction-Bypass": {
         "baseTask": "Copilot@EndOfAction",
@@ -5566,6 +5587,11 @@
         "Doc": "如果没有三星就终止",
         "template": "StageDrops-Stars-Adverse.png",
         "next": ["Copilot@ClickCornerUntilStartButton"]
+    },
+    "Copilot@CheckLevelUp": {
+        "Doc": "博士等级提升界面会遮住三星区域，点掉后重新检查结算",
+        "template": "CheckLevelUp.png",
+        "next": ["Copilot@EndOfAction", "Copilot@EndOfAction-Sandbox", "#self", "Copilot@WaitUntilEndOfAction"]
     },
     "Copilot@EndOfAction-Sandbox": {
         "algorithm": "OcrDetect",
@@ -5976,14 +6002,14 @@
         "next": ["Store@QuickSwitch@ToMall@Entry", "Store@QuickSwitch@ToMall@Open"]
     },
     "Store@QuickSwitch@ToMall@Entry": {
+        "doc": "确认框和加载任务以 Store@EnterTicketStore 为前缀，加上 GreenTicket 等前缀后，#back 才能展开为已定义的任务",
         "template": "QuickSwitch/Mall.png",
         "next": [
             "Store@QuickSwitch@ToMall@Entry",
-            "QuickSwitch@Confirm",
-            "LoadingText",
-            "LoadingIcon",
-            "Store@EnterTicketStore",
-            "#back"
+            "Store@EnterTicketStore@QuickSwitch@Confirm",
+            "Store@EnterTicketStore@LoadingText",
+            "Store@EnterTicketStore@LoadingIcon",
+            "Store@EnterTicketStore"
         ]
     },
     "Store@QuickSwitch@ToMall@Open": {
@@ -6300,6 +6326,373 @@
         "template": "ItemObtainedIcon.png",
         "maxTimes": 10,
         "next": ["RedTicket@Store@ChooseTicketTypeSelected", "RedTicket@Store@PurchasedConfirm"]
+    },
+    "Monthly@GreenTicket@Store@UnderfundedOCR": {
+        "doc": "领取奖励-月度兑换：资质凭证不足，结束本次绿票商店兑换",
+        "next": ["MonthlyGreenTicketUnderfunded"]
+    },
+    "Monthly@GreenTicket@Store@ClickFirstFloor": {
+        "sub": ["SlowlySwipeToTheLeft"]
+    },
+    "Monthly@GreenTicket@Store@PurchasedConfirm": {
+        "template": "ItemObtainedIcon.png",
+        "next": [
+            "Monthly@GreenTicket@Store@PurchasedConfirm",
+            "MonthlyGreenTicketFloor2",
+            "Monthly@GreenTicket@Store@ClickItemList#next",
+            "Monthly@GreenTicket@Store@ClickSecondFloor",
+            "Stop"
+        ]
+    },
+    "Monthly@GreenTicket@Store@ClickSecondFloor": {
+        "sub": ["SlowlySwipeToTheLeft*3"],
+        "next": ["MonthlyGreenTicketFloor2", "Stop"],
+        "exceededNext": ["Stop"]
+    },
+    "Monthly@GreenTicket@Store@SecondFloorPurchasedConfirm": {
+        "template": "ItemObtainedIcon.png",
+        "next": ["Monthly@GreenTicket@Store@SecondFloorPurchasedConfirm", "MonthlyGreenTicketFloor2", "Stop"]
+    },
+    "MonthlyGreenTicketFloor2": {
+        "doc": [
+            "领取奖励-月度兑换：确认停在已解锁的第二层（第二层按钮为选中的蓝色），第二层每月需买空第一层才会解锁",
+            "next 中的目标商品与售罄判定由 AwardTask 按参数裁剪"
+        ],
+        "baseTask": "GreenTicket@Store@SecondFloor-Check",
+        "template": "GreenTicket@Store@SecondFloor-Check.png",
+        "next": [
+            "Monthly@GreenTicket@Store@ClickSecondFloorItem_Headhunting_Permit",
+            "Monthly@GreenTicket@Store@ClickSecondFloorItem_Recruitment_Permit",
+            "MonthlyGreenTicketHeadhuntingPermitSoldOut",
+            "MonthlyGreenTicketFloor2Swipe"
+        ]
+    },
+    "MonthlyGreenTicketHeadhuntingPermitSoldOut": {
+        "doc": "第二层寻访凭证售罄（灰色卡片带售罄横幅，售罄商品排在末尾）；只勾选寻访凭证时 AwardTask 将 next 改为完成",
+        "template": "GreenTicket@Store@HeadhuntingPermitSoldOut.png",
+        "templThreshold": 0.92,
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyGreenTicketRecruitmentPermitSoldOut", "MonthlyGreenTicketFloor2Swipe"]
+    },
+    "MonthlyGreenTicketRecruitmentPermitSoldOut": {
+        "doc": "第二层招聘许可售罄",
+        "template": "GreenTicket@Store@RecruitmentPermitSoldOut.png",
+        "templThreshold": 0.92,
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyGreenTicketCompleted"]
+    },
+    "MonthlyGreenTicketFloor2Swipe": {
+        "doc": "第二层商品位置不固定（售罄商品会移到末尾），逐屏向后查找；翻完仍未确认勾选的商品全部售罄则结束，不算完成",
+        "baseTask": "SlowlySwipeToTheRight",
+        "maxTimes": 10,
+        "next": ["MonthlyGreenTicketFloor2"],
+        "exceededNext": ["Stop"]
+    },
+    "MonthlyGreenTicketCompleted": {
+        "doc": "绿票商店本月目标商品已全部买到，GUI 据此记录本月完成",
+        "algorithm": "JustReturn"
+    },
+    "MonthlyGreenTicketUnderfunded": {
+        "doc": "凭证不足，点击弹窗外空白处关闭购买弹窗；GUI 据此提示下次运行继续兑换",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1210, 680, 1, 1],
+        "postDelay": 1000
+    },
+    "Monthly@YellowTicket@Store@ChooseTicketType": {
+        "roi": [108, 184, 124, 130],
+        "next": ["Monthly@YellowTicket@Store@EnterTicketStore@LoadingIcon", "MonthlyYellowTicketSelected"],
+        "onErrorNext": ["Stop"]
+    },
+    "YellowTicketModuleDataBlock@Store@ChooseTicketType": {
+        "doc": [
+            "入口为 YellowTicketModuleDataBlock@Store@Begin，只兑换模组数据块，不检查寻访凭证",
+            "名称中不能含 YellowTicket@Store，否则旧资源会隐式解析为购买寻访凭证的任务链"
+        ],
+        "baseTask": "Monthly@YellowTicket@Store@ChooseTicketType",
+        "next": [
+            "YellowTicketModuleDataBlock@Store@EnterTicketStore@LoadingIcon",
+            "MonthlyYellowTicketFindModuleDataBlock"
+        ]
+    },
+    "MonthlyYellowTicketSelected": {
+        "doc": [
+            "确认高级凭证区已选中。先买空寻访凭证，再兑换模组数据块；黄票不足以买空寻访凭证时，两种都不兑换",
+            "未勾选的商品由 AwardTask 跳过"
+        ],
+        "template": "YellowTicket@Store@Selected.png",
+        "roi": [55, 171, 72, 158],
+        "templThreshold": 0.9,
+        "next": [
+            "MonthlyYellowTicketHeadhuntingPermitInStock",
+            "MonthlyYellowTicketTenRollHeadhuntingPermitInStock",
+            "MonthlyYellowTicketHeadhuntingPermitSoldOut",
+            "MonthlyYellowTicketHeadhuntingPermitSwipe"
+        ]
+    },
+    "MonthlyYellowTicketBalance": {
+        "doc": [
+            "顶栏的黄票图标。绿、黄、蓝、红、紫票靠右排列，数量每多一位，图标约左移 14 像素",
+            "roi 覆盖黄、蓝、红、紫票的数量都是 1 位到都是 6 位时的图标位置。绿票图标得分约 0.83，阈值须高于它"
+        ],
+        "template": "YellowTicket@Store@Balance.png",
+        "roi": [560, 0, 380, 64],
+        "templThreshold": 0.9
+    },
+    "MonthlyYellowTicketBalanceOcr": {
+        "doc": "黄票数量，roi 为相对 MonthlyYellowTicketBalance 图标的偏移",
+        "baseTask": "NumberOcrReplace",
+        "roi": [50, 14, 100, 28],
+        "binThreshold": [160, 255]
+    },
+    "MonthlyYellowTicketBalanceUnrecognized": {
+        "doc": "未识别到黄票数量，不兑换；GUI 据此输出日志",
+        "algorithm": "JustReturn"
+    },
+    "MonthlyYellowTicketHeadhuntingPermitInStock": {
+        "doc": [
+            "寻访凭证五档共用一张卡片，买完一档才会换成下一档，价格依次为 10、18、40、70、120，前三档为单抽，后两档为十连",
+            "YellowTicketBalanceTaskPlugin 识别黄票数量，不足 specialParams[0] 时改走 MonthlyYellowTicketUnderfunded"
+        ],
+        "baseTask": "YellowTicket@Store@ClickItem_Headhunting_Permit",
+        "template": "items/7003.png",
+        "action": "DoNothing",
+        "specialParams": [258],
+        "specialParams_Doc": "买空五档所需的黄票",
+        "next": ["MonthlyYellowTicketClickHeadhuntingPermit"]
+    },
+    "MonthlyYellowTicketTenRollHeadhuntingPermitInStock": {
+        "baseTask": "MonthlyYellowTicketHeadhuntingPermitInStock",
+        "template": "items/7004.png",
+        "specialParams": [190],
+        "specialParams_Doc": "单抽已买完，买空后两档所需的黄票",
+        "next": ["MonthlyYellowTicketClickTenRollHeadhuntingPermit"]
+    },
+    "MonthlyYellowTicketClickHeadhuntingPermit": {
+        "baseTask": "YellowTicket@Store@ClickItem_Headhunting_Permit",
+        "template": "items/7003.png",
+        "next": ["MonthlyYellowTicketPurchaseHeadhuntingPermit"],
+        "onErrorNext": ["MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketClickTenRollHeadhuntingPermit": {
+        "baseTask": "MonthlyYellowTicketClickHeadhuntingPermit",
+        "template": "items/7004.png"
+    },
+    "MonthlyYellowTicketPurchaseHeadhuntingPermit": {
+        "baseTask": "Monthly@YellowTicket@Store@Purchase",
+        "next": ["MonthlyYellowTicketHeadhuntingPermitPurchased"]
+    },
+    "MonthlyYellowTicketHeadhuntingPermitPurchased": {
+        "doc": "进店时已确认黄票足够买空，后续各档不再检查数量",
+        "baseTask": "MonthlyYellowTicketPurchasedConfirm",
+        "template": "ItemObtainedIcon.png",
+        "maxTimes": 20,
+        "next": [
+            "MonthlyYellowTicketHeadhuntingPermitPurchased",
+            "MonthlyYellowTicketClickHeadhuntingPermit",
+            "MonthlyYellowTicketClickTenRollHeadhuntingPermit",
+            "MonthlyYellowTicketHeadhuntingPermitSoldOut"
+        ]
+    },
+    "MonthlyYellowTicketHeadhuntingPermitSoldOut": {
+        "doc": "最后一档（批量寻访凭证）已售罄。模板须同时包含米色面板和售罄斜条，才能区分中坚寻访凭证和在售卡片",
+        "template": "YellowTicket@Store@HeadhuntingPermitSoldOut.png",
+        "templThreshold": 0.9,
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyYellowTicketFindModuleDataBlock"]
+    },
+    "MonthlyYellowTicketHeadhuntingPermitSwipe": {
+        "baseTask": "MonthlyYellowTicketSwipe",
+        "next": ["MonthlyYellowTicketSelected"]
+    },
+    "MonthlyYellowTicketFindModuleDataBlock": {
+        "doc": "确认已回到高级凭证区，再检查本页的模组数据块",
+        "baseTask": "MonthlyYellowTicketSelected",
+        "template": "YellowTicket@Store@Selected.png",
+        "next": [
+            "MonthlyYellowTicketModuleDataBlockInStock",
+            "MonthlyYellowTicketModuleDataBlockSoldOut",
+            "MonthlyYellowTicketSwipe"
+        ]
+    },
+    "MonthlyYellowTicketModuleDataBlockInStock": {
+        "doc": "黄票数量的判断同 MonthlyYellowTicketHeadhuntingPermitInStock",
+        "baseTask": "MonthlyYellowTicketClickModuleDataBlock",
+        "template": "YellowTicket@Store@ModuleDataBlockInStock.png",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "specialParams": [20],
+        "specialParams_Doc": "单价",
+        "next": ["MonthlyYellowTicketClickModuleDataBlock"]
+    },
+    "MonthlyYellowTicketModuleDataBlockSoldOut": {
+        "doc": "模组数据块图标与售罄斜条同时出现",
+        "template": "YellowTicket@Store@ModuleDataBlockSoldOut.png",
+        "templThreshold": 0.93,
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyYellowTicketCompleted"]
+    },
+    "MonthlyYellowTicketCompleted": {
+        "doc": "黄票商店本月勾选的商品已全部买到，GUI 据此记录本月完成",
+        "algorithm": "JustReturn"
+    },
+    "MonthlyYellowTicketSwipe": {
+        "baseTask": "RedTicket@Store@Swipe",
+        "maxTimes": 3,
+        "next": ["MonthlyYellowTicketFindModuleDataBlock"],
+        "exceededNext": ["Stop"]
+    },
+    "MonthlyYellowTicketClickModuleDataBlock": {
+        "doc": "仅匹配在售的模组数据块，商品未命中时继续翻页",
+        "template": "YellowTicket@Store@ModuleDataBlockInStock.png",
+        "maskRange": [1, 255],
+        "action": "ClickSelf",
+        "templThreshold": 0.91,
+        "roi": [250, 139, 1030, 500],
+        "postDelay": 800,
+        "maxTimes": 4,
+        "exceededNext": ["Stop"],
+        "next": ["MonthlyYellowTicketCheckItem"],
+        "onErrorNext": ["MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketCheckItem": {
+        "template": "YellowTicket@Store@ModuleDataBlock.png",
+        "roi": [282, 240, 290, 218],
+        "templThreshold": 0.9,
+        "next": ["MonthlyYellowTicketCheckPrice", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketCheckPrice": {
+        "doc": "单价 20 高级凭证，每月限购 4 个。初始数量为 1，逐次增加到可兑换上限",
+        "template": "YellowTicket@Store@UnitPrice.png",
+        "roi": [874, 180, 138, 73],
+        "templThreshold": 0.92,
+        "sub": ["Store@Increase*3"],
+        "next": [
+            "MonthlyYellowTicketZero",
+            "MonthlyYellowTicketQuantity4",
+            "MonthlyYellowTicketQuantity3",
+            "MonthlyYellowTicketQuantity2",
+            "MonthlyYellowTicketQuantity1",
+            "MonthlyYellowTicketCancel"
+        ]
+    },
+    "MonthlyYellowTicketZero": {
+        "baseTask": "GreenTicket@Store@UnderfundedOCR",
+        "next": ["MonthlyYellowTicketUnderfunded"]
+    },
+    "MonthlyYellowTicketUnderfunded": {
+        "baseTask": "MonthlyGreenTicketUnderfunded"
+    },
+    "MonthlyYellowTicketCancel": {
+        "baseTask": "MonthlyGreenTicketUnderfunded"
+    },
+    "MonthlyYellowTicketQuantity1": {
+        "baseTask": "MonthlyYellowTicketZero",
+        "text": ["1"],
+        "next": ["MonthlyYellowTicketPay20", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketQuantity2": {
+        "baseTask": "MonthlyYellowTicketZero",
+        "text": ["2"],
+        "next": ["MonthlyYellowTicketPay40", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketQuantity3": {
+        "baseTask": "MonthlyYellowTicketZero",
+        "text": ["3"],
+        "next": ["MonthlyYellowTicketPay60", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketQuantity4": {
+        "baseTask": "MonthlyYellowTicketZero",
+        "text": ["4"],
+        "next": ["MonthlyYellowTicketPay80", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketPay20": {
+        "baseTask": "NumberOcrReplace",
+        "roi": [942, 497, 48, 42],
+        "text": ["20"],
+        "fullMatch": true,
+        "next": ["Monthly@YellowTicket@Store@Purchase", "MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketPay40": {
+        "baseTask": "MonthlyYellowTicketPay20",
+        "text": ["40"]
+    },
+    "MonthlyYellowTicketPay60": {
+        "baseTask": "MonthlyYellowTicketPay20",
+        "text": ["60"]
+    },
+    "MonthlyYellowTicketPay80": {
+        "baseTask": "MonthlyYellowTicketPay20",
+        "text": ["80"]
+    },
+    "Monthly@YellowTicket@Store@Purchase": {
+        "next": ["MonthlyYellowTicketPurchasedConfirm"],
+        "onErrorNext": ["MonthlyYellowTicketCancel"]
+    },
+    "MonthlyYellowTicketPurchasedConfirm": {
+        "baseTask": "RedTicket@Store@PurchasedConfirm",
+        "template": "ItemObtainedIcon.png",
+        "next": ["MonthlyYellowTicketPurchasedConfirm", "MonthlyYellowTicketFindModuleDataBlock"],
+        "onErrorNext": ["Stop"]
+    },
+    "Monthly@RedTicket@Store@ChooseTicketType": {
+        "doc": "FirstGood 只确认商品已显示，在黄票商店同样会命中。仍停在高级凭证区时重新点击，避免用黄票购买模组数据块",
+        "next": [
+            "MonthlyRedTicketYellowSelected",
+            "Monthly@RedTicket@Store@EnterTicketStore@FirstGood",
+            "Monthly@RedTicket@Store@ChooseTicketType"
+        ]
+    },
+    "MonthlyRedTicketYellowSelected": {
+        "baseTask": "MonthlyYellowTicketSelected",
+        "template": "YellowTicket@Store@Selected.png",
+        "next": ["Monthly@RedTicket@Store@ChooseTicketType"]
+    },
+    "Monthly@RedTicket@Store@EnterTicketStore@FirstGood": {
+        "template": "RedTicket@Store@EnterTicketStore@FirstGood.png",
+        "next": ["MonthlyRedTicketFindModuleDataBlock"]
+    },
+    "MonthlyRedTicketFindModuleDataBlock": {
+        "doc": "领取奖励-月度兑换：红票商店购买模组数据块，模组数据块的位置随干员凭证数量变化，逐屏向后查找",
+        "algorithm": "JustReturn",
+        "next": ["MonthlyRedTicketClickModuleDataBlock", "MonthlyRedTicketCompleted", "MonthlyRedTicketSwipe"]
+    },
+    "MonthlyRedTicketClickModuleDataBlock": {
+        "doc": "模组数据块",
+        "baseTask": "RedTicket@Store@ClickItem_Catalyst",
+        "template": "items/mod_unlock_token.png",
+        "roi": [250, 139, 1030, 500],
+        "next": ["MonthlyRedTicketChooseMaxAmount"]
+    },
+    "MonthlyRedTicketChooseMaxAmount": {
+        "baseTask": "GreenTicket@Store@ChooseMaxAmount",
+        "next": ["MonthlyRedTicketUnderfundedOCR", "MonthlyRedTicketPurchase"]
+    },
+    "MonthlyRedTicketUnderfundedOCR": {
+        "baseTask": "GreenTicket@Store@UnderfundedOCR",
+        "next": ["MonthlyRedTicketUnderfunded"]
+    },
+    "MonthlyRedTicketPurchase": {
+        "baseTask": "RedTicket@Store@Purchase",
+        "next": ["MonthlyRedTicketPurchasedConfirm"]
+    },
+    "MonthlyRedTicketPurchasedConfirm": {
+        "baseTask": "RedTicket@Store@PurchasedConfirm",
+        "template": "ItemObtainedIcon.png",
+        "next": ["MonthlyRedTicketPurchasedConfirm", "MonthlyRedTicketFindModuleDataBlock"]
+    },
+    "MonthlyRedTicketSwipe": {
+        "baseTask": "RedTicket@Store@Swipe",
+        "next": ["MonthlyRedTicketFindModuleDataBlock"],
+        "exceededNext": ["Stop"]
+    },
+    "MonthlyRedTicketCompleted": {
+        "doc": "模组数据块本月已买完，卡片显示补货倒计时图标；GUI 据此记录本月完成",
+        "template": "RedTicket@Store@ModuleDataBlockRestocking.png",
+        "roi": [250, 139, 1030, 500]
+    },
+    "MonthlyRedTicketUnderfunded": {
+        "baseTask": "MonthlyGreenTicketUnderfunded"
     },
     "OperProgress@OperFiles": {
         "baseTask": "OperOpenInformationMenu",

@@ -194,6 +194,13 @@ public class ConfigConverter
                 fightTask.HideUnavailableStage = ConfigurationHelper.GetValue(ConfigurationKeys.HideUnavailableStage, true);
                 fightTask.IsStageManually = ConfigurationHelper.GetValue(ConfigurationKeys.CustomStageCode, false);
                 fightTask.UseOptionalStage = ConfigurationHelper.GetValue(ConfigurationKeys.UseAlternateStage, false);
+                if (!fightTask.IsStageManually)
+                {
+                    for (int i = 0; i < fightTask.StagePlan.Count; i++)
+                    {
+                        fightTask.StagePlan[i] = ResourceStageMigrationConverter.MigrateLegacyResourceStage(fightTask.StagePlan[i]);
+                    }
+                }
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.IsDrGrandet);
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.AllowUseStoneSave);
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.HideSeries);
@@ -210,8 +217,8 @@ public class ConfigConverter
                     fightTask.Series = 0;
                 }
 
-                stage1 = ConfigurationHelper.GetValue(ConfigurationKeys.RemainingSanityStage, string.Empty);
-                fightTask2.StagePlan = [stage1];
+                stage1 = ConfigurationHelper.GetValue(ConfigurationKeys.RemainingSanityStage, string.Empty) ?? string.Empty;
+                fightTask2.StagePlan = [ResourceStageMigrationConverter.MigrateLegacyResourceStage(stage1)];
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.RemainingSanityStage);
 
                 infrastTask.Mode = ConfigurationHelper.GetValue(ConfigurationKeys.InfrastMode, InfrastMode.Normal);
@@ -262,8 +269,9 @@ public class ConfigConverter
                         infrastTask.InfrastPlan.Add(plan);
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to migrate custom infrast file {Filename}", infrastTask.Filename);
                 }
                 infrastTask.PlanSelect = Math.Clamp(infrastTask.PlanSelect, -1, infrastTask.InfrastPlan.Count - 1);
 
@@ -742,8 +750,12 @@ public class ConfigConverter
                     };
                 }
                 ConfigFactory.CurrentConfig.Gui.RuntimeSettings.DeployWithPause = ConfigurationHelper.GetValue(ConfigurationKeys.RoguelikeDeploymentWithPause, false);
-                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PreRunScript = ConfigurationHelper.GetValue(ConfigurationKeys.StartsWithScript, string.Empty);
-                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PostRunScript = ConfigurationHelper.GetValue(ConfigurationKeys.EndsWithScript, string.Empty);
+                var preRunScript = ConfigurationHelper.GetValue(ConfigurationKeys.StartsWithScript, string.Empty);
+                var postRunScript = ConfigurationHelper.GetValue(ConfigurationKeys.EndsWithScript, string.Empty);
+                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PreRunScript = preRunScript;
+                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.PostRunScript = postRunScript;
+                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePreRunScript = !string.IsNullOrWhiteSpace(preRunScript);
+                ConfigFactory.CurrentConfig.Gui.RuntimeSettings.EnablePostRunScript = !string.IsNullOrWhiteSpace(postRunScript);
                 ConfigFactory.CurrentConfig.Gui.RuntimeSettings.ExecuteScriptOnCopilot = ConfigurationHelper.GetValue(ConfigurationKeys.CopilotWithScript, false);
                 ConfigFactory.CurrentConfig.Gui.RuntimeSettings.ExecuteScriptOnManualStop = ConfigurationHelper.GetValue(ConfigurationKeys.ManualStopWithScript, false);
                 ConfigFactory.CurrentConfig.Gui.RuntimeSettings.BlockSleep = ConfigurationHelper.GetValue(ConfigurationKeys.BlockSleep, false);
@@ -787,8 +799,9 @@ public class ConfigConverter
                 {
                     ConfigFactory.CurrentConfig.Gui.ConnectSettings.AddressHistory = JsonConvert.DeserializeObject<List<string>>(listStr) ?? [];
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to migrate ConnectSettings.AddressHistory");
                 }
                 var connectConfig = ConfigurationHelper.GetValue(ConfigurationKeys.ConnectConfig, "General");
                 if (Enum.TryParse<ConnectConfig>(connectConfig, true, out var config))
@@ -798,7 +811,14 @@ public class ConfigConverter
                 ConfigFactory.CurrentConfig.Gui.ConnectSettings.AllowAdbRestart = ConfigurationHelper.GetValue(ConfigurationKeys.AllowAdbRestart, true);
                 ConfigFactory.CurrentConfig.Gui.ConnectSettings.AllowAdbHardRestart = ConfigurationHelper.GetValue(ConfigurationKeys.AllowAdbHardRestart, true);
                 var touch = ConfigurationHelper.GetValue(ConfigurationKeys.TouchMode, "minitouch");
-                if (Enum.TryParse<TouchMode>(touch, true, out var touchMode))
+                if (string.Equals(touch, "MaaFwAdb", StringComparison.OrdinalIgnoreCase))
+                {
+                    ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode =
+                        ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config == ConnectConfig.AVD
+                            ? TouchMode.MaaTouch
+                            : TouchMode.MiniTouch;
+                }
+                else if (Enum.TryParse<TouchMode>(touch, true, out var touchMode) && Enum.IsDefined(touchMode))
                 {
                     ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode = touchMode;
                 }
@@ -904,8 +924,9 @@ public class ConfigConverter
                         })];
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to migrate Copilot.TaskList");
                 }
 
                 try
@@ -917,8 +938,9 @@ public class ConfigConverter
                         ConfigFactory.CurrentConfig.Copilot.UserAdditional = list;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to migrate Copilot.UserAdditional");
                 }
 
                 ConfigFactory.CurrentConfig.Copilot.EnableUserAdditional = ConfigurationHelper.GetValue(ConfigurationKeys.CopilotAddUserAdditional, false);
@@ -1037,8 +1059,9 @@ public class ConfigConverter
                 {
                     ConfigFactory.Root.Gui.WindowPlacement = JsonConvert.DeserializeObject<WindowPlacement?>(jsonStr);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to migrate WindowPlacement");
                 }
             }
             ConfigFactory.Root.Gui.LoadWindowPlacement = ConfigurationHelper.GetGlobalValue(ConfigurationKeys.LoadWindowPlacement, true);
@@ -1098,8 +1121,9 @@ public class ConfigConverter
                 };
                 ConfigFactory.Root.Gui.HotKeys = string.IsNullOrEmpty(hotKeys) ? hotKeyTemp : JsonConvert.DeserializeObject<Dictionary<MaaHotKeyAction, MaaHotKey?>>(hotKeys) ?? hotKeyTemp;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to migrate HotKeys");
             }
             ConfigurationHelper.DeleteGlobalValue("HotKeys", out var _);
             try
@@ -1116,8 +1140,9 @@ public class ConfigConverter
 
                 ConfigurationHelper.DeleteGlobalValue(ConfigurationKeys.OverlayTarget, out var _);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to migrate OverlayTarget");
             }
 
             // 设置页排列顺序迁移

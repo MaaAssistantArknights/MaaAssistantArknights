@@ -49,8 +49,7 @@ Some features on this page are implemented by the UI layer (such as Target Inven
 - If you're not on this screen, `Current/Last` will automatically enter the "last operation" stage shown on the bottom right of the terminal home screen.
 - You can also enable `Manual entry of stage names` in `Task Settings` - `Sanity Farming` - `Advanced Settings` to manually input stage codes. Currently supported stages include:
   - All main story stages. You can add `-NORMAL` or `-HARD` at the end to switch difficulty: Chapters 10-14 map to Standard/Adverse, while Chapters 15+ map to Normal/Raid.
-  - Resource stages like CE-6/LS-6 (LMD/EXP). Enter the exact code like `CE-6` or `LS-6`. MAA will automatically switch to level 5 if level 6 isn't available.
-  - Skill summary, voucher, and carbon stages (level 5 only). Enter exact codes like `CA-5`, `AP-5`, or `SK-5`.
+  - All regular resource stages (LMD `CE-1`–`CE-6`, EXP `LS-1`–`LS-6`, Skill Summary `CA-1`–`CA-5`, Purchase Certificate `AP-1`–`AP-5`, Carbon `SK-1`–`SK-5`). Entering a specific code (e.g. `CE-5`, `AP-4`) runs that exact stage; entering a prefix alone (`CE`, `LS`, `CA`, `AP`, `SK`) automatically finds the highest open auto-deployable stage.
   - All chip stages. Enter complete stage codes like `PR-A-1`.
   - For Annihilation mode, use these specific values:
     - Current annihilation: Annihilation
@@ -59,8 +58,8 @@ Some features on this page are implemented by the UI layer (such as Target Inven
     - Lungmen Downtown: LungmenDowntown@Annihilation
 
   - Side story stages `OF-1` and `OF-F3`.
-  - The last three stages of the current Side Story event. These will be shown at the bottom of the interface after automatically downloading updates from the [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json).
-  - Rerun Side Story events: Enter `SSReopen-<stage prefix>` to farm all stages XX-1 through XX-9 in sequence, like `SSReopen-IC`.
+  - All normal stages (Phase 1 stages) of the current Side Story event. Commonly farmed stages will be shown at the bottom of the interface after automatically downloading updates from the [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json), and other normal stages sharing the same prefix can be entered manually.
+  - Rerun Side Story events: Enter `SSReopen-<stage prefix>` to farm all normal stages in sequence, like `SSReopen-IC`.
 
 ::: details Example Screen  
 ![Example Screen](/images/zh-cn/combat-start-interface-example.png)  
@@ -85,11 +84,11 @@ Some features on this page are implemented by the UI layer (such as Target Inven
 Alternative stages are selected based on daily stage availability - MAA will choose the first available stage in the list.
 This functions like a schedule, not as a fallback if the primary stage selection fails.
 
-Example: Alternative Stages are `CE-6/5`, `1-7` and `LS-6/5`:
+Example: Alternative Stages are `CE`, `1-7` and `LS`:
 
-- If `CE-6/5` is open today, MAA will run it and ignore the alternatives. If you haven't unlocked auto-deploy for CE-6/5, the task will fail.
-- If `CE-6/5` is closed today, MAA will run `1-7` instead. If you haven't unlocked auto-deploy for 1-7, the task will fail.
-- Since `1-7` is a permanent stage that appears before `LS-6/5` in the list, MAA will never run `LS-6/5` in this scenario.
+- If `CE` is open today, MAA will run it and ignore the alternatives. If you haven't unlocked auto-deploy for any `CE` stage, the task will fail.
+- If `CE` is closed today, MAA will run `1-7` instead. If you haven't unlocked auto-deploy for 1-7, the task will fail.
+- Since `1-7` is a permanent stage that appears before `LS` in the list, MAA will never run `LS` in this scenario.
 - Likewise, if a permanent stage such as `Annihilation` is selected in the alternatives, later stages will not continue to be recognized.
 
 ### Weekly Schedule

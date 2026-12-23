@@ -2,8 +2,6 @@
     "QuickSwitch@Base": {
         "template": "empty.png",
         "action": "ClickSelf",
-        "templThreshold": 0.7,
-        "maskRange": [150, 255],
         "postDelay": 500
     },
     "QuickSwitch@Confirm": {

@@ -1,21 +1,31 @@
 {
     "SN-8": {
         "algorithm": "JustReturn",
-        "sub": ["SN-Open", "SN-Chapter2", "SN-8@SideStoryStage"]
+        "sub": ["SN-OpenOpt", "SN-Chapter2", "SN-8@SideStoryStage"]
     },
     "SN-9": {
         "algorithm": "JustReturn",
-        "sub": ["SN-Open", "SN-Chapter3", "SN-9@SideStoryStage"]
+        "sub": ["SN-OpenOpt", "SN-Chapter3", "SN-9@SideStoryStage"]
     },
     "SN-10": {
         "algorithm": "JustReturn",
-        "sub": ["SN-Open", "SN-Chapter3", "SN-10@SideStoryStage"]
+        "sub": ["SN-OpenOpt", "SN-Chapter3", "SN-10@SideStoryStage"]
+    },
+    "SN-CustomStageNavFlag": {
+        "Doc": "愚人号采用多子地图板块，不走通用编号扫图与 SSReopen",
+        "algorithm": "JustReturn"
+    },
+    "SN-OpenOpt": {
+        "algorithm": "JustReturn",
+        "next": ["SN-OpenOcr", "SN-Open"]
     },
     "SN-Open": {
-        "action": "ClickSelf",
-        "algorithm": "OcrDetect",
-        "text": ["已开放"],
-        "roi": [0, 500, 500, 150]
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"]
+    },
+    "SN-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["愚人号", "蒙尘图册", "镜前映像"]
     },
     "SN-Chapter2": {
         "action": "ClickSelf",

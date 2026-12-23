@@ -61,7 +61,7 @@ public static class ConfigFactory
 
     public static event ConfigurationUpdateEventHandler? ConfigurationUpdateEvent;
 
-    private static readonly JsonSerializerOptions _options = new() { WriteIndented = true, Converters = { new DiscordWebhookFixConverter(), new GlobalGuiRenameConverter(), new SettingsPageReorgMigrationConverter(), new ToolboxSectionMigrationConverter(), new ThirdPartyMigrationConverter(), new NotificationSettingsMigrationConverter(), new RecruitTaskHoldTagsConverter(), new RoguelikeStartingOpersConverter(), new FaultTolerantRootConverter(), new TolerantEnumConverterFactory() }, Encoder = JavaScriptEncoder.Create(UnicodeRanges.All), DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { JsonPredictSerializationModifier.Modify } } };
+    private static readonly JsonSerializerOptions _options = new() { WriteIndented = true, Converters = { new DiscordWebhookFixConverter(), new GlobalGuiRenameConverter(), new SettingsPageReorgMigrationConverter(), new ToolboxSectionMigrationConverter(), new ThirdPartyMigrationConverter(), new NotificationSettingsMigrationConverter(), new TouchModeMigrationConverter(), new RecruitTaskHoldTagsConverter(), new RoguelikeStartingOpersConverter(), new ResourceStageMigrationConverter(), new FaultTolerantRootConverter(), new TolerantEnumConverterFactory() }, Encoder = JavaScriptEncoder.Create(UnicodeRanges.All), DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { JsonPredictSerializationModifier.Modify } } };
 
     private static readonly List<string> _brokenConfigs = [];
 
@@ -77,49 +77,82 @@ public static class ConfigFactory
             Root? parsed = null;
             if (File.Exists(ConfigFile))
             {
+                // 文件读取放在解析异常捕获之外：文件被占用或无权限时直接抛出，避免静默重建空配置覆盖用户原有设置
+                string configJson = File.ReadAllText(ConfigFile);
                 try
                 {
-                    parsed = JsonSerializer.Deserialize<Root>(File.ReadAllText(ConfigFile), _options);
+                    parsed = JsonSerializer.Deserialize<Root>(configJson, _options);
                     if (parsed is null)
                     {
                         _logger.Warning("Failed to load configuration file, copying configuration file to error file");
-                        File.Copy(ConfigFile, ConfigFile + ".err", true);
+                        TryCopyToErrorFile(ConfigFile, ConfigFile + ".err");
                     }
                 }
                 catch (Exception e)
                 {
-                    _logger.Information(e, "Failed to parse configuration file.");
+                    _logger.Warning(e, "Failed to parse configuration file {ConfigFile}", ConfigFile);
+                    TryCopyToErrorFile(ConfigFile, ConfigFile + ".err");
                 }
             }
 
             if (parsed is null && File.Exists(_configBakFile))
             {
                 _logger.Information("trying to use backup file");
+                string bakJson = File.ReadAllText(_configBakFile);
                 try
                 {
-                    parsed = JsonSerializer.Deserialize<Root>(File.ReadAllText(_configBakFile), _options);
+                    parsed = JsonSerializer.Deserialize<Root>(bakJson, _options);
                     if (parsed is not null)
                     {
                         _logger.Information("Backup file loaded successfully, copying backup file to configuration file");
-                        File.Copy(_configBakFile, ConfigFile, true);
+                        try
+                        {
+                            File.Copy(_configBakFile, ConfigFile, true);
+                        }
+                        catch (Exception copyEx)
+                        {
+                            _logger.Warning(copyEx, "Failed to restore backup file {BackupFile} to {ConfigFile}", _configBakFile, ConfigFile);
+                        }
                     }
                     else
                     {
                         _logger.Warning("Failed to load backup file, copying backup file to error file");
-                        File.Copy(_configBakFile, _configBakFile + ".err", true);
+                        TryCopyToErrorFile(_configBakFile, _configBakFile + ".err");
                     }
                 }
                 catch (Exception e)
                 {
-                    _logger.Information(e, "Failed to parse configuration file.");
+                    _logger.Warning(e, "Failed to parse backup configuration file {BackupFile}", _configBakFile);
+                    TryCopyToErrorFile(_configBakFile, _configBakFile + ".err");
                 }
             }
 
             if (parsed is null)
             {
-                _logger.Information("Failed to load configuration file, creating a new one");
+                if (File.Exists(ConfigFile) || File.Exists(_configBakFile))
+                {
+                    _logger.Warning("Failed to load configuration file, creating a new one");
+                }
+                else
+                {
+                    _logger.Information("Configuration file not found, creating a new one");
+                }
+
                 parsed = new Root();
+                GpuOption.ApplyInitialSelection(parsed.Gui.Performance);
                 parsed.Configurations.Add(parsed.Current, new SpecificConfig());
+            }
+
+            static void TryCopyToErrorFile(string sourceFile, string errorFile)
+            {
+                try
+                {
+                    File.Copy(sourceFile, errorFile, true);
+                }
+                catch (Exception copyEx)
+                {
+                    _logger.Warning(copyEx, "Failed to copy broken configuration file {SourceFile} to {ErrorFile}", sourceFile, errorFile);
+                }
             }
 
             parsed.PropertyChanged += Handler.OnPropertyChangedFactory("Root.");
@@ -406,6 +439,12 @@ public static class ConfigFactory
             _logger.Information("Waiting for save task to complete");
             _saveTask.Wait();
         }
+
+        if (!_rootConfig.IsValueCreated)
+        {
+            return;
+        }
+
         if (Save())
         {
             _logger.Information("{File} saved", ConfigFile);
@@ -460,7 +499,13 @@ public static class ConfigFactory
                 return false;
             }
 
-            Root.Configurations[configName] = JsonSerializer.Deserialize<SpecificConfig>(JsonSerializer.Serialize(Root.Configurations[copyFrom], _options), _options) ?? new();
+            var config = JsonSerializer.Deserialize<SpecificConfig>(JsonSerializer.Serialize(Root.Configurations[copyFrom], _options), _options) ?? new();
+            foreach (var task in config.TaskQueue)
+            {
+                task.ClearInstanceRecords();
+            }
+
+            Root.Configurations[configName] = config;
         }
 
         return true;

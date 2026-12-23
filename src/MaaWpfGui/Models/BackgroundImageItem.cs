@@ -18,6 +18,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Serilog;
 
 namespace MaaWpfGui.Models;
 
@@ -26,6 +27,8 @@ namespace MaaWpfGui.Models;
 /// </summary>
 public class BackgroundImageItem
 {
+    private static readonly ILogger _logger = Log.ForContext<BackgroundImageItem>();
+
     /// <summary>
     /// 缩略图解码宽度（像素）。仅缩小解码，不保留原图像素。
     /// </summary>
@@ -86,8 +89,9 @@ public class BackgroundImageItem
             bitmap.Freeze();
             return bitmap;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to load background thumbnail from {Path}", path);
             return null;
         }
     }

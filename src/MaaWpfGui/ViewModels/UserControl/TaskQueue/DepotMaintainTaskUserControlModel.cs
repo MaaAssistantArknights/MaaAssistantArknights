@@ -142,7 +142,7 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
         if (!string.IsNullOrEmpty(stage))
         {
             var fight = new AsstFightTask() {
-                Stage = stage,
+                Stage = Instances.StageManager.NormalizeStage(stage),
                 Medicine = task.UseMedicine && plan.UseMedicine ? plan.MedicineCount : 0,
                 Stone = task.UseStone && plan.UseStone ? plan.StoneCount : 0,
                 MedicineExpireDays = GetMedicineExpireDays(task),
@@ -372,9 +372,9 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
     public static LocalizedObservableList<string> PresetList { get; } = new(
         ("Chip1", "TaskQueue.DepotMaintain.PresetChip1"),
         ("Chip2", "TaskQueue.DepotMaintain.PresetChip2"),
-        ("CE6", "TaskQueue.DepotMaintain.PresetLmd"),
-        ("AP5", "TaskQueue.DepotMaintain.PresetCertificate"),
-        ("CA5", "TaskQueue.DepotMaintain.PresetSkillSummary"));
+        ("CE", "TaskQueue.DepotMaintain.PresetLmd"),
+        ("AP", "TaskQueue.DepotMaintain.PresetCertificate"),
+        ("CA", "TaskQueue.DepotMaintain.PresetSkillSummary"));
 
     /// <summary>
     /// 预设数据：关卡 → [(掉落物 itemId, 掉落物名称), ...]。
@@ -392,9 +392,9 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
             ("PR-C-2", ["3212", "3272"], 32),  // 先锋芯片组、辅助芯片组
             ("PR-D-2", ["3222", "3282"], 32),  // 近卫芯片组、特种芯片组
         ],
-        ["CE6"] = [("CE-6", ["4001"], 5000000)],    // 龙门币
-        ["AP5"] = [("AP-5", ["4006"], 8000)],       // 采购凭证（红票）
-        ["CA5"] = [("CA-5", ["3303"], 400)],        // 技巧概要·卷3
+        ["CE"] = [("CE", ["4001"], 5000000)],       // 龙门币
+        ["AP"] = [("AP", ["4006"], 8000)],          // 采购凭证（红票）
+        ["CA"] = [("CA", ["3303"], 400)],           // 技巧概要·卷3
     };
 
     /// <summary>
@@ -517,12 +517,19 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
             bool ret = SetTaskConfig<DepotMaintainTask>(t => t.IsStageManually == value, t => t.IsStageManually = value);
             if (ret && !value)
             {
+                var stageList = Instances.StageManager.GetStageList().Where(p => p.Value != AnnihilationName).ToList();
                 for (int i = 0; i < PlanList.Count; i++)
                 {
-                    var stage = PlanList[i];
-                    if (!Instances.StageManager.GetStageList().Any(p => p.Value == stage.Stage))
+                    var normalized = Instances.StageManager.NormalizeStage(PlanList[i].Stage);
+                    PlanList[i].Stage = stageList.Any(p => p.Value == normalized) ? normalized : string.Empty;
+                }
+
+                // 同步原地移除手动输入期间补入 StageListSource 的非下拉残留项，避免切回下拉框后仍可选中
+                for (int i = StageListSource.Count - 1; i >= 0; i--)
+                {
+                    if (!stageList.Any(p => p.Value == StageListSource[i].Value))
                     {
-                        PlanList[i].Stage = string.Empty;
+                        StageListSource.RemoveAt(i);
                     }
                 }
             }
@@ -908,7 +915,7 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
                 }
 
                 var fight = new AsstFightTask() {
-                    Stage = stage,
+                    Stage = Instances.StageManager.NormalizeStage(stage),
                     Drops = new() { { plan.DropId, need } },
                     MaxTimes = need > 0 ? int.MaxValue : 0,
                     Medicine = depot.UseMedicine && plan.UseMedicine ? plan.MedicineCount : 0,

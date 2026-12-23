@@ -20,30 +20,25 @@ public enum TouchMode
     /// <summary>
     /// MiniTouch 触控模式，适用于大多数设备，默认。
     /// </summary>
-    MiniTouch,
+    MiniTouch = 0,
 
     /// <summary>
     /// MaaTouch 触控模式，适用于部分设备，雷电模拟器用可能会有拖动问题。
     /// </summary>
-    MaaTouch,
+    MaaTouch = 1,
 
     /// <summary>
     /// Adb 触控模式，适用于部分设备，巨几把慢。
     /// </summary>
-    Adb,
-
-    /// <summary>
-    /// MaaFwAdb 触控模式。
-    /// </summary>
-    MaaFwAdb,
+    Adb = 2,
 
     /// <summary>
     /// MuMu external renderer IPC 触控，仅截图增强启用时可选。
     /// </summary>
-    MumuExtras,
+    MumuExtras = 4,
 
     /// <summary>
     /// ModAVD 宿主侧触控（modavd_extras 库），不可用时 Core 自动降级为 MaaTouch。
     /// </summary>
-    ModAvdExtras,
+    ModAvdExtras = 5,
 }

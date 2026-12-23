@@ -272,9 +272,9 @@ public class TaskQueueViewModel : Screen
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to choose overlay target");
         }
     }
 
@@ -417,9 +417,9 @@ public class TaskQueueViewModel : Screen
                 }
             });
         }
-        catch
+        catch (Exception ex)
         {
-            _logger.Warning("Failed to attach thumbnail to log card.");
+            _logger.Warning(ex, "Failed to attach thumbnail to log card");
         }
     }
 
@@ -922,9 +922,9 @@ public class TaskQueueViewModel : Screen
 
             await HandleRunDurationLimit();
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Error(ex, "Timer1_Elapsed failed");
         }
     }
 
@@ -2083,6 +2083,7 @@ public class TaskQueueViewModel : Screen
             return;
         }
         newTask.Name = newTask.NameOrTaskType + " (2)";
+        newTask.ClearInstanceRecords();
         ConfigFactory.CurrentConfig.TaskQueue.Insert(index + 1, newTask);
         TaskItemViewModels.Insert(index + 1, new TaskItemViewModel(oldTask.IsEnable));
         AddLog(LocalizationHelper.GetStringFormat("TaskQueue.TaskCopied", newTask.NameOrTaskType), UiLogColor.Info);
@@ -2683,6 +2684,7 @@ public class TaskQueueViewModel : Screen
             }
             catch (Exception ex)
             {
+                _logger.Error(ex, "Failed to serialize task {TaskType} ({TaskName})", item.TaskType, item.NameOrTaskType);
                 serializeFailed = true;
                 AddLog(LocalizationHelper.GetStringFormat("TaskQueue.TaskSerialize.Error", LocalizationHelper.GetString(item.TaskType.LocalizationKey()), item.NameOrTaskType) + "\n" + ex.Message, UiLogColor.Error);
             }
@@ -2749,7 +2751,7 @@ public class TaskQueueViewModel : Screen
     // 轮首清空各条目的 id 映射并重置显示状态：超时强制恢复的 SetStopped 不清 _taskIds，
     // 上一轮残留的 id 映射会被迟到的 Core 回调继续写入（污染 chain 分子、改写条目标签）；
     // 清空后未参与条目的 StatusList 为空、CompletedChainCount 恒 0，进度分子无需参与标记
-    private void ResetTaskItemStatuses()
+    public void ResetTaskItemStatuses()
     {
         foreach (var item in TaskItemViewModels)
         {

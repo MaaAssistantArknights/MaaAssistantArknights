@@ -20,6 +20,7 @@ using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Helper;
 using MaaWpfGui.ViewModels.Items;
 using MaaWpfGui.Views.UI;
+using Serilog;
 using Stylet;
 using Windows.Win32;
 
@@ -28,6 +29,8 @@ namespace MaaWpfGui.ViewModels.UI;
 // ViewModel wrapper for overlay control; exposes methods for ViewModels and binding-friendly properties
 public class OverlayViewModel : PropertyChangedBase
 {
+    private static readonly ILogger _logger = Log.ForContext<OverlayViewModel>();
+
     public OverlayViewModel()
     {
         _logItemsSource = Instances.TaskQueueViewModel.LogItemViewModels;
@@ -68,15 +71,17 @@ public class OverlayViewModel : PropertyChangedBase
                     var p = Process.GetProcessById((int)pid);
                     name = p.ProcessName;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Debug(ex, "Failed to resolve process name for overlay target PID {Pid}", pid);
                 }
 
                 var info = new OverlayTargetInfo { ProcessId = (int)pid, ProcessName = name, Title = title, Hwnd = hwnd.ToInt64() };
                 ConfigFactory.Root.Gui.OverlayTarget = info;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to persist overlay target info for HWND {Hwnd}", hwnd);
             }
         }
     }
@@ -113,8 +118,9 @@ public class OverlayViewModel : PropertyChangedBase
             {
                 _overlay?.Close();
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to close overlay window");
             }
 
             _overlay = null;
@@ -137,8 +143,9 @@ public class OverlayViewModel : PropertyChangedBase
             int written = PInvoke.GetWindowText(hwndVal, buffer);
             return new string(buffer[..Math.Max(0, Math.Min(written, buffer.Length))]);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to get window title for HWND {Hwnd}", hWnd);
             return string.Empty;
         }
     }
@@ -160,8 +167,9 @@ public class OverlayViewModel : PropertyChangedBase
                         return (IntPtr)h;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Debug(ex, "Failed to validate saved overlay target HWND {Hwnd}", info.Hwnd);
                 }
             }
 
@@ -204,15 +212,17 @@ public class OverlayViewModel : PropertyChangedBase
                         return false;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Debug(ex, "Failed to inspect candidate window process {Pid} while locating overlay target", pid);
                 }
 
                 return true;
             }, IntPtr.Zero);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to enumerate windows while locating saved overlay target");
         }
 
         return found;

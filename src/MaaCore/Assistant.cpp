@@ -195,7 +195,8 @@ bool asst::Assistant::set_instance_option(InstanceOptionKey key, const std::stri
             return true;
         }
         else if (constexpr std::string_view MaaFwAdb = "MaaFwAdb"; value == MaaFwAdb) {
-            m_ctrler->set_touch_mode(TouchMode::MaaFwAdb);
+            LogWarn << __FUNCTION__ << "TouchMode \"MaaFwAdb\" is deprecated, falling back to \"maatouch\"";
+            m_ctrler->set_touch_mode(TouchMode::Maatouch);
             return true;
         }
         else if (constexpr std::string_view ModAvdExtras = "ModAvdExtras"; value == ModAvdExtras) {
@@ -214,6 +215,10 @@ bool asst::Assistant::set_instance_option(InstanceOptionKey key, const std::stri
             return true;
         }
 #endif
+        else if (constexpr std::string_view MaaFw = "MaaFw"; value == MaaFw) {
+            m_ctrler->set_touch_mode(TouchMode::MaaFw);
+            return true;
+        }
         break;
     case InstanceOptionKey::DeploymentWithPause:
         if (constexpr std::string_view Enable = "1"; value == Enable) {
@@ -367,13 +372,13 @@ asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, co
 #undef ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH
 
     auto& json = ret.value();
-    ptr->set_enable(json.get("enable", true));
 
     bool params_ret = ptr->set_params(json);
     if (!params_ret) {
         Log.error(__FUNCTION__, "| invalid params:", params);
         return 0;
     }
+    ptr->set_enable(json.get("enable", true));
 
     std::unique_lock<std::mutex> lock(m_mutex);
     int task_id = ++m_task_id;
@@ -404,9 +409,11 @@ bool asst::Assistant::set_task_params(TaskId task_id, const std::string& params)
         if (id != task_id) {
             continue;
         }
-        bool enable = json.get("enable", true);
-        ptr->set_enable(enable);
+        // 先校验并应用任务参数，失败时保持原有启用状态不变
         is_set = ptr->set_params(json);
+        if (is_set) {
+            ptr->set_enable(json.get("enable", true));
+        }
         break;
     }
 

@@ -35,7 +35,7 @@ public class PowerManagement
         }
         catch (Exception ex)
         {
-            _logger.Error("Shutdown failed: {ExMessage}", ex.Message);
+            _logger.Error(ex, "Shutdown failed");
         }
     }
 
@@ -51,7 +51,7 @@ public class PowerManagement
         }
         catch (Exception ex)
         {
-            _logger.Error("Abort shutdown failed: {ExMessage}", ex.Message);
+            _logger.Error(ex, "Abort shutdown failed");
         }
     }
 
@@ -64,7 +64,7 @@ public class PowerManagement
         }
         catch (Exception ex)
         {
-            _logger.Error("Hibernate error: {ExMessage}", ex.Message);
+            _logger.Error(ex, "Hibernate error");
             return false;
         }
     }
@@ -78,7 +78,7 @@ public class PowerManagement
         }
         catch (Exception ex)
         {
-            _logger.Error("Sleep error: {ExMessage}", ex.Message);
+            _logger.Error(ex, "Sleep error");
             return false;
         }
     }
@@ -98,7 +98,7 @@ public class PowerManagement
         }
         catch (Exception ex)
         {
-            _logger.Error("Lock workstation error: {ExMessage}", ex.Message);
+            _logger.Error(ex, "Lock workstation error");
             return false;
         }
     }

@@ -571,9 +571,9 @@ void asst::RoguelikeBattleTaskPlugin::configure_skill_usage(
     battle::SkillUsage usage,
     int times)
 {
-    if (const auto monthly_squad_task = m_config->monthly_squad_skill_task(oper_tag.name)) {
-        usage = battle::SkillUsage::Times;
-        times = monthly_squad_task->required_count;
+    // 月度任务次数在游戏里跨局累计，是否完成看小队页的标记，战斗里技能好了就开
+    if (m_config->monthly_squad_skill_task(oper_tag.name)) {
+        usage = battle::SkillUsage::Possibly;
     }
 
     m_skill_usage[oper_tag] = usage;

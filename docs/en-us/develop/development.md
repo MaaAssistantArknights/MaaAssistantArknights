@@ -92,9 +92,9 @@ We've preset several different development environments for you to choose from:
    - Press F5 to run
 
    ::: tip  
-   To run Win32Controller (Windows window control) / MaaFwAdbController (MaaFramework touch mode) features, run `python tools/maafw-control-unit-download.py` to automatically download the `MaaWin32ControlUnit.dll` / `MaaAdbControlUnit.dll` for your platform into the build output directory (the newest directory under `build/bin` by default, or the one given by `--output-dir`).
+   To run Win32Controller (Windows window control) features, run `python tools/maafw-control-unit-download.py` to automatically download `MaaWin32ControlUnit.dll` into the build output directory (the newest directory under `build/bin` by default, or the one given by `--output-dir`).
 
-   To debug these features, [compile the Debug version of MaaFramework yourself](https://maafw.com/docs/4.1-BuildGuide) and use the corresponding DLLs, or it will randomly crash at breakpoints.  
+   To debug these features, [compile the Debug version of MaaFramework yourself](https://maafw.com/en/docs/4.1-BuildGuide) and use the corresponding DLL, or it will randomly crash at breakpoints.  
    :::
 
 9. Now you're ready to happily ~~mess around~~ start developing!

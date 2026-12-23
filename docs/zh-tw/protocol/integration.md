@@ -148,8 +148,7 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 
 - **全部主線關卡**：可在關卡末尾新增 `-NORMAL` 或 `-HARD` 切換難度：10-14 章對應標準/磨難，15 章及以後對應常規/險地。
 - **資源收集**：
-  - 龍門幣、作戰記錄： 支援第 5 / 6 關，但必須輸入 `CE-6` / `LS-6`。若第六關無法代理，MAA 會自動切換至第五關。
-  - 技能書、採購憑證、碳本：支援第 5 關，必須輸入 `CA-5` / `AP-5` / `SK-5`。
+  - 常規資源關卡（龍門幣 `CE-1`–`CE-6`、作戰記錄 `LS-1`–`LS-6`、技能書 `CA-1`–`CA-5`、採購憑證 `AP-1`–`AP-5`、碳本 `SK-1`–`SK-5`）：輸入具體編號（如 `CE-5`、`AP-4`）將精確刷取該關；僅輸入無編號前綴（`CE`、`LS`、`CA`、`AP`、`SK`）會自動尋找開放且可代理的最高關卡。
   - 晶片關卡：支援所有關卡，必須輸入完整編號，例如`PR-A-1`。
 - **剿滅作戰**：支援以下傳入值（必須使用對應的 Value）：
   - 當期剿滅：`Annihilation`
@@ -157,8 +156,8 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
   - 龍門外環：`LungmenOutskirts@Annihilation`
   - 龍門市區：`LungmenDowntown@Annihilation`
 - **別傳**：支援 `OF-1` / `OF-F3`。
-- **當期 SideStory 活動**：支援活動後三關。可查閱 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 獲取支援的關卡列表。需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動關卡導航。
-- **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完 XX-1 ~ XX-9 關，如 `SSReopen-IC`。
+- **當期 SideStory 活動**：支援全部普通關（第一期關卡）。可存取 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 查看當期活動與推薦關卡列表。新活動若未隨本體發版，需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動入口導航。
+- **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完該活動的全部普通關，如 `SSReopen-IC`。
 
 :::  
 ::: field medicine  
@@ -209,9 +208,9 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 <br>
 
 - 新列表（國服 2026/8/1 後主資源，無該 flag）：接受 `-1~10`
-- 舊列表（外服資源帶該 flag）：僅接受 `-1~6`，更大值會被拒絕
+- 舊列表（僅繁中服資源仍帶該 flag）：僅接受 `-1~6`，更大值會被拒絕
 
-外服預計約半年後跟進，屆時上限隨資源變為 10。Windows GUI 的代理倍率下拉目前固定提供到 10；外服若手動選擇 7~10，任務下發時會被 Core 拒絕。  
+日服、美服與韓服已於 2026/12/17 的資源更新中改用新列表，上限變為 10。Windows GUI 的代理倍率下拉目前固定提供到 10；繁中服若手動選擇 7~10，任務下發時會被 Core 拒絕。  
 :::  
 ::: field drops  
 @type object  
@@ -761,7 +760,45 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 ::: field name="signinevent" type="boolean" optional default="false"  
 領取限時簽到活動獎勵（僅支援常見橫向版型）。  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+購買憑證交易所綠票商店（資質憑證區）第一層的全部物品。不支援在執行中更改設定。  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+購買綠票商店第二層的尋訪憑證。第二層每月需先買空第一層才會解鎖，未解鎖時不購買。不支援在執行中更改設定。  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+購買綠票商店第二層的招聘許可。解鎖條件同上。不支援在執行中更改設定。  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+購買憑證交易所黃票商店（高級憑證區）的尋訪憑證（含十連），每月買空共需 258 張高級憑證，不足 258 張（單抽已買完時為 190 張）時不購買。不保留黃票餘額。不支援在執行中更改設定。  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+購買黃票商店的模組數據塊，每個 20 張高級憑證，每月最多 4 個（共 80 張）。與 `yellow_ticket_headhunting_permit` 同時啟用時，尋訪憑證買空後才會購買。不保留黃票餘額，憑證不足時能買幾個買幾個。不支援在執行中更改設定。  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+購買憑證交易所紅票商店（採購憑證區）的模組數據塊，每月限購 4 個，憑證不足時能買幾個買幾個。不支援在執行中更改設定。  
+:::  
 ::::
+
+每次執行依綠票、黃票、紅票的順序進入已啟用的商店。商店啟用的物品全部售罄時會觸發 `SubTaskCompleted`，其 `details.task` 分別為 `MonthlyGreenTicketCompleted`、`MonthlyYellowTicketCompleted`、`MonthlyRedTicketCompleted`。呼叫方可據此分別記錄各商店的完成狀態，當月略過已完成的商店。憑證不足時，請保留對應選項供下次繼續兌換。
 
 <details>
 <summary>Example</summary>
@@ -775,7 +812,13 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 
@@ -1857,7 +1900,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras。預設為 minitouch。列舉值：2。  
+觸控模式設定。可選值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw（`MaaFwAdb` 已棄用，傳入時自動回退至 `maatouch`）。選擇 MaaFw 時必須相應呼叫 `AsstSetConnectionExtras`；選擇 MumuExtras 或 ModAvdExtras 時啟用增強觸控需呼叫 `AsstSetConnectionExtras`，未設定或不可用時分別自動降級為 `minitouch` / `maatouch`。預設為 minitouch。列舉值：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1880,3 +1923,117 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 客戶端類型（遊戲渠道）。大多數連線設定不需要設定。僅當傳給 `AsstConnect` / `AsstAsyncConnect` 的 `config` 在連線階段命令中使用 `[PackageName]` 時，才需要在連線前呼叫 `AsstSetInstanceOption(..., ClientType, ...)`。目前內建設定中僅 `Androws` 與 `WSA` 的 `displayId` 查詢依賴該值。此選項不取代 StartUp / CloseDown 等任務參數中的 `client_type`。列舉值：6。  
 :::  
 ::::
+
+### `AsstSetConnectionExtras`
+
+#### 介面原型
+
+```cpp
+void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
+```
+
+#### 介面說明
+
+設定額外連線參數（行程級）
+
+#### 回傳值
+
+- `void`
+
+#### 參數說明
+
+:::: field-group  
+::: field name  
+@type const char*  
+@required  
+鍵  
+:::  
+::: field extras  
+@type const char*  
+@required  
+JSON 值  
+:::  
+::::
+
+##### 鍵值一覽
+
+- `MuMuEmulator12`  
+  MuMu 模擬器截圖增強與觸控增強參數
+
+  請參考 [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
+
+- `LDPlayer`  
+  雷電模擬器截圖增強參數
+
+  請參考 [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
+
+- `ModAVD`  
+  ModAVD 截圖增強與觸控參數
+
+  請參考 [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
+
+- `ARPS`  
+  ARPS 截圖參數
+
+  請參考 [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs)
+
+- `MaaFw`  
+  MaaFw 觸控模式參數
+
+  :::: field-group  
+  ::: field control_unit  
+  @type string  
+  @required  
+  控制單元動態函式庫名稱。可選值：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  :::  
+  ::: field target_is_pc  
+  @type boolean  
+  @default false  
+  @optional  
+  啟用 PC 端最佳化（截圖前先移動滑鼠到不影響辨識的位置）。  
+  :::  
+  ::::
+
+  - 僅在 `control_unit = MaaAndroidNativeControlUnit` 時生效：
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Android Native 控制器配置 JSON，參見 [MaaAndroidNativeControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate)  
+    :::  
+    ::::
+
+  - 僅在 `control_unit = MaaLinuxControlUnit` 時生效：
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Linux 控制器配置 JSON，參見 [MaaLinuxControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
+    :::  
+    ::::
+
+::: info MaaFw 觸控模式與 `AsstConnect`  
+MaaFw 觸控模式下的所有控制單元都會無視傳遞給 `AsstConnect` 的參數。  
+:::
+
+<details>
+<summary>Example</summary>
+
+- `MaaLinuxControlUnit`
+
+```cpp
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
+AsstSetConnectionExtras("MaaFw",
+    R"({
+        "control_unit": "MaaLinuxControlUnit",
+        "target_is_pc": true,
+        "screencap_method": 1,
+        "input_method": 1,
+        "wlr_socket_path": "/run/user/1000/wayland-1"
+    })");
+AsstConnect(handle, "N/A", "N/A", "N/A");
+```
+
+</details>

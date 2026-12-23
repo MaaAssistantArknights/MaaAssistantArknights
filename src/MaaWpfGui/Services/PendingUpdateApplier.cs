@@ -37,6 +37,9 @@ internal static partial class PendingUpdateApplier
 {
     private static readonly ILogger _logger = Log.ForContext(typeof(PendingUpdateApplier));
 
+    private const string LockedFileLinePrefix = "LockedFile:";
+    private const string LockedByLinePrefix = "LockedBy:";
+
     [GeneratedRegex(@"^MAAComponent-OTA-(?<from>v.+?|DEBUG_VERSION)_(?<to>v.+?)-win-(?<arch>x64|arm64)\.zip$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant)]
     private static partial Regex OtaPackageNameRegex();
 
@@ -295,13 +298,16 @@ internal static partial class PendingUpdateApplier
         bool installationChanged = false;
         bool clearPendingPackageState = false;
         bool keepExtractDirectory = false;
+        var opState = new PendingUpdateOperationState();
 
         try
         {
+            opState.Set($"Failed to move to backup: {context.ExtractDir}", context.ExtractDir);
             PrepareExtractDirectory(context.ExtractDir);
 
             try
             {
+                opState.Set($"Failed to move file into place: {context.PackagePath}", context.PackagePath);
                 ExtractPendingUpdatePackage(context.PackagePath, context.ExtractDir);
             }
             catch (InvalidDataException ex)
@@ -320,7 +326,8 @@ internal static partial class PendingUpdateApplier
                     "full",
                     "full package always replaces runtime files",
                     GetFullPackageRemoveEntries(context),
-                    fullPackageMoveEntries);
+                    fullPackageMoveEntries,
+                    opState);
             }
 
             var manifest = PendingUpdateManifest.Load(context.ExtractDir);
@@ -332,11 +339,12 @@ internal static partial class PendingUpdateApplier
                     "ota",
                     delegationReason,
                     manifest.RemoveList,
-                    manifest.PayloadFiles);
+                    manifest.PayloadFiles,
+                    opState);
             }
 
             _logger.Information("Applying pending OTA package in current process because it only touches resource files.");
-            ApplyOtaPackage(context, manifest, ref installationChanged);
+            ApplyOtaPackage(context, manifest, ref installationChanged, opState);
 
             SafeDeleteFile(context.PackagePath);
             MarkPendingUpdateApplied();
@@ -363,14 +371,15 @@ internal static partial class PendingUpdateApplier
         catch (Exception ex)
         {
             _logger.Error(ex, "Failed to apply pending update package: {PackagePath}", context.PackagePath);
-            if (installationChanged)
-            {
-                clearPendingPackageState = true;
-                return new(PendingUpdateApplyResult.StatusKind.Failed, true, ex.Message);
-            }
+            FileLockHelper.FileLockReport? lockReport = FileLockHelper.TryInspectException(ex, opState.TargetPath, opState.SourcePath);
+            string failureReason = lockReport is not null || FileLockHelper.IsSharingOrLockViolation(ex)
+                ? FileLockHelper.EnrichFailureReason(
+                    opState.BaseReason ?? $"Failed to move file into place: {lockReport?.LockedFile ?? context.PackagePath}",
+                    lockReport)
+                : ex.Message;
 
             clearPendingPackageState = true;
-            return new(PendingUpdateApplyResult.StatusKind.Failed, FailureReason: ex.Message);
+            return new(PendingUpdateApplyResult.StatusKind.Failed, installationChanged, failureReason);
         }
         finally
         {
@@ -469,6 +478,16 @@ internal static partial class PendingUpdateApplier
             failureReason.Contains("Failed to back up existing entry:", StringComparison.Ordinal) ||
             failureReason.Contains("Failed to move file into place:", StringComparison.Ordinal))
         {
+            if (TryParseFileLockDetails(failureReason, out string lockedFile, out IReadOnlyList<string> lockingProcesses))
+            {
+                string displayPath = FileLockHelper.FormatDisplayPath(lockedFile);
+                string processList = FileLockHelper.FormatProcessBulletList(lockingProcesses);
+                return LocalizationHelper.GetStringFormat(
+                    "VersionUpdate.DelegatedFailure.ReasonFileLockedByProcess",
+                    displayPath,
+                    processList);
+            }
+
             return LocalizationHelper.GetString("VersionUpdate.DelegatedFailure.ReasonFileLocked");
         }
 
@@ -489,6 +508,17 @@ internal static partial class PendingUpdateApplier
             : LocalizationHelper.GetString("VersionUpdate.DelegatedFailure.ReasonUnknown");
     }
 
+    /// <summary>
+    /// 判断失败原因文本中是否包含明确的占用软件信息（LockedBy 行）。
+    /// </summary>
+    /// <param name="failureReason">失败原因文本。</param>
+    /// <returns>包含明确占用进程信息时返回 <c>true</c>。</returns>
+    public static bool HasFileLockDetails(string? failureReason)
+    {
+        return !string.IsNullOrWhiteSpace(failureReason) &&
+               TryParseFileLockDetails(failureReason, out _, out _);
+    }
+
     public static bool TryConsumeDelegatedUpdateSuccess()
     {
         if (!File.Exists(DelegatedUpdateSuccessStatusFilePath))
@@ -501,7 +531,11 @@ internal static partial class PendingUpdateApplier
         return true;
     }
 
-    private static void ApplyOtaPackage(PendingUpdateContext context, PendingUpdateManifest manifest, ref bool installationChanged)
+    private static void ApplyOtaPackage(
+        PendingUpdateContext context,
+        PendingUpdateManifest manifest,
+        ref bool installationChanged,
+        PendingUpdateOperationState opState)
     {
         Directory.CreateDirectory(context.BackupDir);
 
@@ -514,6 +548,7 @@ internal static partial class PendingUpdateApplier
             }
 
             string backupPath = GetPathUnderRoot(context.BackupDir, relativePath);
+            opState.Set($"Failed to move to backup: {targetPath}", targetPath);
             MoveExistingPathToBackup(targetPath, backupPath);
             installationChanged = true;
         }
@@ -526,11 +561,13 @@ internal static partial class PendingUpdateApplier
 
             if (PathExists(targetPath))
             {
+                opState.Set($"Failed to back up existing entry: {targetPath}", targetPath);
                 MoveExistingPathToBackup(targetPath, backupPath);
                 installationChanged = true;
             }
 
             EnsureParentDirectory(targetPath);
+            opState.Set($"Failed to move file into place: {sourcePath}", targetPath, sourcePath);
             File.Move(sourcePath, targetPath);
             installationChanged = true;
         }
@@ -541,25 +578,27 @@ internal static partial class PendingUpdateApplier
         string packageType,
         string reason,
         IReadOnlyList<string> removeEntries,
-        IReadOnlyList<string> moveEntries)
+        IReadOnlyList<string> moveEntries,
+        PendingUpdateOperationState opState)
     {
         _logger.Information(
             "Delegating pending update apply to external updater: packageType={PackageType}, reason={Reason}",
             packageType,
             reason);
-        return HandOffPendingUpdateApplyToExternalProcess(context, packageType, removeEntries, moveEntries);
+        return HandOffPendingUpdateApplyToExternalProcess(context, packageType, removeEntries, moveEntries, opState);
     }
 
     private static PendingUpdateApplyResult HandOffPendingUpdateApplyToExternalProcess(
         PendingUpdateContext context,
         string packageType,
         IReadOnlyList<string> removeEntries,
-        IReadOnlyList<string> moveEntries)
+        IReadOnlyList<string> moveEntries,
+        PendingUpdateOperationState opState)
     {
         bool showUpdaterConsole = ConfigFactory.Root.Update.ShowUpdaterConsole;
         bool showUpdaterProgress = ConfigFactory.Root.Update.ShowUpdaterProgress;
         string planPath = Path.Combine(context.RootDir, $"maa-pending-update-{Guid.NewGuid():N}.json");
-        string updaterExecutablePath = PrepareDelegatedUpdaterExecutable(context);
+        string updaterExecutablePath = PrepareDelegatedUpdaterExecutable(context, opState);
         string relaunchExecutablePath = Path.Combine(context.RootDir, "MAA.exe");
 
         // 将当前进程需要转发的启动参数写入 plan，供 Updater 原样传给下次 MAA.exe
@@ -751,7 +790,7 @@ internal static partial class PendingUpdateApplier
         return _fullPackagePreservedNestedEntries.Any(entry => entry.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string PrepareDelegatedUpdaterExecutable(PendingUpdateContext context)
+    private static string PrepareDelegatedUpdaterExecutable(PendingUpdateContext context, PendingUpdateOperationState opState)
     {
         string updaterExecutablePath = Path.Combine(context.RootDir, "MAA.Updater.exe");
         string extractedUpdaterPath = GetPathUnderRoot(context.ExtractDir, "MAA.Updater.exe");
@@ -761,6 +800,7 @@ internal static partial class PendingUpdateApplier
         }
 
         EnsureParentDirectory(updaterExecutablePath);
+        opState.Set($"Failed to move file into place: {extractedUpdaterPath}", updaterExecutablePath, extractedUpdaterPath);
         File.Copy(extractedUpdaterPath, updaterExecutablePath, overwrite: true);
         _logger.Information(
             "Pending update package contains MAA.Updater.exe. Replaced updater before delegation: {UpdaterExecutablePath}",
@@ -1087,6 +1127,104 @@ internal static partial class PendingUpdateApplier
                 .Distinct(StringComparer.OrdinalIgnoreCase)];
 
             return new PendingUpdateManifest(normalizedRemoveList, payloadFiles);
+        }
+    }
+
+    private static bool TryParseFileLockDetails(
+        string failureReason,
+        out string lockedFile,
+        out IReadOnlyList<string> lockingProcesses)
+    {
+        lockedFile = string.Empty;
+        var processes = new List<string>();
+        string firstLine = string.Empty;
+
+        foreach (string rawLine in failureReason.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            string line = rawLine.Trim();
+            if (line.Length == 0)
+            {
+                continue;
+            }
+
+            if (firstLine.Length == 0)
+            {
+                firstLine = line;
+            }
+
+            if (line.StartsWith(LockedFileLinePrefix, StringComparison.Ordinal))
+            {
+                string candidate = line[LockedFileLinePrefix.Length..].Trim();
+                if (candidate.Length > 0)
+                {
+                    lockedFile = candidate;
+                }
+            }
+            else if (line.StartsWith(LockedByLinePrefix, StringComparison.Ordinal))
+            {
+                string candidate = line[LockedByLinePrefix.Length..].Trim();
+                if (candidate.Length > 0)
+                {
+                    processes.Add(candidate);
+                }
+            }
+        }
+
+        if (processes.Count == 0)
+        {
+            lockingProcesses = [];
+            return false;
+        }
+
+        if (lockedFile.Length == 0)
+        {
+            lockedFile = ExtractFailurePathFromFirstLine(firstLine);
+        }
+
+        if (lockedFile.Length == 0)
+        {
+            lockingProcesses = [];
+            return false;
+        }
+
+        lockingProcesses = processes;
+        return true;
+    }
+
+    private static string ExtractFailurePathFromFirstLine(string firstLine)
+    {
+        string[] prefixes =
+        [
+            "Failed to move to backup:",
+            "Failed to back up existing entry:",
+            "Failed to move file into place:",
+        ];
+
+        foreach (string prefix in prefixes)
+        {
+            int idx = firstLine.IndexOf(prefix, StringComparison.Ordinal);
+            if (idx >= 0)
+            {
+                return firstLine[(idx + prefix.Length)..].Trim();
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private sealed class PendingUpdateOperationState
+    {
+        public string? BaseReason { get; private set; }
+
+        public string? TargetPath { get; private set; }
+
+        public string? SourcePath { get; private set; }
+
+        public void Set(string baseReason, string? targetPath, string? sourcePath = null)
+        {
+            BaseReason = baseReason;
+            TargetPath = targetPath;
+            SourcePath = sourcePath;
         }
     }
 
