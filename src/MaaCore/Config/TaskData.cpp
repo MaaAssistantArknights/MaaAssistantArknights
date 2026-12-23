@@ -145,7 +145,7 @@ bool asst::TaskData::lazy_parse_locked(const json::value& json)
             validity &= syntax_check(name, task_json);
         }
 
-        const size_t MAX_CHECKING_SIZE = 10'000;
+        const size_t MAX_CHECKING_SIZE = 20'000;
         while (!task_queue.empty() && checking_task_set.size() <= MAX_CHECKING_SIZE) {
             std::string name = std::move(task_queue.front());
             task_queue.pop();
@@ -827,13 +827,21 @@ asst::TaskPtr asst::TaskData::generate_ocr_task_info(
     auto ocr_task_info_ptr = std::make_shared<OcrTaskInfo>();
 
     // text 不允许为字符串，必须是字符串数组，不能用 utils::get_value_or
-    auto array_opt = task_json.find<json::array>("text");
-    ocr_task_info_ptr->text = array_opt ? to_string_list(array_opt.value()) : default_ptr->text;
+    if (auto text_opt = task_json.find("text"); !text_opt) {
+        ocr_task_info_ptr->text = default_ptr->text;
 #ifdef ASST_DEBUG
-    if (!array_opt && default_ptr == default_ocr_task_info_ptr) {
-        Log.warn("Ocr task", name, "has implicit empty text.");
-    }
+        if (default_ptr == default_ocr_task_info_ptr) {
+            Log.warn("Ocr task", name, "has implicit empty text.");
+        }
 #endif
+    }
+    else if (!text_opt->is_array() || !std::ranges::all_of(text_opt->as_array(), &json::value::is_string)) {
+        LogError << "Invalid text type in task" << name << ", should be string array";
+        return nullptr;
+    }
+    else {
+        ocr_task_info_ptr->text = to_string_list(text_opt->as_array());
+    }
     utils::get_and_check_value_or(name, task_json, "fullMatch", ocr_task_info_ptr->full_match, default_ptr->full_match);
     utils::get_and_check_value_or(name, task_json, "isAscii", ocr_task_info_ptr->is_ascii, default_ptr->is_ascii);
     std::string order_by_str;
