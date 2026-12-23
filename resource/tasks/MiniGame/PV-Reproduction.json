@@ -356,7 +356,7 @@
         "next": ["MiniGame@PV@19"]
     },
     "MiniGame@PV@19": {
-        "action": "ClickSelf",
+        "baseTask": "MiniGame@PV@20",
         "template": "MiniGame@PV@20.png",
         "rectMove": [-250, -100, 10, 10],
         "sub": [

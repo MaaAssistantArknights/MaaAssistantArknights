@@ -58,10 +58,12 @@
             "Sarkaz@Roguelike@StageFilterTruthHD.png",
             "Sarkaz@Roguelike@StageConfrontation.png"
         ],
+        "roi": [0, 60, 1280, 575],
         "next": ["RoguelikeRoutingAction"]
     },
     "Sarkaz@Roguelike@Routing-FastInvestment": {
         "template": ["Sarkaz@RoguelikeMapNode-CombatOps.png"],
+        "roi": [0, 60, 1280, 575],
         "next": ["RoguelikeRoutingAction"]
     },
     "Sarkaz@RoguelikeRouting-CombatOps": {
@@ -141,6 +143,7 @@
             "JieGarden@RoguelikeMapNode-RogueTrader.png",
             "JieGarden@RoguelikeMapNode-BoskyPassage.png"
         ],
+        "roi": [0, 60, 1280, 575],
         "next": ["RoguelikeRoutingAction"]
     },
     "JieGarden@Roguelike@Routing_BoskyPassage": {
@@ -154,6 +157,7 @@
             "JieGarden@RoguelikeMapNode-Doubts.png",
             "JieGarden@RoguelikeMapNode-Disaster.png"
         ],
+        "roi": [0, 60, 1280, 575],
         "next": ["RoguelikeRoutingAction"]
     },
     "JieGarden@RoguelikeRouting-BoskyPassagePriority_Default": {
