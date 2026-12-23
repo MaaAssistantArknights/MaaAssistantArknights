@@ -3901,6 +3901,14 @@
         "sortId": -10000,
         "usage": null
     },
+    "rogue_6_token_bp": {
+        "classifyType": "NONE",
+        "description": null,
+        "icon": "rogue_6_token_bp.png",
+        "name": "원류 샘플",
+        "sortId": -10000,
+        "usage": null
+    },
     "sandbox_1_tokencoin": {
         "classifyType": "NONE",
         "description": "황무지에서 흘린 모든 땀방울은 테라 문명이 번영하는 증거가 될 것이다.",

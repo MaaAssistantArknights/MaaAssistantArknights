@@ -3909,6 +3909,14 @@
         "sortId": -10000,
         "usage": null
     },
+    "rogue_6_token_bp": {
+        "classifyType": "NONE",
+        "description": null,
+        "icon": "rogue_6_token_bp.png",
+        "name": "源流サンプル",
+        "sortId": -10000,
+        "usage": null
+    },
     "sandbox_1_tokencoin": {
         "classifyType": "NONE",
         "description": "荒野の土にこぼした汗水は、その一滴一滴がテラ文明の繁栄を見届けることだろう。",

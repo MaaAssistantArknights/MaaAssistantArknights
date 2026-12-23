@@ -3901,6 +3901,14 @@
         "sortId": -10000,
         "usage": null
     },
+    "rogue_6_token_bp": {
+        "classifyType": "NONE",
+        "description": null,
+        "icon": "rogue_6_token_bp.png",
+        "name": "Stream Sample",
+        "sortId": -10000,
+        "usage": null
+    },
     "sandbox_1_tokencoin": {
         "classifyType": "NONE",
         "description": "Each bead of sweat shed upon the barren ground will one day bear witness to the prospering of Terran civilization.",

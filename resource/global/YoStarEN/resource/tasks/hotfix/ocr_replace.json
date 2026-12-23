@@ -1214,7 +1214,17 @@
             ["Smartref", "智能裁判官"],
             ["Repeater", "中继器"],
             ["Pedro", "佩德洛"],
-            ["Aphrissa", "谬因"]
+            ["Aphrissa", "谬因"],
+            ["'Disintegrating'", "“崩解”"],
+            ["'Perilous Decay'", "“危朽”"],
+            ["Originium Formula Module", "源阶方模块"],
+            ["Boxy Malcage", "箱型恶笼草"],
+            ["Malcage", "恶笼草"],
+            ["Log of Bounty", "丰饶树冢"],
+            ["Aberrant Malcage", "畸变恶笼草"],
+            ["Structural Principle", "结构性原理"],
+            ["Mechanist", "机械师"],
+            ["Cannot's Safe", "坎诺特保险柜"]
         ]
     },
     "BattleStageNameHotfix": {
