@@ -2377,14 +2377,15 @@
     "CollectCredit": {
         "action": "ClickSelf",
         "roi": [900, 0, 250, 100],
-        "next": ["CollectCredit", "CloseCollectCredit"],
+        "next": ["CollectCredit", "CloseCollectCredit", "CollectCredit@LoadingText"],
         "postDelay": 2000
     },
     "CloseCollectCredit": {
-        "algorithm": "JustReturn",
-        "action": "ClickRect",
-        "specificRect": [1000, 1, 270, 340],
-        "next": ["CrisisPopup", "Stop"]
+        "baseTask": "CreditShop-Bought",
+        "template": "ItemObtainedIcon.png",
+        "doc": "收取信用后识别 ｢获得物资｣ 弹窗并循环点击关闭，避免淡入动画期间单次盲点失效导致弹窗残留阻塞后续购物与领奖",
+        "maxTimes": 10,
+        "next": ["#self", "CrisisPopup", "Stop"]
     },
     "CrisisPopup": {
         "action": "ClickRect",
