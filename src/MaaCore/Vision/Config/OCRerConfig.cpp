@@ -3,6 +3,7 @@
 #include "Config/Miscellaneous/OcrConfig.h"
 #include "Config/TaskData.h"
 #include "MaaUtils/NoWarningCV.hpp"
+#include "Utils/Logger.hpp"
 
 using namespace asst;
 
@@ -118,9 +119,11 @@ void asst::OCRerConfig::set_use_raw(bool value) noexcept
 
 void OCRerConfig::set_bin_threshold(int lower, int upper)
 {
-    if (!m_params.filter_direct_ocr) {
-        m_params.color_filter = OcrColorFilter::gray(lower, upper);
+    if (m_params.filter_direct_ocr) {
+        LogWarn << __FUNCTION__ << "ignored because colorFilter is set" << lower << upper;
+        return;
     }
+    m_params.color_filter = OcrColorFilter::gray(lower, upper);
 }
 
 void OCRerConfig::set_bin_expansion(int expansion)

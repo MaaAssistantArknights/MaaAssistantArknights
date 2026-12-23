@@ -1,6 +1,7 @@
 #include "RegionOCRer.h"
 
 #include "MaaUtils/NoWarningCV.hpp"
+#include "Utils/Logger.hpp"
 
 using namespace asst;
 
@@ -11,6 +12,9 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
     }
     cv::Mat img_roi = make_roi(m_image, m_roi);
     cv::Mat bin = make_color_mask(img_roi, m_params.color_filter);
+    if (m_params.filter_direct_ocr) {
+        LogTrace << "OCR colorFilter" << m_roi.to_string() << "active pixels:" << cv::countNonZero(bin);
+    }
 
     bin_left_trim(bin);
     bin_right_trim(bin);

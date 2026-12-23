@@ -25,6 +25,7 @@ OCRer::ResultsVecOpt OCRer::analyze(RawCache* frame_cache) const
         return analyze_roi(image_roi, frame_cache);
     }
     const cv::Mat mask = make_color_mask(image_roi, m_params.color_filter);
+    LogTrace << "OCR colorFilter" << m_roi.to_string() << "active pixels:" << cv::countNonZero(mask);
     if (mask.empty() || cv::countNonZero(mask) == 0) {
         return std::nullopt;
     }
