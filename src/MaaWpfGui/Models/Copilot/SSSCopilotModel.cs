@@ -14,11 +14,13 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace MaaWpfGui.Models.Copilot;
 
@@ -43,7 +45,7 @@ public class SSSCopilotModel : CopilotBase
     public string? Buff { get; set; }
 
     /// <summary>
-    /// Gets or sets 开局装备选择，横着数，可选。当前版本暂未实现，只会在界面上显示一下
+    /// Gets or sets 开局装备选择，横着数，可选
     /// </summary>
     [JsonProperty("equipment")]
     public List<string>? Equipment { get; set; }
@@ -61,10 +63,24 @@ public class SSSCopilotModel : CopilotBase
     public List<Oper>? Opers { get; set; }
 
     /// <summary>
-    /// Gets or sets 剩余所需各职业人数，按费用排序随便拿，可选
+    /// Gets or sets 干员编组，可选
+    /// </summary>
+    [JsonProperty("groups")]
+    public List<CopilotModel.Group>? Groups { get; set; }
+
+    /// <summary>
+    /// Gets or sets 剩余所需各职业人数，按费用排序随便拿，可选。
+    /// 值可为整数（按职业默认位置）或 { "ground": x, "high": y } 对象
     /// </summary>
     [JsonProperty("tool_men")]
-    public Dictionary<string, int>? ToolMen { get; set; }
+    [JsonConverter(typeof(ToolMenConverter))]
+    public Dictionary<string, ToolMenCount>? ToolMen { get; set; }
+
+    /// <summary>
+    /// Gets or sets 各职业工具人优先级，可选
+    /// </summary>
+    [JsonProperty("tool_men_priority")]
+    public Dictionary<string, List<ToolMenPriorityOper>>? ToolMenPriority { get; set; }
 
     /// <summary>
     /// Gets or sets 战斗开始时和战斗中途，招募干员、获取装备优先级
@@ -144,8 +160,27 @@ public class SSSCopilotModel : CopilotBase
         if (ToolMen is not null)
         {
             var toolMenLog = LocalizationHelper.GetString("Copilot.OtherOperators");
-            var toolMenString = string.Join("\n", ToolMen.Where(kv => kv.Value > 0).Select(kv => $"{GetLocalizedToolmenName(kv.Key)}: {kv.Value}"));
-            output.Add((toolMenLog + "\n" + toolMenString, null));
+            var lines = new List<string>();
+            foreach (var (key, value) in ToolMen)
+            {
+                if (value.Total <= 0)
+                {
+                    continue;
+                }
+
+                if (value.Count.HasValue)
+                {
+                    lines.Add($"{GetLocalizedToolmenName(key)}: {value.Count.Value}");
+                }
+                else
+                {
+                    var ground = LocalizationHelper.GetString("Copilot.ToolMenGround");
+                    var high = LocalizationHelper.GetString("Copilot.ToolMenHigh");
+                    lines.Add($"{GetLocalizedToolmenName(key)}: {ground} {value.Ground}, {high} {value.High}");
+                }
+            }
+
+            output.Add((toolMenLog + "\n" + string.Join("\n", lines), null));
         }
 
         if (Buff is not null)
@@ -172,6 +207,9 @@ public class SSSCopilotModel : CopilotBase
 
     public class Oper
     {
+        [JsonProperty("role")]
+        public OperatorRole? Role { get; set; }
+
         [JsonProperty("name")]
         public string Name { get; set; } = string.Empty;
 
@@ -180,6 +218,119 @@ public class SSSCopilotModel : CopilotBase
 
         [JsonProperty("skill_usage")]
         public int SkillUsage { get; set; }
+
+        [DefaultValue(1)]
+        [JsonProperty("skill_times")]
+        public int SkillTimes { get; set; } = 1;
+
+        [JsonProperty("requirements")]
+        public CopilotModel.Requirements? Requirements { get; set; }
+    }
+
+    public class ToolMenPriorityOper
+    {
+        [JsonProperty("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [JsonProperty("skill")]
+        public int Skill { get; set; }
+    }
+
+    public class ToolMenCount
+    {
+        /// <summary>
+        /// Gets or sets 整数写法时的总数量；对象写法时为 null
+        /// </summary>
+        public int? Count { get; set; }
+
+        public int Ground { get; set; }
+
+        public int High { get; set; }
+
+        public int Total => Count ?? (Ground + High);
+    }
+
+    public class ToolMenConverter : JsonConverter<Dictionary<string, ToolMenCount>>
+    {
+        public override void WriteJson(JsonWriter writer, Dictionary<string, ToolMenCount>? value, JsonSerializer serializer)
+        {
+            if (value is null)
+            {
+                writer.WriteNull();
+                return;
+            }
+
+            writer.WriteStartObject();
+            foreach (var (key, count) in value)
+            {
+                writer.WritePropertyName(key);
+                if (count.Count.HasValue)
+                {
+                    writer.WriteValue(count.Count.Value);
+                }
+                else
+                {
+                    writer.WriteStartObject();
+                    writer.WritePropertyName("ground");
+                    writer.WriteValue(count.Ground);
+                    writer.WritePropertyName("high");
+                    writer.WriteValue(count.High);
+                    writer.WriteEndObject();
+                }
+            }
+
+            writer.WriteEndObject();
+        }
+
+        public override Dictionary<string, ToolMenCount>? ReadJson(JsonReader reader, Type objectType, Dictionary<string, ToolMenCount>? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            var token = JToken.Load(reader);
+            if (token.Type == JTokenType.Null)
+            {
+                return null;
+            }
+
+            if (token is not JObject obj)
+            {
+                throw new JsonSerializationException("tool_men must be an object.");
+            }
+
+            var result = new Dictionary<string, ToolMenCount>();
+            foreach (var property in obj.Properties())
+            {
+                if (property.Value.Type == JTokenType.Integer)
+                {
+                    result[property.Name] = new ToolMenCount { Count = property.Value.Value<int>() };
+                }
+                else if (property.Value is JObject countObj)
+                {
+                    result[property.Name] = new ToolMenCount {
+                        Ground = ReadInt(countObj, "ground", "地面"),
+                        High = ReadInt(countObj, "high", "高台"),
+                    };
+                }
+                else
+                {
+                    throw new JsonSerializationException($"Invalid tool_men value for {property.Name}.");
+                }
+            }
+
+            return result;
+        }
+
+        private static int ReadInt(JObject obj, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                var property = obj.Property(name, StringComparison.OrdinalIgnoreCase);
+                if (property?.Type == JTokenType.Integer)
+                {
+                    return property.Value.Value<int>();
+                }
+            }
+
+            return 0;
+        }
     }
 
     public class Stage
@@ -195,6 +346,9 @@ public class SSSCopilotModel : CopilotBase
 
         [JsonProperty("draw_as_possible")]
         public bool? DrawAsPossible { get; set; }
+
+        [JsonProperty("ranged_on_ground")]
+        public bool? RangedOnGround { get; set; }
 
         [JsonProperty("actions")]
         public List<Action>? Actions { get; set; }

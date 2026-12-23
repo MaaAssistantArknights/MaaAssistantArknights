@@ -1,7 +1,9 @@
 #include "BattleFormationTask.h"
 
+#include <algorithm>
 #include <ranges>
 #include <set>
+#include <unordered_set>
 
 #include "Config/GeneralConfig.h"
 #include "Config/Miscellaneous/BattleDataConfig.h"
@@ -61,7 +63,7 @@ bool asst::BattleFormationTask::_run()
     if (!parse_formation()) {
         return false;
     }
-    if (compare_formation()) { // 与上一个作业的编队进行对比，相同则跳过
+    if (m_data_resource != DataResource::SSSCopilot && compare_formation()) { // 与上一个作业的编队进行对比，相同则跳过
         Log.info(__FUNCTION__, "| Formation is the same as last time, skip");
         for (auto& [name, _, __, opers] : m_formation | std::views::values | std::views::join) {
             const auto& pair_it =
@@ -158,6 +160,12 @@ bool asst::BattleFormationTask::_run()
     if (has_missing) {
         report_missing_operators();
         return false;
+    }
+
+    if (m_data_resource == DataResource::SSSCopilot) {
+        if (!add_sss_tool_men()) {
+            return false;
+        }
     }
 
     // 对于有在干员组中存在的自定干员，无法提前得知是否成功编入，故不提前加入编队
@@ -475,6 +483,379 @@ void asst::BattleFormationTask::report_missing_operators()
 
     info["details"] = json::object { { "opers", json::object(oper_names) } };
     callback(AsstMsg::SubTaskError, info);
+}
+
+std::optional<asst::BattleFormationTask::OperInfo>
+    asst::BattleFormationTask::get_or_analyze_oper_info(const cv::Mat& image, const QuickFormationOper& res)
+{
+    const battle::OperNameTag tag { res.role, res.text };
+    auto oper_cache_it = m_opers.find(tag);
+    if (oper_cache_it == m_opers.end()) {
+        auto [_elite, _level] = m_quick_formation_ui.analyze_oper_level(image, res.flag_rect);
+        if (_elite == -1 || _level == -1) {
+            LogWarn << __FUNCTION__ << "| Cannot recognize oper" << res.text << "level info, reset to 0,0";
+            _elite = 0;
+            _level = 0;
+        }
+        oper_cache_it = m_opers.emplace(tag, OperInfo { res.role, res.text, _elite, _level, std::nullopt }).first;
+    }
+    return oper_cache_it->second;
+}
+
+bool asst::BattleFormationTask::can_select_sss_tool_men_skill(
+    battle::Role role,
+    const std::string& name,
+    int elite,
+    int skill) const
+{
+    if (skill <= 0) {
+        return true; // 不选择技能，使用游戏默认
+    }
+    if (skill > 3) {
+        return false;
+    }
+    // 技能解锁与精英化阶段相关：精一解锁二技能，精二解锁三技能
+    if (elite < skill - 1) {
+        return false;
+    }
+    const int rarity = BattleData.get_rarity(role, name);
+    if (rarity > 0) {
+        const std::optional<std::string> id = BattleData.get_first_id(role, name, true);
+        const bool is_amiya = id.has_value() && *id == "char_002_amiya";
+        if (skill == 3 && rarity < 6 && !is_amiya) {
+            return false;
+        }
+        if (skill == 2 && rarity < 4) {
+            return false;
+        }
+        if (skill == 1 && rarity < 3) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void asst::BattleFormationTask::report_sss_tool_men_unavailable(
+    const std::string& oper_name,
+    const std::string& requirement_type)
+{
+    json::value info = basic_info_with_what("BattleFormationOperUnavailable");
+    info["details"]["oper_name"] = oper_name;
+    info["details"]["requirement_type"] = requirement_type;
+    callback(AsstMsg::SubTaskExtraInfo, info);
+}
+
+void asst::BattleFormationTask::report_sss_tool_men_missing(
+    const std::string& group_name,
+    const std::string& oper_name,
+    const std::string& reason)
+{
+    auto info = basic_info();
+    std::map<std::string, json::array> oper_names;
+    json::array opers_array;
+    opers_array.emplace_back(json::object { { "name", oper_name }, { "reason", reason } });
+    oper_names.emplace(group_name, std::move(opers_array));
+
+    info["why"] = "OperatorMissing";
+    info["details"] = json::object { { "opers", json::object(oper_names) } };
+    callback(AsstMsg::SubTaskError, info);
+}
+
+void asst::BattleFormationTask::report_sss_tool_men_insufficient(
+    battle::Role role,
+    const std::string& location,
+    int required,
+    int found)
+{
+    auto info = basic_info();
+    info["why"] = "SSSToolMenInsufficient";
+    info["details"] = json::object {
+        { "role", enum_to_string(role, true) },
+        { "location", location },
+        { "required", required },
+        { "found", found },
+    };
+    callback(AsstMsg::SubTaskError, info);
+}
+
+bool asst::BattleFormationTask::add_sss_tool_men()
+{
+    LogTraceFunction;
+
+    const auto& tool_men = SSSCopilot.get_data().tool_men;
+    for (const auto& [role, count] : tool_men) {
+        if (count.total() <= 0) {
+            continue;
+        }
+        if (!add_sss_tool_men_for_role(role, count)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, const battle::sss::ToolMenCount& required)
+{
+    LogTraceFunction;
+
+    const auto& sss_data = SSSCopilot.get_data();
+    if (required.total() <= 0) {
+        return true;
+    }
+    if (role == battle::Role::Unknown || role == battle::Role::Drone) {
+        LogWarn << __FUNCTION__ << "| Unsupported tool men role:" << enum_to_string(role);
+        return true;
+    }
+
+    struct ScannedOper
+    {
+        std::string name;
+        int elite = 0;
+        int level = 0;
+        bool selected = false;
+        battle::LocationType location = battle::LocationType::Invalid;
+    };
+
+    // 预先扫描该职业干员列表（默认按等级降序），了解有哪些干员及其练度
+    click_role_table(battle::Role::Unknown);
+    click_role_table(role);
+
+    std::vector<ScannedOper> scanned;
+    std::optional<ScannedOper> cutoff;
+    std::string last_page_name;
+    constexpr int MaxScanPages = 50;
+    for (int page = 0; page < MaxScanPages && !need_exit(); ++page) {
+        cv::Mat image = ctrler()->get_image();
+        auto opers_result = analyzer_opers(image);
+        if (opers_result.empty()) {
+            LogInfo << __FUNCTION__ << "| No oper found when scanning role" << enum_to_string(role);
+            break;
+        }
+        if (opers_result.back().text == last_page_name) {
+            break;
+        }
+        last_page_name = opers_result.back().text;
+
+        bool stopped = false;
+        for (const auto& res : opers_result) {
+            if (res.role != role) {
+                continue;
+            }
+            const std::optional<OperInfo> oper_info = get_or_analyze_oper_info(image, res);
+            if (!oper_info.has_value()) {
+                continue;
+            }
+            ScannedOper oper {
+                res.text,
+                oper_info->elite,
+                oper_info->level,
+                res.is_selected,
+                BattleData.get_location_type(role, res.text),
+            };
+            if (res.is_selected) { // 已选干员跳过
+                scanned.emplace_back(std::move(oper));
+                continue;
+            }
+            if (oper.level <= 0) {
+                LogInfo << __FUNCTION__ << "| Cannot recognize level of" << oper.name << "when scanning tool men";
+                continue;
+            }
+            const bool eligible = oper.elite >= 2 || (oper.elite == 1 && oper.level >= 55);
+            if (!eligible) {
+                // 列表按等级降序，遇到精一 <55 或精零时停止该职业扫描
+                cutoff = std::move(oper);
+                stopped = true;
+                break;
+            }
+            scanned.emplace_back(std::move(oper));
+        }
+        if (stopped) {
+            break;
+        }
+        swipe_page();
+    }
+
+    enum class Slot
+    {
+        Ground,
+        High,
+    };
+
+    auto slots_for_location = [role](battle::LocationType location) -> std::vector<Slot> {
+        const bool usual_ground = battle::get_role_usual_location(role) == battle::LocationType::Melee;
+        switch (location) {
+        case battle::LocationType::Melee:
+            return { Slot::Ground };
+        case battle::LocationType::Ranged:
+            return { Slot::High };
+        case battle::LocationType::All:
+            if (usual_ground) {
+                return { Slot::Ground, Slot::High };
+            }
+            return { Slot::High, Slot::Ground };
+        default:
+            if (usual_ground) {
+                return { Slot::Ground };
+            }
+            return { Slot::High };
+        }
+    };
+
+    struct PlannedOper
+    {
+        std::string name;
+        int skill = 0;
+        Slot slot = Slot::Ground;
+    };
+
+    std::vector<PlannedOper> planned;
+    std::unordered_set<std::string> planned_names;
+    planned.reserve(static_cast<size_t>(required.total()));
+
+    int planned_ground = 0;
+    int planned_high = 0;
+    auto remaining = [&](Slot slot) {
+        return slot == Slot::Ground ? required.ground - planned_ground : required.high - planned_high;
+    };
+    auto allocate = [&](Slot slot) {
+        if (slot == Slot::Ground) {
+            ++planned_ground;
+        }
+        else {
+            ++planned_high;
+        }
+    };
+    auto pick_slot = [&](battle::LocationType location) -> std::optional<Slot> {
+        for (const Slot slot : slots_for_location(location)) {
+            if (remaining(slot) > 0) {
+                return slot;
+            }
+        }
+        return std::nullopt;
+    };
+
+    auto find_scanned = [&scanned](const std::string& name) -> const ScannedOper* {
+        auto iter = std::ranges::find_if(scanned, [&name](const ScannedOper& oper) { return oper.name == name; });
+        return iter == scanned.end() ? nullptr : &(*iter);
+    };
+
+    if (auto priority_iter = sss_data.tool_men_priority.find(role); priority_iter != sss_data.tool_men_priority.end()) {
+        for (const auto& priority : priority_iter->second) {
+            if (planned_ground >= required.ground && planned_high >= required.high) {
+                LogInfo << __FUNCTION__ << "| Too many priority tool men for role" << enum_to_string(role);
+                break;
+            }
+            if (planned_names.contains(priority.name)) {
+                continue;
+            }
+            const bool already_in_formation = std::ranges::any_of(*m_opers_in_formation, [&](const auto& pair) {
+                return pair.first.name == priority.name;
+            });
+            if (already_in_formation) {
+                LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "already selected as core, skip";
+                continue;
+            }
+            const ScannedOper* scanned_oper = find_scanned(priority.name);
+            if (scanned_oper == nullptr || scanned_oper->selected) {
+                if (scanned_oper != nullptr && scanned_oper->selected) {
+                    LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "already selected, skip";
+                    continue;
+                }
+                LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name
+                        << "not found or level insufficient, fallback to other tool men";
+                continue;
+            }
+            if (!can_select_sss_tool_men_skill(role, scanned_oper->name, scanned_oper->elite, priority.skill)) {
+                LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "cannot select skill"
+                        << priority.skill << "with elite" << scanned_oper->elite << ", fallback to other tool men";
+                continue;
+            }
+            const std::optional<Slot> slot = pick_slot(scanned_oper->location);
+            if (!slot.has_value()) {
+                LogInfo << __FUNCTION__ << "| No remaining tool men quota for priority" << priority.name << "in role"
+                        << enum_to_string(role);
+                continue;
+            }
+            planned.emplace_back(PlannedOper { priority.name, priority.skill, *slot });
+            planned_names.emplace(priority.name);
+            allocate(*slot);
+        }
+    }
+
+    for (const auto& oper : scanned) {
+        if (planned_ground >= required.ground && planned_high >= required.high) {
+            break;
+        }
+        if (oper.selected || planned_names.contains(oper.name)) {
+            continue;
+        }
+        if (SSSCopilot.is_blacklisted(role, oper.name)) {
+            LogInfo << __FUNCTION__ << "| Skip blacklisted tool men" << oper.name;
+            continue;
+        }
+        const std::optional<Slot> slot = pick_slot(oper.location);
+        if (!slot.has_value()) {
+            continue;
+        }
+        planned.emplace_back(PlannedOper { oper.name, 0, *slot });
+        planned_names.emplace(oper.name);
+        allocate(*slot);
+    }
+
+    if (planned_ground < required.ground || planned_high < required.high) {
+        LogWarn << __FUNCTION__ << "| Not enough eligible tool men for role" << enum_to_string(role)
+                << ", required ground:" << required.ground << "high:" << required.high
+                << ", found ground:" << planned_ground << "high:" << planned_high;
+        if (cutoff.has_value()) {
+            const std::string requirement_type = cutoff->elite <= 0 ? "elite" : "level";
+            report_sss_tool_men_unavailable(cutoff->name, requirement_type);
+        }
+        if (planned_ground < required.ground) {
+            report_sss_tool_men_insufficient(role, "ground", required.ground, planned_ground);
+        }
+        if (planned_high < required.high) {
+            report_sss_tool_men_insufficient(role, "high", required.high, planned_high);
+        }
+        return false;
+    }
+
+    // 使用统一编队流程选择已确定的工具人：技能按优先级选择，模组使用默认
+    std::vector<OperGroup> groups;
+    groups.reserve(planned.size());
+    for (const auto& oper : planned) {
+        battle::OperUsage usage;
+        usage.role = role;
+        usage.name = oper.name;
+        usage.skill = oper.skill;
+        usage.requirements.elite = 1;
+        usage.requirements.level = 55;
+        usage.requirements.skill_level = 0; // 不检查技能等级
+        usage.requirements.module = -1;     // 不选择也不检测模组
+        groups.emplace_back(OperGroup { oper.name, 1, 55, std::vector<battle::OperUsage> { std::move(usage) } });
+    }
+    std::vector<OperGroup*> group_ptrs;
+    group_ptrs.reserve(groups.size());
+    for (auto& group : groups) {
+        group_ptrs.emplace_back(&group);
+    }
+    add_formation(role, group_ptrs);
+
+    for (const auto& group : groups) {
+        if (has_oper_selected(group.opers)) {
+            continue;
+        }
+        const auto& oper = group.opers.front();
+        LogError << __FUNCTION__ << "| Failed to select tool men" << oper.name;
+        if (oper.skill > 0) {
+            report_sss_tool_men_unavailable(oper.name, "skill_level");
+        }
+        else {
+            report_sss_tool_men_unavailable(oper.name, "level");
+        }
+        report_sss_tool_men_missing(group.name, oper.name, "Unavailable");
+        return false;
+    }
+    return true;
 }
 
 bool asst::BattleFormationTask::has_oper_selected(const std::vector<asst::battle::OperUsage>& opers) const

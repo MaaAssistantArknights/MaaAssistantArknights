@@ -24,7 +24,6 @@ Please note that JSON files do not support comments. The comments in this docume
     "buff": "自适应补给元件", // Starting navigation element selection, optional ("自适应补给元件" = "Adaptive Supply Component")
     "equipment": [
         // Starting equipment selection, read horizontally, optional
-        // Not implemented in current version, only displayed in interface
         "A",
         "A",
         "A",
@@ -35,9 +34,8 @@ Please note that JSON files do not support comments. The comments in this docume
         "B"
     ],
     "strategy": "优选策略", // Or "自由策略" ("Free strategy"), optional
-    // Not implemented in current version, only displayed in interface
     "opers": [
-        // Specified operators, optional
+        // Specified core operators; requirements are checked during auto-formation, optional
         {
             "name": "棘刺", // ("棘刺" = "Thorns")
             "skill": 3,
@@ -61,11 +59,30 @@ Please note that JSON files do not support comments. The comments in this docume
         }
     ],
     "tool_men": {
-        // Remaining required operators by profession, picked by cost, required
-        // Not implemented in current version, only displayed in interface
+        // Remaining required tool operators by profession, selected automatically by profession, required
+        // Picks operators at Elite 1 Level 55+ or any Elite 2 operator in default list order (level descending);
+        // stops selecting that profession upon encountering Elite 1 below Level 55 or Elite 0
+        // When given an integer, uses the profession's default position: Pioneer/Warrior/Tank/Special select ground only by default, Sniper/Caster/Medic/Support select high ground only by default
         "Pioneer": 13,
         "近卫": 2, // Both Chinese and English supported ("近卫" = "Guard")
-        "Medic": 2
+        "Medic": 2,
+        // You can also nest an object under a profession to specify ground and high-ground counts separately (ground/high; Chinese 地面/高台 also accepted)
+        "Sniper": {
+            "ground": 1,
+            "high": 2
+        }
+    },
+    "tool_men_priority": {
+        // Tool operator priority, optional
+        // Specifies preferred tool operators and their skills by profession (1/2/3; omitted means the game default skill);
+        // tool operator modules always use the default
+        // Priority operators are not affected by the blacklist; if one is missing, under-leveled, or cannot use the specified skill, skip it and fall back to other eligible non-blacklisted operators; formation fails only if there are still not enough eligible tool operators
+        "Pioneer": [
+            {
+                "name": "桃金娘",
+                "skill": 1
+            }
+        ]
     },
     "drops": [
         // Recruitment priority for operators and equipment at battle start and during battle
@@ -80,10 +97,12 @@ Please note that JSON files do not support comments. The comments in this docume
         "改派发讯器" // ("改派发讯器" = "Modified Device Signal")
     ],
     "blacklist": [
-        // Blacklist, optional. These won't be selected in drops.
-        // In future versions with squad formation, these won't be selected as tool operators either
+        // Blacklist, optional. These won't be selected in drops or as tool operators during formation.
+        // Supports operator names, profession names (e.g., Pioneer / 先锋 / Special / 特种), and sub-profession branch names (Chinese such as 处决者 / 伏击客 / 领主 / 执旗手, or English subProfessionId such as executor / stalker / lord / bearer)
         "夜半", // ("夜半" = "Nightingale")
-        "梅尔" // ("梅尔" = "Mayer")
+        "梅尔", // ("梅尔" = "Mayer")
+        "处决者",
+        "先锋"
     ],
     "stages": [
         {
@@ -145,6 +164,7 @@ Please note that JSON files do not support comments. The comments in this docume
                 }
             ],
             "draw_as_possible": true, // "Deploy Operator" button, whether to use when ready, required
+            "ranged_on_ground": false, // Map mechanic allows ranged operators to be deployed on ground tiles, optional, default false
             "actions": [
                 // Optional
                 // Reuses copywriting logic, refer to protocol/copilot-schema.md

@@ -40,7 +40,7 @@ bool asst::SSSDropRewardsTaskPlugin::_run()
 
     std::vector<DropRecruitment> opers;
     for (const auto& result : analyzer.get_result()) {
-        if (SSSCopilot.get_data().blacklist.contains(result.text)) {
+        if (SSSCopilot.is_blacklisted(Role::Unknown, result.text)) {
             Log.info("Operator is blacklisted:", result.text);
             continue;
         }

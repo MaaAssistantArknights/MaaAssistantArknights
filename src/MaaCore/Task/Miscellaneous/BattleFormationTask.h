@@ -132,6 +132,19 @@ protected:
     bool click_role_table(battle::Role role);
     bool select_random_support_unit();
     void report_missing_operators();
+    // ————————————————————————————————
+    // SSS 自动编队（工具人）相关
+    // ————————————————————————————————
+    bool add_sss_tool_men();
+    bool add_sss_tool_men_for_role(battle::Role role, const battle::sss::ToolMenCount& required);
+    std::optional<OperInfo> get_or_analyze_oper_info(const cv::Mat& image, const QuickFormationOper& res);
+    bool can_select_sss_tool_men_skill(battle::Role role, const std::string& name, int elite, int skill) const;
+    void report_sss_tool_men_unavailable(const std::string& oper_name, const std::string& requirement_type);
+    void report_sss_tool_men_missing(
+        const std::string& group_name,
+        const std::string& oper_name,
+        const std::string& reason);
+    void report_sss_tool_men_insufficient(battle::Role role, const std::string& location, int required, int found);
     // 干员组中有干员已被选中
     bool has_oper_selected(const std::vector<asst::battle::OperUsage>& opers) const;
     bool has_oper_unchecked(const std::vector<asst::battle::OperUsage>& opers) const;
