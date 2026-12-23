@@ -143,7 +143,6 @@ public class ConfigConverter
                 var recruitTask = new RecruitTask(); // √
                 var roguelikeTask = new RoguelikeTask(); // √
 
-                startUpTask.AccountName = ConfigurationHelper.GetValue(ConfigurationKeys.AccountName, string.Empty);
                 ConfigurationHelper.DeleteValue(ConfigurationKeys.AccountName);
 
                 fightTask.UseMedicine = ConfigurationHelper.GetValue(ConfigurationKeys.UseMedicine, false);

@@ -13,7 +13,6 @@
 
 #nullable enable
 using System.Collections.Generic;
-using JetBrains.Annotations;
 using MaaWpfGui.Configuration.Single.MaaTask;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Constants.Enums;
@@ -35,34 +34,6 @@ public class StartUpTaskUserControlModel : TaskSettingsViewModel, StartUpTaskUse
     }
 
     public static StartUpTaskUserControlModel Instance { get; }
-
-    public string AccountName
-    {
-        get => GetTaskConfig<StartUpTask>().AccountName;
-        set {
-            value = value.Trim();
-            SetTaskConfig<StartUpTask>(t => t.AccountName == value, t => t.AccountName = value);
-        }
-    }
-
-    public bool AccountSwitchEnabled
-    {
-        get => GetTaskConfig<StartUpTask>().AccountSwitchEnabled ?? false;
-        set => SetTaskConfig<StartUpTask>(t => t.AccountSwitchEnabled == value, t => t.AccountSwitchEnabled = value);
-    }
-
-    // UI 绑定的方法
-    [UsedImplicitly]
-    public async void AccountSwitchManualRun()
-    {
-        if (TaskSettingVisibilityInfo.CurrentTask is not StartUpTask startUp)
-        {
-            Instances.TaskQueueViewModel.AddLog("Current task is not StartUpTask", UiLogColor.Error);
-            return;
-        }
-        var task = new StartUpTask() { AccountSwitchEnabled = true, AccountName = startUp.AccountName };
-        await Instances.TaskQueueViewModel.LinkStartWithTasks([task]);
-    }
 
     public void ProcSubTaskMsg(AsstMsg msg, AsstSubTaskMsg? details)
     {
@@ -86,16 +57,17 @@ public class StartUpTaskUserControlModel : TaskSettingsViewModel, StartUpTaskUse
     {
         (bool? IsSuccess, IEnumerable<int> TaskId) ITaskQueueModelSerialize.Serialize(BaseTask? baseTask, int? taskId)
         {
-            if (baseTask is not StartUpTask startUp)
+            if (baseTask is not StartUpTask)
             {
                 return (null, []);
             }
 
             var clientType = SettingsViewModel.GameSettings.ClientType;
+            var accountSwitch = SettingsViewModel.AccountSwitchSettings;
             var accountName = !SettingsViewModel.ConnectSettings.IsPCConnectConfig &&
                 clientType is ClientType.Official or ClientType.Bilibili or ClientType.Txwy or ClientType.KR &&
-                startUp.AccountSwitchEnabled is true
-                    ? startUp.AccountName
+                accountSwitch.AccountSwitchEnabled
+                    ? accountSwitch.AccountName
                     : string.Empty;
 
             var task = new AsstStartUpTask() {

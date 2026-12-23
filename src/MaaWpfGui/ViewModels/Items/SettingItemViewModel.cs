@@ -59,7 +59,8 @@ public class SettingItemViewModel : PropertyChangedBase
         or nameof(SettingKey.PerformanceSettings)
         or nameof(SettingKey.RemoteControlSettings)
         or nameof(SettingKey.ThirdPartyServiceSettings)
-        or nameof(SettingKey.HotKeySettings);
+        or nameof(SettingKey.HotKeySettings)
+        or nameof(SettingKey.AccountSwitchSettings);
 
     // 高级分区前预留一行放置分割线，Value 仍与导航索引一一对应。
     [PropertyDependsOn(nameof(Value), nameof(IsAdvanced))]

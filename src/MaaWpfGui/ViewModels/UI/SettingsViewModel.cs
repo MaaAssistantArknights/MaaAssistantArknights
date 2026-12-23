@@ -88,6 +88,11 @@ public class SettingsViewModel : Screen
     public static StartSettingsUserControlModel StartSettings { get; } = StartSettingsUserControlModel.Instance;
 
     /// <summary>
+    /// Gets 账号切换设置 model
+    /// </summary>
+    public static AccountSwitchSettingsUserControlModel AccountSwitchSettings { get; } = AccountSwitchSettingsUserControlModel.Instance;
+
+    /// <summary>
     /// Gets 界面设置 model
     /// </summary>
     public static GuiSettingsUserControlModel GuiSettings { get; } = GuiSettingsUserControlModel.Instance;
@@ -209,6 +214,8 @@ public class SettingsViewModel : Screen
     public SettingItemViewModel ConnectionSettingsSetting => GetSettingItemByKey("ConnectionSettings");
 
     public SettingItemViewModel StartupSettingsSetting => GetSettingItemByKey("StartupSettings");
+
+    public SettingItemViewModel AccountSwitchSettingsSetting => GetSettingItemByKey("AccountSwitchSettings");
 
     public SettingItemViewModel RemoteControlSettingsSetting => GetSettingItemByKey("RemoteControlSettings");
 
@@ -1892,6 +1899,12 @@ public class SettingsViewModel : Screen
     {
         get => GetExpanderState(SettingKey.StartupSettings);
         set => SetExpanderState(SettingKey.StartupSettings, value);
+    }
+
+    public bool IsAccountSwitchSettingsExpanded
+    {
+        get => GetExpanderState(SettingKey.AccountSwitchSettings);
+        set => SetExpanderState(SettingKey.AccountSwitchSettings, value);
     }
 
     public bool IsRemoteControlSettingsExpanded

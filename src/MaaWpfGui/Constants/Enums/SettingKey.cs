@@ -50,6 +50,11 @@ public enum SettingKey
     StartupSettings,
 
     /// <summary>
+    /// 账号切换设置。
+    /// </summary>
+    AccountSwitchSettings,
+
+    /// <summary>
     /// 远程控制设置。
     /// </summary>
     RemoteControlSettings,

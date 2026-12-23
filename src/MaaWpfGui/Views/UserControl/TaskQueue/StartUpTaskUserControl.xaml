@@ -22,40 +22,6 @@
     s:View.ActionTarget="{Binding}"
     mc:Ignorable="d">
     <StackPanel>
-        <StackPanel d:Visibility="Visible" Visibility="{c:Binding 'ConnectConfig != enums:ConnectConfig.PC', Source={x:Static settings_vms:ConnectSettingsUserControlModel.Instance}}">
-            <StackPanel d:Visibility="Visible" Visibility="{c:Binding 'ClientType == enums:ClientType.Official or ClientType == enums:ClientType.Bilibili or ClientType == enums:ClientType.Txwy or ClientType == enums:ClientType.KR', Source={x:Static settings_vms:GameSettingsUserControlModel.Instance}}">
-                <StackPanel
-                    Margin="0,5"
-                    HorizontalAlignment="Left"
-                    Orientation="Horizontal">
-                    <CheckBox Content="{DynamicResource Connection.AccountSwitch}" IsChecked="{Binding AccountSwitchEnabled}" />
-                    <controls:TooltipBlock TooltipText="{DynamicResource Connection.AccountSwitch.Tip}" />
-                </StackPanel>
-                <Grid Margin="0,5" Visibility="{c:Binding AccountSwitchEnabled}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBox
-                        Grid.Column="0"
-                        hc:BorderElement.CornerRadius="4,0,0,4"
-                        IsReadOnly="{c:Binding !Run.Idle,
-                                               Source={x:Static helper:Instances.SettingsViewModel}}"
-                        Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button
-                        Grid.Column="1"
-                        Padding="12,1,12,1"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Bottom"
-                        hc:BorderElement.CornerRadius="0,4,4,0"
-                        BorderThickness="0,1,1,1"
-                        Command="{s:Action AccountSwitchManualRun}"
-                        Content="{DynamicResource Connection.AccountSwitch.ManualRun}"
-                        IsEnabled="{c:Binding 'AccountName != &quot;&quot;'}" />
-                </Grid>
-            </StackPanel>
-        </StackPanel>
-
         <controls:TextBlock
             Margin="0,5"
             HorizontalAlignment="Center"

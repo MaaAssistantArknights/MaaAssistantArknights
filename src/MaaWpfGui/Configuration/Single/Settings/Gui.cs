@@ -33,6 +33,7 @@ public partial class Gui : NotifyPropertyChangedWithValue
         ThirdParty.PropertyChanged += Handler.OnPropertyChangedFactory(prefix + nameof(ThirdParty) + ".");
         ConnectSettings.EventBinding(prefix + nameof(ConnectSettings) + ".");
         StartUpSettings.PropertyChanged += Handler.OnPropertyChangedFactory(prefix + nameof(StartUpSettings) + ".");
+        AccountSwitchSettings.PropertyChanged += Handler.OnPropertyChangedFactory(prefix + nameof(AccountSwitchSettings) + ".");
     }
 
     [JsonInclude]
@@ -55,6 +56,9 @@ public partial class Gui : NotifyPropertyChangedWithValue
 
     [JsonInclude]
     public StartUpSettings StartUpSettings { get; private set; } = new();
+
+    [JsonInclude]
+    public AccountSwitchSettings AccountSwitchSettings { get; private set; } = new();
 
     public string WindowTitlePrefix { get; set; } = string.Empty;
 
