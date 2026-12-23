@@ -2255,13 +2255,25 @@
     "ReceiveMail": {
         "action": "ClickSelf",
         "roi": [980, 580, 300, 140],
-        "next": ["ReceivedAllMail", "ReceiveMail@LoadingText", "CloseTaskMail"]
+        "next": ["CloseMailReward", "ReceivedAllMail", "ReceiveMail@LoadingText", "CloseTaskMail"]
     },
     "ReceivedAllMail": {
         "roi": [909, 33, 166, 165],
         "method": "HSVCount",
         "colorScales": [[250, 255]],
-        "next": ["ReceivedAllMail@LoadingText", "Home@QuickSwitch@ToHome#next", "Home@ReturnButtons#next"]
+        "next": [
+            "CloseMailReward",
+            "ReceivedAllMail@LoadingText",
+            "Home@QuickSwitch@ToHome#next",
+            "Home@ReturnButtons#next"
+        ]
+    },
+    "CloseMailReward": {
+        "baseTask": "CreditShop-Bought",
+        "template": "ItemObtainedIcon.png",
+        "doc": "收邮件后识别 ｢获得物资｣ 弹窗并循环点击关闭，避免右上角提示图标先被 ReceivedAllMail 命中后漏关弹窗导致无法返回主界面",
+        "maxTimes": 10,
+        "next": ["#self", "ReceiveMail", "Home@QuickSwitch@ToHome#next", "Home@ReturnButtons#next"]
     },
     "CloseTaskMail": {
         "baseTask": "CloseTaskAward",
