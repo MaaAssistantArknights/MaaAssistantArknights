@@ -980,6 +980,12 @@
         "algorithm": "JustReturn",
         "next": ["BlackFlow@Roguelike@Event-NodeCompleted"]
     },
+    "BlackFlow@Roguelike@MapNodeName": {
+        "Doc": "地图节点名称 OCR 的替换表，外服在此将当地名称替换为 manifest.json 中的中文节点名称。",
+        "algorithm": "OcrDetect",
+        "ocrReplace": [],
+        "text": []
+    },
     "BlackFlow@Roguelike@MapPrepare": {
         "algorithm": "JustReturn",
         "next": [
