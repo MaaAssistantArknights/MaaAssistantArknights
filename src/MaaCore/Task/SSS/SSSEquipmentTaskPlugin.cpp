@@ -1,0 +1,236 @@
+#include "SSSEquipmentTaskPlugin.h"
+
+#include <algorithm>
+#include <array>
+#include <string>
+
+#include "Config/Miscellaneous/SSSCopilotConfig.h"
+#include "Controller/Controller.h"
+#include "MaaUtils/NoWarningCV.hpp"
+#include "Task/ProcessTask.h"
+#include "Utils/Logger.hpp"
+#include "Utils/StringMisc.hpp"
+#include "Vision/OCRer.h"
+
+bool asst::SSSEquipmentTaskPlugin::verify(AsstMsg msg, const json::value& details) const
+{
+    if (msg != AsstMsg::SubTaskStart || details.get("subtask", std::string()) != "ProcessTask") {
+        return false;
+    }
+    std::string task = details.get("details", "task", std::string());
+    if (size_t pos = task.rfind('@'); pos != std::string::npos) {
+        task = task.substr(pos + 1);
+    }
+    return task == "SSSEquipmentConfirm";
+}
+
+bool asst::SSSEquipmentTaskPlugin::confirm_equipment_screen()
+{
+    LogTraceFunction;
+
+    constexpr int MaxRetries = 5;
+    for (int i = 0; i < MaxRetries && !need_exit(); ++i) {
+        OCRer analyzer(ctrler()->get_image());
+        analyzer.set_task_info("SSSEquipmentTitleOCR");
+        if (analyzer.analyze()) {
+            return true;
+        }
+        sleep(200);
+    }
+    return false;
+}
+
+bool asst::SSSEquipmentTaskPlugin::is_option_selected(const cv::Mat& image, int index, bool option_a)
+{
+    static constexpr std::array<int, 2> RowY = { 146, 375 };
+    static constexpr std::array<int, 4> ColX = { 17, 332, 647, 962 };
+    if (index < 0 || index >= 8) {
+        return false;
+    }
+
+    const int row = index / 4;
+    const int col = index % 4;
+    const Rect roi { ColX.at(col) + (option_a ? 0 : 150), RowY.at(row), 150, 20 };
+    cv::Mat cropped = make_roi(image, roi);
+    if (cropped.empty()) {
+        return false;
+    }
+    cv::Mat mask;
+    cv::inRange(cropped, cv::Scalar(170, 115, 0), cv::Scalar(255, 180, 100), mask);
+    const double ratio = static_cast<double>(cv::countNonZero(mask)) / static_cast<double>(mask.total());
+    LogDebug << __FUNCTION__ << "| Equipment option blue ratio:" << ratio << "index:" << index
+             << "option:" << (option_a ? "A" : "B");
+    return ratio > 0.5;
+}
+
+asst::SSSEquipmentTaskPlugin::StrategyType asst::SSSEquipmentTaskPlugin::recognize_current_strategy()
+{
+    OCRer analyzer(ctrler()->get_image());
+    analyzer.set_task_info("SSSStrategyCurrentOCR");
+    auto result = analyzer.analyze();
+    if (!result) {
+        return StrategyType::Unknown;
+    }
+    for (const auto& res : *result) {
+        if (res.text.find("优选") != std::string::npos) {
+            return StrategyType::Preferred;
+        }
+        if (res.text.find("自由") != std::string::npos) {
+            return StrategyType::Free;
+        }
+    }
+    return StrategyType::Unknown;
+}
+
+asst::SSSEquipmentTaskPlugin::StrategyType
+    asst::SSSEquipmentTaskPlugin::parse_target_strategy(const std::string& strategy) const
+{
+    std::string normalized = strategy;
+    for (char& ch : normalized) {
+        if (ch >= 'A' && ch <= 'Z') {
+            ch = static_cast<char>(ch - 'A' + 'a');
+        }
+    }
+    utils::string_trim(normalized);
+    if (normalized == "优选策略" || normalized == "优选" || normalized == "main strategy" ||
+        normalized == "mainstrategy" || normalized == "core" || normalized == "preferred") {
+        return StrategyType::Preferred;
+    }
+    if (normalized == "自由策略" || normalized == "自由" || normalized == "free") {
+        return StrategyType::Free;
+    }
+    return StrategyType::Unknown;
+}
+
+bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
+{
+    LogTraceFunction;
+
+    constexpr int MaxAttempts = 2;
+    for (int attempt = 0; attempt < MaxAttempts && !need_exit(); ++attempt) {
+        const StrategyType current = recognize_current_strategy();
+        if (current == StrategyType::Unknown) {
+            LogWarn << __FUNCTION__ << "| Cannot recognize current strategy";
+            sleep(200);
+            continue;
+        }
+        if (current == target) {
+            LogInfo << __FUNCTION__ << "| Current strategy already matches target";
+            return true;
+        }
+
+        if (!ProcessTask(*this, { "SSSEquipmentChangeStrategy" }).set_retry_times(0).run()) {
+            LogError << __FUNCTION__ << "| Failed to click change strategy button";
+            return false;
+        }
+
+        bool popup_found = false;
+        for (int i = 0; i < 10 && !need_exit(); ++i) {
+            OCRer analyzer(ctrler()->get_image());
+            analyzer.set_task_info("SSSStrategyPopupTitleOCR");
+            if (analyzer.analyze()) {
+                popup_found = true;
+                break;
+            }
+            sleep(200);
+        }
+        if (!popup_found) {
+            LogError << __FUNCTION__ << "| Strategy popup not found";
+            return false;
+        }
+
+        const std::string card_task =
+            target == StrategyType::Preferred ? "SSSStrategyCardPreferred" : "SSSStrategyCardFree";
+        if (!ProcessTask(*this, { card_task }).set_retry_times(0).run()) {
+            LogError << __FUNCTION__ << "| Failed to click strategy card";
+            return false;
+        }
+        sleep(300);
+
+        if (!ProcessTask(*this, { "SSSCloseStrategyPopup" }).set_retry_times(0).run()) {
+            LogError << __FUNCTION__ << "| Failed to close strategy popup";
+            return false;
+        }
+        sleep(500);
+
+        if (recognize_current_strategy() == target) {
+            LogInfo << __FUNCTION__ << "| Strategy switched successfully";
+            return true;
+        }
+        LogWarn << __FUNCTION__ << "| Strategy did not change as expected, retry";
+    }
+    return false;
+}
+
+bool asst::SSSEquipmentTaskPlugin::_run()
+{
+    LogTraceFunction;
+
+    if (!confirm_equipment_screen()) {
+        LogError << __FUNCTION__ << "| Not on equipment confirm screen, skip";
+        return false;
+    }
+
+    const auto& data = SSSCopilot.get_data();
+
+    if (!data.strategy.empty()) {
+        const StrategyType target = parse_target_strategy(data.strategy);
+        if (target == StrategyType::Unknown) {
+            LogWarn << __FUNCTION__ << "| Unknown strategy:" << data.strategy << ", skip";
+        }
+        else if (!switch_strategy(target)) {
+            LogError << __FUNCTION__ << "| Failed to switch strategy to" << data.strategy;
+            return false;
+        }
+    }
+
+    const auto& equipment = data.equipment;
+    if (equipment.empty()) {
+        return true;
+    }
+
+    const size_t count = std::min<size_t>(equipment.size(), 8);
+    for (size_t i = 0; i != count && !need_exit(); ++i) {
+        bool option_a = false;
+        bool need_select = true;
+        switch (equipment[i]) {
+        case battle::sss::EquipmentType::A:
+            option_a = true;
+            break;
+        case battle::sss::EquipmentType::B:
+            option_a = false;
+            break;
+        case battle::sss::EquipmentType::NotChoose:
+        default:
+            need_select = false;
+            break;
+        }
+        if (!need_select) {
+            continue;
+        }
+
+        const std::string option_name = option_a ? "A" : "B";
+        bool selected = is_option_selected(ctrler()->get_image(), static_cast<int>(i), option_a);
+        if (selected) {
+            LogInfo << __FUNCTION__ << "| Equipment" << i << "already selected as" << option_name;
+            continue;
+        }
+
+        const std::string task_name = "SSSEquipment-" + option_name + "-" + std::to_string(i);
+        for (int attempt = 0; attempt < 2 && !selected && !need_exit(); ++attempt) {
+            if (!ProcessTask(*this, { task_name }).set_retry_times(0).run()) {
+                LogError << __FUNCTION__ << "| Failed to select equipment" << i << option_name;
+                return false;
+            }
+            sleep(200);
+            selected = is_option_selected(ctrler()->get_image(), static_cast<int>(i), option_a);
+        }
+        if (!selected) {
+            LogError << __FUNCTION__ << "| Equipment" << i << "not selected after click" << option_name;
+            return false;
+        }
+    }
+
+    sleep(300);
+    return true;
+}

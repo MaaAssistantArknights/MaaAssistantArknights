@@ -408,6 +408,7 @@
     <system:String x:Key="Asst.Copilot.OperboxDataParseFailed">{key=OperBox.Title}資料解析失敗</system:String>
     <system:String x:Key="Asst.Copilot.OperboxMatched">預匹配的{key=Game.Operator}（組）：</system:String>
     <system:String x:Key="Asst.Copilot.SSSGamePass">保全通關啦！</system:String>
+    <system:String x:Key="Asst.Copilot.SSSToolMenInsufficient">保全派駐工具人不足：{0}{1}位需要 {2} 名，僅找到 {3} 名，請培養更多符合條件的{key=Game.Operator}、調整作業的 tool_men 要求或補充編隊後重試</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">不支援的關卡，請檢查關卡名稱或前往 ｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ 嘗試更新資源版本！</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">不支援的關卡 {0}，如果是新活動的關卡，請等待地圖資源更新後再使用自動戰鬥</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">追加自訂{key=Game.Operator}名稱無效：{0}，請檢查拼寫</system:String>
@@ -1073,6 +1074,8 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Copilot.TasksWithEmptyName">存在關卡名稱為空的作業</system:String>
     <system:String x:Key="Copilot.ThanksForLikeWebJson">感謝評價！\n網頁已經開放評論區，歡迎前往留下您的評論！</system:String>
     <system:String x:Key="Copilot.Title">自動戰鬥</system:String>
+    <system:String x:Key="Copilot.ToolMenGround">地面</system:String>
+    <system:String x:Key="Copilot.ToolMenHigh">高台</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">共 {0} 名{key=Game.Operator}</system:String>
     <system:String x:Key="Copilot.UnsupportedSkill">{0} 不支援技能 {1}, 不再選擇技能</system:String>
     <system:String x:Key="Copilot.Usage.Tip">

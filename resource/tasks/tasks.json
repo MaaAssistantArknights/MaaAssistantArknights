@@ -5368,6 +5368,165 @@
         "text": ["装备确认"],
         "roi": [992, 576, 288, 144]
     },
+    "SSSEquipment-A-0": {
+        "Doc": "保全派驻战术装备第 1 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [33, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-0": {
+        "Doc": "保全派驻战术装备第 1 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [182, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-1": {
+        "Doc": "保全派驻战术装备第 2 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [348, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-1": {
+        "Doc": "保全派驻战术装备第 2 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [497, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-2": {
+        "Doc": "保全派驻战术装备第 3 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [663, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-2": {
+        "Doc": "保全派驻战术装备第 3 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [812, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-3": {
+        "Doc": "保全派驻战术装备第 4 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [978, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-3": {
+        "Doc": "保全派驻战术装备第 4 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1127, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-4": {
+        "Doc": "保全派驻战术装备第 5 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [33, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-4": {
+        "Doc": "保全派驻战术装备第 5 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [182, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-5": {
+        "Doc": "保全派驻战术装备第 6 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [348, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-5": {
+        "Doc": "保全派驻战术装备第 6 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [497, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-6": {
+        "Doc": "保全派驻战术装备第 7 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [663, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-6": {
+        "Doc": "保全派驻战术装备第 7 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [812, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-7": {
+        "Doc": "保全派驻战术装备第 8 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [978, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-7": {
+        "Doc": "保全派驻战术装备第 8 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1127, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipmentTitleOCR": {
+        "Doc": "保全派驻装备确认界面标题识别",
+        "algorithm": "OcrDetect",
+        "text": ["请确认战术装备配置", "战术装备配置"],
+        "roi": [0, 0, 1280, 220]
+    },
+    "SSSStrategyCurrentOCR": {
+        "Doc": "保全派驻当前策略识别",
+        "algorithm": "OcrDetect",
+        "text": ["优选策略", "自由策略"],
+        "roi": [225, 585, 205, 45]
+    },
+    "SSSEquipmentChangeStrategy": {
+        "Doc": "保全派驻更换策略按钮",
+        "algorithm": "OcrDetect",
+        "action": "ClickSelf",
+        "text": ["更换策略"],
+        "roi": [40, 575, 150, 55],
+        "postDelay": 500
+    },
+    "SSSStrategyPopupTitleOCR": {
+        "Doc": "保全派驻策略选择弹窗标题识别",
+        "algorithm": "OcrDetect",
+        "text": ["请选择干员的调配方式", "干员的调配方式"],
+        "roi": [200, 50, 880, 140]
+    },
+    "SSSStrategyCardPreferred": {
+        "Doc": "保全派驻策略弹窗选择优选策略",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [380, 320, 190, 160],
+        "postDelay": 300
+    },
+    "SSSStrategyCardFree": {
+        "Doc": "保全派驻策略弹窗选择自由策略",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [690, 320, 200, 160],
+        "postDelay": 300
+    },
+    "SSSCloseStrategyPopup": {
+        "Doc": "保全派驻点击策略弹窗外部关闭",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [610, 90, 60, 30],
+        "postDelay": 500
+    },
     "SSSTeamConfirm": {
         "action": "ClickSelf",
         "algorithm": "OcrDetect",

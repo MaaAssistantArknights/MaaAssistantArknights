@@ -408,6 +408,7 @@
     <system:String x:Key="Asst.Copilot.OperboxDataParseFailed">{key=OperBox.Title} 데이터 분석 실패</system:String>
     <system:String x:Key="Asst.Copilot.OperboxMatched">사전 매칭된 {key=Game.Operator}(그룹):</system:String>
     <system:String x:Key="Asst.Copilot.SSSGamePass">보안 파견 클리어!</system:String>
+    <system:String x:Key="Asst.Copilot.SSSToolMenInsufficient">보안 파견 도구 {key=Game.Operator} 부족: {0} {1} 자리 {2}명 필요, {3}명만 발견됨. 조건에 맞는 {key=Game.Operator}를 육성하거나, 작업의 tool_men 요구 사항을 조정하거나, 편성을 보충한 뒤 다시 시도하세요</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">지원되지 않는 스테이지입니다. 스테이지 이름을 확인하거나 ｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ 로 이동하여 리소스 버전을 업데이트해 보세요!</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">미지원 스테이지 {0}. 신규 이벤트 스테이지인 경우 지도 리소스 업데이트 후 자동 전투를 사용할 수 있습니다</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">추가된 커스텀 {key=Game.Operator} 이름이 유효하지 않음: {0}, 철자를 확인하세요</system:String>
@@ -1074,6 +1075,8 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Copilot.TasksWithEmptyName">스테이지 이름이 비어 있는 작업이 있습니다</system:String>
     <system:String x:Key="Copilot.ThanksForLikeWebJson">감사합니다!\n웹사이트에 댓글을 남길 수도 있으니 의견을 남겨 주세요!</system:String>
     <system:String x:Key="Copilot.Title">자동지휘</system:String>
+    <system:String x:Key="Copilot.ToolMenGround">지상</system:String>
+    <system:String x:Key="Copilot.ToolMenHigh">고지대</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">총 {0}명의 {key=Game.Operator}</system:String>
     <system:String x:Key="Copilot.UnsupportedSkill">{0}은 {1} 스킬을 지원하지 않으므로, 스킬이 선택되지 않음</system:String>
     <system:String x:Key="Copilot.Usage.Tip">

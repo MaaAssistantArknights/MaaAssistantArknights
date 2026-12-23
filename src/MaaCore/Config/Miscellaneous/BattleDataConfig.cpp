@@ -134,9 +134,60 @@ std::vector<std::string> asst::BattleDataConfig::get_related_tokens(battle::Role
     return result;
 }
 
-asst::battle::SubRole asst::BattleDataConfig::get_subrole_type(const std::string& subrole_name)
+asst::battle::SubRole asst::BattleDataConfig::get_subrole_type(const std::string& subrole_name) const
 {
     if (const auto iter = SubRoleNameToSubRole.find(subrole_name); iter != SubRoleNameToSubRole.end()) {
+        return iter->second;
+    }
+    static const std::unordered_map<std::string, battle::SubRole> ChineseNameToSubRole = {
+        { "尖兵", battle::SubRole::Pioneer_Pioneer },        { "冲锋手", battle::SubRole::Pioneer_Charger },
+        { "战术家", battle::SubRole::Pioneer_Tactician },    { "执旗手", battle::SubRole::Pioneer_Bearer },
+        { "情报官", battle::SubRole::Pioneer_Agent },        { "策士", battle::SubRole::Pioneer_Counsellor },
+        { "强攻手", battle::SubRole::Warrior_Centurion },    { "斗士", battle::SubRole::Warrior_Fighter },
+        { "术战者", battle::SubRole::Warrior_ArtsFighter },  { "教官", battle::SubRole::Warrior_Instructor },
+        { "领主", battle::SubRole::Warrior_Lord },           { "剑豪", battle::SubRole::Warrior_Sword },
+        { "武者", battle::SubRole::Warrior_Musha },          { "无畏者", battle::SubRole::Warrior_Fearless },
+        { "收割者", battle::SubRole::Warrior_Reaper },       { "解放者", battle::SubRole::Warrior_Liberator },
+        { "重剑手", battle::SubRole::Warrior_Crusher },      { "撼地者", battle::SubRole::Warrior_Hammer },
+        { "本源近卫", battle::SubRole::Warrior_Primguard },  { "佣兵", battle::SubRole::Warrior_Mercenary },
+        { "铁卫", battle::SubRole::Tank_Protector },         { "守护者", battle::SubRole::Tank_Guardian },
+        { "不屈者", battle::SubRole::Tank_Unyield },         { "驭法铁卫", battle::SubRole::Tank_ArtsProtector },
+        { "决战者", battle::SubRole::Tank_Duelist },         { "要塞", battle::SubRole::Tank_Fortress },
+        { "哨戒铁卫", battle::SubRole::Tank_ShotProtector }, { "本源铁卫", battle::SubRole::Tank_PrimProtector },
+        { "速射手", battle::SubRole::Sniper_FastShot },      { "重射手", battle::SubRole::Sniper_CloseRange },
+        { "炮手", battle::SubRole::Sniper_AoeSniper },       { "神射手", battle::SubRole::Sniper_LongRange },
+        { "散射手", battle::SubRole::Sniper_ReaperRange },   { "攻城手", battle::SubRole::Sniper_SiegeSniper },
+        { "投掷手", battle::SubRole::Sniper_Bombarder },     { "猎手", battle::SubRole::Sniper_Hunter },
+        { "回环射手", battle::SubRole::Sniper_LoopShooter }, { "裂空炮手", battle::SubRole::Sniper_SkyBreaker },
+        { "中坚术师", battle::SubRole::Caster_CoreCaster },  { "扩散术师", battle::SubRole::Caster_SplashCaster },
+        { "驭械术师", battle::SubRole::Caster_Funnel },      { "阵法术师", battle::SubRole::Caster_Phalanx },
+        { "秘术师", battle::SubRole::Caster_Mystic },        { "链术师", battle::SubRole::Caster_Chain },
+        { "轰击术师", battle::SubRole::Caster_BlastCaster }, { "本源术师", battle::SubRole::Caster_PrimCaster },
+        { "塑灵术师", battle::SubRole::Caster_SoulCaster },  { "医师", battle::SubRole::Medic_Physician },
+        { "群愈师", battle::SubRole::Medic_RingHealer },     { "疗养师", battle::SubRole::Medic_Healer },
+        { "行医", battle::SubRole::Medic_WanderMedic },      { "咒愈师", battle::SubRole::Medic_IncantationMedic },
+        { "链愈师", battle::SubRole::Medic_ChainHealer },    { "守望者", battle::SubRole::Medic_Watchman },
+        { "凝滞师", battle::SubRole::Support_Slower },       { "削弱者", battle::SubRole::Support_Underminer },
+        { "吟游者", battle::SubRole::Support_Bard },         { "护佑者", battle::SubRole::Support_Blessing },
+        { "召唤师", battle::SubRole::Support_Summoner },     { "工匠", battle::SubRole::Support_Craftsman },
+        { "巫役", battle::SubRole::Support_Ritualist },      { "游击手", battle::SubRole::Support_SupportiveRanger },
+        { "处决者", battle::SubRole::Special_Executor },     { "推击手", battle::SubRole::Special_Pusher },
+        { "伏击客", battle::SubRole::Special_Stalker },      { "钩索师", battle::SubRole::Special_HookMaster },
+        { "怪杰", battle::SubRole::Special_Geek },           { "行商", battle::SubRole::Special_Merchant },
+        { "陷阱师", battle::SubRole::Special_Traper },       { "傀儡师", battle::SubRole::Special_DollKeeper },
+        { "炼金师", battle::SubRole::Special_Alchemist },    { "巡空者", battle::SubRole::Special_SkyWalker },
+        { "调度者", battle::SubRole::Special_Dispatcher },
+    };
+    if (const auto iter = ChineseNameToSubRole.find(subrole_name); iter != ChineseNameToSubRole.end()) {
+        return iter->second;
+    }
+    std::string normalized = subrole_name;
+    for (char& ch : normalized) {
+        if (ch >= 'A' && ch <= 'Z') {
+            ch = static_cast<char>(ch - 'A' + 'a');
+        }
+    }
+    if (const auto iter = SubRoleNameToSubRole.find(normalized); iter != SubRoleNameToSubRole.end()) {
         return iter->second;
     }
     return battle::SubRole::Unknown;

@@ -5,6 +5,7 @@
 #include "Task/Miscellaneous/BattleFormationTask.h"
 #include "Task/ProcessTask.h"
 #include "Task/SSS/SSSDropRewardsTaskPlugin.h"
+#include "Task/SSS/SSSEquipmentTaskPlugin.h"
 #include "Task/SSS/SSSStageManagerTask.h"
 #include "Utils/Logger.hpp"
 #include "Utils/Platform.hpp"
@@ -20,9 +21,11 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
     m_begin_task_ptr->set_tasks({ inst_string() + "@SSSBegin", "SSSStartFighting" })
         .set_times_limit("SSSStartFighting", 0)
         .set_ignore_error(false);
+    m_begin_task_ptr->register_plugin<SSSEquipmentTaskPlugin>()->set_retry_times(0);
     m_subtasks.emplace_back(m_begin_task_ptr);
 
     m_formation_task_ptr->set_data_resource(BattleFormationTask::DataResource::SSSCopilot);
+    m_formation_task_ptr->set_retry_times(0);
     m_subtasks.emplace_back(m_formation_task_ptr);
 
     auto start_2_tp = std::make_shared<ProcessTask>(callback, inst, TaskType);
@@ -59,21 +62,15 @@ bool asst::SSSCopilotTask::set_params(const json::value& params)
         Task.get<OcrTaskInfo>(inst_string() + "@SSSBuffChoose")->text = { buff };
     }
 
-    // bool with_formation = params.get("formation", false);
-    // m_formation_task_ptr->set_enable(with_formation);
-
-    // std::string support_unit_name = params.get("support_unit_name", std::string());
-    // m_formation_task_ptr->set_support_unit_name(std::move(support_unit_name));
-
-    // BattleFormationTask::AdditionalFormation additional_formation {
-    //     .filter = BattleFormationTask::Filter::Cost,
-    //     .double_click_filter = true,
-    //     .role_counts = SSSCopilot.get_data().tool_men,
-    // };
-    // m_formation_task_ptr->append_additional_formation(std::move(additional_formation));
-
-    // 暂时不支持自动编队
-    m_formation_task_ptr->set_enable(false);
+    const auto& sss_data = SSSCopilot.get_data();
+    bool has_tool_men = false;
+    for (const auto& [role, count] : sss_data.tool_men) {
+        if (count.total() > 0) {
+            has_tool_men = true;
+            break;
+        }
+    }
+    m_formation_task_ptr->set_enable(!sss_data.groups.empty() || has_tool_men);
 
     size_t loop_times = params.get("loop_times", 1);
     if (loop_times > 1) {

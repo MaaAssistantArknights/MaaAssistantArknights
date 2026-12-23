@@ -2053,6 +2053,23 @@ public class AsstProxy
                             AchievementTrackerHelper.Instance.Unlock(AchievementIds.Irreplaceable);
                         }
                     }
+                    else if (why == "SSSToolMenInsufficient")
+                    {
+                        var role = details["details"]?["role"]?.ToString() ?? string.Empty;
+                        var roleName = Enum.TryParse<OperatorRole>(role, true, out var roleEnum)
+                            ? LocalizationHelper.GetString(roleEnum.LocalizationKey())
+                            : role;
+                        var location = details["details"]?["location"]?.ToString() ?? string.Empty;
+                        var locationName = location == "high"
+                            ? LocalizationHelper.GetString("Copilot.ToolMenHigh")
+                            : LocalizationHelper.GetString("Copilot.ToolMenGround");
+                        var required = details["details"]?["required"]?.ToObject<int>() ?? 0;
+                        var found = details["details"]?["found"]?.ToObject<int>() ?? 0;
+                        Instances.CopilotViewModel.AddLog(
+                            LocalizationHelper.GetStringFormat("Asst.Copilot.SSSToolMenInsufficient", roleName, locationName, required, found),
+                            UiLogColor.Error,
+                            showTime: false);
+                    }
                     break;
                 }
             case "CopilotTask":

@@ -173,12 +173,13 @@ public:
 
     const std::unordered_set<std::string>& get_drones_confusing() const noexcept { return m_drones_confusing; }
 
+    // 按 subProfessionId（英文，大小写不敏感）或中文子职业名查询 SubRole，找不到返回 Unknown
+    battle::SubRole get_subrole_type(const std::string& subrole_name) const;
+
 protected:
     virtual bool parse(const json::value& json) override;
 
 private:
-    battle::SubRole get_subrole_type(const std::string& subrole_name);
-
     using OperList = std::vector<std::shared_ptr<battle::OperProps>>;
 
     const OperList& lookup_opers(battle::Role role, const std::string& name) const

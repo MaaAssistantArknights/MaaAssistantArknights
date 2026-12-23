@@ -18,6 +18,9 @@ public:
         return m_data.stages_data.at(name);
     }
 
+    // 黑名单支持干员名、职业名、子职业分支名（中英文），命中任意一项即视为黑名单
+    bool is_blacklisted(battle::Role role, const std::string& name) const;
+
     void clear();
 
 protected:

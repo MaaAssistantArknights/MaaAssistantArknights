@@ -579,6 +579,7 @@ struct CombatData : public copilot::CombatData
 {
     std::vector</*const*/ Strategy> strategies; // 按顺序存储的 strategies
     bool draw_as_possible = false;
+    bool ranged_on_ground = false;              // 地图机制允许高台干员部署在地面
     int retry_times = 0;
     std::vector<std::string> order_of_drops;
 };
@@ -590,6 +591,20 @@ enum class EquipmentType
     B,
 };
 
+struct ToolMenPriority
+{
+    std::string name;
+    int skill = 0;
+};
+
+struct ToolMenCount
+{
+    int ground = 0;
+    int high = 0;
+
+    int total() const noexcept { return ground + high; }
+};
+
 struct CompleteData
 {
     copilot::BasicInfo info;
@@ -599,7 +614,8 @@ struct CompleteData
     std::string strategy;
 
     copilot::OperUsageGroups groups;
-    RoleCounts tool_men;
+    std::unordered_map<Role, ToolMenCount> tool_men;
+    std::unordered_map<Role, std::vector<ToolMenPriority>> tool_men_priority;
     std::vector<std::string> order_of_drops;
     std::unordered_set<std::string> blacklist;
 

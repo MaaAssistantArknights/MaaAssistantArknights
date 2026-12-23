@@ -1,5 +1,7 @@
 #include "SSSCopilotConfig.h"
 
+#include <algorithm>
+#include <initializer_list>
 #include <meojson/json.hpp>
 
 #include "Config/Miscellaneous/BattleDataConfig.h"
@@ -9,6 +11,53 @@
 
 using namespace asst::battle;
 using namespace asst::battle::sss;
+
+static std::unordered_map<Role, ToolMenCount> parse_sss_tool_men(const json::value& value)
+{
+    std::unordered_map<Role, ToolMenCount> result;
+    if (!value.is_object()) {
+        LogError << __FUNCTION__ << "| tool_men is not an object";
+        return result;
+    }
+    for (const auto& [role_name, count_json] : value.as_object()) {
+        const Role role = get_role_type(role_name);
+        if (role == Role::Unknown) {
+            LogError << __FUNCTION__ << "| Unknown role name in tool_men:" << role_name;
+            continue;
+        }
+        ToolMenCount count;
+        if (count_json.is_number()) {
+            const int number = std::max(0, count_json.as_integer());
+            if (get_role_usual_location(role) == LocationType::Ranged) {
+                count.high = number;
+            }
+            else {
+                count.ground = number;
+            }
+        }
+        else if (count_json.is_object()) {
+            auto read_count = [&count_json](std::initializer_list<const char*> keys) -> int {
+                for (const char* key : keys) {
+                    if (auto opt = count_json.find<int>(key)) {
+                        return std::max(0, *opt);
+                    }
+                }
+                return 0;
+            };
+            count.ground = read_count({ "ground", "Ground", "GROUND", "地面" });
+            count.high = read_count({ "high", "High", "HIGH", "高台" });
+        }
+        else {
+            LogError << __FUNCTION__ << "| Invalid tool_men value for role:" << role_name;
+            continue;
+        }
+        if (count.total() <= 0) {
+            continue;
+        }
+        result[role] = count;
+    }
+    return result;
+}
 
 void asst::SSSCopilotConfig::clear()
 {
@@ -31,7 +80,36 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
 
     m_data.buff = json.get("buff", std::string());
     m_data.strategy = json.get("strategy", std::string());
-    m_data.tool_men = CopilotConfig::parse_role_counts(json.at("tool_men"));
+    m_data.tool_men = parse_sss_tool_men(json.at("tool_men"));
+
+    if (auto priority_opt = json.find<json::object>("tool_men_priority")) {
+        for (const auto& [role_name, priority_list] : priority_opt.value()) {
+            const Role role = get_role_type(role_name);
+            if (role == Role::Unknown || role == Role::Drone) {
+                LogError << __FUNCTION__ << "| Invalid role in tool_men_priority:" << role_name;
+                continue;
+            }
+            if (!priority_list.is_array()) {
+                LogError << __FUNCTION__ << "| tool_men_priority of" << role_name << "is not an array";
+                continue;
+            }
+            auto& priorities = m_data.tool_men_priority[role];
+            for (const auto& priority_info : priority_list.as_array()) {
+                if (!priority_info.is_object()) {
+                    LogError << __FUNCTION__ << "| Invalid tool_men_priority entry of" << role_name;
+                    continue;
+                }
+                ToolMenPriority priority;
+                priority.name = priority_info.get("name", std::string());
+                priority.skill = priority_info.get("skill", 0);
+                if (priority.name.empty()) {
+                    LogWarn << __FUNCTION__ << "| Empty tool_men_priority name of" << role_name;
+                    continue;
+                }
+                priorities.emplace_back(std::move(priority));
+            }
+        }
+    }
 
     if (auto equipment_opt = json.find<json::array>("equipment")) {
         static const std::unordered_map<std::string, EquipmentType> Equipment {
@@ -65,6 +143,7 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
         CombatData stage_data;
         stage_data.info = CopilotConfig::parse_basic_info(stage);
         stage_data.draw_as_possible = stage.at("draw_as_possible").as_boolean();
+        stage_data.ranged_on_ground = stage.get("ranged_on_ground", false);
 
         if (auto actions = CopilotConfig::parse_actions(stage)) {
             stage_data.actions = std::move(*actions);
@@ -94,4 +173,37 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
     }
 
     return true;
+}
+
+bool asst::SSSCopilotConfig::is_blacklisted(battle::Role role, const std::string& name) const
+{
+    if (name.empty() || m_data.blacklist.empty()) {
+        return false;
+    }
+    if (m_data.blacklist.contains(name)) {
+        return true;
+    }
+
+    const auto props = BattleData.find_opers(role, name);
+    if (props.empty()) {
+        return false;
+    }
+
+    for (const std::string& black : m_data.blacklist) {
+        if (const Role black_role = get_role_type(black); black_role != Role::Unknown) {
+            if (std::ranges::any_of(props, [black_role](const auto& prop) {
+                    return prop && prop->role == black_role;
+                })) {
+                return true;
+            }
+        }
+        if (const SubRole black_sub_role = BattleData.get_subrole_type(black); black_sub_role != SubRole::Unknown) {
+            if (std::ranges::any_of(props, [black_sub_role](const auto& prop) {
+                    return prop && prop->sub_role == black_sub_role;
+                })) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
