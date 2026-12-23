@@ -1927,7 +1927,7 @@ bool ocr_replace_overseas(const fs::path& input_dir, const fs::path& tasks_base_
     std::unordered_map</*id*/ std::string, /*name*/ std::string> encounter_names;
     std::unordered_map</*id*/ std::string, /*name*/ std::string> char_names;
 
-    bool remove_spaces = input_dir.string().ends_with("kr\\gamedata\\excel");
+    bool remove_spaces = input_dir.generic_string().ends_with("kr/gamedata/excel");
 
     std::string name_buffer; // Reused string buffer
 
@@ -1984,7 +1984,7 @@ bool ocr_replace_overseas(const fs::path& input_dir, const fs::path& tasks_base_
             }
 
             name_buffer = encounter_obj["title"].as_string();
-            if (remove_spaces || input_dir.string().ends_with("en\\gamedata\\excel")) {
+            if (remove_spaces || input_dir.generic_string().ends_with("en/gamedata/excel")) {
                 name_buffer.erase(std::remove(name_buffer.begin(), name_buffer.end(), ' '), name_buffer.end());
             }
             encounter_names.emplace(id, name_buffer);
