@@ -409,7 +409,7 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
         (Theme.Sarkaz, "Roguelike.Theme.Sarkaz"),
         (Theme.JieGarden, "Roguelike.Theme.JieGarden"),
         (Theme.BlackFlow, "Roguelike.Theme.BlackFlow")
-            .WithSecondaryKey("Common.NotAdapted", () => SettingsViewModel.GameSettings.ClientType is not (ClientType.Official or ClientType.Bilibili)));
+            .WithSecondaryKey("Common.NotAdapted", () => SettingsViewModel.GameSettings.ClientType is not (ClientType.Official or ClientType.Bilibili or ClientType.JP)));
 
     /// <summary>
     /// Gets or sets the Roguelike theme.
