@@ -8,6 +8,13 @@
         "postDelay": 500,
         "next": ["#next"]
     },
+    "BlackFlow@Roguelike@CultivateConfirm": {
+        "algorithm": "OcrDetect",
+        "text": ["育成する"],
+        "roi": [805, 483, 366, 64],
+        "fullMatch": true,
+        "action": "ClickSelf"
+    },
     "BlackFlow@Roguelike@CultivateHarvestItems": {
         "ocrReplace": [
             [" ", ""],
@@ -16,6 +23,39 @@
             ["^揺りかごの中の犬$", "襁褓中的狗"],
             ["^揺りかごの中のケルベロス$", "襁褓三头犬"]
         ]
+    },
+    "BlackFlow@Roguelike@CultivateHasSeeds": {
+        "baseTask": "BlackFlow@Roguelike@CultivateHeldSeedCount",
+        "text": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+        "fullMatch": true,
+        "next": ["BlackFlow@Roguelike@CultivateStartButton-Enter"]
+    },
+    "BlackFlow@Roguelike@CultivateNoSeeds": {
+        "baseTask": "BlackFlow@Roguelike@CultivateHeldSeedCount",
+        "text": ["0"],
+        "fullMatch": true,
+        "next": ["BlackFlow@Roguelike@CultivateLeave-Enter"]
+    },
+    "BlackFlow@Roguelike@CultivateRefresh": {
+        "algorithm": "OcrDetect",
+        "text": ["更新", "リセット", "再入荷", "入替", "入れ替え"],
+        "roi": [245, 154, 160, 72],
+        "fullMatch": true,
+        "action": "ClickSelf"
+    },
+    "BlackFlow@Roguelike@CultivateRefresh-Enter": {
+        "next": [
+            "BlackFlow@Roguelike@CultivateRefresh",
+            "BlackFlow@Roguelike@CultivateNoSeeds",
+            "BlackFlow@Roguelike@CultivateHasSeeds"
+        ]
+    },
+    "BlackFlow@Roguelike@CultivateRefreshConfirm": {
+        "algorithm": "OcrDetect",
+        "text": ["確認", "確定"],
+        "roi": [751, 409, 483, 157],
+        "fullMatch": true,
+        "action": "ClickSelf"
     },
     "BlackFlow@Roguelike@CultivateSellItems": {
         "ocrReplace": [
@@ -56,7 +96,13 @@
         "text": ["種子"]
     },
     "BlackFlow@Roguelike@CultivateStartButton": {
-        "text": ["育成開始", "育成を開始"]
+        "text": ["育成開始"]
+    },
+    "BlackFlow@Roguelike@CultivateToggleToBuy": {
+        "specificRect": [1137, 123, 65, 25]
+    },
+    "BlackFlow@Roguelike@CultivateToggleToSell": {
+        "specificRect": [1000, 123, 65, 25]
     },
     "BlackFlow@Roguelike@EnteredPageClassification": {
         "ocrReplace": [
@@ -203,6 +249,27 @@
             "BlackFlow@Roguelike@NextLevel"
         ]
     },
+    "BlackFlow@Roguelike@ScrapTradeCultivateConfirm": {
+        "algorithm": "OcrDetect",
+        "text": ["育成する"],
+        "roi": [805, 483, 366, 64],
+        "fullMatch": true,
+        "action": "ClickSelf"
+    },
+    "BlackFlow@Roguelike@ScrapTradeRefresh": {
+        "algorithm": "OcrDetect",
+        "text": ["更新", "リセット", "再入荷", "入替", "入れ替え"],
+        "roi": [245, 154, 160, 72],
+        "fullMatch": true,
+        "action": "ClickSelf"
+    },
+    "BlackFlow@Roguelike@ScrapTradeRefreshConfirm": {
+        "algorithm": "OcrDetect",
+        "text": ["確認", "確定"],
+        "roi": [751, 409, 483, 157],
+        "fullMatch": true,
+        "action": "ClickSelf"
+    },
     "BlackFlow@Roguelike@SelectTheme": {
         "text": ["源流スタック"]
     },
@@ -249,7 +316,7 @@
             ["^調和の儀式$", "调谐仪式"],
             ["^源流へと遡って$", "溯源"]
         ],
-        "roi": [126, 405, 260, 145]
+        "roi": [126, 270, 285, 285]
     },
     "BlackFlow@Roguelike@StartAction": {
         "template": "BlackFlow@Roguelike@StartAction.png"
