@@ -61,8 +61,6 @@ bool asst::RoguelikeShoppingConfig::parse_goods(const json::array& json, std::ve
 
 bool asst::RoguelikeShoppingConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     const std::string theme = json.at("theme").as_string();
     const bool strategy_shopping = strategy_shopping_enabled(theme);
     if (!strategy_shopping) {

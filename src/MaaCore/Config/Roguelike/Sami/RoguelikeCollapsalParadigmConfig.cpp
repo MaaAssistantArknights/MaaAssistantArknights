@@ -6,8 +6,6 @@
 
 bool asst::RoguelikeCollapsalParadigmConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     const std::string theme = json.at("theme").as_string();
     m_clp_pd_classes.erase(theme);
     m_clp_pd_dict.erase(theme);

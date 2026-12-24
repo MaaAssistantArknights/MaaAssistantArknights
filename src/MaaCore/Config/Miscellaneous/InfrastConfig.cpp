@@ -6,8 +6,6 @@
 
 bool asst::InfrastConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     clear();
 
     for (const json::value& facility : json.at("roomType").as_array()) {
@@ -218,8 +216,6 @@ bool asst::InfrastConfig::parse(const json::value& json)
 
 void asst::InfrastConfig::clear()
 {
-    LogTraceFunction;
-
     m_skills.clear();
     m_skills_groups.clear();
     m_facilities_info.clear();

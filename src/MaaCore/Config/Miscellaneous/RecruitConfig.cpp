@@ -27,8 +27,6 @@ std::string asst::RecruitConfig::find_tag_id(const std::string& name) const noex
 
 bool asst::RecruitConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     clear();
 
     for (const auto& [id, name] : json.at("tags").as_object()) {
@@ -59,8 +57,6 @@ bool asst::RecruitConfig::parse(const json::value& json)
 
 void asst::RecruitConfig::clear()
 {
-    LogTraceFunction;
-
     m_all_opers.clear();
     m_all_tags.clear();
     m_all_tags_displayed.clear();
