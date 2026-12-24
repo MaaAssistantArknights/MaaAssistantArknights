@@ -22,7 +22,6 @@
     },
     "BlackFlow@Roguelike@CultivateHarvestItems": {
         "ocrReplace": [
-            [" ", ""],
             ["揺りかごの中の猫", "襁褓中的猫"],
             ["揺りかごの中のククルカン", "襁褓羽蛇"],
             ["揺りかごの中の犬", "襁褓中的狗"],
@@ -344,7 +343,10 @@
         "text": ["源流スタック"]
     },
     "BlackFlow@Roguelike@StageEncounterLeaveConfirm": {
-        "template": "BlackFlow@Roguelike@StageEncounterLeaveConfirm.png"
+        "template": [
+            "BlackFlow@Roguelike@StageEncounterLeaveConfirm.png",
+            "BlackFlow@Roguelike@StageEncounterLeaveConfirm720p.png"
+        ]
     },
     "BlackFlow@Roguelike@StageEncounterOcr": {
         "ocrReplace": [
@@ -387,15 +389,11 @@
         ],
         "roi": [126, 270, 285, 285]
     },
-    "BlackFlow@Roguelike@StartAction": {
-        "template": "BlackFlow@Roguelike@StartAction.png"
-    },
     "BlackFlow@Roguelike@StartExploreCD": {
         "text": ["初期化中"]
     },
     "BlackFlow@Roguelike@StartRunSerpentRewardNames": {
         "ocrReplace": [
-            [" ", ""],
             ["揺りかごの中のペガサス", "襁褓天马"],
             ["揺りかごの中のヒッポグリフ", "襁褓骏鹰"],
             ["揺りかごの中のドラゴン", "襁褓巨龙"],
@@ -581,8 +579,5 @@
             ["樹の根源を探ってみる", "尝试探索树的源头"],
             ["あなたたちは待ち合わせ場所を決めた", "你们约好了会合的地点"]
         ]
-    },
-    "BlackFlow@RoguelikeSettlementConfirm": {
-        "roi": [580, 510, 130, 210]
     }
 }
