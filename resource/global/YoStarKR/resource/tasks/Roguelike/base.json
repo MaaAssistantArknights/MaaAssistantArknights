@@ -75,6 +75,9 @@
             ["踏足遍历分队_DLC_", "踏足遍历分队"]
         ]
     },
+    "RoguelikeFormationOcr": {
+        "roi": [205, 83, 130, 23]
+    },
     "RoguelikeRecruitLevel": {
         "Doc": "YostarKR의 폰트는 CN서버보다 더 크기에, ROI를 수정해야 합니다.",
         "rectMove": [-172, -1, 18, 12]
