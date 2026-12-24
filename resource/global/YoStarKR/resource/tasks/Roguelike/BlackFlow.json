@@ -83,7 +83,8 @@
         ]
     },
     "BlackFlow@Roguelike@InventoryCleanupDiscard": {
-        "text": ["폐기"]
+        "text": ["폐기"],
+        "ocrReplace": [["^[파-핗][가-깋]$", "폐기"]]
     },
     "BlackFlow@Roguelike@InventoryCleanupItems": {
         "ocrReplace": [
