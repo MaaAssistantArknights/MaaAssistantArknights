@@ -95,7 +95,7 @@ int asst::RoguelikeDifficultySelectionTaskPlugin::detect_current_difficulty() co
 
     const cv::Mat image = ctrler()->get_image();
     OCRer analyzer(image);
-    analyzer.set_task_info("Roguelike@ChooseDifficulty_AnalyzeCurrentDifficulty");
+    analyzer.set_task_info(m_config->get_theme() + "@Roguelike@ChooseDifficulty_AnalyzeCurrentDifficulty");
     if (analyzer.analyze()) {
         const std::string text = analyzer.get_result().front().text;
         Log.info("Detected difficulty text:", text);
