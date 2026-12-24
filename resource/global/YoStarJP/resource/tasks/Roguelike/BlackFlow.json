@@ -197,6 +197,7 @@
     },
     "BlackFlow@Roguelike@MapNodeName": {
         "Doc": "map_perception/templates/manifest.json",
+        "algorithm": "OcrDetect",
         "ocrReplace": [
             ["緊急作[戦戰]", "紧急作战"],
             ["^作[戦戰]", "作战"],
@@ -219,7 +220,8 @@
             ["悪路凶敵", "险路恶敌"],
             ["悪路の小道", "险路小径"],
             ["樹海の空き地", "林间空地"]
-        ]
+        ],
+        "text": []
     },
     "BlackFlow@Roguelike@MovePreviewDisplayedName": {
         "ocrReplace": [
