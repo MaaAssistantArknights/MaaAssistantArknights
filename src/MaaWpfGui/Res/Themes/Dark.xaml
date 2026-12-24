@@ -119,6 +119,7 @@
 
     <SolidColorBrush x:Key="MuMuSpecialScreenshot" Color="#02BFFF" />
     <SolidColorBrush x:Key="LdSpecialScreenshot" Color="#6666FF" />
+    <SolidColorBrush x:Key="WsaSpecialScreenshot" Color="#4EA72E" />
 
     <!--  UiLogColor - I.S.  -->
     <SolidColorBrush x:Key="SuccessISRaw" Color="#32CD32" />
