@@ -2,7 +2,6 @@
 
 #include <chrono>
 #include <future>
-#include <memory>
 #include <ranges>
 #include <vector>
 
@@ -119,20 +118,7 @@ bool asst::RoguelikeBattleTaskPlugin::calc_stage_info()
 
     bool calced = false;
 
-    auto stage_name_task_ptr = Task.get<OcrTaskInfo>("BattleStageName");
-    if (!stage_name_task_ptr) {
-        LogError << "Missing BattleStageName OCR task";
-        return false;
-    }
-    const auto replace_task = m_config->get_theme() + "@Roguelike@BattleStageNameReplace";
-    if (Task.has(replace_task)) {
-        // 同一外服关卡名可能对应不同主题的关卡，仅在本次识别中优先应用主题规则。
-        if (const auto rules = Task.get<OcrTaskInfo>(replace_task)) {
-            stage_name_task_ptr = std::make_shared<OcrTaskInfo>(*stage_name_task_ptr);
-            auto& replacements = stage_name_task_ptr->replace_map;
-            replacements.insert(replacements.begin(), rules->replace_map.begin(), rules->replace_map.end());
-        }
-    }
+    const auto stage_name_task_ptr = Task.get("BattleStageName");
     sleep(stage_name_task_ptr->pre_delay);
 
     auto start = std::chrono::steady_clock::now();
