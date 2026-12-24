@@ -681,6 +681,10 @@ public class StageManager
             ? LocalizationHelper.GetString("VersionUpdate.LowVersion") + '\n' + LocalizationHelper.GetString("VersionUpdate.MinimumRequirements") + minRequiredObj
             : stageObj?["Drop"]?.ToString();
 
+        var orundumEfficiency = unsupportedStages
+            ? null
+            : SideStoryActivity.ParseOrundumEfficiency(stageObj?["OrundumEfficiency"] ?? stageObj?["orundumEfficiency"]);
+
         DateTime utcStart = DateTime.MinValue;
         DateTime utcExpire = DateTime.MinValue;
         if (activityToken != null)
@@ -723,7 +727,7 @@ public class StageManager
 
         var (resolvedDisplay, displayKey) = ResolveStageDisplay(display);
 
-        return new StageInfo(resolvedDisplay, value, drop, activity) { DisplayKey = displayKey };
+        return new StageInfo(resolvedDisplay, value, drop, activity) { DisplayKey = displayKey, OrundumEfficiency = orundumEfficiency };
     }
 
     private static void AddPermanentStages(Dictionary<string, StageInfo> tempStage, StageActivityInfo resourceCollection)
@@ -960,7 +964,18 @@ public class StageManager
             }
 
             // Side story Drop item tips
-            if (!string.IsNullOrEmpty(stage.Drop))
+            if (stage.OrundumEfficiency is > 0)
+            {
+                if (inlines.Count > 0)
+                {
+                    inlines.Add(new LineBreak());
+                }
+
+                var efficiency = stage.OrundumEfficiency.Value.ToString("0.############################", CultureInfo.InvariantCulture);
+                var efficiencyText = LocalizationHelper.GetStringFormat("TaskQueue.Stage.Label.OrundumEfficiency", efficiency);
+                inlines.Add(new Run($"{stage.Value}: {efficiencyText}"));
+            }
+            else if (!string.IsNullOrEmpty(stage.Drop))
             {
                 if (inlines.Count > 0)
                 {

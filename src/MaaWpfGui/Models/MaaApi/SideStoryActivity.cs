@@ -14,8 +14,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.Serialization;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Semver;
 
 namespace MaaWpfGui.Models.MaaApi;
@@ -69,7 +71,67 @@ public class SideStoryActivity
         }
     }
 
-    public record class Stage([property: JsonProperty("Display")] string Display, [property: JsonProperty("Value")] string Value, [property: JsonProperty("Drop")] string Drop);
+    public record class Stage(
+        [property: JsonProperty("Display")] string Display,
+        [property: JsonProperty("Value")] string Value,
+        [property: JsonProperty("Drop")] string? Drop = null,
+        [property: JsonProperty("OrundumEfficiency")]
+        [property: JsonConverter(typeof(TolerantNullableDecimalConverter))]
+        decimal? OrundumEfficiency = null);
+
+    internal static decimal? ParseOrundumEfficiency(JToken? token)
+    {
+        if (token is null || token.Type == JTokenType.Null)
+        {
+            return null;
+        }
+
+        if (token.Type is JTokenType.Integer or JTokenType.Float)
+        {
+            try
+            {
+                var value = token is JValue { Value: BigInteger bigInt }
+                    ? (decimal)bigInt
+                    : token.Value<decimal>();
+                return value > 0 ? value : null;
+            }
+            catch (Exception ex) when (ex is OverflowException or InvalidCastException or FormatException)
+            {
+                return null;
+            }
+        }
+
+        if (token.Type == JTokenType.String)
+        {
+            const NumberStyles style = NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
+            return decimal.TryParse(token.Value<string>(), style, CultureInfo.InvariantCulture, out var parsed) && parsed > 0
+                ? parsed
+                : null;
+        }
+
+        return null;
+    }
+
+    private sealed class TolerantNullableDecimalConverter : JsonConverter<decimal?>
+    {
+        public override decimal? ReadJson(JsonReader reader, Type objectType, decimal? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            var token = JToken.Load(reader);
+            return ParseOrundumEfficiency(token);
+        }
+
+        public override void WriteJson(JsonWriter writer, decimal? value, JsonSerializer serializer)
+        {
+            if (value.HasValue)
+            {
+                writer.WriteValue(value.Value);
+            }
+            else
+            {
+                writer.WriteNull();
+            }
+        }
+    }
 
     [OnDeserialized]
     internal void OnDeserializedMethod(StreamingContext context)

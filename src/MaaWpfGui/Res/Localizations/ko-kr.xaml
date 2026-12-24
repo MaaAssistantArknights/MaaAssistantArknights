@@ -2371,6 +2371,7 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Stage.Label.Default">현재/최근</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">재고</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.LessThanOneDay">1일 미만</system:String>
+    <system:String x:Key="TaskQueue.Stage.Label.OrundumEfficiency">{0} 합성옥/이성</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt1">월요일입니다. 섬멸 작전을 잊지 마세요~</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt2">일요일입니다. 섬멸 작전을 잊지 마세요~</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-A-1">PR-A-1 (메딕/디펜더)</system:String>

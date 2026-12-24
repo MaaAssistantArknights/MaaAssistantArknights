@@ -2372,6 +2372,7 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Stage.Label.Default">現在/前回</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">在庫</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.LessThanOneDay">1日以内</system:String>
+    <system:String x:Key="TaskQueue.Stage.Label.OrundumEfficiency">{0} 合成玉/理性</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt1">月曜です。殲滅作戦がリセットされています〜</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt2">日曜です。殲滅作戦は忘れてないですか〜</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-A-1">医療/重装SoC・初</system:String>
