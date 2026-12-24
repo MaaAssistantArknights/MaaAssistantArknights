@@ -315,8 +315,14 @@
             "BlackFlow@Roguelike@MapPrepare-ZoomOut",
             "BlackFlow@Roguelike@MovementInventoryClose",
             "BlackFlow@Roguelike@ResumeMovePreview",
+            "BlackFlow@Roguelike@ResumeScrapTradeBlocked",
             "BlackFlow@Roguelike@NextLevel"
         ]
+    },
+    "BlackFlow@Roguelike@ResumeScrapTradeBlocked": {
+        "baseTask": "BlackFlow@Roguelike@EnteredPageClassification",
+        "text": ["机械师"],
+        "next": ["BlackFlow@Roguelike@RecoveryFailed"]
     },
     "BlackFlow@Roguelike@ResumeMovePreview": {
         "baseTask": "BlackFlow@Roguelike@MovePreviewEnter",
