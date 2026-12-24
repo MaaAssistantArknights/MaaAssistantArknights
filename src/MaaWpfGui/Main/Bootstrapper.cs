@@ -1880,8 +1880,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     /// <returns>切换并重启</returns>
     private static bool Config(string desiredConfig)
     {
-        const string ConfigFile = @".\config\gui.json";
-        if (!File.Exists(ConfigFile) || string.IsNullOrEmpty(desiredConfig))
+        if (!File.Exists(ConfigFactory.ConfigFile) || string.IsNullOrEmpty(desiredConfig))
         {
             return false;
         }
