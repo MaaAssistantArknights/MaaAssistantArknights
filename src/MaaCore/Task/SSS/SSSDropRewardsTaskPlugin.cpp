@@ -17,7 +17,7 @@ bool asst::SSSDropRewardsTaskPlugin::verify(AsstMsg msg, const json::value& deta
     }
 
     const std::string& task = details.get("details", "task", "");
-    return task == "SSSDropRecruitmentFlag";
+    return task == "SSSDropRecruitmentOperatorFlag" || task == "SSSDropRecruitmentEquipmentFlag";
 }
 
 bool asst::SSSDropRewardsTaskPlugin::_run()
@@ -25,11 +25,19 @@ bool asst::SSSDropRewardsTaskPlugin::_run()
     using namespace battle;
     LogTraceFunction;
 
-    OCRer analyzer(ctrler()->get_image());
+    const cv::Mat image = ctrler()->get_image();
+
+    const bool is_operator_screen = [&]() {
+        if (auto ptr = dynamic_cast<ProcessTask*>(m_task_ptr); ptr != nullptr) {
+            return ptr->get_last_task_name() == "SSSDropRecruitmentOperatorFlag";
+        }
+        return false;
+    }();
+
+    OCRer analyzer(image);
     analyzer.set_task_info("SSSDropRecruitmentOCR");
     if (!analyzer.analyze()) {
-        Log.error(__FUNCTION__, "OCR failed to analyze");
-        return false;
+        LogWarn << __FUNCTION__ << "| OCR failed to analyze drop candidates";
     }
 
     const auto& ocr_results = analyzer.get_result();
@@ -42,6 +50,12 @@ bool asst::SSSDropRewardsTaskPlugin::_run()
     {
         TextRect ocr_res;
         std::unordered_set<Role> roles;
+        std::string sub_profession_id;
+    };
+
+    // 仅匹配简中，外服文本由 ocr_replace 统一映射
+    auto is_no_recruit = [](const std::string& text) {
+        return text.find("无需增调") != std::string::npos;
     };
 
     std::vector<DropRecruitment> opers;
@@ -50,27 +64,48 @@ bool asst::SSSDropRewardsTaskPlugin::_run()
             LogInfo << __FUNCTION__ << "| Operator is blacklisted:" << result.text;
             continue;
         }
-        opers.emplace_back(DropRecruitment { .ocr_res = result, .roles = BattleData.get_roles(result.text, true) });
+        const auto oper = BattleData.find_first_oper(Role::Unknown, result.text, true);
+        opers.emplace_back(
+            DropRecruitment {
+                .ocr_res = result,
+                .roles = BattleData.get_roles(result.text, true),
+                .sub_profession_id = oper != nullptr ? oper->sub_profession_id : std::string(),
+            });
     }
 
-    bool operSelect = false;
+    bool oper_select = false;
     for (const std::string& name : SSSCopilot.get_data().order_of_drops) {
+        // 选择干员界面只匹配边界之前的条目，装备选择界面沿用完整列表
+        if (is_operator_screen && is_no_recruit(name)) {
+            break;
+        }
         const Role role = get_role_type(name);
+        const std::string sub_profession_id =
+            role == Role::Unknown ? BattleData.find_sub_profession_id(name) : std::string();
         auto iter = std::ranges::find_if(opers, [&](const auto& props) {
-            return (role != Role::Unknown && !props.roles.empty()) ? props.roles.contains(role)
-                                                                   : props.ocr_res.text == name;
+            if (role != Role::Unknown && !props.roles.empty()) {
+                return props.roles.contains(role);
+            }
+            if (!sub_profession_id.empty()) {
+                return props.sub_profession_id == sub_profession_id;
+            }
+            return props.ocr_res.text == name;
         });
         if (iter != opers.cend()) {
             ctrler()->click(iter->ocr_res.rect);
             sleep(Task.get("SSSDropRecruitmentOCR")->post_delay);
-            operSelect = true;
+            oper_select = true;
             break;
         }
     }
-    if (!operSelect) {
-        if (!opers.empty()) {
-            LogWarn << __FUNCTION__
-                    << "| No operator matched order_of_drops, selecting first non-blacklisted candidate";
+    if (!oper_select) {
+        if (is_operator_screen) {
+            LogInfo << __FUNCTION__ << "| No matched operator, fallback to the last no-recruit option";
+            // 最右侧卡片固定为无需增调选项，不依赖 OCR 是否识别出文本
+            ctrler()->click(Task.get("SSSDropRecruitmentNoRecruit")->specific_rect);
+        }
+        else if (!opers.empty()) {
+            LogInfo << __FUNCTION__ << "| No matched drop, fallback to the first candidate";
             ctrler()->click(opers.front().ocr_res.rect);
         }
         else {

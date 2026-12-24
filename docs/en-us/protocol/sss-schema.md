@@ -139,16 +139,17 @@ Please note that JSON files do not support comments. The comments in this docume
         ]
     },
     "drops": [
-        // Recruitment priority for operators and equipment at battle start and during battle
+        // Priority for operator recruitment and conductive component selection between battles
+        // Operator selection screen (Choose an Operator): only entries above ｢无需增调干员｣ are used, matched by operator name, class name, or sub-profession branch name; falls back to ｢无需增调干员｣ when nothing matches
+        // Conductive component selection screen: entries below are used as equipment names to match; falls back to the first candidate when nothing matches
         "空弦", // ("空弦" = "Archetto")
-        "能天使", // Supports operator names, class names ("能天使" = "Exusiai")
+        "能天使", // Supports operator names, class names, and sub-profession branch names ("能天使" = "Exusiai")
         "先锋", // Class names in Chinese or English ("先锋" = "Vanguard")
         "Support",
-        "无需增调干员", // Don't recruit anyone ("无需增调干员" = "No recruitment needed")
+        "处决者", // Sub-profession branch names in any localized name or English subProfessionId ("处决者" = "Executor")
+        "无需增调干员", // Don't recruit anyone ("无需增调干员" = "No recruitment needed"); entries above are for operator recruitment, entries below are for conductive component selection
         "重整导能组件", // Supports equipment names ("重整导能组件" = "Reorganization Navigation Component")
-        "反制导能组件", // ("反制导能组件" = "Counter Navigation Component")
-        "战备激活阀", // In-stage optional equipment, also listed here ("战备激活阀" = "Combat Preparation Actuator")
-        "改派发讯器" // ("改派发讯器" = "Modified Device Signal")
+        "反制导能组件" // ("反制导能组件" = "Counter Navigation Component")
     ],
     "blacklist": [
         // Blacklist, optional. These won't be selected in drops or as tool operators during formation.

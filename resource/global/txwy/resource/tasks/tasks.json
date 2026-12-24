@@ -354,10 +354,6 @@
     "SSSStartFighting2": {
         "text": ["開始行動"]
     },
-    "SSSDropRecruitmentFlag": {
-        "text": ["請選擇", "請進行", "增調", "異能", "獲得", "甄選", "導能"],
-        "roi": [387, 78, 501, 92]
-    },
     "SSSDropRecruitmentConfirm": {
         "text": ["確認調用", "放棄調用", "確認選擇"]
     },
