@@ -18,6 +18,111 @@
             "text": "险路小径",
             "display_name": "险路小径",
             "node_type": "evacuate"
+        },
+        {
+            "text": "緊急作戦",
+            "display_name": "紧急作战",
+            "node_type": "battle_elite"
+        },
+        {
+            "text": "作戦",
+            "display_name": "作战",
+            "node_type": "battle_normal"
+        },
+        {
+            "text": "「住人」の拠点",
+            "display_name": "“居民”据点",
+            "node_type": "battle_savage"
+        },
+        {
+            "text": "隘路の衝突",
+            "display_name": "狭路相逢",
+            "node_type": "duel"
+        },
+        {
+            "text": "林間の獣道",
+            "display_name": "曲折密道",
+            "node_type": "door"
+        },
+        {
+            "text": "救難要請",
+            "display_name": "应急助力",
+            "node_type": "employ"
+        },
+        {
+            "text": "先ゆく者",
+            "display_name": "先行一步",
+            "node_type": "expedition"
+        },
+        {
+            "text": "未知の凶暴性",
+            "display_name": "未知的凶戾",
+            "node_type": "hide_battle"
+        },
+        {
+            "text": "未知の神秘性",
+            "display_name": "未知的诡秘",
+            "node_type": "hide_invisible"
+        },
+        {
+            "text": "思わぬ遭遇",
+            "display_name": "不期而遇",
+            "node_type": "incident"
+        },
+        {
+            "text": "羽瞰の高台",
+            "display_name": "羽瞰点",
+            "node_type": "light"
+        },
+        {
+            "text": "異境の入口",
+            "display_name": "误入奇境",
+            "node_type": "portal"
+        },
+        {
+            "text": "安全な片隅",
+            "display_name": "安全的角落",
+            "node_type": "rest"
+        },
+        {
+            "text": "失い得る",
+            "display_name": "失与得",
+            "node_type": "sacrifice"
+        },
+        {
+            "text": "秘境の旅商人",
+            "display_name": "秘境行商",
+            "node_type": "scrap_shop"
+        },
+        {
+            "text": "怪しい旅商人",
+            "display_name": "诡意行商",
+            "node_type": "shop"
+        },
+        {
+            "text": "願うままに",
+            "display_name": "得偿所愿",
+            "node_type": "wish"
+        },
+        {
+            "text": "悪路の果て",
+            "display_name": "险路尽头",
+            "node_type": "final"
+        },
+        {
+            "text": "悪路凶敵",
+            "display_name": "险路恶敌",
+            "node_type": "battle_boss"
+        },
+        {
+            "text": "悪路の小道",
+            "display_name": "险路小径",
+            "node_type": "evacuate"
+        },
+        {
+            "text": "作戰",
+            "display_name": "作战",
+            "node_type": "battle_normal"
         }
     ],
     "templates": [
