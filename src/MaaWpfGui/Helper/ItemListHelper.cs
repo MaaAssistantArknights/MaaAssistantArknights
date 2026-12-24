@@ -50,20 +50,10 @@ public static class ItemListHelper
     private static Dictionary<string, ArkItem> LoadItems()
     {
         var language = ConfigFactory.Root.Gui.Localization;
-        string filename = string.Empty;
-        switch (language)
-        {
-            case "zh-cn":
-                filename = Path.Combine(PathsHelper.ResourceDir, "item_index.json");
-                break;
-
-            case "pallas":
-                break;
-
-            default:
-                filename = Path.Combine(PathsHelper.ResourceDir, "global", DataHelper.ClientDirectoryMapper[language].ToCustomString(), "resource", "item_index.json");
-                break;
-        }
+        string filename = language switch {
+            "zh-cn" or "pallas" => Path.Combine(PathsHelper.ResourceDir, "item_index.json"),
+            _ => Path.Combine(PathsHelper.ResourceDir, "global", DataHelper.ClientDirectoryMapper[language].ToCustomString(), "resource", "item_index.json"),
+        };
 
         var tempItems = new Dictionary<string, ArkItem>();
 
@@ -78,6 +68,13 @@ public static class ItemListHelper
             _logger.Information("Loading item list from {filename}", filename);
             var jsonStr = File.ReadAllText(filename);
             tempItems = JsonSerializer.Deserialize<Dictionary<string, ArkItem>>(jsonStr);
+            if (language == "pallas" && tempItems is not null)
+            {
+                foreach (var item in tempItems.Values)
+                {
+                    item.Name = LocalizationHelper.GetPallasString();
+                }
+            }
         }
         catch (Exception e)
         {

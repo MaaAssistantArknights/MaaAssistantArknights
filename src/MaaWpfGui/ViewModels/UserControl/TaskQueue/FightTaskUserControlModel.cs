@@ -838,6 +838,22 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
         AllDrops.Sort((a, b) => string.Compare(a.Value, b.Value, StringComparison.Ordinal));
 
+        // 物品表为空（如资源文件缺失或解析失败）时只更新空选项文案，保留现有下拉项与用户配置的 DropId，避免配置被静默清空
+        if (ItemListHelper.ArkItems.Count == 0)
+        {
+            var notSelectedDisplay = AllDrops[0].Display;
+            if (DropsList.Count == 0)
+            {
+                DropsList.Add(AllDrops[0]);
+            }
+            else if (DropsList.FirstOrDefault(i => string.IsNullOrEmpty(i.Value)) is { } emptyItem)
+            {
+                emptyItem.Display = notSelectedDisplay;
+            }
+
+            return;
+        }
+
         // 原地更新 DropsList：只更新 Display 不增删项，避免 ComboBox SelectedValue 丢失
         // 首次构建时 DropsList 为空，需要完整 Add；后续语言切换时只更新 Display
         var allDropsDict = AllDrops.ToDictionary(i => i.Value, i => i.Display);
@@ -1630,6 +1646,11 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         if (AllDrops.FirstOrDefault(i => i.Value == id) is { } item)
         {
             DropsItemName = item.Display;
+        }
+        else if (ItemListHelper.ArkItems.Count == 0 && !string.IsNullOrEmpty(id))
+        {
+            // 物品表为空时保留既有 DropId，避免资源异常或临时加载失败清空用户配置
+            DropsItemName = DropsList.FirstOrDefault(i => i.Value == id)?.Display ?? id;
         }
         else
         {
