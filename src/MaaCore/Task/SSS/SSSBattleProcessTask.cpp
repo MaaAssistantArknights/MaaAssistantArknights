@@ -48,6 +48,11 @@ bool asst::SSSBattleProcessTask::set_stage_name(const std::string& stage_name)
 bool asst::SSSBattleProcessTask::update_deployment_with_skip(const cv::Mat& reusable)
 {
     const auto now = std::chrono::steady_clock::now();
+    if (now < m_deployment_check_cooldown_until) {
+        Log.trace("Skip deployment update during cooldown");
+        return false;
+    }
+
     const std::vector<DeploymentOper> old_deployment_opers = m_cur_deployment_opers;
     static auto last_same_time = now;
     static auto last_skip_time = now;
@@ -91,7 +96,7 @@ bool asst::SSSBattleProcessTask::do_derived_action(const battle::copilot::Action
 
     switch (action.type) {
     case battle::copilot::ActionType::DrawCard:
-        return draw_card() && update_deployment();
+        return draw_card();
     case battle::copilot::ActionType::CheckIfStartOver:
         return check_if_start_over(action);
     default:
@@ -360,7 +365,7 @@ bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
                 LogError << __FUNCTION__ << "| Core" << core.name << " in strategy, but not found in all_cores";
             }
 
-            return deploy_oper(core.name, strategy.location, strategy.direction) && update_deployment();
+            return deploy_oper_and_update_deployment(Role::Unknown, core.name, strategy.location, strategy.direction);
         }
 
         auto required_roles_view = strategy.tool_men |
@@ -393,7 +398,7 @@ bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
             }
 
             // 部署完，画面会发生变化，所以直接返回，后续逻辑交给下次循环处理
-            return deploy_oper(oper.role, oper.name, strategy.location, strategy.direction) && update_deployment();
+            return deploy_oper_and_update_deployment(oper.role, oper.name, strategy.location, strategy.direction);
         };
 
         // 优先部署严格匹配静态格子的可用工具人
@@ -500,7 +505,32 @@ bool asst::SSSBattleProcessTask::draw_card(bool with_retry, const cv::Mat& reusa
         task.set_task_delay(0).set_retry_times(0);
     }
     task.set_reusable_image(image);
-    return task.run();
+    const bool ret = task.run();
+    if (ret) {
+        mark_deployment_check_cooldown();
+    }
+    return ret;
+}
+
+bool asst::SSSBattleProcessTask::deploy_oper_and_update_deployment(
+    Role role,
+    const std::string& name,
+    const Point& loc,
+    DeployDirection direction)
+{
+    if (!deploy_oper(role, name, loc, direction)) {
+        return false;
+    }
+    if (direction != DeployDirection::None) {
+        mark_deployment_check_cooldown();
+        return true;
+    }
+    return update_deployment();
+}
+
+void asst::SSSBattleProcessTask::mark_deployment_check_cooldown()
+{
+    m_deployment_check_cooldown_until = std::chrono::steady_clock::now() + DeploymentCheckCooldown;
 }
 
 bool asst::SSSBattleProcessTask::check_and_get_drops(const cv::Mat& reusable)
