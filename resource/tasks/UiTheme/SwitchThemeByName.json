@@ -4,6 +4,14 @@
         "next": [
             "SwitchThemeByNameOpenSettings",
             "SwitchThemeByNameBegin@QuickSwitch@ToHome#next",
+            "SwitchThemeByNameBegin@ReturnButtons#next",
+            "SwitchThemeByNameBegin@CloseAnnos#next"
+        ]
+    },
+    "SwitchThemeByNameBegin@MainThemes": {
+        "next": [
+            "SwitchThemeByNameOpenSettings",
+            "SwitchThemeByNameBegin@QuickSwitch@ToHome#next",
             "SwitchThemeByNameBegin@ReturnButtons#next"
         ]
     },

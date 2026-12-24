@@ -2087,7 +2087,7 @@
         "roi": [5, 21, 203, 258],
         "postDelay": 1500,
         "next": ["SignInEventInPopup"],
-        "onErrorNext": ["Stop"]
+        "onErrorNext": ["SignInEventReturn", "Stop"]
     },
     "SignInEventEnterByIcon": {
         "doc": "OCR 未命中时（名称过长/截断/缺 override）改用签到日历勾选 icon 兜底，仅亮态、图案跨服通用",
@@ -2099,7 +2099,7 @@
         "roi": [5, 21, 203, 258],
         "postDelay": 1500,
         "next": ["SpecialAccessActivitiesReturn", "SignInEventInPopup"],
-        "onErrorNext": ["Stop"]
+        "onErrorNext": ["SignInEventReturn", "Stop"]
     },
     "SignInEventInPopup": {
         "doc": "OCR 结束时间确认已进入弹窗，未进入则退出",
