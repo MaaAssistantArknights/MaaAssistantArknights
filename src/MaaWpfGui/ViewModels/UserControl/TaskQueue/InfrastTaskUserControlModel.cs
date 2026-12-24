@@ -95,11 +95,6 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         ("旅骨", "Infrast.Fiammetta.Target.Hbound"),
     ];
 
-    /// <summary>
-    /// Gets the visibility of task setting views.
-    /// </summary>
-    public static TaskSettingVisibilityInfo TaskSettingVisibilities => TaskSettingVisibilityInfo.Instance;
-
     private void RefreshInfrastRoomList()
     {
         var preList = GetTaskConfig<InfrastTask>().RoomList;
