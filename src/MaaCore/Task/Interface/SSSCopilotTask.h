@@ -7,6 +7,7 @@ namespace asst
 {
 class ProcessTask;
 class BattleFormationTask;
+class SSSEquipmentTaskPlugin;
 class SSSStageManagerTask;
 
 // 保全派驻抄作业任务
@@ -22,6 +23,7 @@ public:
 
 private:
     std::shared_ptr<ProcessTask> m_begin_task_ptr = nullptr;
+    std::shared_ptr<SSSEquipmentTaskPlugin> m_equipment_plugin_ptr = nullptr;
     std::shared_ptr<BattleFormationTask> m_formation_task_ptr = nullptr;
     std::shared_ptr<SSSStageManagerTask> m_stage_task_ptr = nullptr;
 };

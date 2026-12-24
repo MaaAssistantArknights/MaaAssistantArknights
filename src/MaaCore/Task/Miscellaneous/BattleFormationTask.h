@@ -51,6 +51,9 @@ public:
     // 设置是否跳过未满足的干员属性要求
     void set_ignore_requirements(bool value) { m_ignore_requirements = value; }
 
+    // 设置 SSS 工具人是否使用一图流干员数据确定（不扫描编队界面干员列表）
+    void set_use_operbox(bool value) { m_use_operbox = value; }
+
     // 设置对指定编队自动编队
     void set_select_formation(int index) { m_select_formation_index = index; }
 
@@ -132,11 +135,28 @@ protected:
     bool click_role_table(battle::Role role);
     bool select_random_support_unit();
     void report_missing_operators();
+
     // ————————————————————————————————
     // SSS 自动编队（工具人）相关
     // ————————————————————————————————
+    struct SssToolMenCandidate
+    {
+        std::string name;
+        int elite = 0;
+        int level = 0;
+        bool selected = false;
+        battle::LocationType location = battle::LocationType::Invalid;
+    };
+
     bool add_sss_tool_men();
+    bool add_sss_tool_men_from_operbox();
     bool add_sss_tool_men_for_role(battle::Role role, const battle::sss::ToolMenCount& required);
+    bool add_sss_tool_men_for_role_from_operbox(battle::Role role, const battle::sss::ToolMenCount& required);
+    bool add_sss_tool_men_with_candidates(
+        battle::Role role,
+        const battle::sss::ToolMenCount& required,
+        const std::vector<SssToolMenCandidate>& scanned,
+        const std::optional<SssToolMenCandidate>& cutoff);
     std::optional<OperInfo> get_or_analyze_oper_info(const cv::Mat& image, const QuickFormationOper& res);
     bool can_select_sss_tool_men_skill(battle::Role role, const std::string& name, int elite, int skill) const;
     void report_sss_tool_men_unavailable(const std::string& oper_name, const std::string& requirement_type);
@@ -158,6 +178,7 @@ protected:
         std::make_shared<std::unordered_map<battle::OperNameTag, std::string>>();
     bool m_add_trust = false;                                   // 是否需要追加信赖干员
     bool m_ignore_requirements = false;                         // 是否跳过未满足的干员属性要求
+    bool m_use_operbox = false;                                 // SSS 是否用一图流数据确定工具人
     std::vector<std::pair<std::string, int>> m_user_additional; // 追加干员表，从头往后加
     DataResource m_data_resource = DataResource::Copilot;
     std::vector<AdditionalFormation> m_additional;
