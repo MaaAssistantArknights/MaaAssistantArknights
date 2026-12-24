@@ -51,7 +51,7 @@ public class SSSCopilotModel : CopilotBase
     public List<string>? Equipment { get; set; }
 
     /// <summary>
-    /// Gets or sets 优选策略，可选。当前版本暂未实现，只会在界面上显示一下
+    /// Gets or sets 初始策略，可选。优选策略 或 自由策略
     /// </summary>
     [JsonProperty("strategy")]
     public string? Strategy { get; set; }

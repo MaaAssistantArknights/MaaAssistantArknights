@@ -96,7 +96,7 @@ icon: game-icons:prisoner
     ],
     "blacklist": [
         // 黑名單，選填。在 drops 裡不會選這些人，編隊時也不會選為工具人
-        // 支援幹員名稱、職業名稱（如 Pioneer / 先鋒 / Special / 特種）以及子職業分支名稱（中文如 處決者 / 伏擊客 / 領主 / 執旗手，英文 subProfessionId 如 executor / stalker / lord / bearer）
+        // 支援幹員名稱、職業名稱（如 Pioneer / 先鋒 / Special / 特種）以及子職業分支名稱（各語言本地化名稱如 處決者 / Executor / 執行者，或英文 subProfessionId 如 executor / stalker / lord / bearer）
         "夜半",
         "梅爾",
         "處決者",

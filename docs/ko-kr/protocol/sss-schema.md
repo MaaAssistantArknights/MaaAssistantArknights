@@ -87,7 +87,7 @@ icon: game-icons:prisoner
         "改派发讯器"
     ],
     "blacklist": [                         // 블랙리스트, 선택 사항. drops에서 선택되지 않으며, 편성 시에도 도구 오퍼레이터로 선택되지 않습니다.
-                                           // 오퍼레이터명, 직군명(예: Pioneer / 先锋 / Special / 特种), 서브직군명(중국어: 处决者 / 伏击客 / 领主 / 执旗手, 영문 subProfessionId: executor / stalker / lord / bearer)을 지원합니다
+                                           // 오퍼레이터명, 직군명(예: Pioneer / 先锋 / Special / 特种), 서브직군명(각 언어 현지화 이름: 处决者 / Executor / 執行者, 또는 영문 subProfessionId: executor / stalker / lord / bearer)을 지원합니다
         "夜半",
         "梅尔",
         "处决者",

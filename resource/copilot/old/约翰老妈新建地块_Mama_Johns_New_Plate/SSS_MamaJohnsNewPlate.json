@@ -10,7 +10,7 @@
     },
     "buff": "战术装备整理箱",
     "equipment": ["A", "A", "A", "A", "A", "A", "A", "A"],
-    "strategy": "Main Strategy",
+    "strategy": "优选策略",
     "opers": [
         {
             "name": "Thorns",

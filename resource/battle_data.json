@@ -20374,5 +20374,553 @@
             [3, -2],
             [2, -3]
         ]
+    },
+    "subProfessions": {
+        "agent": {
+            "name": "情报官",
+            "name_en": "Agent",
+            "name_jp": "偵察兵",
+            "name_kr": "에이전트",
+            "name_tw": "情報官"
+        },
+        "alchemist": {
+            "name": "炼金师",
+            "name_en": "Alchemist",
+            "name_jp": "錬金士",
+            "name_kr": "연금술사",
+            "name_tw": "煉金師"
+        },
+        "aoesniper": {
+            "name": "炮手",
+            "name_en": "Artilleryman",
+            "name_jp": "榴弾射手",
+            "name_kr": "포격사수",
+            "name_tw": "炮手"
+        },
+        "artsfghter": {
+            "name": "术战者",
+            "name_en": "Arts Fighter",
+            "name_jp": "術戦士",
+            "name_kr": "아츠 파이터",
+            "name_tw": "術戰者"
+        },
+        "artsprotector": {
+            "name": "驭法铁卫",
+            "name_en": "Arts Protector",
+            "name_jp": "術技衛士",
+            "name_kr": "아츠 프로텍터",
+            "name_tw": "馭法鐵衛"
+        },
+        "bard": {
+            "name": "吟游者",
+            "name_en": "Bard",
+            "name_jp": "吟遊者",
+            "name_kr": "음유시인",
+            "name_tw": "吟遊者"
+        },
+        "bearer": {
+            "name": "执旗手",
+            "name_en": "Standard Bearer",
+            "name_jp": "旗手",
+            "name_kr": "기수",
+            "name_tw": "執旗手"
+        },
+        "blastcaster": {
+            "name": "轰击术师",
+            "name_en": "Blast Caster",
+            "name_jp": "爆撃術師",
+            "name_kr": "블래스트 캐스터",
+            "name_tw": "轟擊術師"
+        },
+        "blessing": {
+            "name": "护佑者",
+            "name_en": "Abjurer",
+            "name_jp": "祈祷師",
+            "name_kr": "비호자",
+            "name_tw": "護佑者"
+        },
+        "bombarder": {
+            "name": "投掷手",
+            "name_en": "Flinger",
+            "name_jp": "投擲手",
+            "name_kr": "투척수",
+            "name_tw": "投擲手"
+        },
+        "centurion": {
+            "name": "强攻手",
+            "name_en": "Centurion",
+            "name_jp": "強襲者",
+            "name_kr": "공격수",
+            "name_tw": "強攻手"
+        },
+        "chain": {
+            "name": "链术师",
+            "name_en": "Chain Caster",
+            "name_jp": "連鎖術師",
+            "name_kr": "체인 캐스터",
+            "name_tw": "鏈術師"
+        },
+        "chainhealer": {
+            "name": "链愈师",
+            "name_en": "Chain Medic",
+            "name_jp": "連鎖癒師",
+            "name_kr": "체인 메딕",
+            "name_tw": "鏈癒師"
+        },
+        "charger": {
+            "name": "冲锋手",
+            "name_en": "Charger",
+            "name_jp": "突撃兵",
+            "name_kr": "돌격수",
+            "name_tw": "衝鋒手"
+        },
+        "closerange": {
+            "name": "重射手",
+            "name_en": "Heavyshooter",
+            "name_jp": "精密射手",
+            "name_kr": "헤비슈터",
+            "name_tw": "重射手"
+        },
+        "corecaster": {
+            "name": "中坚术师",
+            "name_en": "Core Caster",
+            "name_jp": "中堅術師",
+            "name_kr": "코어 캐스터",
+            "name_tw": "中堅術師"
+        },
+        "counsellor": {
+            "name": "策士",
+            "name_en": "策士",
+            "name_jp": "策士",
+            "name_kr": "策士",
+            "name_tw": "策士"
+        },
+        "craftsman": {
+            "name": "工匠",
+            "name_en": "Artificer",
+            "name_jp": "工匠",
+            "name_kr": "기능공",
+            "name_tw": "工匠"
+        },
+        "crusher": {
+            "name": "重剑手",
+            "name_en": "Crusher",
+            "name_jp": "重剣士",
+            "name_kr": "대검사",
+            "name_tw": "重劍手"
+        },
+        "dispatcher": {
+            "name": "调度者",
+            "name_en": "调度者",
+            "name_jp": "调度者",
+            "name_kr": "调度者",
+            "name_tw": "调度者"
+        },
+        "dollkeeper": {
+            "name": "傀儡师",
+            "name_en": "Dollkeeper",
+            "name_jp": "傀儡師",
+            "name_kr": "인형사",
+            "name_tw": "傀儡師"
+        },
+        "duelist": {
+            "name": "决战者",
+            "name_en": "Duelist",
+            "name_jp": "決闘者",
+            "name_kr": "결전자",
+            "name_tw": "決戰者"
+        },
+        "executor": {
+            "name": "处决者",
+            "name_en": "Executor",
+            "name_jp": "執行者",
+            "name_kr": "처형자",
+            "name_tw": "處決者"
+        },
+        "fastshot": {
+            "name": "速射手",
+            "name_en": "Marksman",
+            "name_jp": "速射手",
+            "name_kr": "명사수",
+            "name_tw": "速射手"
+        },
+        "fearless": {
+            "name": "无畏者",
+            "name_en": "Dreadnought",
+            "name_jp": "勇士",
+            "name_kr": "드레드노트",
+            "name_tw": "無畏者"
+        },
+        "fighter": {
+            "name": "斗士",
+            "name_en": "Fighter",
+            "name_jp": "闘士",
+            "name_kr": "파이터",
+            "name_tw": "鬥士"
+        },
+        "fortress": {
+            "name": "要塞",
+            "name_en": "Fortress",
+            "name_jp": "堅城砲手",
+            "name_kr": "포트리스",
+            "name_tw": "要塞"
+        },
+        "funnel": {
+            "name": "驭械术师",
+            "name_en": "Mech-accord Caster",
+            "name_jp": "操機術師",
+            "name_kr": "메카 캐스터",
+            "name_tw": "馭械術師"
+        },
+        "geek": {
+            "name": "怪杰",
+            "name_en": "Geek",
+            "name_jp": "鬼才",
+            "name_kr": "기인",
+            "name_tw": "怪傑"
+        },
+        "guardian": {
+            "name": "守护者",
+            "name_en": "Guardian",
+            "name_jp": "庇護衛士",
+            "name_kr": "가디언",
+            "name_tw": "守護者"
+        },
+        "hammer": {
+            "name": "撼地者",
+            "name_en": "Earthshaker",
+            "name_jp": "槌撃士",
+            "name_kr": "어스셰이커",
+            "name_tw": "撼地者"
+        },
+        "healer": {
+            "name": "疗养师",
+            "name_en": "Therapist",
+            "name_jp": "療養師",
+            "name_kr": "테라피스트",
+            "name_tw": "療養師"
+        },
+        "hookmaster": {
+            "name": "钩索师",
+            "name_en": "Hookmaster",
+            "name_jp": "鉤縄師",
+            "name_kr": "후크마스터",
+            "name_tw": "鉤索師"
+        },
+        "hunter": {
+            "name": "猎手",
+            "name_en": "Hunter",
+            "name_jp": "狩人",
+            "name_kr": "사냥꾼",
+            "name_tw": "獵手"
+        },
+        "incantationmedic": {
+            "name": "咒愈师",
+            "name_en": "Incantation Medic",
+            "name_jp": "呪癒師",
+            "name_kr": "주술 메딕",
+            "name_tw": "咒癒師"
+        },
+        "instructor": {
+            "name": "教官",
+            "name_en": "Instructor",
+            "name_jp": "教官",
+            "name_kr": "교관",
+            "name_tw": "教官"
+        },
+        "librator": {
+            "name": "解放者",
+            "name_en": "Liberator",
+            "name_jp": "解放者",
+            "name_kr": "해방자",
+            "name_tw": "解放者"
+        },
+        "longrange": {
+            "name": "神射手",
+            "name_en": "Deadeye",
+            "name_jp": "戦術射手",
+            "name_kr": "저격수",
+            "name_tw": "神射手"
+        },
+        "loopshooter": {
+            "name": "回环射手",
+            "name_en": "Loopshooter",
+            "name_jp": "旋輪射手",
+            "name_kr": "루프슈터",
+            "name_tw": "回環射手"
+        },
+        "lord": {
+            "name": "领主",
+            "name_en": "Lord",
+            "name_jp": "領主",
+            "name_kr": "로드",
+            "name_tw": "領主"
+        },
+        "mechanizedrifleman": {
+            "name": "阵地射手",
+            "name_en": "阵地射手",
+            "name_jp": "阵地射手",
+            "name_kr": "阵地射手",
+            "name_tw": "阵地射手"
+        },
+        "mercenary": {
+            "name": "佣兵",
+            "name_en": "佣兵",
+            "name_jp": "佣兵",
+            "name_kr": "佣兵",
+            "name_tw": "傭兵"
+        },
+        "merchant": {
+            "name": "行商",
+            "name_en": "Merchant",
+            "name_jp": "行商人",
+            "name_kr": "상인",
+            "name_tw": "行商"
+        },
+        "musha": {
+            "name": "武者",
+            "name_en": "Soloblade",
+            "name_jp": "武者",
+            "name_kr": "솔로블레이드",
+            "name_tw": "武者"
+        },
+        "mystic": {
+            "name": "秘术师",
+            "name_en": "Mystic Caster",
+            "name_jp": "秘術師",
+            "name_kr": "미스틱 캐스터",
+            "name_tw": "秘術師"
+        },
+        "none1": {
+            "name": "预留1",
+            "name_en": "Reserved 1",
+            "name_jp": "予備1",
+            "name_kr": "예비용1",
+            "name_tw": "預留1"
+        },
+        "none2": {
+            "name": "预留1",
+            "name_en": "Reserved 1",
+            "name_jp": "予備1",
+            "name_kr": "예비용1",
+            "name_tw": "預留1"
+        },
+        "notchar1": {
+            "name": "干员附带单位",
+            "name_en": "Operator attached unit",
+            "name_jp": "召喚ユニット",
+            "name_kr": "오퍼레이터 추가 유닛",
+            "name_tw": "幹員附帶單位"
+        },
+        "notchar2": {
+            "name": "无职业陷阱",
+            "name_en": "No class trap",
+            "name_jp": "罠",
+            "name_kr": "무직업 함정",
+            "name_tw": "無職業陷阱"
+        },
+        "phalanx": {
+            "name": "阵法术师",
+            "name_en": "Phalanx Caster",
+            "name_jp": "法陣術師",
+            "name_kr": "진법 캐스터",
+            "name_tw": "陣法術師"
+        },
+        "physician": {
+            "name": "医师",
+            "name_en": "Medic",
+            "name_jp": "医師",
+            "name_kr": "메딕",
+            "name_tw": "醫師"
+        },
+        "pioneer": {
+            "name": "尖兵",
+            "name_en": "Pioneer",
+            "name_jp": "先駆兵",
+            "name_kr": "척후병",
+            "name_tw": "尖兵"
+        },
+        "primcaster": {
+            "name": "本源术师",
+            "name_en": "Primal Caster",
+            "name_jp": "本源術師",
+            "name_kr": "프라이멀 캐스터",
+            "name_tw": "本源術師"
+        },
+        "primguard": {
+            "name": "本源近卫",
+            "name_en": "Primal Guard",
+            "name_jp": "本源戦士",
+            "name_kr": "프라이멀 가드",
+            "name_tw": "本源近衛"
+        },
+        "primprotector": {
+            "name": "本源铁卫",
+            "name_en": "Primal Protector",
+            "name_jp": "本源衛士",
+            "name_kr": "프라이멀 프로텍터",
+            "name_tw": "本源鐵衛"
+        },
+        "protector": {
+            "name": "铁卫",
+            "name_en": "Protector",
+            "name_jp": "重盾衛士",
+            "name_kr": "프로텍터",
+            "name_tw": "鐵衛"
+        },
+        "pusher": {
+            "name": "推击手",
+            "name_en": "Push Stroker",
+            "name_jp": "推撃手",
+            "name_kr": "푸쉬마스터",
+            "name_tw": "推擊手"
+        },
+        "reaper": {
+            "name": "收割者",
+            "name_en": "Reaper",
+            "name_jp": "鎌撃士",
+            "name_kr": "리퍼",
+            "name_tw": "收割者"
+        },
+        "reaperrange": {
+            "name": "散射手",
+            "name_en": "Spreadshooter",
+            "name_jp": "散弾射手",
+            "name_kr": "산탄사수",
+            "name_tw": "散射手"
+        },
+        "ringhealer": {
+            "name": "群愈师",
+            "name_en": "Multi-target Medic",
+            "name_jp": "群癒師",
+            "name_kr": "멀티 타겟 메딕",
+            "name_tw": "群癒師"
+        },
+        "ritualist": {
+            "name": "巫役",
+            "name_en": "Ritualist",
+            "name_jp": "祭儀師",
+            "name_kr": "의식술사",
+            "name_tw": "巫役"
+        },
+        "shotprotector": {
+            "name": "哨戒铁卫",
+            "name_en": "Sentry Protector",
+            "name_jp": "哨戒衛士",
+            "name_kr": "센트리 프로텍터",
+            "name_tw": "哨戒鐵衛"
+        },
+        "siegesniper": {
+            "name": "攻城手",
+            "name_en": "Besieger",
+            "name_jp": "破城射手",
+            "name_kr": "공성사수",
+            "name_tw": "攻城手"
+        },
+        "skybreaker": {
+            "name": "裂空炮手",
+            "name_en": "裂空炮手",
+            "name_jp": "裂空炮手",
+            "name_kr": "裂空炮手",
+            "name_tw": "裂空炮手"
+        },
+        "skywalker": {
+            "name": "巡空者",
+            "name_en": "Skyranger",
+            "name_jp": "巡空者",
+            "name_kr": "스카이레인저",
+            "name_tw": "巡空者"
+        },
+        "slower": {
+            "name": "凝滞师",
+            "name_en": "Decel Binder",
+            "name_jp": "緩速師",
+            "name_kr": "감속자",
+            "name_tw": "凝滯師"
+        },
+        "soulcaster": {
+            "name": "塑灵术师",
+            "name_en": "Shaper Caster",
+            "name_jp": "創霊術師",
+            "name_kr": "셰이퍼 캐스터",
+            "name_tw": "塑靈術師"
+        },
+        "splashcaster": {
+            "name": "扩散术师",
+            "name_en": "Splash Caster",
+            "name_jp": "拡散術師",
+            "name_kr": "스플래시 캐스터",
+            "name_tw": "擴散術師"
+        },
+        "stalker": {
+            "name": "伏击客",
+            "name_en": "Ambusher",
+            "name_jp": "潜伏者",
+            "name_kr": "매복자",
+            "name_tw": "伏擊客"
+        },
+        "summoner": {
+            "name": "召唤师",
+            "name_en": "Summoner",
+            "name_jp": "召喚師",
+            "name_kr": "소환사",
+            "name_tw": "召喚師"
+        },
+        "supportiveranger": {
+            "name": "游击手",
+            "name_en": "游击手",
+            "name_jp": "游击手",
+            "name_kr": "游击手",
+            "name_tw": "游击手"
+        },
+        "sword": {
+            "name": "剑豪",
+            "name_en": "Swordmaster",
+            "name_jp": "剣豪",
+            "name_kr": "소드마스터",
+            "name_tw": "劍豪"
+        },
+        "tactician": {
+            "name": "战术家",
+            "name_en": "Tactician",
+            "name_jp": "戦術家",
+            "name_kr": "전술가",
+            "name_tw": "戰術家"
+        },
+        "traper": {
+            "name": "陷阱师",
+            "name_en": "Trapmaster",
+            "name_jp": "罠師",
+            "name_kr": "함정술사",
+            "name_tw": "陷阱師"
+        },
+        "underminer": {
+            "name": "削弱者",
+            "name_en": "Hexer",
+            "name_jp": "呪詛師",
+            "name_kr": "약화자",
+            "name_tw": "削弱者"
+        },
+        "unyield": {
+            "name": "不屈者",
+            "name_en": "Juggernaut",
+            "name_jp": "破壊者",
+            "name_kr": "저거너트",
+            "name_tw": "不屈者"
+        },
+        "wandermedic": {
+            "name": "行医",
+            "name_en": "Wandering Medic",
+            "name_jp": "放浪医",
+            "name_kr": "방랑 메딕",
+            "name_tw": "行醫"
+        },
+        "watchman": {
+            "name": "守望者",
+            "name_en": "守望者",
+            "name_jp": "守望者",
+            "name_kr": "守望者",
+            "name_tw": "守望者"
+        }
     }
 }

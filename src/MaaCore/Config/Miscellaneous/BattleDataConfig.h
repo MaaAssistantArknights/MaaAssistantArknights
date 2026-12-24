@@ -173,8 +173,12 @@ public:
 
     const std::unordered_set<std::string>& get_drones_confusing() const noexcept { return m_drones_confusing; }
 
-    // 按 subProfessionId（英文，大小写不敏感）或中文子职业名查询 SubRole，找不到返回 Unknown
+    // 按 subProfessionId（英文，大小写不敏感）或资源 battle_data.json 中 subProfessions 提供的各语言子职业名查询
+    // SubRole，找不到返回 Unknown
     battle::SubRole get_subrole_type(const std::string& subrole_name) const;
+
+    // 解析子职业名称（subProfessionId 或 subProfessions 中的各语言名称）为标准 subProfessionId，找不到返回空串
+    std::string find_sub_profession_id(const std::string& name_or_id) const;
 
 protected:
     virtual bool parse(const json::value& json) override;
@@ -199,6 +203,7 @@ private:
     std::unordered_map<std::string, battle::AttackRange> m_ranges;
     std::unordered_set<std::string> m_opers;
     std::unordered_set<std::string> m_drones_confusing; // confused summons: multiple summons of same oper
+    std::unordered_map<std::string, std::string> m_sub_profession_aliases; // 小写子职业名 -> subProfessionId
 
     // 子职业 id (battle_data.json subProfessionId) -> SubRole 枚举
     inline static const std::unordered_map<std::string, battle::SubRole> SubRoleNameToSubRole = {

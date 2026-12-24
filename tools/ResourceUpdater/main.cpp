@@ -1508,6 +1508,7 @@ bool update_battle_chars_info(
     const fs::path& avatar_dir)
 {
     std::string to_char_json = "gamedata/excel/character_table.json";
+    std::string to_uniequip_json = "gamedata/excel/uniequip_table.json";
 
     auto range_opt = json::open(official_dir / "range_table.json");
     auto chars_cn_opt = json::open(official_dir / "character_table.json");
@@ -1516,9 +1517,15 @@ bool update_battle_chars_info(
     auto chars_kr_opt = json::open(overseas_dir / "kr" / to_char_json);
     auto chars_tw_opt = json::open(overseas_dir / "tw" / to_char_json);
     auto chars_patch_opt = json::open(official_dir / "char_patch_table.json");
+    auto uniequip_cn_opt = json::open(official_dir / "uniequip_table.json");
+    auto uniequip_en_opt = json::open(overseas_dir / "en" / to_uniequip_json);
+    auto uniequip_jp_opt = json::open(overseas_dir / "jp" / to_uniequip_json);
+    auto uniequip_kr_opt = json::open(overseas_dir / "kr" / to_uniequip_json);
+    auto uniequip_tw_opt = json::open(overseas_dir / "tw" / to_uniequip_json);
 
     if (!chars_cn_opt || !chars_en_opt || !chars_jp_opt || !chars_kr_opt || !chars_tw_opt || !range_opt ||
-        !chars_patch_opt) {
+        !chars_patch_opt || !uniequip_cn_opt || !uniequip_en_opt || !uniequip_jp_opt || !uniequip_kr_opt ||
+        !uniequip_tw_opt) {
         return false;
     }
 
@@ -1650,6 +1657,32 @@ bool update_battle_chars_info(
         }
         else {
             std::cout << "Avatar dir not found, skip operator avatars: " << avatar_dir.string() << '\n';
+        }
+    }
+
+    // 子职业各语言名称：来自各服 uniequip_table.json 的 subProfDict，写入 battle_data.json 供黑名单等匹配使用
+    // 外服缺失的新子职业回退到国服名称
+    {
+        std::vector<std::pair<json::value, std::string>> uniequips = {
+            { uniequip_cn_opt.value(), "name" },    { uniequip_en_opt.value(), "name_en" },
+            { uniequip_jp_opt.value(), "name_jp" }, { uniequip_kr_opt.value(), "name_kr" },
+            { uniequip_tw_opt.value(), "name_tw" },
+        };
+        auto& sub_professions = result["subProfessions"];
+        for (const auto& [id, cn_sub_prof] : uniequips[0].first.at("subProfDict").as_object()) {
+            const std::string fallback = cn_sub_prof.get("subProfessionName", std::string());
+            if (fallback.empty()) {
+                continue;
+            }
+            json::value names;
+            for (const auto& [uniequip_data, name_key] : uniequips) {
+                std::string localized = uniequip_data.get("subProfDict", id, "subProfessionName", fallback);
+                if (localized.empty()) {
+                    localized = fallback;
+                }
+                names[name_key] = std::move(localized);
+            }
+            sub_professions[id] = std::move(names);
         }
     }
 

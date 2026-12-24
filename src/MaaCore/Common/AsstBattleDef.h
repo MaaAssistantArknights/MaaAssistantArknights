@@ -466,6 +466,7 @@ struct OperProps
     std::string name_tw;
     Role role = Role::Unknown;
     SubRole sub_role = SubRole::Unknown;
+    std::string sub_profession_id;
     std::array<std::string, 3> ranges;
     int rarity = 0;                  // 稀有度 1-6
     int sort_index = 0;              // 排序索引

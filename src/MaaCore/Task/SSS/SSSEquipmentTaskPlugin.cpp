@@ -5,6 +5,7 @@
 #include <string>
 
 #include "Config/Miscellaneous/SSSCopilotConfig.h"
+#include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "MaaUtils/NoWarningCV.hpp"
 #include "Task/ProcessTask.h"
@@ -71,11 +72,18 @@ asst::SSSEquipmentTaskPlugin::StrategyType asst::SSSEquipmentTaskPlugin::recogni
     if (!result) {
         return StrategyType::Unknown;
     }
+    const auto task_info = Task.get<OcrTaskInfo>("SSSStrategyCurrentOCR");
+    if (!task_info || task_info->text.size() < 2) {
+        LogError << __FUNCTION__ << "| Invalid SSSStrategyCurrentOCR task config";
+        return StrategyType::Unknown;
+    }
+    const std::string& preferred_text = task_info->text.at(0);
+    const std::string& free_text = task_info->text.at(1);
     for (const auto& res : *result) {
-        if (res.text.find("优选") != std::string::npos) {
+        if (res.text == preferred_text) {
             return StrategyType::Preferred;
         }
-        if (res.text.find("自由") != std::string::npos) {
+        if (res.text == free_text) {
             return StrategyType::Free;
         }
     }
@@ -86,17 +94,11 @@ asst::SSSEquipmentTaskPlugin::StrategyType
     asst::SSSEquipmentTaskPlugin::parse_target_strategy(const std::string& strategy) const
 {
     std::string normalized = strategy;
-    for (char& ch : normalized) {
-        if (ch >= 'A' && ch <= 'Z') {
-            ch = static_cast<char>(ch - 'A' + 'a');
-        }
-    }
     utils::string_trim(normalized);
-    if (normalized == "优选策略" || normalized == "优选" || normalized == "main strategy" ||
-        normalized == "mainstrategy" || normalized == "core" || normalized == "preferred") {
+    if (normalized == "优选策略") {
         return StrategyType::Preferred;
     }
-    if (normalized == "自由策略" || normalized == "自由" || normalized == "free") {
+    if (normalized == "自由策略") {
         return StrategyType::Free;
     }
     return StrategyType::Unknown;

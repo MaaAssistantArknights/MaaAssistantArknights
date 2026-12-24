@@ -14,6 +14,31 @@ bool asst::BattleDataConfig::parse(const json::value& json)
     m_ranges.clear();
     m_opers.clear();
     m_drones_confusing.clear();
+    m_sub_profession_aliases.clear();
+
+    const auto normalize_ascii_lower = [](std::string str) {
+        for (char& ch : str) {
+            if (ch >= 'A' && ch <= 'Z') {
+                ch = static_cast<char>(ch - 'A' + 'a');
+            }
+        }
+        return str;
+    };
+    if (auto sub_profs_opt = json.find<json::object>("subProfessions")) {
+        static constexpr const char* NameKeys[] = {
+            "name", "name_en", "name_jp", "name_kr", "name_tw",
+        };
+        for (const auto& [id, names_json] : *sub_profs_opt) {
+            m_sub_profession_aliases.emplace(normalize_ascii_lower(id), id);
+            for (const char* key : NameKeys) {
+                std::string localized = names_json.get(key, std::string());
+                if (!localized.empty()) {
+                    m_sub_profession_aliases.emplace(normalize_ascii_lower(std::move(localized)), id);
+                }
+            }
+        }
+    }
+
     for (const auto& [id, char_data_json] : json.at("chars").as_object()) {
         std::shared_ptr<battle::OperProps> data_ptr = std::make_shared<battle::OperProps>();
         data_ptr->id = id;
@@ -41,9 +66,10 @@ bool asst::BattleDataConfig::parse(const json::value& json)
             m_opers.emplace(name); // 所有干员名
         };
 
-        data_ptr->sub_role = get_subrole_type(char_data_json.get("subProfessionId", ""));
+        data_ptr->sub_profession_id = char_data_json.get("subProfessionId", "");
+        data_ptr->sub_role = get_subrole_type(data_ptr->sub_profession_id);
         if (data_ptr->role != battle::Role::Drone && data_ptr->sub_role == battle::SubRole::Unknown) {
-            LogError << "Unknown subProfessionId:" << char_data_json.get("subProfessionId", "") << "for oper:" << name;
+            LogError << "Unknown subProfessionId:" << data_ptr->sub_profession_id << "for oper:" << name;
         }
         const auto& ranges_json = char_data_json.at("rangeId").as_array();
         for (size_t i = 0; i != data_ptr->ranges.size(); ++i) {
@@ -134,60 +160,33 @@ std::vector<std::string> asst::BattleDataConfig::get_related_tokens(battle::Role
     return result;
 }
 
-asst::battle::SubRole asst::BattleDataConfig::get_subrole_type(const std::string& subrole_name) const
+std::string asst::BattleDataConfig::find_sub_profession_id(const std::string& name_or_id) const
 {
-    if (const auto iter = SubRoleNameToSubRole.find(subrole_name); iter != SubRoleNameToSubRole.end()) {
-        return iter->second;
+    if (name_or_id.empty()) {
+        return {};
     }
-    static const std::unordered_map<std::string, battle::SubRole> ChineseNameToSubRole = {
-        { "尖兵", battle::SubRole::Pioneer_Pioneer },        { "冲锋手", battle::SubRole::Pioneer_Charger },
-        { "战术家", battle::SubRole::Pioneer_Tactician },    { "执旗手", battle::SubRole::Pioneer_Bearer },
-        { "情报官", battle::SubRole::Pioneer_Agent },        { "策士", battle::SubRole::Pioneer_Counsellor },
-        { "强攻手", battle::SubRole::Warrior_Centurion },    { "斗士", battle::SubRole::Warrior_Fighter },
-        { "术战者", battle::SubRole::Warrior_ArtsFighter },  { "教官", battle::SubRole::Warrior_Instructor },
-        { "领主", battle::SubRole::Warrior_Lord },           { "剑豪", battle::SubRole::Warrior_Sword },
-        { "武者", battle::SubRole::Warrior_Musha },          { "无畏者", battle::SubRole::Warrior_Fearless },
-        { "收割者", battle::SubRole::Warrior_Reaper },       { "解放者", battle::SubRole::Warrior_Liberator },
-        { "重剑手", battle::SubRole::Warrior_Crusher },      { "撼地者", battle::SubRole::Warrior_Hammer },
-        { "本源近卫", battle::SubRole::Warrior_Primguard },  { "佣兵", battle::SubRole::Warrior_Mercenary },
-        { "铁卫", battle::SubRole::Tank_Protector },         { "守护者", battle::SubRole::Tank_Guardian },
-        { "不屈者", battle::SubRole::Tank_Unyield },         { "驭法铁卫", battle::SubRole::Tank_ArtsProtector },
-        { "决战者", battle::SubRole::Tank_Duelist },         { "要塞", battle::SubRole::Tank_Fortress },
-        { "哨戒铁卫", battle::SubRole::Tank_ShotProtector }, { "本源铁卫", battle::SubRole::Tank_PrimProtector },
-        { "速射手", battle::SubRole::Sniper_FastShot },      { "重射手", battle::SubRole::Sniper_CloseRange },
-        { "炮手", battle::SubRole::Sniper_AoeSniper },       { "神射手", battle::SubRole::Sniper_LongRange },
-        { "散射手", battle::SubRole::Sniper_ReaperRange },   { "攻城手", battle::SubRole::Sniper_SiegeSniper },
-        { "投掷手", battle::SubRole::Sniper_Bombarder },     { "猎手", battle::SubRole::Sniper_Hunter },
-        { "回环射手", battle::SubRole::Sniper_LoopShooter }, { "裂空炮手", battle::SubRole::Sniper_SkyBreaker },
-        { "中坚术师", battle::SubRole::Caster_CoreCaster },  { "扩散术师", battle::SubRole::Caster_SplashCaster },
-        { "驭械术师", battle::SubRole::Caster_Funnel },      { "阵法术师", battle::SubRole::Caster_Phalanx },
-        { "秘术师", battle::SubRole::Caster_Mystic },        { "链术师", battle::SubRole::Caster_Chain },
-        { "轰击术师", battle::SubRole::Caster_BlastCaster }, { "本源术师", battle::SubRole::Caster_PrimCaster },
-        { "塑灵术师", battle::SubRole::Caster_SoulCaster },  { "医师", battle::SubRole::Medic_Physician },
-        { "群愈师", battle::SubRole::Medic_RingHealer },     { "疗养师", battle::SubRole::Medic_Healer },
-        { "行医", battle::SubRole::Medic_WanderMedic },      { "咒愈师", battle::SubRole::Medic_IncantationMedic },
-        { "链愈师", battle::SubRole::Medic_ChainHealer },    { "守望者", battle::SubRole::Medic_Watchman },
-        { "凝滞师", battle::SubRole::Support_Slower },       { "削弱者", battle::SubRole::Support_Underminer },
-        { "吟游者", battle::SubRole::Support_Bard },         { "护佑者", battle::SubRole::Support_Blessing },
-        { "召唤师", battle::SubRole::Support_Summoner },     { "工匠", battle::SubRole::Support_Craftsman },
-        { "巫役", battle::SubRole::Support_Ritualist },      { "游击手", battle::SubRole::Support_SupportiveRanger },
-        { "处决者", battle::SubRole::Special_Executor },     { "推击手", battle::SubRole::Special_Pusher },
-        { "伏击客", battle::SubRole::Special_Stalker },      { "钩索师", battle::SubRole::Special_HookMaster },
-        { "怪杰", battle::SubRole::Special_Geek },           { "行商", battle::SubRole::Special_Merchant },
-        { "陷阱师", battle::SubRole::Special_Traper },       { "傀儡师", battle::SubRole::Special_DollKeeper },
-        { "炼金师", battle::SubRole::Special_Alchemist },    { "巡空者", battle::SubRole::Special_SkyWalker },
-        { "调度者", battle::SubRole::Special_Dispatcher },
-    };
-    if (const auto iter = ChineseNameToSubRole.find(subrole_name); iter != ChineseNameToSubRole.end()) {
-        return iter->second;
-    }
-    std::string normalized = subrole_name;
+    std::string normalized = name_or_id;
     for (char& ch : normalized) {
         if (ch >= 'A' && ch <= 'Z') {
             ch = static_cast<char>(ch - 'A' + 'a');
         }
     }
-    if (const auto iter = SubRoleNameToSubRole.find(normalized); iter != SubRoleNameToSubRole.end()) {
+    if (const auto iter = m_sub_profession_aliases.find(normalized); iter != m_sub_profession_aliases.end()) {
+        return iter->second;
+    }
+    if (SubRoleNameToSubRole.contains(normalized)) {
+        return normalized;
+    }
+    return {};
+}
+
+asst::battle::SubRole asst::BattleDataConfig::get_subrole_type(const std::string& subrole_name) const
+{
+    const std::string id = find_sub_profession_id(subrole_name);
+    if (id.empty()) {
+        return battle::SubRole::Unknown;
+    }
+    if (const auto iter = SubRoleNameToSubRole.find(id); iter != SubRoleNameToSubRole.end()) {
         return iter->second;
     }
     return battle::SubRole::Unknown;
