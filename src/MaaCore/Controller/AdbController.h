@@ -4,9 +4,12 @@
 
 #include <chrono>
 #include <deque>
+#include <filesystem>
 #include <future>
 #include <optional>
 #include <random>
+#include <string>
+#include <system_error>
 
 #include "Platform/PlatformFactory.h"
 
@@ -17,6 +20,7 @@
 #include "LDExtras.h"
 #include "ModAvdExtras.h"
 #include "MumuExtras.h"
+#include "Utils/Platform.hpp"
 #include "Utils/StringMisc.hpp"
 
 namespace asst
@@ -51,12 +55,23 @@ struct AdbConnectionContext
         nc_port = 0;
     }
 
+    // 含空格的 adb 路径需加引号，否则 Windows 会优先尝试 C:\Program 之类的同名文件，POSIX 下则会被 shell 拆分。
+    // 仅处理实际存在的文件，避免破坏已加引号或自带参数（如 adb -P 5037）的写法。
+    std::string quoted_adb_path() const
+    {
+        std::error_code ec;
+        if (adb_path.find(' ') == std::string::npos || !std::filesystem::is_regular_file(utils::path(adb_path), ec)) {
+            return adb_path;
+        }
+        return '"' + adb_path + '"';
+    }
+
     std::string replace_cmd(const std::string& cfg_cmd) const
     {
         return utils::string_replace_all(
             cfg_cmd,
             {
-                { "[Adb]", adb_path },
+                { "[Adb]", quoted_adb_path() },
                 { "[AdbSerial]", address },
                 { "[DisplayId]", display_id },
                 { "[EventId]", event_id },
