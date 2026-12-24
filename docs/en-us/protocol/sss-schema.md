@@ -98,7 +98,7 @@ Please note that JSON files do not support comments. The comments in this docume
     ],
     "blacklist": [
         // Blacklist, optional. These won't be selected in drops or as tool operators during formation.
-        // Supports operator names, profession names (e.g., Pioneer / 先锋 / Special / 特种), and sub-profession branch names (Chinese such as 处决者 / 伏击客 / 领主 / 执旗手, or English subProfessionId such as executor / stalker / lord / bearer)
+        // Supports operator names, profession names (e.g., Pioneer / 先锋 / Special / 特种), and sub-profession branch names (localized names such as 处决者 / Executor / 執行者, or English subProfessionId such as executor / stalker / lord / bearer)
         "夜半", // ("夜半" = "Nightingale")
         "梅尔", // ("梅尔" = "Mayer")
         "处决者",

@@ -10,7 +10,7 @@
     },
     "buff": "能量扰动放大器",
     "equipment": ["A", "A", "A", "A", "A", "A", "A", "A"],
-    "strategy": "Core",
+    "strategy": "优选策略",
     "opers": [
         {
             "name": "澄闪",

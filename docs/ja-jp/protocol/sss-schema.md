@@ -90,7 +90,7 @@ JSONファイルはコメントをサポートしていません。テキスト�
         "改派发讯器",
     ],
     "blacklist": [ // ブラックリスト、オプション。drops ではこれらの人々は採用されず、編成時にもツールオペレーターとして選ばれません
-        // オペレーター名、職業名（例：Pioneer / 先锋 / Special / 特种）、およびサブ職業名（中国語：处决者 / 伏击客 / 领主 / 执旗手、英語 subProfessionId：executor / stalker / lord / bearer）に対応します
+        // オペレーター名、職業名（例：Pioneer / 先锋 / Special / 特种）、およびサブ職業名（各言語のローカライズ名：处决者 / Executor / 執行者、または英語 subProfessionId：executor / stalker / lord / bearer）に対応します
         "Midnight",
         "Mayer",
         "处决者",

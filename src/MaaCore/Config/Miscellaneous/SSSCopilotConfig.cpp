@@ -197,9 +197,10 @@ bool asst::SSSCopilotConfig::is_blacklisted(battle::Role role, const std::string
                 return true;
             }
         }
-        if (const SubRole black_sub_role = BattleData.get_subrole_type(black); black_sub_role != SubRole::Unknown) {
-            if (std::ranges::any_of(props, [black_sub_role](const auto& prop) {
-                    return prop && prop->sub_role == black_sub_role;
+        const std::string black_sub_profession = BattleData.find_sub_profession_id(black);
+        if (!black_sub_profession.empty()) {
+            if (std::ranges::any_of(props, [&black_sub_profession](const auto& prop) {
+                    return prop && prop->sub_profession_id == black_sub_profession;
                 })) {
                 return true;
             }

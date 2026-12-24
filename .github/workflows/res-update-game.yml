@@ -35,6 +35,7 @@ jobs:
             /gamedata/excel/character_table.json
             /gamedata/excel/char_patch_table.json
             /gamedata/excel/handbook_info_table.json
+            /gamedata/excel/uniequip_table.json
             /gamedata/excel/gacha_table.json
             /gamedata/excel/roguelike_topic_table.json
             /gamedata/excel/activity_table.json
@@ -64,6 +65,7 @@ jobs:
             /en/gamedata/excel/building_data.json
             /en/gamedata/excel/range_table.json
             /en/gamedata/excel/character_table.json
+            /en/gamedata/excel/uniequip_table.json
             /en/gamedata/excel/gacha_table.json
             /en/gamedata/excel/roguelike_topic_table.json
             /en/gamedata/excel/activity_table.json
@@ -71,6 +73,7 @@ jobs:
             /jp/gamedata/excel/building_data.json
             /jp/gamedata/excel/range_table.json
             /jp/gamedata/excel/character_table.json
+            /jp/gamedata/excel/uniequip_table.json
             /jp/gamedata/excel/gacha_table.json
             /jp/gamedata/excel/roguelike_topic_table.json
             /jp/gamedata/excel/activity_table.json
@@ -78,6 +81,7 @@ jobs:
             /kr/gamedata/excel/building_data.json
             /kr/gamedata/excel/range_table.json
             /kr/gamedata/excel/character_table.json
+            /kr/gamedata/excel/uniequip_table.json
             /kr/gamedata/excel/gacha_table.json
             /kr/gamedata/excel/roguelike_topic_table.json
             /kr/gamedata/excel/activity_table.json
