@@ -444,15 +444,6 @@ public static class ConfigFactory
         {
             return;
         }
-
-        if (Save())
-        {
-            _logger.Information("{File} saved", ConfigFile);
-        }
-        else
-        {
-            _logger.Warning("{File} save failed", ConfigFile);
-        }
     }
 
     public static bool SwitchConfig(string configName)
