@@ -45,6 +45,8 @@ private:
     Rect m_eval_roi;
     double m_eval_threshold = TemplThresholdDefault;
     std::optional<std::pair<int, int>> m_eval_resize; // 1280x720 归一后的二级缩放尺寸（templ 模式）
+    bool m_eval_use_char_model = false;
+    bool m_eval_without_det = false;
 
     // 读图失败等单图错误也要发对应的结果条目，否则调用方按图取结果会缺项
     void emit_eval_error(const std::string& mode, const std::string& image_path, const std::string& error);

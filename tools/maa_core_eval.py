@@ -60,6 +60,7 @@ class CoreEval:
         global_client=None,
         user_dir=None,
         verbose=False,
+        gpu=None,
     ):
         self._verbose = verbose
         self._resource = pathlib.Path(resource)
@@ -86,6 +87,11 @@ class CoreEval:
         self._results = []
 
         self._lib.AsstSetUserDir(str(self._user_dir).encode("utf-8"))
+        gpu_selector = "" if gpu is None or gpu is False else str(gpu)
+        if gpu_selector and not self._lib.AsstSetStaticOption(
+            2, gpu_selector.encode("utf-8")
+        ):
+            raise RuntimeError(f"set GpuOCR failed: {gpu}")
         if not self._lib.AsstLoadResource(str(self._resource).encode("utf-8")):
             raise RuntimeError(f"load resource failed: {resource}")
         self._global_resource = None
@@ -106,6 +112,13 @@ class CoreEval:
         c = ctypes.c_char_p
         lib.AsstSetUserDir.argtypes, lib.AsstSetUserDir.restype = [c], ctypes.c_bool
         lib.AsstLoadResource.argtypes, lib.AsstLoadResource.restype = [c], ctypes.c_bool
+        lib.AsstSetStaticOption.argtypes, lib.AsstSetStaticOption.restype = (
+            [
+                ctypes.c_int,
+                c,
+            ],
+            ctypes.c_bool,
+        )
         lib.AsstCreateEx.restype = ctypes.c_void_p
         lib.AsstDestroy.argtypes = [ctypes.c_void_p]
         lib.AsstDestroy.restype = None
@@ -189,7 +202,7 @@ class CoreEval:
             }
         )
 
-    def ocr(self, images, roi=None):
+    def ocr(self, images, roi=None, use_char_model=False, without_det=False):
         """OCR 引擎对该图（或指定 roi）的原始识别结果：[{image, results: [{text, score, rect}]}]。
 
         不套任务的 ocrReplace 与 expected 过滤；要看任务配置过滤后的效果用 report。
@@ -197,6 +210,10 @@ class CoreEval:
         params = {"mode": "ocr", "images": self._abs_images(images)}
         if roi:
             params["roi"] = list(roi)
+        if use_char_model:
+            params["use_char_model"] = True
+        if without_det:
+            params["without_det"] = True
         return self._run_task(params)
 
     def templ(
@@ -411,6 +428,20 @@ def main():
         help="资源根目录（其下应有 resource/ 子目录）",
     )
     parser.add_argument("--global", dest="global_client", help="国际服名，如 YoStarJP")
+    parser.add_argument(
+        "--gpu",
+        help="GPU 推理选择器（如 0 / directml:0 / webgpu:0），缺省使用 CPU",
+    )
+    parser.add_argument(
+        "--char-model",
+        action="store_true",
+        help="ocr 模式使用 CharOcr（PaddleCharOCR）",
+    )
+    parser.add_argument(
+        "--without-det",
+        action="store_true",
+        help="ocr 模式跳过检测直接送 rec 识别",
+    )
     parser.add_argument("--user-dir", help="core 日志写入目录")
     parser.add_argument("--verbose", action="store_true", help="打印 core 其余回调消息")
     args = parser.parse_args()
@@ -425,6 +456,7 @@ def main():
         global_client=args.global_client,
         user_dir=args.user_dir,
         verbose=args.verbose,
+        gpu=args.gpu,
     )
     try:
         _run_cli(ev, args)
@@ -456,7 +488,12 @@ def _run_cli(ev, args):
             )
     elif args.mode == "ocr":
         roi = [int(v) for v in args.roi.split(",")] if args.roi else None
-        for entry in ev.ocr(args.images, roi):
+        for entry in ev.ocr(
+            args.images,
+            roi,
+            use_char_model=args.char_model,
+            without_det=args.without_det,
+        ):
             if _print_entry_error(entry):
                 continue
             print(f"{pathlib.Path(entry['image']).name}:")

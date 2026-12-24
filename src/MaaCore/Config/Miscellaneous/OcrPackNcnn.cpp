@@ -41,11 +41,32 @@ OcrPack::~OcrPack()
     LogTraceFunction;
 }
 
-bool OcrPack::load(const std::filesystem::path& path)
+void OcrPack::use_cpu()
 {
-    LogTraceFunction;
-    Log.info("load", path.lexically_relative(UserDir.get()));
+    if (!m_gpu_selector && !m_gpu_active) {
+        return;
+    }
 
+    m_impl->ncnn.reset();
+    m_gpu_selector = std::nullopt;
+    m_gpu_active = false;
+    m_runtime_status = {};
+}
+
+void OcrPack::use_gpu(GpuDeviceSelector selector)
+{
+    if (m_gpu_selector == selector) {
+        return;
+    }
+
+    m_impl->ncnn.reset();
+    m_gpu_selector = std::move(selector);
+    m_gpu_active = false;
+    m_runtime_status = {};
+}
+
+bool OcrPack::apply_model_paths(const std::filesystem::path& path)
+{
     using namespace asst::utils::path_literals;
 
     const auto det_dir = path / "det"_p;
@@ -77,10 +98,40 @@ bool OcrPack::load(const std::filesystem::path& path)
     return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();
 }
 
+bool OcrPack::finalize_load()
+{
+    return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();
+}
+
+bool OcrPack::load(const std::filesystem::path& path)
+{
+    LogTraceFunction;
+    Log.info("load", path.lexically_relative(UserDir.get()));
+    apply_model_paths(path);
+    return finalize_load();
+}
+
+bool OcrPack::load_with_override(const std::filesystem::path& base_path, const std::filesystem::path& override_path)
+{
+    LogTraceFunction;
+    Log.info("load base", base_path.lexically_relative(UserDir.get()));
+    apply_model_paths(base_path);
+    if (!override_path.empty() && std::filesystem::exists(override_path)) {
+        Log.info("load override", override_path.lexically_relative(UserDir.get()));
+        apply_model_paths(override_path);
+    }
+    return finalize_load();
+}
+
 OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi)
 {
+    m_last_recognize_ok = true;
+    m_last_recognize_error.clear();
+
     if (!check_and_load()) {
-        Log.error(__FUNCTION__, "check_and_load failed");
+        m_last_recognize_ok = false;
+        m_last_recognize_error = "OCR pipeline initialization failed";
+        LogError << __FUNCTION__ << "check_and_load failed";
         return {};
     }
 
@@ -134,6 +185,13 @@ bool OcrPack::check_and_load()
     bool ok =
         m_impl->ncnn->load(m_impl->det_model_path, det_bin, m_impl->rec_model_path, rec_bin, m_impl->rec_label_path);
 
+    if (ok) {
+        m_runtime_status.active_backend = OcrRuntimeBackend::NcnnCpu;
+        m_runtime_status.fell_back_to_cpu = m_gpu_selector.has_value();
+        if (m_runtime_status.fell_back_to_cpu) {
+            m_runtime_status.fallback_reason = "Android ncnn OCR runs on CPU";
+        }
+    }
     Log.info("ncnn ocr inited", ok);
     return ok;
 }

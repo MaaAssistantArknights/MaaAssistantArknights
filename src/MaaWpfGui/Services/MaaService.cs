@@ -99,6 +99,10 @@ internal static partial class MaaService
 
     [LibraryImport("MaaCore.dll")]
     internal static unsafe partial void AsstSetConnectionExtras(byte* name, byte* extras);
+
+    [LibraryImport("MaaCore.dll", StringMarshalling = StringMarshalling.Utf8)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool AsstEvalOcr(string requestJson, CallbackDelegate callback, IntPtr customArg);
 }
 
 public enum AsstTaskType : byte

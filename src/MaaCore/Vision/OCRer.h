@@ -32,6 +32,8 @@ public:
     using VisionHelper::VisionHelper;
     virtual ~OCRer() override = default;
 
+    void set_ocr_pack(OcrPack* ocr_pack) noexcept { m_ocr_pack = ocr_pack; }
+
     ResultsVecOpt analyze(RawCache* frame_cache = nullptr) const;
     ResultsVecOpt analyze_masked(const cv::Mat& mask, const Rect& mask_roi) const;
 
@@ -55,6 +57,8 @@ protected:
 
 private:
     ResultsVecOpt analyze_roi(const cv::Mat& image_roi, RawCache* frame_cache) const;
+
+    OcrPack* m_ocr_pack = nullptr;
 
     // FIXME: 老接口太难重构了，先弄个这玩意兼容下，后续慢慢全删掉
     mutable ResultsVec m_result;

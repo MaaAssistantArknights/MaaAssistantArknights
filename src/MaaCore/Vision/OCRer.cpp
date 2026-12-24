@@ -57,7 +57,9 @@ OCRer::ResultsVecOpt OCRer::analyze_roi(const cv::Mat& image_roi, RawCache* fram
     }
     else {
         OcrPack& model =
-            m_params.use_char_model ? static_cast<OcrPack&>(CharOcr::get_instance()) : WordOcr::get_instance();
+            m_ocr_pack != nullptr
+                ? *m_ocr_pack
+                : (m_params.use_char_model ? static_cast<OcrPack&>(CharOcr::get_instance()) : WordOcr::get_instance());
         raw_results = model.recognize(image_roi, m_params.without_det, m_roi);
         if (frame_cache) {
             frame_cache->entries.push_back({ m_roi, m_params.use_char_model, m_params.without_det, raw_results });

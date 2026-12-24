@@ -11,6 +11,7 @@
 #include "Config/ResourceLoader.h"
 #include "Utils/Logger.hpp"
 #include "Utils/WorkingDir.hpp"
+#include "Vision/Miscellaneous/OcrEvaluator.h"
 
 static constexpr AsstSize NullSize = static_cast<AsstSize>(-1);
 static constexpr AsstId InvalidId = 0;
@@ -333,6 +334,32 @@ AsstSize AsstGetNullSize()
 const char* AsstGetVersion()
 {
     return MAA_VERSION;
+}
+
+AsstBool AsstEvalOcr(const char* request_json, AsstApiCallback callback, void* custom_arg)
+{
+    if (request_json == nullptr) {
+        return AsstFalse;
+    }
+
+    try {
+        auto emit = [callback, custom_arg](asst::AsstMsg msg, const json::value& details) {
+            if (callback == nullptr) {
+                return;
+            }
+            const std::string payload = details.dumps();
+            callback(static_cast<AsstMsgId>(msg), payload.c_str(), custom_arg);
+        };
+        return asst::OcrEvaluator::run_batch_json(request_json, emit) ? AsstTrue : AsstFalse;
+    }
+    catch (const std::exception& e) {
+        LogError << __FUNCTION__ << "exception:" << e.what();
+    }
+    catch (...) {
+        LogError << __FUNCTION__ << "unknown exception";
+    }
+
+    return AsstFalse;
 }
 
 void AsstLog(const char* level, const char* message)
