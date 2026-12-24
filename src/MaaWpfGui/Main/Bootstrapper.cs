@@ -477,7 +477,6 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
         ParseEarlyLaunchArgs(args, launchDir);
 
-        ConfigurationHelper.Load();
         LocalizationHelper.Load();
 
         // 单实例门禁先于一切会改动安装状态的启动逻辑（待更新包应用、更新结果消费、配置迁移）：
@@ -497,7 +496,6 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             return;
         }
 
-        ConfigConverter.ConvertConfig();
         ETagCache.Load();
 
         ApplyDemoModeConfigOverrides();
@@ -1397,7 +1395,6 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         // 关闭程序时清理操作中心中的通知
         ToastNotification.Cleanup();
 
-        ConfigurationHelper.Release();
         ConfigFactory.Release();
 
         ReleaseInstanceMutex();
