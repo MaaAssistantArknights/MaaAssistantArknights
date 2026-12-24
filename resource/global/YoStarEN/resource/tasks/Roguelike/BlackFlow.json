@@ -1,75 +1,4 @@
 {
-    "BlackFlow@Roguelike@AbandonConfirm": {
-        "next": [
-            "BlackFlow@Roguelike@MissionFailedFlag2",
-            "BlackFlow@Roguelike@GamePassTheEndConfirm",
-            "BlackFlow@Roguelike@StartExplore",
-            "BlackFlow@Roguelike@StartExploreCD"
-        ]
-    },
-    "BlackFlow@Roguelike@Begin": {
-        "next": [
-            "BlackFlow@Roguelike@MissionFailedFlag",
-            "BlackFlow@Roguelike@MissionFailedFlag2",
-            "BlackFlow@Roguelike@ChooseDifficulty",
-            "BlackFlow@Roguelike@StartExplore",
-            "BlackFlow@Roguelike@MapPrepare-FloorEnterZoom",
-            "BlackFlow@Roguelike@NextLevel",
-            "BlackFlow@Roguelike@Stages#next",
-            "BlackFlow@Roguelike@GetDrops#next",
-            "BlackFlow@Roguelike@NextLevel#next",
-            "BlackFlow@Roguelike@ExitThenAbandon",
-            "BlackFlow@Roguelike@Abandon",
-            "BlackFlow@Roguelike@TodoEnter",
-            "BlackFlow@Roguelike@Continue",
-            "BlackFlow@Roguelike@StartExploreCD",
-            "(BlackFlow@Roguelike@IntegratedStrategies)@QuickSwitch@ToTerminal#next",
-            "BlackFlow@Roguelike@ReturnButtons#next",
-            "BlackFlow@Roguelike@ReturnConfirm",
-            "BlackFlow@Roguelike@StartUpThemes#next"
-        ]
-    },
-    "BlackFlow@Roguelike@ChooseDifficulty_AnalyzeCurrentDifficulty": {
-        "text": [
-            "0",
-            "1",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9",
-            "10",
-            "11",
-            "12",
-            "13",
-            "14",
-            "15",
-            "16",
-            "17",
-            "18",
-            "19",
-            "20"
-        ],
-        "ocrReplace": [
-            ["Security Clearance", "0"],
-            ["[Oo]", "0"],
-            ["[Ii]", "1"],
-            ["[Ll]", "1"],
-            ["[\\{\\}\\[\\]]", "1"],
-            ["B", "8"],
-            ["台", "8"],
-            ["十", "+"],
-            ["萬", "万"],
-            ["만", "万"],
-            ["億", "亿"],
-            ["억", "亿"],
-            ["^\\.", ""],
-            [" ", ""]
-        ]
-    },
     "BlackFlow@Roguelike@ChooseDifficultyConfirm": {
         "text": ["Choice"]
     },
@@ -133,9 +62,6 @@
             ["Triple Body", "三重身"],
             ["Tracing the Stream", "溯源"]
         ]
-    },
-    "BlackFlow@Roguelike@GamePassTheEndConfirm": {
-        "next": ["BlackFlow@Roguelike@MissionFailedFlag2", "BlackFlow@Roguelike@GamePass", "#self"]
     },
     "BlackFlow@Roguelike@InventoryCleanupDiscard": {
         "Doc": "Placeholder: discard button text"
@@ -308,26 +234,7 @@
             ["BOLÍVAR", "卡德霍之颅"],
             ["BESTIA ARISTÓCRATA", "源流交汇处"],
             ["FETO", "未萌生的摇篮"]
-        ],
-        "next": [
-            "BlackFlow@Roguelike@NextLevel@(BlackFlow@Roguelike@CloseCollection)",
-            "BlackFlow@Roguelike@MapPrepare-Ready",
-            "BlackFlow@Roguelike@MapPrepare-ZoomOut",
-            "BlackFlow@Roguelike@MovementInventoryClose",
-            "BlackFlow@Roguelike@ResumeMovePreview",
-            "BlackFlow@Roguelike@ResumeScrapTradeBlocked",
-            "BlackFlow@Roguelike@NextLevel"
         ]
-    },
-    "BlackFlow@Roguelike@ResumeScrapTradeBlocked": {
-        "baseTask": "BlackFlow@Roguelike@EnteredPageClassification",
-        "text": ["机械师"],
-        "next": ["BlackFlow@Roguelike@RecoveryFailed"]
-    },
-    "BlackFlow@Roguelike@ResumeMovePreview": {
-        "baseTask": "BlackFlow@Roguelike@MovePreviewEnter",
-        "template": ["BlackFlow@Roguelike@MovePreviewEnterWalk.png", "BlackFlow@Roguelike@MovePreviewEnterCrafted.png"],
-        "next": ["BlackFlow@Roguelike@CancelNodeSelection"]
     },
     "BlackFlow@Roguelike@ScrapTradeItems": {
         "ocrReplace": [
