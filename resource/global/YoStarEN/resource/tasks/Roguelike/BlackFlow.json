@@ -118,6 +118,9 @@
     "BlackFlow@Roguelike@CultivateShelfSeed": {
         "ocrReplace": [["Seed", "种子"]]
     },
+    "BlackFlow@Roguelike@CultivateSellConfirm": {
+        "roi": [940, 470, 95, 50]
+    },
     "BlackFlow@Roguelike@CultivateStartButton": {
         "text": ["Grow"]
     },
