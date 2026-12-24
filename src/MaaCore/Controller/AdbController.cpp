@@ -923,7 +923,9 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
                     image_payload = std::move(*image);
                 }
                 LogInfo << "WsaExtras cost" << duration.count() << "ms";
-                all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::WsaExtras, std::to_string(duration.count()));
+                all_methods_cost.emplace_back(
+                    AdbProperty::ScreencapMethod::WsaExtras,
+                    std::to_string(duration.count()));
             }
             else {
                 LogInfo << "WsaExtras is not supported (WSA target window not found yet)";

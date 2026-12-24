@@ -65,7 +65,9 @@ protected:
 
     // 触控后端最近一次启动的设备回显（含 MaaTouch 的 "inject display id N"），供子类校验能力
     const std::string& touch_backend_report() const noexcept { return m_touch_backend_report; }
+
     bool touch_backend_alive() const noexcept { return m_minitoucher != nullptr; }
+
     // 按当前 m_use_maa_touch 选择程序并重启触控后端（不重复 push/chmod）
     bool restart_touch_backend();
     // 把 touch_backend_args() 塞进 shell 命令行（落在最外层引号内）

@@ -68,8 +68,6 @@ std::pair<int, int> plan_content_16x9(int max_w, int max_h)
 }
 } // namespace
 
-
-
 bool WsaController::connect(const std::string& adb_path, const std::string& address, const std::string& config)
 {
     LogTraceFunction;
@@ -131,8 +129,8 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
                     << VAR(m_touch_backend_display) << VAR(m_touch_backend_ok);
         }
         else {
-            LogWarn << "WsaController MiniTouch probe failed, falling back to Win32/ADB input"
-                    << VAR(m_task_display_id) << VAR(m_minitouch_available);
+            LogWarn << "WsaController MiniTouch probe failed, falling back to Win32/ADB input" << VAR(m_task_display_id)
+                    << VAR(m_minitouch_available);
             m_adb_touch_fallback = true;
             m_use_maa_touch = false;
         }
@@ -253,7 +251,6 @@ WsaController::WsaRoi WsaController::compute_wsa_roi(int client_w, int client_h)
     roi.y = top + (avail_h - h) / 2;
     return roi;
 }
-
 
 void WsaController::update_wsa_metrics()
 {
@@ -439,8 +436,8 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
                 continue;
             }
             const bool exact = std::abs(w - expect_w) <= 2 && std::abs(h - expect_h) <= 2;
-            const bool aspect_ok = std::fabs(static_cast<double>(w) / static_cast<double>(h) - kTargetAspect) <=
-                                   kAspectTolerance;
+            const bool aspect_ok =
+                std::fabs(static_cast<double>(w) / static_cast<double>(h) - kTargetAspect) <= kAspectTolerance;
             if (exact || aspect_ok) {
                 return true;
             }
@@ -456,22 +453,19 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
             const int measured_w = m_cached_task_bounds->width();
             const int measured_h = m_cached_task_bounds->height();
             const double content_h = static_cast<double>(std::max(1, cur->client_h - inset_h));
-            const int fix_client_w = cur->client_w + static_cast<int>(std::llround(
-                                                          static_cast<double>(target_w - measured_w) * cur->client_w
-                                                          / std::max(1, measured_w)));
-            const int fix_client_h = cur->client_h + static_cast<int>(std::llround(
-                                                          static_cast<double>(target_h - measured_h) * content_h
-                                                          / std::max(1, measured_h)));
+            const int fix_client_w =
+                cur->client_w +
+                static_cast<int>(
+                    std::llround(static_cast<double>(target_w - measured_w) * cur->client_w / std::max(1, measured_w)));
+            const int fix_client_h =
+                cur->client_h + static_cast<int>(std::llround(
+                                    static_cast<double>(target_h - measured_h) * content_h / std::max(1, measured_h)));
             const int fix_win_w = fix_client_w + cur->nc_w;
             const int fix_win_h = fix_client_h + cur->nc_h;
-            const int fix_x = std::clamp(
-                target_x,
-                cur->work_x,
-                std::max(cur->work_x, cur->work_x + cur->work_w - fix_win_w));
-            const int fix_y = std::clamp(
-                target_y,
-                cur->work_y,
-                std::max(cur->work_y, cur->work_y + cur->work_h - fix_win_h));
+            const int fix_x =
+                std::clamp(target_x, cur->work_x, std::max(cur->work_x, cur->work_x + cur->work_w - fix_win_w));
+            const int fix_y =
+                std::clamp(target_y, cur->work_y, std::max(cur->work_y, cur->work_y + cur->work_h - fix_win_h));
             LogInfo << "auto16x9 second correction" << VAR(measured_w) << VAR(measured_h) << VAR(fix_client_w)
                     << VAR(fix_client_h) << VAR(fix_win_w) << VAR(fix_win_h);
             if (m_wsa_extras.set_window_outer_rect(fix_x, fix_y, fix_win_w, fix_win_h)) {
@@ -547,8 +541,8 @@ void WsaController::maybe_auto_fix_aspect()
     }
 
     if (*client == m_failed_aspect_target && m_failed_aspect_attempts >= kMaxAspectAttempts) {
-        LogWarn << "auto16x9 give up for this size after repeated failures" << VAR(client->first)
-                << VAR(client->second) << VAR(ratio);
+        LogWarn << "auto16x9 give up for this size after repeated failures" << VAR(client->first) << VAR(client->second)
+                << VAR(ratio);
         return;
     }
 
@@ -732,8 +726,8 @@ bool WsaController::screencap(cv::Mat& image_payload, bool allow_reconnect)
         // 避免 MAA 把整个桌面当成游戏画面导致模板全部失配。
         if (auto bounds = task_bounds_with_ttl()) {
             const cv::Rect task_rect(bounds->left, bounds->top, bounds->width(), bounds->height());
-            const bool inside = task_rect.x >= 0 && task_rect.y >= 0 && task_rect.width > 0 &&
-                                task_rect.height > 0 && task_rect.x + task_rect.width <= image_payload.cols &&
+            const bool inside = task_rect.x >= 0 && task_rect.y >= 0 && task_rect.width > 0 && task_rect.height > 0 &&
+                                task_rect.x + task_rect.width <= image_payload.cols &&
                                 task_rect.y + task_rect.height <= image_payload.rows;
             if (inside) {
                 image_payload = image_payload(task_rect).clone();
@@ -907,8 +901,7 @@ bool WsaController::sync_touch_backend()
     }
 
     // 只有「Task 换了 Display」或「冷连首次解析出 Display」才重启后端；稳态下这里只是一次整数比较。
-    LogInfo << "WsaController switching touch backend" << VAR(m_touch_backend_display) << VAR(display_id)
-            << VAR(true);
+    LogInfo << "WsaController switching touch backend" << VAR(m_touch_backend_display) << VAR(display_id) << VAR(true);
     // 先记下「这个 Display 已经尝试过」，失败也不清空 —— 否则每次点击都会重试一次
     // interactive_shell（最长 3 s 超时），整台机器会变成一卡一顿。
     // 不把 m_minitouch_available 打成 false：避免把 WSA 的降级顺序改成 Win32 优先于 adb input -d。
@@ -929,8 +922,8 @@ void WsaController::maybe_init_touch_backend_after_display_resolved()
         return;
     }
 
-    LogInfo << "WsaController task display resolved, initialize touch backend eagerly"
-            << VAR(m_task_display_id) << VAR(m_touch_backend_display);
+    LogInfo << "WsaController task display resolved, initialize touch backend eagerly" << VAR(m_task_display_id)
+            << VAR(m_touch_backend_display);
     sync_touch_backend();
 }
 
@@ -1019,11 +1012,7 @@ std::optional<WsaWindowRect> WsaController::query_task_bounds()
                 return std::nullopt;
             }
             WsaWindowRect rect {
-                std::stoi(m[1].str()),
-                std::stoi(m[2].str()),
-                std::stoi(m[3].str()),
-                std::stoi(m[4].str()),
-                task_id,
+                std::stoi(m[1].str()), std::stoi(m[2].str()), std::stoi(m[3].str()), std::stoi(m[4].str()), task_id,
             };
             if (rect.valid()) {
                 m_task_display_id = cur_display_id;
@@ -1123,8 +1112,8 @@ bool WsaController::adb_tap_task_display(const Point& p)
     const int y = mapped.y;
 
     std::string cmd = m_conn_ctx.replace_cmd(
-        "[Adb] -s [AdbSerial] shell input -d " + std::to_string(m_task_display_id) + " tap " + std::to_string(x) + " "
-        + std::to_string(y));
+        "[Adb] -s [AdbSerial] shell input -d " + std::to_string(m_task_display_id) + " tap " + std::to_string(x) + " " +
+        std::to_string(y));
     auto ret = call_command(cmd, 10'000, false);
     LogInfo << "wsa adb tap" << VAR(x) << VAR(y) << VAR(m_task_display_id) << VAR(ret.has_value());
     return ret.has_value();
@@ -1149,8 +1138,8 @@ bool WsaController::adb_swipe_task_display(const Point& p1, const Point& p2, int
     const int ms = std::max(duration, 100);
 
     std::string cmd = m_conn_ctx.replace_cmd(
-        "[Adb] -s [AdbSerial] shell input -d " + std::to_string(m_task_display_id) + " swipe " + std::to_string(x1) + " "
-        + std::to_string(y1) + " " + std::to_string(x2) + " " + std::to_string(y2) + " " + std::to_string(ms));
+        "[Adb] -s [AdbSerial] shell input -d " + std::to_string(m_task_display_id) + " swipe " + std::to_string(x1) +
+        " " + std::to_string(y1) + " " + std::to_string(x2) + " " + std::to_string(y2) + " " + std::to_string(ms));
     auto ret = call_command(cmd, 15'000, false);
     LogInfo << "wsa adb swipe" << VAR(x1) << VAR(y1) << VAR(x2) << VAR(y2) << VAR(ms) << VAR(m_task_display_id)
             << VAR(ret.has_value());
@@ -1227,9 +1216,9 @@ bool WsaController::swipe(
         // 与 Display 0 的 minitouch 完全同一条路径：设备侧 down(hold 50ms) -> 逐 2ms 插值 move
         // -> up(hold 50ms)，并按 slope_in/slope_out 生成三次样条轨迹，
         // deploy_oper 传的 slope_out=0 会让手指在目标格上减速悬停，拖拽部署不再被吃掉。
-        LogInfo << "wsa touch swipe" << VAR(p1_in.x) << VAR(p1_in.y) << VAR(p2_in.x) << VAR(p2_in.y) << VAR(m1.x) << VAR(m1.y)
-                << VAR(m2.x) << VAR(m2.y) << VAR(duration) << VAR(enum_to_string(extra_swipe)) << VAR(slope_in)
-                << VAR(slope_out) << VAR(with_pause) << VAR(m_use_maa_touch) << VAR(m_task_display_id);
+        LogInfo << "wsa touch swipe" << VAR(p1_in.x) << VAR(p1_in.y) << VAR(p2_in.x) << VAR(p2_in.y) << VAR(m1.x)
+                << VAR(m1.y) << VAR(m2.x) << VAR(m2.y) << VAR(duration) << VAR(enum_to_string(extra_swipe))
+                << VAR(slope_in) << VAR(slope_out) << VAR(with_pause) << VAR(m_use_maa_touch) << VAR(m_task_display_id);
         return MinitouchController::swipe(m1, m2, duration, extra_swipe, slope_in, slope_out, with_pause);
     }
 
@@ -1254,7 +1243,9 @@ bool WsaController::swipe(
             high_res_sleep_until(tick_start + ++move_step * std::chrono::milliseconds(SwipeIntervalMs));
             return ret;
         };
-        auto bounds_check = [cw, ch](int x, int y) { return x >= 0 && x < cw && y >= 0 && y < ch; };
+        auto bounds_check = [cw, ch](int x, int y) {
+            return x >= 0 && x < cw && y >= 0 && y < ch;
+        };
 
         bool need_pause = with_pause && use_swipe_with_pause();
         std::future<void> pause_future;
@@ -1324,15 +1315,15 @@ bool WsaController::swipe(
         if (extra_swipe != SwipeExtraDirection::None || with_pause) {
             // adb shell input 是无停顿的一次性阻塞命令：既不能中途按键暂停，也不能补 extra 滑动。
             // 这里显式告警，避免上层以为 with_pause/extra_swipe 已经生效。
-            LogWarn << "WsaController adb swipe cannot honor extra_swipe/with_pause"
-                    << VAR(enum_to_string(extra_swipe)) << VAR(with_pause) << VAR(m_task_display_id);
+            LogWarn << "WsaController adb swipe cannot honor extra_swipe/with_pause" << VAR(enum_to_string(extra_swipe))
+                    << VAR(with_pause) << VAR(m_task_display_id);
         }
         return true;
     }
 
     if (need_display_scoped_input()) {
-        LogWarn << "WsaController drop swipe instead of touching display 0" << VAR(p1_in.x) << VAR(p1_in.y) << VAR(p2_in.x)
-                << VAR(p2_in.y) << VAR(m_task_display_id);
+        LogWarn << "WsaController drop swipe instead of touching display 0" << VAR(p1_in.x) << VAR(p1_in.y)
+                << VAR(p2_in.x) << VAR(p2_in.y) << VAR(m_task_display_id);
         return false;
     }
 
@@ -1566,6 +1557,4 @@ void WsaController::clear_info() noexcept
 } // namespace asst
 
 #endif // _WIN32
-
-
 

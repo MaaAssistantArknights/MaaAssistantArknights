@@ -410,8 +410,8 @@ bool asst::MinitouchController::install_touch_backend()
         return false;
     }
 
-    auto rep = [&](const std::string& cfg_cmd, std::string_view program, const std::string& working_file)
-        -> std::string {
+    auto rep =
+        [&](const std::string& cfg_cmd, std::string_view program, const std::string& working_file) -> std::string {
         using namespace asst::utils::path_literals;
         return utils::string_replace_all(
             m_conn_ctx.replace_cmd(cfg_cmd),

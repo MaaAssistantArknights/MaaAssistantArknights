@@ -21,8 +21,11 @@ struct WsaWindowRect
     int task_id = 0;
 
     int width() const noexcept { return right - left; }
+
     int height() const noexcept { return bottom - top; }
+
     bool valid() const noexcept { return right > left && bottom > top; }
+
     bool operator==(const WsaWindowRect&) const noexcept = default;
 };
 
@@ -30,20 +33,20 @@ struct WsaWindowRect
 // 避免 MaaCore 工作线程非 DPI 感知时拿到 DIP 尺寸导致 SetWindowPos 偏移）。
 struct WsaWindowMetrics
 {
-    int win_x = 0;      // 外框（GetWindowRect）
+    int win_x = 0; // 外框（GetWindowRect）
     int win_y = 0;
     int win_w = 0;
     int win_h = 0;
-    int client_w = 0;   // 客户区（GetClientRect）
+    int client_w = 0; // 客户区（GetClientRect）
     int client_h = 0;
-    int client_x = 0;   // 客户区左上角在屏幕坐标中的位置（ClientToScreen(0,0)）
+    int client_x = 0; // 客户区左上角在屏幕坐标中的位置（ClientToScreen(0,0)）
     int client_y = 0;
-    int nc_w = 0;       // 窗口外框 - 客户区（WsaClient 的左右边框 + 底部边框）
+    int nc_w = 0;     // 窗口外框 - 客户区（WsaClient 的左右边框 + 底部边框）
     int nc_h = 0;
     unsigned int dpi = 96;
     bool iconic = false;
     bool zoomed = false;
-    int work_x = 0;     // 所在显示器的 rcWork（物理像素，已排除任务栏）
+    int work_x = 0; // 所在显示器的 rcWork（物理像素，已排除任务栏）
     int work_y = 0;
     int work_w = 0;
     int work_h = 0;
@@ -73,6 +76,7 @@ public:
 
     // 是否已绑定到正在运行的目标 WSA 应用窗口
     bool has_target_window() const noexcept;
+
     void* hwnd() const noexcept { return m_hwnd; }
 
     // 捕获目标 WSA 应用窗口的客户区画面（BGR，WGC FramePool）
@@ -98,6 +102,7 @@ public:
 
     // 宿主侧 Win32 输入（可选）
     bool input_available() const noexcept { return m_input_available; }
+
     bool touch_down(int contact, int x, int y);
     bool touch_move(int contact, int x, int y);
     bool touch_up(int contact);

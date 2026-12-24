@@ -128,6 +128,7 @@ private:
         int w = 0;
         int h = 0;
     };
+
     WsaRoi compute_wsa_roi(int client_w, int client_h) const noexcept;
     // 连接时校正窗口：把 Android Task 与 Windows 客户区一起调成 16:9，并缓存有效画面尺寸
     void update_wsa_metrics();
@@ -182,5 +183,4 @@ private:
 } // namespace asst
 
 #endif // _WIN32
-
 

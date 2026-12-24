@@ -43,7 +43,8 @@ enum class InstanceOptionKey
 {
     Invalid = 0,
     /* Deprecated */ // MinitouchEnabled = 1,
-    TouchMode = 2,   // 触控模式设置， "minitouch" | "maatouch" | "adb" | "MumuExtras" | "ModAvdExtras" | "MaaFw" | "WsaExtras"
+    TouchMode =
+        2, // 触控模式设置， "minitouch" | "maatouch" | "adb" | "MumuExtras" | "ModAvdExtras" | "MaaFw" | "WsaExtras"
     DeploymentWithPause = 3, // 自动战斗、肉鸽、保全 是否使用 暂停下干员， "0" | "1"
     AdbLiteEnabled = 4,      // 是否使用 AdbLite， "0" | "1"
     KillAdbOnExit = 5,       // 退出时是否杀掉 Adb 进程， "0" | "1"

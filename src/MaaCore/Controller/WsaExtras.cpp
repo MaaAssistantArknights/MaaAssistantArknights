@@ -169,14 +169,7 @@ bool is_wsa_ignored_class(const std::string& class_name)
 bool is_wsa_utility_window(const std::string& title, const std::string& aumid, const std::string& class_name)
 {
     static const std::array<std::string_view, 8> kUtilityTitles = {
-        "Windows Subsystem for Android",
-        "Android 子系统",
-        "Settings",
-        "设置",
-        "設定",
-        "Files",
-        "文件",
-        "ファイル",
+        "Windows Subsystem for Android", "Android 子系统", "Settings", "设置", "設定", "Files", "文件", "ファイル",
     };
     for (auto u : kUtilityTitles) {
         if (title == u) {
@@ -318,7 +311,10 @@ struct ScopedPerMonitorDpi
 };
 } // namespace
 
-WsaExtras::WsaExtras() : m_loader(std::make_unique<Win32ControlUnitLoader>()) {}
+WsaExtras::WsaExtras() :
+    m_loader(std::make_unique<Win32ControlUnitLoader>())
+{
+}
 
 WsaExtras::~WsaExtras()
 {
@@ -432,8 +428,8 @@ std::optional<cv::Mat> WsaExtras::screencap()
     if (s_last_size != std::make_pair(image.cols, image.rows)) {
         s_last_size = { image.cols, image.rows };
         auto client = client_size();
-        LogInfo << "WsaExtras screencap size" << VAR(image.cols) << VAR(image.rows)
-                << VAR(client ? client->first : 0) << VAR(client ? client->second : 0);
+        LogInfo << "WsaExtras screencap size" << VAR(image.cols) << VAR(image.rows) << VAR(client ? client->first : 0)
+                << VAR(client ? client->second : 0);
     }
 
     return image;
@@ -807,8 +803,11 @@ bool WsaExtras::attach_hwnd(void* hwnd)
     if (s_preferred != Win32Screencap::None) {
         candidates.emplace_back(s_preferred);
     }
-    for (auto m : { Win32Screencap::FramePool, Win32Screencap::PrintWindow, Win32Screencap::GDI,
-                    Win32Screencap::DXGI_DesktopDup_Window, Win32Screencap::ScreenDC }) {
+    for (auto m : { Win32Screencap::FramePool,
+                    Win32Screencap::PrintWindow,
+                    Win32Screencap::GDI,
+                    Win32Screencap::DXGI_DesktopDup_Window,
+                    Win32Screencap::ScreenDC }) {
         if (std::ranges::find(candidates, m) == candidates.end()) {
             candidates.emplace_back(m);
         }
@@ -831,11 +830,11 @@ bool WsaExtras::attach_hwnd(void* hwnd)
         cv::Mat probe;
         const bool ok = unit->screencap(probe) && !probe.empty();
         const std::pair<int, int> size = ok ? std::make_pair(probe.cols, probe.rows) : std::make_pair(0, 0);
-        LogInfo << "WsaExtras screencap probe" << VAR(method) << VAR(size.first) << VAR(size.second)
-                << VAR(client_w) << VAR(client_h);
+        LogInfo << "WsaExtras screencap probe" << VAR(method) << VAR(size.first) << VAR(size.second) << VAR(client_w)
+                << VAR(client_h);
 
-        const bool exact = (size.first == client_w && size.second == client_h) ||
-                           (size.first == ex_w && size.second == ex_h);
+        const bool exact =
+            (size.first == client_w && size.second == client_h) || (size.first == ex_w && size.second == ex_h);
         if (exact) {
             handle = candidate;
             chosen = method;
@@ -864,9 +863,8 @@ bool WsaExtras::attach_hwnd(void* hwnd)
 
     if ((chosen_size.first != client_w || chosen_size.second != client_h) &&
         (chosen_size.first != ex_w || chosen_size.second != ex_h)) {
-        LogWarn << "WsaExtras screencap size mismatch, best effort method" << VAR(chosen)
-                << VAR(chosen_size.first) << VAR(chosen_size.second) << VAR(client_w) << VAR(client_h)
-                << VAR(ex_w) << VAR(ex_h);
+        LogWarn << "WsaExtras screencap size mismatch, best effort method" << VAR(chosen) << VAR(chosen_size.first)
+                << VAR(chosen_size.second) << VAR(client_w) << VAR(client_h) << VAR(ex_w) << VAR(ex_h);
     }
     s_preferred = chosen;
     LogInfo << "WsaExtras screencap method selected" << VAR(chosen);
