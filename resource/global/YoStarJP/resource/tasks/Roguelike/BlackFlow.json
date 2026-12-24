@@ -1,5 +1,11 @@
 {
+    "BlackFlow@Roguelike@CheckLevel": {
+        "text": ["源流スタック"]
+    },
     "BlackFlow@Roguelike@InventoryCleanupDiscard": {
         "Doc": "Placeholder: discard button text"
+    },
+    "BlackFlow@Roguelike@SelectTheme": {
+        "text": ["源流スタック"]
     }
 }
