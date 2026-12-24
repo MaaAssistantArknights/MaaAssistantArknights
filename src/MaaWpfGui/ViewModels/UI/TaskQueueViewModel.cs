@@ -37,6 +37,7 @@ using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Main;
 using MaaWpfGui.Models;
+using MaaWpfGui.Models.EmulatorConnectionExtra;
 using MaaWpfGui.Services.Notification;
 using MaaWpfGui.States;
 using MaaWpfGui.Utilities;
@@ -2328,7 +2329,10 @@ public class TaskQueueViewModel : Screen
     {
         string errMsg = string.Empty;
         bool windowNotFound = false;
-        bool connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg, out windowNotFound));
+        AsstProxy.AdbTarget? connectedTarget = null;
+        bool Connect() => Instances.AsstProxy.AsstConnect(ref errMsg, out windowNotFound, out connectedTarget);
+
+        bool connected = await Task.Run(Connect);
 
         if (!connected
             && SettingsViewModel.ConnectSettings.IsPCConnectConfig
@@ -2345,7 +2349,7 @@ public class TaskQueueViewModel : Screen
                 return false;
             }
 
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(Connect);
         }
 
         // Window attachment does not use ADB recovery.
@@ -2369,7 +2373,7 @@ public class TaskQueueViewModel : Screen
                 return false;
             }
 
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(Connect);
         }
 
         // 尝试断开连接, 然后重新连接
@@ -2385,7 +2389,7 @@ public class TaskQueueViewModel : Screen
             }
 
             Instances.AsstProxy.Connected = false;
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(Connect);
         }
 
         // 尝试重启 ADB
@@ -2401,7 +2405,7 @@ public class TaskQueueViewModel : Screen
                 return false;
             }
 
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(Connect);
         }
 
         // 尝试杀掉 ADB 进程
@@ -2417,11 +2421,19 @@ public class TaskQueueViewModel : Screen
                 return false;
             }
 
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
+            connected = await Task.Run(Connect);
         }
 
         if (connected)
         {
+            if (!_runningState.GetStopping()
+                && connectedTarget is { Config: ConnectConfig.MuMuEmulator12 } target
+                && SettingsViewModel.ConnectSettings.ExtraConfig is MuMu12Extra { BlockStoreOverlay: true }
+                && !await MuMuStoreOverlay.EnsureBlockedAsync(target.AdbPath, target.Address))
+            {
+                AddLog(LocalizationHelper.GetString("Connection.MuMu.BlockStoreOverlay.Failed"), UiLogColor.Warning);
+            }
+
             return true;
         }
 

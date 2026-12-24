@@ -54,6 +54,14 @@ public class MuMu12Extra() : ExtraConfig
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.Mumu12.IsEnabled;
 
+    public bool BlockStoreOverlay
+    {
+        get; set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.Mumu12.BlockStoreOverlay = value;
+        }
+    } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Extras.Mumu12.BlockStoreOverlay;
+
     private void AutoDetectEmulatorPath()
     {
         MessageBoxHelper.Show(LocalizationHelper.GetRawString("Connection.MuMu.ExtrasEnabled.Tip"));

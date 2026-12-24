@@ -3359,7 +3359,15 @@ public class AsstProxy
     /// <returns>是否成功。</returns>
     public bool AsstConnect(ref string error, out bool windowNotFound)
     {
+        return AsstConnect(ref error, out windowNotFound, out _);
+    }
+
+    internal readonly record struct AdbTarget(string AdbPath, string Address, ConnectConfig Config);
+
+    internal bool AsstConnect(ref string error, out bool windowNotFound, out AdbTarget? connectedTarget)
+    {
         windowNotFound = false;
+        connectedTarget = null;
 
         // 如果启用了 AttachWindow 模式，则使用窗口绑定而非 ADB 连接
         if (SettingsViewModel.ConnectSettings.IsPCConnectConfig)
@@ -3367,7 +3375,7 @@ public class AsstProxy
             return AsstAttachWindowConnect(ref error, out windowNotFound);
         }
 
-        return AsstAdbConnect(ref error);
+        return AsstAdbConnect(ref error, out connectedTarget);
     }
 
     /// <summary>
@@ -3600,9 +3608,11 @@ public class AsstProxy
     /// 通过 ADB 连接模拟器。
     /// </summary>
     /// <param name="error">具体的连接错误。</param>
+    /// <param name="connectedTarget">成功连接或复用的 ADB 目标，失败时为 null。</param>
     /// <returns>是否成功。</returns>
-    private bool AsstAdbConnect(ref string error)
+    private bool AsstAdbConnect(ref string error, out AdbTarget? connectedTarget)
     {
+        connectedTarget = null;
         _lastConnectionError = string.Empty;
 
         if (ConnectSettingsUserControlModel.Instance.ExtraConfig is MuMu12Extra mumu12)
@@ -3641,10 +3651,12 @@ public class AsstProxy
             }
         }
 
-        if (Connected && _connectedAdb == SettingsViewModel.ConnectSettings.AdbPath &&
-            _connectedAddress == SettingsViewModel.ConnectSettings.ConnectAddress)
+        // Keep the exact arguments used for this attempt, including any auto-detected address.
+        var settings = SettingsViewModel.ConnectSettings;
+        var target = new AdbTarget(settings.AdbPath, settings.ConnectAddress, settings.ConnectConfig);
+        if (Connected && _connectedAdb == target.AdbPath && _connectedAddress == target.Address)
         {
-            var actualConnectionStatus = CheckConnection(_connectedAdb, _connectedAddress);
+            var actualConnectionStatus = CheckConnection(target.AdbPath, target.Address);
             if (!actualConnectionStatus)
             {
                 Connected = false;
@@ -3656,6 +3668,7 @@ public class AsstProxy
                 _logger.Information("Already connected to {ConnectedAdb} {ConnectedAddress}", _connectedAdb, _connectedAddress);
                 if (!Instances.TaskQueueViewModel.EnableAutoReload)
                 {
+                    connectedTarget = target;
                     return true;
                 }
 
@@ -3667,12 +3680,13 @@ public class AsstProxy
                 }
 
                 ToastNotification.ShowDirect("Auto Reload");
+                connectedTarget = target;
 
                 return true;
             }
         }
 
-        bool ret = AsstConnect(GetHandle(), SettingsViewModel.ConnectSettings.AdbPath, SettingsViewModel.ConnectSettings.ConnectAddress, SettingsViewModel.ConnectSettings.ConnectConfig.ToString());
+        bool ret = AsstConnect(GetHandle(), target.AdbPath, target.Address, target.Config.ToString());
 
         // 如果连接失败，等待回调完成以获取详细错误信息
         if (!ret)
@@ -3683,7 +3697,7 @@ public class AsstProxy
         // 尝试默认的备选端口
         if (!ret && SettingsViewModel.ConnectSettings.AutoDetectConnection)
         {
-            if (SettingsViewModel.ConnectSettings.DefaultAddress.TryGetValue(SettingsViewModel.ConnectSettings.ConnectConfig.ToString(), out var value))
+            if (settings.DefaultAddress.TryGetValue(target.Config.ToString(), out var value))
             {
                 foreach (var address in value
                              .TakeWhile(_ => !_runningState.GetIdle()))
@@ -3696,7 +3710,8 @@ public class AsstProxy
                         return false;
                     }
 
-                    ret = AsstConnect(handle, SettingsViewModel.ConnectSettings.AdbPath, address, SettingsViewModel.ConnectSettings.ConnectConfig.ToString());
+                    target = target with { Address = address };
+                    ret = AsstConnect(handle, target.AdbPath, target.Address, target.Config.ToString());
                     if (!ret)
                     {
                         continue;
@@ -3728,9 +3743,13 @@ public class AsstProxy
                 error = LocalizationHelper.GetString("Connection.ConnectFailed") + "\n" + LocalizationHelper.GetString("Connection.CheckSettings");
             }
         }
-        else if (SettingsViewModel.ConnectSettings.AutoDetectConnection && !SettingsViewModel.ConnectSettings.AlwaysAutoDetectConnection)
+        else
         {
-            SettingsViewModel.ConnectSettings.AutoDetectConnection = false;
+            connectedTarget = target;
+            if (settings.AutoDetectConnection && !settings.AlwaysAutoDetectConnection)
+            {
+                settings.AutoDetectConnection = false;
+            }
         }
 
         return ret;
