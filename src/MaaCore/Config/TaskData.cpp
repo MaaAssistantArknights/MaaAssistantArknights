@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <boost/regex.hpp>
+#include <chrono>
 #include <meojson/json.hpp>
 
 #ifdef ASST_DEBUG
@@ -94,8 +95,6 @@ bool asst::TaskData::lazy_parse(const json::value& json)
 
 bool asst::TaskData::lazy_parse_locked(const json::value& json)
 {
-    LogTraceFunction;
-
     if (!json.is_object()) {
         Log.error("parameter json is not a json::object");
         return false;
@@ -130,7 +129,7 @@ bool asst::TaskData::lazy_parse_locked(const json::value& json)
 
 #ifdef ASST_DEBUG
     {
-        LogTraceScope("syntax_check");
+        const auto check_start = std::chrono::steady_clock::now();
         bool validity = true;
         std::queue<std::string> task_queue;
         std::unordered_set<std::string> checking_task_set;
@@ -236,7 +235,10 @@ bool asst::TaskData::lazy_parse_locked(const json::value& json)
             Log.warn("Generating exceeded limit when syntax_check.");
         }
         else {
-            Log.trace(checking_task_set.size(), "tasks checked.");
+            const auto check_ms =
+                std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - check_start)
+                    .count();
+            LogTrace << "TaskData::syntax_check" << checking_task_set.size() << "tasks," << check_ms << "ms";
         }
         clear_tasks_locked();
         if (!validity) {
@@ -250,7 +252,8 @@ bool asst::TaskData::lazy_parse_locked(const json::value& json)
 
 bool asst::TaskData::load(const std::filesystem::path& path)
 {
-    LogTraceScope("TaskData::load");
+    const auto load_start = std::chrono::steady_clock::now();
+    std::size_t file_count = 0;
 
     json::object merged;
 
@@ -262,6 +265,7 @@ bool asst::TaskData::load(const std::filesystem::path& path)
             return false;
         }
         merged = std::move(ret->as_object());
+        file_count = 1;
     }
     else if (is_directory(path)) {
         std::vector<std::filesystem::path> json_files;
@@ -271,6 +275,7 @@ bool asst::TaskData::load(const std::filesystem::path& path)
                 json_files.push_back(entry.path());
             }
         }
+        file_count = json_files.size();
         for (const auto& file : json_files) {
             // Log.debug("TaskData::load", "Loading json file:", file);
             auto ret = json::open(file, true, true);
@@ -301,11 +306,12 @@ bool asst::TaskData::load(const std::filesystem::path& path)
         return false;
     }
 
+    bool parsed = false;
 #ifdef ASST_DEBUG
-    return parse(merged);
+    parsed = parse(merged);
 #else
     try {
-        return parse(merged);
+        parsed = parse(merged);
     }
     catch (const json::exception& e) {
         Log.error("TaskData::load", "Json parse failed:", path, e.what());
@@ -316,12 +322,24 @@ bool asst::TaskData::load(const std::filesystem::path& path)
         return false;
     }
 #endif
+
+    if (parsed) {
+        std::size_t task_count = 0;
+        {
+            std::shared_lock lock(m_mutex);
+            task_count = m_json_all_tasks_info.size();
+        }
+        const auto cost_ms =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - load_start)
+                .count();
+        LogInfo << __FUNCTION__ << "path:" << format_log_path(path) << "files:" << file_count << "tasks:" << task_count
+                << "cost:" << cost_ms << "ms";
+    }
+    return parsed;
 }
 
 bool asst::TaskData::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     std::unique_lock lock(m_mutex);
     if (!lazy_parse_locked(json)) {
         return false;

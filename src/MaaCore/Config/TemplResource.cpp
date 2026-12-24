@@ -1,6 +1,7 @@
 #include "TemplResource.h"
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <string_view>
 #include <vector>
@@ -16,8 +17,7 @@ void asst::TemplResource::set_load_required(std::unordered_set<std::string> requ
 
 bool asst::TemplResource::load(const std::filesystem::path& path)
 {
-    LogTraceFunction;
-    Log.info("load", path.lexically_relative(UserDir.get()));
+    const auto start = std::chrono::steady_clock::now();
 
 #ifdef ASST_DEBUG
     bool some_file_not_exists = false;
@@ -131,6 +131,10 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
 
     m_templs.clear();
     ++m_revision;
+    const auto cost_ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    LogInfo << __FUNCTION__ << "path:" << format_log_path(path) << "indexed:" << relative_path_index.size()
+            << "required:" << m_load_required.size() << "cost:" << cost_ms << "ms";
     return true;
 }
 

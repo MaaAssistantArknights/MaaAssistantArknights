@@ -181,8 +181,7 @@ bool OcrPack::finalize_load()
 
 bool OcrPack::load(const std::filesystem::path& path)
 {
-    LogTraceFunction;
-    Log.info("load", path.lexically_relative(UserDir.get()));
+    LogInfo << __FUNCTION__ << "path:" << format_log_path(path);
 
     apply_model_paths(path);
     return finalize_load();
@@ -190,11 +189,10 @@ bool OcrPack::load(const std::filesystem::path& path)
 
 bool OcrPack::load_with_override(const std::filesystem::path& base_path, const std::filesystem::path& override_path)
 {
-    LogTraceFunction;
-    Log.info("load base", base_path.lexically_relative(UserDir.get()));
+    LogInfo << __FUNCTION__ << "base:" << format_log_path(base_path);
     apply_model_paths(base_path);
     if (!override_path.empty() && std::filesystem::exists(override_path)) {
-        Log.info("load override", override_path.lexically_relative(UserDir.get()));
+        LogInfo << __FUNCTION__ << "override:" << format_log_path(override_path);
         apply_model_paths(override_path);
     }
     return finalize_load();
