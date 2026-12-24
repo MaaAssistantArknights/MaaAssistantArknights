@@ -118,6 +118,9 @@
     "BlackFlow@Roguelike@InventoryCleanupReady": {
         "roi": [479, 65, 343, 82]
     },
+    "BlackFlow@Roguelike@InventoryFullFlag": {
+        "roi": [479, 65, 343, 82]
+    },
     "BlackFlow@Roguelike@MapNodeName": {
         "Doc": "map_perception/templates/manifest.json",
         "ocrReplace": [
