@@ -86,6 +86,7 @@
     "RoguelikeSettlementOcr-Difficulty": {
         "ocrReplace": [
             ["Ca1m", "Calm"],
+            ["Secur1tyC1earance", "0"],
             ["^[^\\d]+(?=\\d+$)", ""],
             ["^[^\\d]+$", "0"]
         ]

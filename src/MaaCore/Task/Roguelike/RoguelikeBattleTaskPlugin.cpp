@@ -15,6 +15,7 @@
 #include "Controller/Controller.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
+#include "Vision/Matcher.h"
 #include "Vision/RegionOCRer.h"
 
 using namespace asst::battle;
@@ -77,8 +78,18 @@ bool asst::RoguelikeBattleTaskPlugin::_run()
     while (!need_exit()) {
         // 不在战斗场景，且已使用过了干员，说明已经打完了，就结束循环
         image = ctrler()->get_image();
-        if (!do_once(image, image_prev) && !m_first_deploy) {
-            break;
+        if (!do_once(image, image_prev)) {
+            if (!m_first_deploy) {
+                break;
+            }
+            if (m_config->get_theme() == RoguelikeTheme::BlackFlow) {
+                Matcher failed(image);
+                failed.set_task_info("BlackFlow@Roguelike@MissionFailedFlag");
+                if (failed.analyze()) {
+                    LogInfo << __FUNCTION__ << "battle failed before the first deployment";
+                    break;
+                }
+            }
         }
         image_prev = std::move(image);
 

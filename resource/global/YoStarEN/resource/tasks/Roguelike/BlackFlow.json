@@ -118,10 +118,15 @@
     "BlackFlow@Roguelike@CultivateShelfSeed": {
         "ocrReplace": [["Seed", "种子"]]
     },
+    "BlackFlow@Roguelike@CultivateStartButton": {
+        "text": ["Grow"]
+    },
     "BlackFlow@Roguelike@EnteredPageClassification": {
         "ocrReplace": [
             ["Dreadful End", "险路尽头"],
             ["Mechanist", "机械师"],
+            ["Odd Merchant Cannot", "坎诺特"],
+            ["Pedro", "佩德洛"],
             ["Triple Body", "三重身"],
             ["Tracing the Stream", "溯源"]
         ]
