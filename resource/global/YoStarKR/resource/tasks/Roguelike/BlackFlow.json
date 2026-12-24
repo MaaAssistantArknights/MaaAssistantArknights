@@ -1,4 +1,9 @@
 {
+    "BlackFlow@Roguelike@BattleStageNameReplace": {
+        "algorithm": "OcrDetect",
+        "text": [],
+        "ocrReplace": [["^사투$", "搏杀"]]
+    },
     "BlackFlow@Roguelike@CheckLevel": {
         "text": ["원류", "스택"]
     },
