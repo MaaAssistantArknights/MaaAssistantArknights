@@ -413,8 +413,6 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
             {
                 CustomInfrastFile = Path.Combine(PathsHelper.ResourceDir, "custom_infrast", value);
             }
-
-            ConfigurationHelper.SetValue(ConfigurationKeys.DefaultInfrast, value);
         }
     }
 
