@@ -2370,6 +2370,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Stage.Label.Default">目前/上次</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">庫存</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.LessThanOneDay">不到 1 天</system:String>
+    <system:String x:Key="TaskQueue.Stage.Label.OrundumEfficiency">{0} 合成玉/理智</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt1">週一了，可以打剿滅了 ~</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt2">週日了，記得打剿滅喔 ~</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-A-1">奶/盾晶片</system:String>

@@ -2370,6 +2370,7 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Stage.Label.Default">Cur/Last</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">Inv:</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.LessThanOneDay">Less than 1 day</system:String>
+    <system:String x:Key="TaskQueue.Stage.Label.OrundumEfficiency">{0} Orundum/Sanity</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt1">It's Monday: time to clear the Annihilation</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt2">It's Sunday: don't forget about Annihilation</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-A-1">Med/Def Ⅰ</system:String>

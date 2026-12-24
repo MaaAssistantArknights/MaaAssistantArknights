@@ -446,21 +446,21 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
     public ObservableCollection<GenericCombinedData<string>> ActivityPresetList { get; private set => SetAndNotify(ref field, value); } = [];
 
     /// <summary>
-    /// 刷新活动预设列表：筛当前进行中的活动，且至少含一个掉落为已知物品的关卡（其余为文案型 Drop，无可生成计划）。
+    /// 刷新活动预设列表：筛当前进行中的活动，且至少含一个非搓玉关且掉落为已知物品的关卡（省略 Drop、文案型 Drop 或搓玉效率关均不生成计划）。
     /// </summary>
     private void RefreshActivityPresetList()
     {
         var time = DateTimeOffset.Now;
         var list = Instances.StageManager.ActivityList
             .Where(a => a.Value.Info.StartTimeUtc <= time && time <= a.Value.Info.ExpireTimeUtc)
-            .Where(a => a.Value.StageList.Any(s => !string.IsNullOrEmpty(s.Drop) && ItemListHelper.ArkItems.ContainsKey(s.Drop)))
+            .Where(a => a.Value.StageList.Any(s => s.OrundumEfficiency is not > 0 && !string.IsNullOrEmpty(s.Drop) && ItemListHelper.ArkItems.ContainsKey(s.Drop)))
             .Select(a => new GenericCombinedData<string>(string.IsNullOrEmpty(a.Value.Info.StageName) ? a.Key : a.Value.Info.StageName, a.Key))
             .ToList();
         ActivityPresetList = [.. list];
     }
 
     /// <summary>
-    /// 导入指定进行中活动的预设：关卡表中掉落为已知物品的关卡一对一生成计划，目标数量为统一默认值。
+    /// 导入指定进行中活动的预设：为非搓玉关且掉落为已知物品的关卡一对一生成计划，目标数量为统一默认值。
     /// </summary>
     /// <param name="activityKey"><see cref="StageManager.ActivityList"/> 的活动 key。</param>
     public void AddActivityPresetPlan(string activityKey)
@@ -472,8 +472,8 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
         }
 
         var plans = activity.StageList
-            .Where(s => !string.IsNullOrEmpty(s.Drop) && ItemListHelper.ArkItems.ContainsKey(s.Drop))
-            .Select(s => (s.Value, DropId: s.Drop, Count: ActivityPresetDefaultCount));
+            .Where(s => s.OrundumEfficiency is not > 0 && !string.IsNullOrEmpty(s.Drop) && ItemListHelper.ArkItems.ContainsKey(s.Drop))
+            .Select(s => (s.Value, DropId: s.Drop!, Count: ActivityPresetDefaultCount));
         AppendPlans(plans);
 
         // 快捷导入不干预运行语义， ｢活动期间跳过｣ 开启时仅提示，导入的计划在活动期间不会执行
