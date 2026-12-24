@@ -1,9 +1,9 @@
 #include "TemplResource.h"
 
 #include <algorithm>
-#include <array>
 #include <filesystem>
 #include <string_view>
+#include <vector>
 
 #include "MaaUtils/ImageIo.h"
 #include "MaaUtils/NoWarningCV.hpp"
@@ -19,59 +19,76 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
     LogTraceFunction;
     Log.info("load", path.lexically_relative(UserDir.get()));
 
-    std::vector<std::filesystem::path> search_paths = { path };
-
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
-        if (entry.is_directory()) {
-            search_paths.push_back(entry.path());
-            // Log.debug("TemplResource::load", "Loading directory:", entry.path());
-        }
-    }
-
 #ifdef ASST_DEBUG
     bool some_file_not_exists = false;
     bool file_dumplicate = false;
 #endif
 
-    // 构建相对路径索引
-    std::unordered_map<std::string, std::filesystem::path> relative_path_index;
-    for (const auto& dir : search_paths) {
+    // 收集完再建立后缀索引，避免 vector 扩容使 string_view 和路径指针失效。
+    std::vector<std::pair<std::string, std::filesystem::path>> relative_path_index;
+    auto collect_file = [&](const std::filesystem::directory_entry& entry) {
         std::error_code ec;
-        for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-            if (ec || !entry.is_regular_file(ec)) {
-                continue;
+        if (!entry.is_regular_file(ec)) {
+            return;
+        }
+        auto rel_path_str = utils::path_to_utf8_string(entry.path().lexically_relative(path));
+        std::replace(rel_path_str.begin(), rel_path_str.end(), '\\', '/');
+        relative_path_index.emplace_back(std::move(rel_path_str), entry.path());
+    };
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
+        std::error_code ec;
+        // MSVC 对 junction 的 is_symlink 返回 false，改为比较跟随链接前后的类型，以同时识别 symlink 和 junction。
+        if (entry.is_directory(ec) && !std::filesystem::is_directory(entry.symlink_status(ec))) {
+            // 与旧版一致，只收集链接目录的直属文件，避免递归跟随循环链接。
+            for (const auto& child : std::filesystem::directory_iterator(entry.path(), ec)) {
+                collect_file(child);
             }
-            // 存储相对于根路径的相对路径
-            auto rel_path_str = entry.path().lexically_relative(path).string();
-            std::replace(rel_path_str.begin(), rel_path_str.end(), '\\', '/');
-            relative_path_index.emplace(rel_path_str, entry.path());
+        }
+        else {
+            collect_file(entry);
+        }
+    }
+
+    // 为所有路径边界后缀建立 O(1) 哈希索引，同时记录至多两个命中项以检测重复匹配
+    struct SuffixHit
+    {
+        const std::filesystem::path* first = nullptr;
+        const std::filesystem::path* second = nullptr;
+    };
+
+    std::unordered_map<std::string_view, SuffixHit> suffix_index;
+    suffix_index.reserve(relative_path_index.size() * 3);
+    for (const auto& [rel_path, full_path] : relative_path_index) {
+        std::string_view sv(rel_path);
+        while (true) {
+            auto& slot = suffix_index[sv];
+            if (!slot.first) {
+                slot.first = &full_path;
+            }
+            else if (!slot.second) {
+                slot.second = &full_path;
+            }
+            const size_t slash = sv.find('/');
+            if (slash == std::string_view::npos) {
+                break;
+            }
+            sv.remove_prefix(slash + 1);
         }
     }
 
     // 查找
     for (const std::string& name : m_load_required) {
-        bool template_found = false;
         std::filesystem::path file_path(utils::path(name));
         if (!file_path.has_extension()) {
             file_path.replace_extension(asst::utils::path(".png"));
         }
-        std::string search_name = file_path.string();
+        std::string search_name = utils::path_to_utf8_string(file_path);
         std::replace(search_name.begin(), search_name.end(), '\\', '/');
 
-        // 遍历所有文件以检查重复匹配
-        for (const auto& [rel_path, full_path] : relative_path_index) {
-            if (rel_path.ends_with(search_name)) {
-                size_t pos = rel_path.length() - search_name.length();
-                if (pos != 0 && rel_path[pos - 1] != '/') { // path!=, 且不在路径分隔符边界上
-                    continue;
-                }
-            }
-            else {
-                continue;
-            }
-
-            if (template_found) {
-                Log.error("Templ file exists in multiple paths:", m_templ_paths.at(name), full_path);
+        if (auto hit_it = suffix_index.find(search_name); hit_it != suffix_index.end()) {
+            const auto& slot = hit_it->second;
+            if (slot.second != nullptr) {
+                LogError << __FUNCTION__ << "Templ file exists in multiple paths:" << *slot.first << *slot.second;
 #ifdef ASST_DEBUG
                 file_dumplicate = true;
 #else
@@ -79,15 +96,13 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
 #endif
             }
             auto path_iter = m_templ_paths.find(name);
-            if (path_iter == m_templ_paths.end() || path_iter->second != full_path) {
+            if (path_iter == m_templ_paths.end() || path_iter->second != *slot.first) {
                 m_templs.erase(name);
-                m_templ_paths.insert_or_assign(name, full_path);
+                m_templ_paths.insert_or_assign(name, *slot.first);
             }
             m_required_templ_keys.insert(name);
-            template_found = true;
         }
-
-        if (!template_found && !m_templ_paths.contains(name)) {
+        else if (!m_templ_paths.contains(name)) {
             Log.error("Templ load failed, file not exists:", name);
 #ifdef ASST_DEBUG
             some_file_not_exists = true;
