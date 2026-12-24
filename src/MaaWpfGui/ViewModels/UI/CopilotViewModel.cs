@@ -483,8 +483,8 @@ public partial class CopilotViewModel : Screen
     public bool Form
     {
         get {
-            // Tab=1/2 不支持自动编队，根据 CopilotTabIndex 综合判断返回值
-            if (CopilotTabIndex is 1 or 2)
+            // Tab=2 不支持自动编队，根据 CopilotTabIndex 综合判断返回值
+            if (CopilotTabIndex == 2)
             {
                 return false;
             }
@@ -570,7 +570,7 @@ public partial class CopilotViewModel : Screen
     [PropertyDependsOn(nameof(CopilotTabIndex))]
     public bool EffectiveOperBoxAssist => EnableOperBoxAssist
         && Form
-        && (CopilotTabIndex == 0 || CopilotTabIndex == 3);
+        && (CopilotTabIndex == 0 || CopilotTabIndex == 1 || CopilotTabIndex == 3);
 
     /// <summary>
     /// Gets or sets a value indicating whether 真正有干员被忽略了要求

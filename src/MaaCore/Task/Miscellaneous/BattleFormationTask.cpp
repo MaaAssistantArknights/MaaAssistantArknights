@@ -8,6 +8,7 @@
 #include "Config/GeneralConfig.h"
 #include "Config/Miscellaneous/BattleDataConfig.h"
 #include "Config/Miscellaneous/CopilotConfig.h"
+#include "Config/Miscellaneous/OperBoxDataConfig.h"
 #include "Config/Miscellaneous/SSSCopilotConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
@@ -582,6 +583,10 @@ bool asst::BattleFormationTask::add_sss_tool_men()
 {
     LogTraceFunction;
 
+    if (m_use_operbox) {
+        return add_sss_tool_men_from_operbox();
+    }
+
     const auto& tool_men = SSSCopilot.get_data().tool_men;
     for (const auto& [role, count] : tool_men) {
         if (count.total() <= 0) {
@@ -594,11 +599,28 @@ bool asst::BattleFormationTask::add_sss_tool_men()
     return true;
 }
 
-bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, const battle::sss::ToolMenCount& required)
+bool asst::BattleFormationTask::add_sss_tool_men_from_operbox()
 {
     LogTraceFunction;
 
-    const auto& sss_data = SSSCopilot.get_data();
+    const auto& tool_men = SSSCopilot.get_data().tool_men;
+    for (const auto& [role, count] : tool_men) {
+        if (count.total() <= 0) {
+            continue;
+        }
+        if (!add_sss_tool_men_for_role_from_operbox(role, count)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool asst::BattleFormationTask::add_sss_tool_men_for_role_from_operbox(
+    battle::Role role,
+    const battle::sss::ToolMenCount& required)
+{
+    LogTraceFunction;
+
     if (required.total() <= 0) {
         return true;
     }
@@ -607,21 +629,51 @@ bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, con
         return true;
     }
 
-    struct ScannedOper
-    {
-        std::string name;
-        int elite = 0;
-        int level = 0;
-        bool selected = false;
-        battle::LocationType location = battle::LocationType::Invalid;
-    };
+    std::vector<SssToolMenCandidate> scanned;
+    for (const auto& info : OperBoxData.get_data()) {
+        if (!info.own) {
+            continue;
+        }
+        const auto props = BattleData.find_oper_by_id(info.id);
+        if (props == nullptr || props->role != role) {
+            continue;
+        }
+        const std::string& name = props->name;
+        const bool selected =
+            std::ranges::any_of(*m_opers_in_formation, [&name](const auto& pair) { return pair.first.name == name; });
+        if (!selected && !(info.elite >= 2 || (info.elite == 1 && info.level >= 55))) {
+            continue;
+        }
+        scanned.emplace_back(
+            SssToolMenCandidate {
+                name,
+                info.elite,
+                info.level,
+                selected,
+                BattleData.get_location_type(role, name),
+            });
+    }
+    return add_sss_tool_men_with_candidates(role, required, scanned, std::nullopt);
+}
+
+bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, const battle::sss::ToolMenCount& required)
+{
+    LogTraceFunction;
+
+    if (required.total() <= 0) {
+        return true;
+    }
+    if (role == battle::Role::Unknown || role == battle::Role::Drone) {
+        LogWarn << __FUNCTION__ << "| Unsupported tool men role:" << enum_to_string(role);
+        return true;
+    }
 
     // 预先扫描该职业干员列表（默认按等级降序），了解有哪些干员及其练度
     click_role_table(battle::Role::Unknown);
     click_role_table(role);
 
-    std::vector<ScannedOper> scanned;
-    std::optional<ScannedOper> cutoff;
+    std::vector<SssToolMenCandidate> scanned;
+    std::optional<SssToolMenCandidate> cutoff;
     std::string last_page_name;
     constexpr int MaxScanPages = 50;
     for (int page = 0; page < MaxScanPages && !need_exit(); ++page) {
@@ -645,7 +697,7 @@ bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, con
             if (!oper_info.has_value()) {
                 continue;
             }
-            ScannedOper oper {
+            SssToolMenCandidate oper {
                 res.text,
                 oper_info->elite,
                 oper_info->level,
@@ -674,6 +726,19 @@ bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, con
         }
         swipe_page();
     }
+
+    return add_sss_tool_men_with_candidates(role, required, scanned, cutoff);
+}
+
+bool asst::BattleFormationTask::add_sss_tool_men_with_candidates(
+    battle::Role role,
+    const battle::sss::ToolMenCount& required,
+    const std::vector<SssToolMenCandidate>& scanned,
+    const std::optional<SssToolMenCandidate>& cutoff)
+{
+    LogTraceFunction;
+
+    const auto& sss_data = SSSCopilot.get_data();
 
     enum class Slot
     {
@@ -734,8 +799,9 @@ bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, con
         return std::nullopt;
     };
 
-    auto find_scanned = [&scanned](const std::string& name) -> const ScannedOper* {
-        auto iter = std::ranges::find_if(scanned, [&name](const ScannedOper& oper) { return oper.name == name; });
+    auto find_scanned = [&scanned](const std::string& name) -> const SssToolMenCandidate* {
+        auto iter =
+            std::ranges::find_if(scanned, [&name](const SssToolMenCandidate& oper) { return oper.name == name; });
         return iter == scanned.end() ? nullptr : &(*iter);
     };
 
@@ -755,7 +821,7 @@ bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, con
                 LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "already selected as core, skip";
                 continue;
             }
-            const ScannedOper* scanned_oper = find_scanned(priority.name);
+            const SssToolMenCandidate* scanned_oper = find_scanned(priority.name);
             if (scanned_oper == nullptr || scanned_oper->selected) {
                 if (scanned_oper != nullptr && scanned_oper->selected) {
                     LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "already selected, skip";
@@ -838,7 +904,11 @@ bool asst::BattleFormationTask::add_sss_tool_men_for_role(battle::Role role, con
     for (auto& group : groups) {
         group_ptrs.emplace_back(&group);
     }
+    // 工具人始终按精一 55 级的要求校验，不受「忽略干员属性要求」影响
+    const bool ignore_requirements = m_ignore_requirements;
+    m_ignore_requirements = false;
     add_formation(role, group_ptrs);
+    m_ignore_requirements = ignore_requirements;
 
     for (const auto& group : groups) {
         if (has_oper_selected(group.opers)) {

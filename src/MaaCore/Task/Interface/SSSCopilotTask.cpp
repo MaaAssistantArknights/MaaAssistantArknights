@@ -1,5 +1,6 @@
 #include "SSSCopilotTask.h"
 
+#include "Config/Miscellaneous/OperBoxDataConfig.h"
 #include "Config/Miscellaneous/SSSCopilotConfig.h"
 #include "Config/TaskData.h"
 #include "Task/Miscellaneous/BattleFormationTask.h"
@@ -21,7 +22,9 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
     m_begin_task_ptr->set_tasks({ inst_string() + "@SSSBegin", "SSSStartFighting" })
         .set_times_limit("SSSStartFighting", 0)
         .set_ignore_error(false);
-    m_begin_task_ptr->register_plugin<SSSEquipmentTaskPlugin>()->set_retry_times(0);
+    m_equipment_plugin_ptr = m_begin_task_ptr->register_plugin<SSSEquipmentTaskPlugin>();
+    m_equipment_plugin_ptr->set_retry_times(0);
+    m_equipment_plugin_ptr->set_enable(false);
     m_subtasks.emplace_back(m_begin_task_ptr);
 
     m_formation_task_ptr->set_data_resource(BattleFormationTask::DataResource::SSSCopilot);
@@ -63,6 +66,37 @@ bool asst::SSSCopilotTask::set_params(const json::value& params)
     }
 
     const auto& sss_data = SSSCopilot.get_data();
+
+    const bool with_formation = params.get("formation", false);
+    const bool ignore_requirements = params.get("ignore_requirements", false);
+    const std::string operbox_data_path = params.get("operbox_data_path", std::string());
+    const bool use_operbox = with_formation && !operbox_data_path.empty();
+
+    // 自动设置装备/策略与自动编队均只在勾选自动编队后执行
+    m_equipment_plugin_ptr->set_enable(with_formation);
+
+    if (use_operbox) {
+        OperBoxData.set_task(m_formation_task_ptr.get());
+        OperBoxData.set_ignore_requirements(ignore_requirements);
+        if (!OperBoxData.load(utils::path(operbox_data_path))) {
+            LogError << __FUNCTION__ << "| OperBox data is empty or invalid, cannot perform precheck";
+            json::value info = basic_info_with_what("OperboxDataParseFailed");
+            callback(AsstMsg::SubTaskError, info);
+            return false;
+        }
+        auto assigned_groups = OperBoxData.precheck(sss_data.groups, false);
+        if (!assigned_groups) {
+            return false;
+        }
+        m_formation_task_ptr->set_assigned_groups(std::move(*assigned_groups));
+    }
+    else {
+        m_formation_task_ptr->set_assigned_groups(std::nullopt);
+    }
+
+    m_formation_task_ptr->set_ignore_requirements(ignore_requirements);
+    m_formation_task_ptr->set_use_operbox(use_operbox);
+
     bool has_tool_men = false;
     for (const auto& [role, count] : sss_data.tool_men) {
         if (count.total() > 0) {
@@ -70,7 +104,7 @@ bool asst::SSSCopilotTask::set_params(const json::value& params)
             break;
         }
     }
-    m_formation_task_ptr->set_enable(!sss_data.groups.empty() || has_tool_men);
+    m_formation_task_ptr->set_enable(with_formation && (!sss_data.groups.empty() || has_tool_men));
 
     size_t loop_times = params.get("loop_times", 1);
     if (loop_times > 1) {

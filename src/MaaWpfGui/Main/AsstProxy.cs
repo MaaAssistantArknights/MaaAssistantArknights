@@ -2097,6 +2097,15 @@ public class AsstProxy
                     }
                     break;
                 }
+            case "SSSCopilotTask":
+                {
+                    var what = details["what"]?.ToString() ?? string.Empty;
+                    if (what == "OperboxDataParseFailed")
+                    {
+                        Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Asst.Copilot.OperboxDataParseFailed"), UiLogColor.Error, showTime: false);
+                    }
+                    break;
+                }
         }
     }
 
