@@ -492,12 +492,12 @@ public class ToolboxViewModel : Screen
     private string? _depotInfoLocalizationKey;
 
     /// <summary>
-    /// Gets or sets the depot info.
+    /// Gets the depot info.
     /// </summary>
     public string DepotInfo
     {
         get => _depotInfo;
-        set => SetAndNotify(ref _depotInfo, value);
+        private set => SetAndNotify(ref _depotInfo, value);
     }
 
     private void SetLocalizedDepotInfo(string localizationKey)
@@ -524,7 +524,7 @@ public class ToolboxViewModel : Screen
             return;
         }
 
-        // 原地重建内存条目以刷新物品名与排序，避免语言切换期间从磁盘重载旧数据覆盖正在进行的识别
+        // 原地更新现有集合实例，既保住外部面板对 CollectionChanged 的订阅，也避免从磁盘重载旧存档覆盖 ｢正在识别｣ 状态或触发多余写盘
         var refreshed = DepotResult.Select(item => new DepotResultDate {
             Id = item.Id,
             Name = ItemListHelper.GetItemName(item.Id),
@@ -532,7 +532,9 @@ public class ToolboxViewModel : Screen
             Count = item.Count,
         }).OrderBy(r => r).ToList();
 
-        DepotResult = [.. refreshed];
+        DepotResult.Clear();
+        DepotResult.AddRange(refreshed);
+        InvalidateDepotCache();
     }
 
     /// <summary>
@@ -1336,7 +1338,7 @@ public class ToolboxViewModel : Screen
     public string OperBoxInfo
     {
         get => _operBoxInfo;
-        set => SetAndNotify(ref _operBoxInfo, value);
+        private set => SetAndNotify(ref _operBoxInfo, value);
     }
 
     private void SetOperBoxInfo(OperBoxInfoKind kind)
@@ -1371,20 +1373,26 @@ public class ToolboxViewModel : Screen
         }
 
         // 仅按内存现有条目原地重建展示名，保留正在进行中的去重集合与识别进度，避免从磁盘重载旧数据导致后续回调重复追加
+        if (OperBoxHaveList.Count == 0 && OperBoxNotHaveList.Count == 0)
+        {
+            return;
+        }
+
+        var operators = DataHelper.Operators;
         if (OperBoxHaveList.Count > 0)
         {
-            OperBoxHaveList = [.. OperBoxHaveList.Select(RecreateLocalizedOperator)];
+            OperBoxHaveList = [.. OperBoxHaveList.Select(op => RecreateLocalizedOperator(op, operators))];
         }
 
         if (OperBoxNotHaveList.Count > 0)
         {
-            OperBoxNotHaveList = [.. OperBoxNotHaveList.Select(RecreateLocalizedOperator)];
+            OperBoxNotHaveList = [.. OperBoxNotHaveList.Select(op => RecreateLocalizedOperator(op, operators))];
         }
     }
 
-    private static Operator RecreateLocalizedOperator(Operator op)
+    private static Operator RecreateLocalizedOperator(Operator op, IReadOnlyDictionary<string, DataHelper.CharacterInfo> operators)
     {
-        DataHelper.Operators.TryGetValue(op.Id, out var operInfo);
+        operators.TryGetValue(op.Id, out var operInfo);
         var name = DataHelper.GetLocalizedCharacterName(operInfo) ?? "???";
         return new Operator(
             op.Id,
@@ -1965,20 +1973,22 @@ public class ToolboxViewModel : Screen
             return false;
         }
 
+        var operators = DataHelper.Operators;
+
         // 若外部在未清空列表的情况下再次进入解析，补齐去重集合以避免向 OperBoxHaveList 追加重复 ID
         if (_tempOperHaveSet.Count == 0 && OperBoxHaveList.Count > 0)
         {
             foreach (var existing in OperBoxHaveList)
             {
                 _tempOperHaveSet.Add(existing.Id);
-                DataHelper.Operators.TryGetValue(existing.Id, out var existingInfo);
+                operators.TryGetValue(existing.Id, out var existingInfo);
                 _tempOperHaveNames.Add(existingInfo?.Name ?? existing.Name);
             }
         }
 
         foreach (var oper in ownOpers)
         {
-            DataHelper.Operators.TryGetValue(oper.Id, out var operInfo);
+            operators.TryGetValue(oper.Id, out var operInfo);
             var name = DataHelper.GetLocalizedCharacterName(operInfo) ?? "???";
             if (_tempOperHaveSet.Add(oper.Id))
             {
@@ -2001,7 +2011,7 @@ public class ToolboxViewModel : Screen
         }
 
         ObservableCollection<Operator> notHaveList = [];
-        foreach (var (id, oper) in DataHelper.Operators)
+        foreach (var (id, oper) in operators)
         {
             // 未拥有判定走名字集合（见上方注释）；升变形态条目额外跳过，避免未拥有时每个形态各冒一条
             if (!_tempOperHaveNames.Contains(oper.Name!) && !DataHelper.IsPromotedOperId(id) && DataHelper.IsCharacterAvailableInClient(oper, SettingsViewModel.GameSettings.ClientType.ToCustomString()))
@@ -2174,9 +2184,10 @@ public class ToolboxViewModel : Screen
     private static JObject ConvertYituliuDataToDetails(List<YituliuApiService.OperatorInfo> data)
     {
         var ownOpers = new JArray();
+        var operators = DataHelper.Operators;
         foreach (var oper in data)
         {
-            if (!DataHelper.Operators.TryGetValue(oper.Id, out var charInfo))
+            if (!operators.TryGetValue(oper.Id, out var charInfo))
             {
                 _logger.Information("Skipped unknown operator from yituliu open-api: {Id}", oper.Id);
                 continue;
@@ -2318,13 +2329,15 @@ public class ToolboxViewModel : Screen
             userOperMap[op.Id] = op;
         }
 
+        var operators = DataHelper.Operators;
+
         // 同名归一用基准中文名（Id 反查）：条目展示名跟随干员名语言设置，外文名下与全表 operInfo.Name 永不相等
         var ownedNames = OperBoxHaveList
-            .Select(op => DataHelper.Operators.TryGetValue(op.Id, out var info) ? info.Name : null)
+            .Select(op => operators.TryGetValue(op.Id, out var info) ? info.Name : null)
             .OfType<string>()
             .ToHashSet();
 
-        foreach (var (operId, operInfo) in DataHelper.Operators)
+        foreach (var (operId, operInfo) in operators)
         {
             if (!DataHelper.IsCharacterAvailableInClient(operInfo, SettingsViewModel.GameSettings.ClientType.ToCustomString()))
             {

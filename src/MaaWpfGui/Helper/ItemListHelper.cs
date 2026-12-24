@@ -52,7 +52,9 @@ public static class ItemListHelper
         var language = ConfigFactory.Root.Gui.Localization;
         string filename = language switch {
             "zh-cn" or "pallas" => Path.Combine(PathsHelper.ResourceDir, "item_index.json"),
-            _ => Path.Combine(PathsHelper.ResourceDir, "global", DataHelper.ClientDirectoryMapper[language].ToCustomString(), "resource", "item_index.json"),
+            _ => DataHelper.ClientDirectoryMapper.TryGetValue(language, out var clientType)
+                ? Path.Combine(PathsHelper.ResourceDir, "global", clientType.ToCustomString(), "resource", "item_index.json")
+                : string.Empty,
         };
 
         var tempItems = new Dictionary<string, ArkItem>();
