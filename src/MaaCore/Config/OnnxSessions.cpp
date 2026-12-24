@@ -23,8 +23,7 @@
 
 bool asst::OnnxSessions::load(const std::filesystem::path& path)
 {
-    LogTraceFunction;
-    Log.info("record path", path.lexically_relative(UserDir.get()));
+    LogInfo << __FUNCTION__ << "record path:" << format_log_path(path);
 
     std::string name = utils::path_to_utf8_string(path.stem());
     std::lock_guard lock(m_mutex);

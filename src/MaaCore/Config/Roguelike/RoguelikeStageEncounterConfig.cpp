@@ -6,8 +6,6 @@
 
 bool asst::RoguelikeStageEncounterConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     const std::string theme = json.at("theme").as_string();
 
     // m_event[(肉鸽主题,模式)] 默认继承 m_event["(肉鸽主题,std::nullopt)"]

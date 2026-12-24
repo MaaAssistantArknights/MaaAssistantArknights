@@ -14,8 +14,6 @@ void asst::GeneralConfig::set_connection_extras(const std::string& name, const j
 
 bool asst::GeneralConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     m_version = json.at("version").as_string();
 
     {

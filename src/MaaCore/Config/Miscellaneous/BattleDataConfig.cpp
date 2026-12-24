@@ -8,7 +8,6 @@
 
 bool asst::BattleDataConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
     std::map<battle::Role, decltype(m_chars)> chars_by_role;
     m_chars.clear();
     m_chars_by_name.clear();

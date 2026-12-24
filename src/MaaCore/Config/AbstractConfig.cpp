@@ -15,12 +15,9 @@ bool asst::AbstractConfig::load(const std::filesystem::path& path)
     }
     m_path = path;
 
-    LogTraceScope(class_name + " :: " + __FUNCTION__);
-
     auto ret = json::open(path, true, true);
     if (!ret) {
-        Log.error("Json open failed", path);
-        Log.info(path.lexically_relative(UserDir.get()));
+        Log.error("Json open failed", format_log_path(path));
         return false;
     }
 

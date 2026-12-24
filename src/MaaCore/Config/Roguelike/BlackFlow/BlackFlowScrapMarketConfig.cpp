@@ -20,8 +20,6 @@ std::optional<std::reference_wrapper<const blackflow::ScrapItem>>
 
 bool BlackFlowScrapMarketConfig::parse(const json::value& value)
 {
-    LogTraceFunction;
-
     if (value.get("schema_version", 0) != 1) {
         LogError << __FUNCTION__ << "Unsupported scrap market schema version";
         return false;

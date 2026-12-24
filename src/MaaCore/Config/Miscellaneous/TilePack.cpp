@@ -23,8 +23,6 @@ MAA_SUPPRESS_CV_WARNINGS_END
 
 bool asst::TilePack::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     auto dir = m_path.parent_path();
     for (const auto& [_, summary] : json.as_object()) {
         LevelKey level_key {

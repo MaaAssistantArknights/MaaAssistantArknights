@@ -155,8 +155,6 @@ const std::string
 
 bool asst::RoguelikeRecruitConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     // 肉鸽名字
     const std::string theme = json.at("theme").as_string();
     clear(theme);

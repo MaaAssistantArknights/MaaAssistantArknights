@@ -188,8 +188,6 @@ bool asst::StrongholdTierBadgeConfig::check_json(const json::value& json) const
 
 bool asst::StrongholdProtocolConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     if (m_path.filename() == utils::path("tier_badges.json") ||
         m_path.filename() == utils::path("tier_badges_custom.json")) {
         if (!json.is<StrongholdTierBadgeConfig>()) {

@@ -9,17 +9,20 @@ using namespace asst::battle::roguelike;
 
 bool asst::RoguelikeCopilotConfig::load(const std::filesystem::path& path)
 {
-    LogTraceFunction;
-
     bool ret = true;
-    Logger::level::trace.set_enabled(false);
+    std::size_t loaded_count = 0;
     for (auto& entry : std::filesystem::recursive_directory_iterator(path)) {
         if (!entry.is_regular_file() || entry.path().extension() != ".json") {
             continue;
         }
-        ret &= AbstractConfig::load(entry.path());
+        if (AbstractConfig::load(entry.path())) {
+            ++loaded_count;
+        }
+        else {
+            ret = false;
+        }
     }
-    Logger::level::trace.set_enabled(true);
+    m_last_loaded_count = loaded_count;
     return ret;
 }
 
@@ -34,10 +37,6 @@ std::optional<CombatData> asst::RoguelikeCopilotConfig::get_stage_data(const std
 
 bool asst::RoguelikeCopilotConfig::parse(const json::value& json)
 {
-#ifdef ASST_DEBUG
-    LogTraceFunction;
-#endif
-
     std::string stage_name = json.at("stage_name").as_string();
     CombatData data;
     data.stage_name = stage_name;
