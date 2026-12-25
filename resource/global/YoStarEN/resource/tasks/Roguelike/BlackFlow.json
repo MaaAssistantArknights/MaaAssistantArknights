@@ -143,7 +143,7 @@
             ["Emergency Ops", "紧急作战"],
             ["Viewpoint", "羽瞰点"],
             ["Rogue Trader", "诡意行商"],
-            ["Wander into Wonderland", "误入奇境"],
+            ["^Wander into( Wonderland)?$", "误入奇境"],
             ["Dreadful Path", "险路小径"],
             ["Dreadful End", "险路尽头"],
             ["Dreadful Foe", "险路恶敌"]
