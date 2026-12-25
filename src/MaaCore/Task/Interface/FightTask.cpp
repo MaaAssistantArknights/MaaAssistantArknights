@@ -73,6 +73,7 @@ bool asst::FightTask::set_params(const json::value& params)
     if (params.contains("reopen_search_result")) {
         return m_sidestory_reopen_task_ptr->receive_search_result(
             params.get("reopen_search_result", "stage_code", ""),
+            params.get("reopen_search_result", "request_id", ""),
             params.get("reopen_search_result", "filename", ""));
     }
 

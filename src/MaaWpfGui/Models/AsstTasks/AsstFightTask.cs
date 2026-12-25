@@ -25,9 +25,6 @@ public class AsstFightTask : AsstBaseTask
 {
     public override AsstTaskType TaskType => AsstTaskType.Fight;
 
-    [JsonProperty("reopen_completed", NullValueHandling = NullValueHandling.Ignore)]
-    public List<string>? ReopenCompleted { get; set; }
-
     [JsonProperty("reopen_mission_entry", NullValueHandling = NullValueHandling.Ignore)]
     public string? ReopenMissionEntry { get; set; }
 

@@ -29,7 +29,7 @@ namespace MaaWpfGui.ViewModels.UserControl.TaskQueue;
 
 public partial class FightTaskUserControlModel
 {
-    private static async Task SearchReopenCopilotAsync(AsstSubTaskMsg msg, string stage)
+    private static async Task SearchReopenCopilotAsync(AsstSubTaskMsg msg, string stage, string requestId)
     {
         var queue = Instances.TaskQueueViewModel;
         var filename = string.Empty;
@@ -58,7 +58,7 @@ public partial class FightTaskUserControlModel
         if (!Instance._runningState.Idle && !Instance._runningState.GetStopping())
         {
             Instances.AsstProxy.AsstSetTaskParamsEncoded(msg.TaskId, new JObject {
-                ["reopen_search_result"] = new JObject { ["stage_code"] = stage, ["filename"] = filename },
+                ["reopen_search_result"] = new JObject { ["stage_code"] = stage, ["request_id"] = requestId, ["filename"] = filename },
             });
         }
     }
@@ -106,9 +106,10 @@ public partial class FightTaskUserControlModel
                 break;
 
             case "ReopenCopilotRequest":
-                if (msg.Details?["stage_code"]?.ToString() is { Length: > 0 } stage)
+                if (msg.Details?["stage_code"]?.ToString() is { Length: > 0 } stage &&
+                    msg.Details["request_id"]?.ToString() is { Length: > 0 } requestId)
                 {
-                    _ = SearchReopenCopilotAsync(msg, stage);
+                    _ = SearchReopenCopilotAsync(msg, stage, requestId);
                 }
 
                 break;

@@ -321,10 +321,13 @@ void asst::SideStoryReopenTask::set_reopen_options(
     m_use_support = use_support;
 }
 
-bool asst::SideStoryReopenTask::receive_search_result(const std::string& key, std::string filename)
+bool asst::SideStoryReopenTask::receive_search_result(
+    const std::string& key,
+    const std::string& request_id,
+    std::string filename)
 {
     std::lock_guard lock(m_search_mutex);
-    if (key.empty() || key != m_search_stage || m_search_result) {
+    if (key.empty() || key != m_search_stage || request_id != std::to_string(m_search_generation) || m_search_result) {
         return false;
     }
     m_search_result = std::move(filename);
@@ -336,12 +339,13 @@ std::string asst::SideStoryReopenTask::search_copilot(const std::string& key, co
     if (!m_auto_search || m_roster.empty() || need_exit()) {
         return {};
     }
+    auto info = basic_info_with_what("ReopenCopilotRequest");
     {
         std::lock_guard lock(m_search_mutex);
+        info["details"]["request_id"] = std::to_string(++m_search_generation);
         m_search_stage = key;
         m_search_result.reset();
     }
-    auto info = basic_info_with_what("ReopenCopilotRequest");
     info["details"]["stage_code"] = key;
     info["details"]["use_support"] = m_use_support;
     info["details"]["own_opers"] = m_roster;
@@ -548,35 +552,36 @@ bool asst::SideStoryReopenTask::scan_missions(const std::vector<ReopenStage>& st
         }
         ocr->text = { m_mission_entry };
     }
-    if (!Task.has(entry)) {
-        return false;
-    }
     // 旧活动的 OpenOpt 会直接进入普通区，先退回活动首页。
-    if (!Task.has(m_sidestory_name + "-ReopenOpen") && !ProcessTask(*this, { "ReopenBack" }).set_retry_times(5).run()) {
-        return false;
-    }
-    if (need_exit() || !ProcessTask(*this, { entry }).set_retry_times(6).run()) {
+    if (!open_reopen_entry(entry, Task.has(m_sidestory_name + "-ReopenOpen"))) {
         return false;
     }
 
-    // 滑动惯性可能让首尾任务进出识别区域。只采用连续两帧一致的非空结果，不合并过渡帧。
-    auto read_stable_page = [&](int page) -> std::optional<ReopenMissions::Rows> {
+    // 无关任务页也可翻过。用识别到的文字区分不同的空页，截屏或 OCR 失败不能算作空页。
+    struct MissionPage
+    {
+        ReopenMissions::Rows rows;
+        std::vector<std::string> other_text;
+        bool operator==(const MissionPage&) const = default;
+    };
+
+    auto read_stable_page = [&](int page) -> std::optional<MissionPage> {
         ReopenMissions observed;
-        ReopenMissions::Rows last;
+        std::optional<MissionPage> last;
         for (int attempt = 0; attempt < 5 && !need_exit(); ++attempt) {
             if (attempt > 0 && !sleep(250)) {
                 return std::nullopt;
             }
             const auto image = ctrler()->get_image();
             if (image.empty()) {
-                last.clear();
+                last.reset();
                 continue;
             }
             OCRer ocr(image);
             ocr.set_task_info("ReopenMissionRows");
             const auto words = ocr.analyze();
             if (!words) {
-                last.clear();
+                last.reset();
                 continue;
             }
             auto rows = ReopenMissions::parse(*words, stages);
@@ -585,13 +590,25 @@ bool asst::SideStoryReopenTask::scan_missions(const std::vector<ReopenStage>& st
                 LogWarn << __FUNCTION__ << "| Ambiguous or conflicting missions on page" << page;
                 return std::nullopt;
             }
-            if (!rows->empty() && *rows == last) {
-                return rows;
+            MissionPage current { std::move(*rows), {} };
+            if (current.rows.empty()) {
+                for (const auto& word : *words) {
+                    if (word.score >= 0.85 && !word.text.empty()) {
+                        current.other_text.emplace_back(word.text);
+                    }
+                }
+                if (current.other_text.empty()) {
+                    last.reset();
+                    continue;
+                }
+            }
+            if (last && *last == current) {
+                return current;
             }
             if (attempt > 0) {
                 LogDebug << __FUNCTION__ << "| Waiting for stable missions on page" << page << "attempt" << attempt + 1;
             }
-            last = std::move(*rows);
+            last = std::move(current);
         }
         if (!need_exit()) {
             LogWarn << __FUNCTION__ << "| No stable mission rows on page" << page;
@@ -610,29 +627,29 @@ bool asst::SideStoryReopenTask::scan_missions(const std::vector<ReopenStage>& st
         if (reverse && all_known()) {
             break;
         }
-        ReopenMissions::Rows previous;
+        std::optional<MissionPage> previous;
         int repeats = 0;
         for (int page = 0; page < 24 && !need_exit(); ++page) {
-            auto rows = read_stable_page(page + 1);
-            if (!rows || need_exit()) {
+            auto current = read_stable_page(page + 1);
+            if (!current || need_exit()) {
                 return false;
             }
-            if (!missions.merge(*rows)) {
+            if (!missions.merge(current->rows)) {
                 LogWarn << __FUNCTION__ << "| Conflicting mission state across pages on page" << page + 1;
                 return false;
             }
-            repeats = *rows == previous ? repeats + 1 : 0;
+            repeats = current == previous ? repeats + 1 : 0;
             if (repeats == 2 || (reverse && all_known())) {
                 break;
             }
-            previous = std::move(*rows);
+            previous = std::move(current);
             if (page == 23 || need_exit() ||
                 !ProcessTask(*this, { reverse ? "ReopenMissionSwipeBack" : "ReopenMissionSwipe" }).run()) {
                 return false;
             }
         }
     }
-    if (need_exit() || !ProcessTask(*this, { "ReopenBack" }).set_retry_times(5).run()) {
+    if (missions.rows.empty() || need_exit() || !ProcessTask(*this, { "ReopenBack" }).set_retry_times(5).run()) {
         return false;
     }
 
@@ -661,6 +678,18 @@ bool asst::SideStoryReopenTask::scan_missions(const std::vector<ReopenStage>& st
     return !need_exit();
 }
 
+bool asst::SideStoryReopenTask::open_reopen_entry(const std::string& entry, bool from_lobby)
+{
+    if (need_exit() || !Task.has(entry)) {
+        return false;
+    }
+    ProcessTask open(*this, { from_lobby ? entry : "ReopenBack" });
+    if (!from_lobby && !open.override_next("ReopenBack", { entry })) {
+        return false;
+    }
+    return open.set_retry_times(6).run() && !need_exit();
+}
+
 bool asst::SideStoryReopenTask::enter_ex(bool from_lobby)
 {
     auto entry = m_sidestory_name + "-ReopenEX";
@@ -676,8 +705,7 @@ bool asst::SideStoryReopenTask::enter_ex(bool from_lobby)
         LogWarn << __FUNCTION__ << "| Missing EX entry:" << entry;
         return false;
     }
-    return (from_lobby || ProcessTask(*this, { "ReopenBack" }).set_retry_times(5).run()) && !need_exit() &&
-           ProcessTask(*this, { entry }).set_retry_times(5).run() && !need_exit();
+    return open_reopen_entry(entry, from_lobby);
 }
 
 bool asst::SideStoryReopenTask::enter_formation(const std::string& code, bool raid, bool proxy)
@@ -795,13 +823,8 @@ bool asst::SideStoryReopenTask::leave_failed_battle(const ReopenStage& stage, bo
 
 bool asst::SideStoryReopenTask::leave_failed_formation(const ReopenStage& stage)
 {
-    const auto run = [this](const std::string& name) {
-        return !need_exit() && ProcessTask(*this, { name }).set_retry_times(4).run();
-    };
-    ProcessTask leave(*this, { "StageDetailOpened", "ReopenMapCheck" });
-    return run("ReopenQuickSelectionCheck") && run("ReopenBack") && run("BattleQuickFormationCheck") &&
-           run("ReopenBack") && !need_exit() && leave.set_retry_times(4).run() &&
-           restore_reopen_stage(stage, leave.get_last_task_name());
+    ProcessTask leave(*this, { "ReopenQuickSelectionCheck" });
+    return !need_exit() && leave.set_retry_times(4).run() && restore_reopen_stage(stage, leave.get_last_task_name());
 }
 
 bool asst::SideStoryReopenTask::run_reopen_copilot(const ReopenStage& stage, const std::string& filename, bool& missing)

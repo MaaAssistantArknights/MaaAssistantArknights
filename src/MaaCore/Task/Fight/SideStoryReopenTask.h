@@ -1,6 +1,7 @@
 #pragma once
 #include "Task/AbstractTask.h"
 
+#include <cstdint>
 #include <mutex>
 #include <optional>
 #include <unordered_map>
@@ -27,7 +28,7 @@ public:
 
     void set_roster(json::array roster) { m_roster = std::move(roster); }
 
-    bool receive_search_result(const std::string& key, std::string filename);
+    bool receive_search_result(const std::string& key, const std::string& request_id, std::string filename);
     void set_medicine(int medicine);
     void set_expiring_medicine(int expiring_medicine);
     void set_stone(int stone);
@@ -57,6 +58,7 @@ private:
     void clear();
     bool run_full_reopen();
     bool scan_missions(const std::vector<struct ReopenStage>& stages, std::vector<std::string>& pending);
+    bool open_reopen_entry(const std::string& entry, bool from_lobby);
     bool enter_ex(bool from_lobby);
     bool enter_formation(const std::string& code, bool raid, bool proxy);
     bool confirm_reopen_difficulty(const ReopenStage& stage);
@@ -68,6 +70,7 @@ private:
     bool m_auto_search = false;
     json::array m_roster;
     std::mutex m_search_mutex;
+    uint64_t m_search_generation = 0;
     std::string m_search_stage;
     std::optional<std::string> m_search_result;
     bool m_full_reopen = false;

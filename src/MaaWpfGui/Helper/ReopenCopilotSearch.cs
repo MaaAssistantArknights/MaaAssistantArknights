@@ -30,6 +30,9 @@ namespace MaaWpfGui.Helper;
 /// </summary>
 internal static class ReopenCopilotSearch
 {
+    private const int MaxPages = 10;
+    private const int MaxDownloads = 8;
+
     internal sealed record Match(int Id, string Filename, string? Support);
 
     private sealed record Candidate(int Id, bool NeedsSupport, int Modules, int Likes, int Count);
@@ -57,13 +60,14 @@ internal static class ReopenCopilotSearch
         // 手填神秘代码和自动下载的作业所在目录不同，按文件名中的作业 ID 去重。
         var excludedIds = (excludedFilenames ?? []).Select(path => Path.GetFileNameWithoutExtension(path)).ToHashSet();
         var candidates = new Dictionary<int, Candidate>();
-        for (var page = 1; page <= 2; ++page)
+        var checkedIds = new HashSet<int>();
+        for (var page = 1; page <= MaxPages; ++page)
         {
             token.ThrowIfCancellationRequested();
             var uri = new Uri($"{MaaUrls.PrtsPlusCopilotQuery}?document={Uri.EscapeDataString(code)}&page={page}&limit=50");
-            using var response = await Instances.HttpService.GetAsync(uri, token: token);
-            response.EnsureSuccessStatusCode();
-            var result = JObject.Parse(await response.Content.ReadAsStringAsync(token));
+            using var listResponse = await Instances.HttpService.GetAsync(uri, token: token).ConfigureAwait(false);
+            listResponse.EnsureSuccessStatusCode();
+            var result = JObject.Parse(await listResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
             if (result.Value<int>("status_code") != 200 || result["data"]?["data"] is not JArray entries)
             {
                 throw new InvalidDataException("Invalid Copilot list");
@@ -92,31 +96,42 @@ internal static class ReopenCopilotSearch
                 }
             }
 
-            if (result["data"]?.Value<bool>("has_next") != true)
-            {
-                break;
-            }
-        }
-
-        // 查询结果不含完整动作。下载后再次核验，防止作业在查询期间被修改。
-        foreach (var candidate in candidates.Values.OrderBy(c => c.NeedsSupport)
-                     .ThenBy(c => c.Modules).ThenByDescending(c => c.Likes).ThenBy(c => c.Count).Take(4))
-        {
-            token.ThrowIfCancellationRequested();
-            var (status, response) = await CopilotHelper.RequestCopilotAsync(candidate.Id, token);
-            if (status != CopilotHelper.PrtsStatus.Success || response?.Data is not { Available: true, Content: CopilotModel job } data ||
-                data.Id != candidate.Id || !MatchesStage(job, code, raid) || !IsAutomatic(job) ||
-                !TryAssign(job, owned, allowSupport, out var support) || candidate.NeedsSupport != (support != null))
+            // 先按原有的两页候选排序。没有可用作业时再向后查，限制单次请求的页数和下载数。
+            var hasMore = result["data"]?.Value<bool>("has_next") == true && page < MaxPages;
+            if (hasMore && page % 2 != 0)
             {
                 continue;
             }
 
-            var dir = Path.Combine(PathsHelper.CacheDir, "reopen", "auto");
-            Directory.CreateDirectory(dir);
-            var filename = Path.Combine(dir, $"{candidate.Id}.json");
-            var json = JsonConvert.SerializeObject(job, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
-            await File.WriteAllTextAsync(filename, json, token);
-            return new Match(candidate.Id, filename, support);
+            // 查询结果不含完整动作。下载后再次核验，防止作业在查询期间被修改。
+            var batch = candidates.Values.Where(c => !checkedIds.Contains(c.Id))
+                .OrderBy(c => c.NeedsSupport).ThenBy(c => c.Modules)
+                .ThenByDescending(c => c.Likes).ThenBy(c => c.Count)
+                .Take(Math.Min(hasMore ? 4 : MaxDownloads, MaxDownloads - checkedIds.Count));
+            foreach (var candidate in batch)
+            {
+                token.ThrowIfCancellationRequested();
+                checkedIds.Add(candidate.Id);
+                var (status, response) = await CopilotHelper.RequestCopilotAsync(candidate.Id, token, showError: false).ConfigureAwait(false);
+                if (status != CopilotHelper.PrtsStatus.Success || response?.Data is not { Available: true, Content: CopilotModel job } data ||
+                    data.Id != candidate.Id || !MatchesStage(job, code, raid) || !IsAutomatic(job) ||
+                    !TryAssign(job, owned, allowSupport, out var support) || candidate.NeedsSupport != (support != null))
+                {
+                    continue;
+                }
+
+                var dir = Path.Combine(PathsHelper.CacheDir, "reopen", "auto");
+                Directory.CreateDirectory(dir);
+                var filename = Path.Combine(dir, $"{candidate.Id}.json");
+                var json = JsonConvert.SerializeObject(job, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
+                await File.WriteAllTextAsync(filename, json, token).ConfigureAwait(false);
+                return new Match(candidate.Id, filename, support);
+            }
+
+            if (!hasMore || checkedIds.Count >= MaxDownloads)
+            {
+                break;
+            }
         }
 
         return null;

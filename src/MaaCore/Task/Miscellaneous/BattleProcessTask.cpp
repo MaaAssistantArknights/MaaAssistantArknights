@@ -96,7 +96,7 @@ bool asst::BattleProcessTask::check_in_battle(const cv::Mat& reusable, bool weak
             OCRer failure(image);
             failure.set_task_info("FightMissionFailed");
             if (failure.analyze()) {
-                Log.info("Mission failure detected during copilot action", m_stage_name);
+                LogInfo << __FUNCTION__ << "Mission failure detected during copilot action" << m_stage_name;
                 m_mission_failed = true;
                 m_in_battle = false;
             }
@@ -553,11 +553,16 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
         }
     }
 
+    // update_deployment 识别到陌生干员时可能点击暂停。复刻作业先确认仍在战斗中。
+    const auto refresh_deployment = [&]() {
+        return (!m_watch_mission_failure || check_in_battle(image)) && update_deployment(false, image);
+    };
+
     // 计算有几个干员在cd
     if (action.cooling >= 0) {
         update_image_if_empty();
         while (!need_exit()) {
-            if (!update_deployment(false, image)) {
+            if (!refresh_deployment()) {
                 return false;
             }
             size_t cooling_count =
@@ -593,7 +598,7 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
         const auto& action_oper = get_name_from_group(action.role, action.name);
         update_image_if_empty();
         while (!need_exit()) {
-            if (!update_deployment(false, image)) {
+            if (!refresh_deployment()) {
                 return false;
             }
             if (auto iter = std::ranges::find_if(

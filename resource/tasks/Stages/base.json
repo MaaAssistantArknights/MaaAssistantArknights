@@ -3,7 +3,22 @@
         "baseTask": "BattleQuickFormationClear",
         "template": "BattleQuickFormationClear.png",
         "action": "DoNothing",
-        "next": []
+        "next": ["ReopenLeaveQuickSelection"]
+    },
+    "ReopenLeaveQuickSelection": {
+        "baseTask": "ReopenBack",
+        "template": ["Return.png", "Return-White.png"],
+        "next": ["ReopenFormationCheck"]
+    },
+    "ReopenFormationCheck": {
+        "baseTask": "BattleQuickFormationCheck",
+        "template": "BattleQuickFormation.png",
+        "next": ["ReopenLeaveFormation"]
+    },
+    "ReopenLeaveFormation": {
+        "baseTask": "ReopenBack",
+        "template": ["Return.png", "Return-White.png"],
+        "next": ["StageDetailOpened", "ReopenMapCheck"]
     },
     "ReopenBack": {
         "baseTask": "ReturnButton",

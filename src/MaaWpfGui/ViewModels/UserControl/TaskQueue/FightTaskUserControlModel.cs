@@ -1857,7 +1857,20 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         var key = ReopenKey(reopen);
         var prefix = reopen.Value["SSReopen-".Length..].ToUpperInvariant();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        var files = await CopilotHelper.ResolveReopenCopilotsAsync(fight.ReopenRaidFile, prefix, timeout.Token);
+        Dictionary<string, string> files;
+        try
+        {
+            files = await CopilotHelper.ResolveReopenCopilotsAsync(
+                fight.ReopenRaidFile, prefix, timeout.Token,
+                message => Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning));
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            _logger.Warning("Timed out resolving optional rerun scripts for {Prefix}", prefix);
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Copilot.NetworkServiceError"), UiLogColor.Warning);
+            files = [];
+        }
+
         if (Instance._runningState.GetStopping() || Instance._runningState.Idle ||
             Instances.StageManager.GetOpenReopenStage() is not { } current || key != ReopenKey(current))
         {
@@ -1869,6 +1882,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenCopilotReady") + " " + string.Join(", ", files.Keys), UiLogColor.Info);
         }
 
+        // 同一配置可能在模拟器中切换账号。上次进度仅供展示，待打列表以本轮奖励页为准。
         var rerun = new AsstFightTask {
             Stage = $"{reopen.Value}-All",
             ClientType = SettingsViewModel.GameSettings.ClientType,

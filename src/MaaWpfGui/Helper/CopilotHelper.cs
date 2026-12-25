@@ -103,7 +103,7 @@ public static class CopilotHelper
     }
 
     internal static async Task<Dictionary<string, string>> ResolveReopenCopilotsAsync(
-        string sources, string prefix, CancellationToken token)
+        string sources, string prefix, CancellationToken token, Action<string>? warn = null)
     {
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in sources.Split(['\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct())
@@ -119,11 +119,24 @@ public static class CopilotHelper
                     throw new InvalidDataException(LocalizationHelper.GetString("Asst.Fight.ReopenInvalidCopilot") + " " + source);
                 }
 
-                var (status, response) = await RequestCopilotAsync(id, token);
-                if (status != PrtsStatus.Success || response?.Data is not { Available: true, Content: CopilotModel downloaded } data || data.Id != id)
+                using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
+                request.CancelAfter(TimeSpan.FromSeconds(10));
+                (PrtsStatus Status, PrtsCopilotModel? Copilot) result;
+                try
                 {
-                    var error = status == PrtsStatus.NetworkError ? "Copilot.NetworkServiceError" : "Copilot.NoFound";
-                    throw new InvalidDataException(LocalizationHelper.GetString(error) + " " + source);
+                    result = await RequestCopilotAsync(id, request.Token, showError: false);
+                }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested && request.IsCancellationRequested)
+                {
+                    result = (PrtsStatus.NetworkError, null);
+                }
+
+                if (result.Status != PrtsStatus.Success || result.Copilot?.Data is not { Available: true, Content: CopilotModel downloaded } data || data.Id != id)
+                {
+                    _logger.Warning("Skipping unavailable rerun script {Id}: {Status}", id, result.Status);
+                    var error = result.Status == PrtsStatus.NetworkError ? "Copilot.NetworkServiceError" : "Copilot.NoFound";
+                    warn?.Invoke(LocalizationHelper.GetString(error) + " " + source);
+                    continue;
                 }
 
                 job = downloaded;
@@ -205,13 +218,13 @@ public static class CopilotHelper
 
     private static readonly ILogger _logger = Log.ForContext(typeof(CopilotHelper));
 
-    public static async Task<(PrtsStatus Status, PrtsCopilotModel? Copilot)> RequestCopilotAsync(int copilotId, CancellationToken token = default)
+    public static async Task<(PrtsStatus Status, PrtsCopilotModel? Copilot)> RequestCopilotAsync(int copilotId, CancellationToken token = default, bool showError = true)
     {
         try
         {
-            var response = await Instances.HttpService.GetAsync(new Uri(MaaUrls.PrtsPlusCopilotGet + copilotId), token: token);
+            using var response = await Instances.HttpService.GetAsync(new Uri(MaaUrls.PrtsPlusCopilotGet + copilotId), token: token);
             response.EnsureSuccessStatusCode();
-            var jsonResponse = await response.Content.ReadAsStringAsync();
+            var jsonResponse = await response.Content.ReadAsStringAsync(token);
             var json = JsonConvert.DeserializeObject<PrtsCopilotModel>(jsonResponse);
             if (json != null && json.StatusCode == 200)
             {
@@ -231,8 +244,12 @@ public static class CopilotHelper
                 throw new OperationCanceledException(token);
             }
 
-            Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Copilot.NetworkServiceError"), UiLogColor.Error, showTime: false);
-            Instances.CopilotViewModel.AddLog($"{e.Message}", UiLogColor.Error, showTime: false);
+            if (showError)
+            {
+                Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Copilot.NetworkServiceError"), UiLogColor.Error, showTime: false);
+                Instances.CopilotViewModel.AddLog($"{e.Message}", UiLogColor.Error, showTime: false);
+            }
+
             _logger.Error(e, "Failed to request copilot from PRTS plus");
             return (PrtsStatus.NetworkError, null);
         }
