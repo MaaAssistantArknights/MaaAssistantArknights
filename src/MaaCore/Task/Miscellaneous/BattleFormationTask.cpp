@@ -56,7 +56,12 @@ bool asst::BattleFormationTask::_run()
     LogTraceFunction;
 
     auto img = ctrler()->get_image();
-    if (!is_formation_valid(img)) {
+    if (m_data_resource == DataResource::SSSCopilot) {
+        if (!is_sss_formation_ready(img)) {
+            return true;
+        }
+    }
+    else if (!is_formation_valid(img)) {
         return true; // 编队不可用，直接返回，常见于TR关卡
     }
 
@@ -1545,6 +1550,38 @@ bool asst::BattleFormationTask::is_formation_valid(cv::Mat& img) const
         analyzer.set_tasks(tasks);
         result = analyzer.analyze();
     }
+    return false;
+}
+
+bool asst::BattleFormationTask::is_sss_formation_ready(cv::Mat& img) const
+{
+    LogTraceFunction;
+
+    static const TaskList confirm_tasks { "SSSTeamConfirm" };
+    static const TaskList deployment_tasks { "SSSStartFighting", "SSSStartFighting2" };
+    constexpr int MaxRetries = 20;
+    for (int retry = 0; retry <= MaxRetries && !need_exit(); ++retry) {
+        {
+            PipelineAnalyzer analyzer(img);
+            analyzer.set_tasks(confirm_tasks);
+            if (analyzer.analyze()) {
+                return true;
+            }
+        }
+        {
+            PipelineAnalyzer analyzer(img);
+            analyzer.set_tasks(deployment_tasks);
+            if (analyzer.analyze()) {
+                LogInfo << __FUNCTION__ << "| Deployment screen detected, skip auto formation";
+                return false;
+            }
+        }
+        if (retry < MaxRetries) {
+            sleep(500);
+            img = ctrler()->get_image();
+        }
+    }
+    LogWarn << __FUNCTION__ << "| Team confirm screen not detected, skip auto formation";
     return false;
 }
 
