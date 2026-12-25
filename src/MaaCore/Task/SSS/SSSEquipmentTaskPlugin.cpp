@@ -25,18 +25,12 @@ bool asst::SSSEquipmentTaskPlugin::verify(AsstMsg msg, const json::value& detail
     return task == "SSSEquipmentConfirm";
 }
 
-bool asst::SSSEquipmentTaskPlugin::confirm_equipment_screen()
+bool asst::SSSEquipmentTaskPlugin::fail()
 {
-    LogTraceFunction;
-
-    constexpr int MaxRetries = 5;
-    for (int i = 0; i < MaxRetries && !need_exit(); ++i) {
-        OCRer analyzer(ctrler()->get_image());
-        analyzer.set_task_info("SSSEquipmentTitleOCR");
-        if (analyzer.analyze()) {
-            return true;
-        }
-        sleep(200);
+    m_failed = true;
+    // 停用父 ProcessTask，避免失败后仍点击 ｢装备确认｣ 并继续后续流程
+    if (m_task_ptr != nullptr) {
+        m_task_ptr->set_enable(false);
     }
     return false;
 }
@@ -108,11 +102,11 @@ bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
 {
     LogTraceFunction;
 
-    constexpr int MaxAttempts = 2;
+    constexpr int MaxAttempts = 3;
     for (int attempt = 0; attempt < MaxAttempts && !need_exit(); ++attempt) {
         const StrategyType current = recognize_current_strategy();
         if (current == StrategyType::Unknown) {
-            LogWarn << __FUNCTION__ << "| Cannot recognize current strategy";
+            LogWarn << __FUNCTION__ << "| Cannot recognize current strategy, retry";
             sleep(200);
             continue;
         }
@@ -122,8 +116,9 @@ bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
         }
 
         if (!ProcessTask(*this, { "SSSEquipmentChangeStrategy" }).set_retry_times(0).run()) {
-            LogError << __FUNCTION__ << "| Failed to click change strategy button";
-            return false;
+            LogWarn << __FUNCTION__ << "| Failed to click change strategy button, retry";
+            sleep(400);
+            continue;
         }
 
         bool popup_found = false;
@@ -137,21 +132,24 @@ bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
             sleep(200);
         }
         if (!popup_found) {
-            LogError << __FUNCTION__ << "| Strategy popup not found";
-            return false;
+            LogWarn << __FUNCTION__ << "| Strategy popup not found, retry";
+            sleep(200);
+            continue;
         }
 
         const std::string card_task =
             target == StrategyType::Preferred ? "SSSStrategyCardPreferred" : "SSSStrategyCardFree";
         if (!ProcessTask(*this, { card_task }).set_retry_times(0).run()) {
-            LogError << __FUNCTION__ << "| Failed to click strategy card";
-            return false;
+            LogWarn << __FUNCTION__ << "| Failed to click strategy card, retry";
+            sleep(300);
+            continue;
         }
         sleep(300);
 
         if (!ProcessTask(*this, { "SSSCloseStrategyPopup" }).set_retry_times(0).run()) {
-            LogError << __FUNCTION__ << "| Failed to close strategy popup";
-            return false;
+            LogWarn << __FUNCTION__ << "| Failed to close strategy popup, retry";
+            sleep(300);
+            continue;
         }
         sleep(500);
 
@@ -161,17 +159,14 @@ bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
         }
         LogWarn << __FUNCTION__ << "| Strategy did not change as expected, retry";
     }
+    LogError << __FUNCTION__ << "| Failed to switch strategy after" << MaxAttempts << "attempts";
     return false;
 }
 
 bool asst::SSSEquipmentTaskPlugin::_run()
 {
     LogTraceFunction;
-
-    if (!confirm_equipment_screen()) {
-        LogError << __FUNCTION__ << "| Not on equipment confirm screen, skip";
-        return false;
-    }
+    m_failed = false;
 
     const auto& data = SSSCopilot.get_data();
 
@@ -182,7 +177,7 @@ bool asst::SSSEquipmentTaskPlugin::_run()
         }
         else if (!switch_strategy(target)) {
             LogError << __FUNCTION__ << "| Failed to switch strategy to" << data.strategy;
-            return false;
+            return fail();
         }
     }
 
@@ -219,17 +214,19 @@ bool asst::SSSEquipmentTaskPlugin::_run()
         }
 
         const std::string task_name = "SSSEquipment-" + option_name + "-" + std::to_string(i);
-        for (int attempt = 0; attempt < 2 && !selected && !need_exit(); ++attempt) {
+        constexpr int MaxSelectAttempts = 5;
+        for (int attempt = 0; attempt < MaxSelectAttempts && !selected && !need_exit(); ++attempt) {
             if (!ProcessTask(*this, { task_name }).set_retry_times(0).run()) {
-                LogError << __FUNCTION__ << "| Failed to select equipment" << i << option_name;
-                return false;
+                LogWarn << __FUNCTION__ << "| Failed to click equipment" << i << option_name << ", retry";
+                sleep(200);
+                continue;
             }
-            sleep(200);
+            sleep(300);
             selected = is_option_selected(ctrler()->get_image(), static_cast<int>(i), option_a);
         }
         if (!selected) {
-            LogError << __FUNCTION__ << "| Equipment" << i << "not selected after click" << option_name;
-            return false;
+            LogError << __FUNCTION__ << "| Equipment" << i << "not selected after" << MaxSelectAttempts << "attempts";
+            return fail();
         }
     }
 

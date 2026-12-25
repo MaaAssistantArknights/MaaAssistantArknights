@@ -48,6 +48,19 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
     m_subtasks.emplace_back(m_stage_task_ptr);
 }
 
+bool asst::SSSCopilotTask::run()
+{
+    // 上一次失败可能停用了 m_begin_task_ptr，重跑前恢复
+    m_equipment_plugin_ptr->reset_failed();
+    m_begin_task_ptr->set_enable(true);
+    return InterfaceTask::run();
+}
+
+bool asst::SSSCopilotTask::should_stop() const
+{
+    return m_equipment_plugin_ptr != nullptr && m_equipment_plugin_ptr->failed();
+}
+
 bool asst::SSSCopilotTask::set_params(const json::value& params)
 {
     LogTraceFunction;

@@ -1040,7 +1040,7 @@ bool asst::BattleFormationTask::select_sss_tool_men(battle::Role role, const std
     for (auto& group : groups) {
         group_ptrs.emplace_back(&group);
     }
-    // 工具人始终按精一 55 级的要求校验，不受「忽略干员属性要求」影响
+    // 工具人始终按精一 55 级的要求校验，不受 ｢忽略干员属性要求｣ 影响
     const bool ignore_requirements = m_ignore_requirements;
     m_ignore_requirements = false;
     add_formation(role, group_ptrs);

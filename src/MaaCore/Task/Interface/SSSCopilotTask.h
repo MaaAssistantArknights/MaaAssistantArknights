@@ -19,7 +19,11 @@ public:
     SSSCopilotTask(const AsstCallback& callback, Assistant* inst);
     virtual ~SSSCopilotTask() override = default;
 
+    virtual bool run() override;
     virtual bool set_params(const json::value& params) override;
+
+protected:
+    virtual bool should_stop() const override;
 
 private:
     std::shared_ptr<ProcessTask> m_begin_task_ptr = nullptr;
