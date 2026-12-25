@@ -131,14 +131,12 @@ bool BlackFlowMapAnalyzer::load(
         return true;
     }
     catch (const std::exception& exception) {
+        m_node_detector.reset();
+        m_loaded = false;
         if (is_gpu_device_removed(exception)) {
-            m_node_detector.reset();
-            m_loaded = false;
             throw;
         }
         error = "BlackFlow map perception initialization failed: " + std::string(exception.what());
-        m_node_detector.reset();
-        m_loaded = false;
         return false;
     }
     catch (...) {

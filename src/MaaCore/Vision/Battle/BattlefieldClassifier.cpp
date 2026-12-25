@@ -108,7 +108,7 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
         session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
     }
     catch (const std::exception&) {
-        OnnxSessions::get_instance().check_device_ready();
+        OnnxSessions::get_instance().check_device_ready("skill_ready_cls");
         throw;
     }
     Log.info(__FUNCTION__, "raw results:", raw_results);
@@ -264,7 +264,7 @@ BattlefieldClassifier::DeployDirectionResult BattlefieldClassifier::deploy_direc
         session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
     }
     catch (const std::exception&) {
-        OnnxSessions::get_instance().check_device_ready();
+        OnnxSessions::get_instance().check_device_ready("deploy_direction_cls");
         throw;
     }
     Log.info(__FUNCTION__, "raw result:", raw_results);

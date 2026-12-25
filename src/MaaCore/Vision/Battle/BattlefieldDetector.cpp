@@ -72,7 +72,7 @@ std::vector<BattlefieldDetector::OperatorResult> BattlefieldDetector::operator_a
             output_names.size());
     }
     catch (const std::exception&) {
-        OnnxSessions::get_instance().check_device_ready();
+        OnnxSessions::get_instance().check_device_ready("operators_det");
         throw;
     }
 

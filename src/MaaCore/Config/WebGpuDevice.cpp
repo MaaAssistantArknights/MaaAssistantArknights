@@ -202,7 +202,8 @@ std::shared_ptr<DawnContext> create_context(const GpuDeviceSelector& selector, i
 
     WGPUAdapter adapter = adapters.at(index).Get();
     wgpu::AdapterInfo adapter_info {};
-    if (wgpu::Adapter(adapter).GetInfo(&adapter_info) == wgpu::Status::Success) {
+    const bool has_adapter_info = wgpu::Adapter(adapter).GetInfo(&adapter_info) == wgpu::Status::Success;
+    if (has_adapter_info) {
         LogInfo << "WebGPU adapter" << index << std::string_view(adapter_info.description) << "vendor"
                 << std::format("{:#06x}", adapter_info.vendorID) << "device"
                 << std::format("{:#06x}", adapter_info.deviceID);
@@ -272,7 +273,10 @@ std::shared_ptr<DawnContext> create_context(const GpuDeviceSelector& selector, i
 
     context->loss_state = loss_state;
 #ifdef _WIN32
-    context->d3d12_device = dawn::native::d3d12::GetD3D12Device(context->device);
+    // dawn::native::d3d12::GetD3D12Device 内部无运行时后端类型检查，仅对 D3D12 适配器调用。
+    if (has_adapter_info && adapter_info.backendType == wgpu::BackendType::D3D12) {
+        context->d3d12_device = dawn::native::d3d12::GetD3D12Device(context->device);
+    }
 #endif
 
     LogInfo << "created WebGPU device for" << context_key(selector, device_id) << "of" << adapters.size()
@@ -280,22 +284,33 @@ std::shared_ptr<DawnContext> create_context(const GpuDeviceSelector& selector, i
     return context;
 }
 
-// 返回 nullptr 表示创建失败，调用方应退回 CPU
+std::optional<std::string> detect_context_loss(const DawnContext& context);
+
+// 返回 nullptr 表示创建失败或缓存设备已失效，调用方应退回 CPU
 std::shared_ptr<DawnContext> get_context(const GpuDeviceSelector& selector, int device_id)
 {
-    std::lock_guard lock(s_context_mutex);
-
-    auto& contexts = context_map();
-    const auto key = context_key(selector, device_id);
-    if (auto iter = contexts.find(key); iter != contexts.end()) {
-        return iter->second;
+    std::shared_ptr<DawnContext> cached;
+    {
+        std::lock_guard lock(s_context_mutex);
+        auto& contexts = context_map();
+        const auto key = context_key(selector, device_id);
+        if (auto iter = contexts.find(key); iter != contexts.end()) {
+            cached = iter->second;
+        }
+        else {
+            auto context = create_context(selector, device_id);
+            if (context) {
+                contexts.emplace(key, context);
+            }
+            return context;
+        }
     }
 
-    auto context = create_context(selector, device_id);
-    if (context) {
-        contexts.emplace(key, context);
+    if (const auto reason = detect_context_loss(*cached); reason) {
+        LogError << "cached WebGPU context is already lost:" << *reason;
+        return nullptr;
     }
-    return context;
+    return cached;
 }
 
 std::vector<std::shared_ptr<DawnContext>> snapshot_contexts(const GpuDeviceSelector* selector)
@@ -350,9 +365,8 @@ std::optional<std::string> detect_context_loss(const DawnContext& context)
         wait_info.future = procs.deviceGetLostFuture(context.device);
         if (procs.instanceWaitAny(context.instance.Get(), 1, &wait_info, 0) == WGPUWaitStatus_Success &&
             wait_info.completed) {
-            std::string reason = read_loss_reason(*context.loss_state);
-            record_device_lost(*context.loss_state, reason);
-            return reason;
+            context.loss_state->lost.store(true, std::memory_order_release);
+            return read_loss_reason(*context.loss_state);
         }
     }
 

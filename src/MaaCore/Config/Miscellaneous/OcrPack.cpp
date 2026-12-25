@@ -10,6 +10,7 @@
 #include <thread>
 #include <unordered_map>
 
+#include "Config/GpuDeviceError.h"
 #include "Config/WebGpuDevice.h"
 #ifdef _WIN32
 #if __has_include(<onnxruntime_c_api.h>)
@@ -241,9 +242,15 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
             }
         }
     }
-    catch (const std::exception&) {
+    catch (const std::exception& e) {
         if (is_webgpu) {
-            throw_if_webgpu_device_lost(selector);
+            try {
+                throw_if_webgpu_device_lost(selector);
+            }
+            catch (const GpuDeviceRemovedException&) {
+                LogError << __FUNCTION__ << "underlying OCR inference exception before device-lost throw:" << e.what();
+                throw;
+            }
         }
         throw;
     }
@@ -557,7 +564,9 @@ bool OcrPack::warmup()
     // WebGPU compiles its shaders on the first inference of a session (a few
     // hundred ms per model). One dummy inference per model moves that cost into
     // the loading phase instead of the first recognition.
+    const GpuDeviceSelector* selector = m_gpu_selector ? &*m_gpu_selector : nullptr;
     try {
+        throw_if_webgpu_device_lost(selector);
         const cv::Mat det_dummy = cv::Mat::zeros(960, 960, CV_8UC3);
         std::vector<std::array<int, 8>> boxes;
         if (!m_impl->det->Predict(det_dummy, &boxes)) {
@@ -565,6 +574,7 @@ bool OcrPack::warmup()
             return false;
         }
 
+        throw_if_webgpu_device_lost(selector);
         const cv::Mat rec_dummy = cv::Mat::zeros(48, 320, CV_8UC3);
         std::string text;
         float score = 0.0F;

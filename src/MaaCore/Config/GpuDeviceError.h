@@ -9,6 +9,7 @@
 
 namespace asst
 {
+// FastDeploy 会捕获推理异常并转为 false，使用专用异常类将 GPU 设备失效状态穿透到任务线程统一停队列。
 class GpuDeviceRemovedException final : public std::runtime_error
 {
 public:
@@ -51,7 +52,10 @@ namespace gpu_device_error_detail
 
 [[nodiscard]] inline bool is_gpu_device_removed(const std::exception& exception) noexcept
 {
-    return dynamic_cast<const GpuDeviceRemovedException*>(&exception) != nullptr ||
-           is_gpu_device_removed_message(exception.what());
+    if (dynamic_cast<const GpuDeviceRemovedException*>(&exception) != nullptr) {
+        return true;
+    }
+    const char* message = exception.what();
+    return message != nullptr && is_gpu_device_removed_message(message);
 }
 } // namespace asst

@@ -31,7 +31,9 @@ public:
     // 模型路径变化会被挂起，待引用归零时才销毁旧会话、由下次 acquire 按新路径重建。
     Ort::Session& acquire(const std::string& name);
     void release(const std::string& name);
-    void check_device_ready() const;
+    // 检查指定会话（空名表示任意活跃 WebGPU 会话）对应的 WebGPU 设备状态，失效时抛出 GpuDeviceRemovedException。
+    // 内部会对 m_mutex 加锁，不可在已持有 m_mutex 时调用。
+    void check_device_ready(const std::string& name = {}) const;
     bool use_cpu();
     bool use_gpu(GpuDeviceSelector selector);
 
@@ -51,10 +53,12 @@ private:
     std::unordered_map<std::string, std::filesystem::path> m_model_paths;
     std::unordered_map<std::string, std::size_t> m_session_users;
     std::unordered_set<std::string> m_pending_reload; // 持有期间路径变化、待归零后销毁的会话
+    std::unordered_set<std::string> m_webgpu_sessions;
     std::optional<GpuDeviceSelector> m_gpu_selector;
     mutable std::mutex m_mutex;
     bool gpu_enabled = false;
     bool gpu_options_initialized = false;
+    bool m_options_use_webgpu = false;
     std::atomic<bool> m_webgpu_active { false };
 };
 }

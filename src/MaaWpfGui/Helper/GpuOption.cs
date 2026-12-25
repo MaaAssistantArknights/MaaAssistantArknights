@@ -515,16 +515,7 @@ public abstract class GpuOption
         var options = availableOptions ?? GetGpuOptions();
 
         var result = options.OfType<SystemDefaultOption>().FirstOrDefault(Disable);
-        if (!string.IsNullOrEmpty(preferredGpuInstancePath))
-        {
-            result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.InstancePath, preferredGpuInstancePath, StringComparison.Ordinal)) ?? result;
-        }
-
-        if (result is not SpecificGpuOption && !string.IsNullOrEmpty(preferredGpuDescription))
-        {
-            // instance path lookup failed, fallback to description (name) lookup
-            result = options.OfType<SpecificGpuOption>().FirstOrDefault(x => string.Equals(x.GpuInfo.Description, preferredGpuDescription, StringComparison.OrdinalIgnoreCase)) ?? result;
-        }
+        result = FindMatchingSpecificGpu(options, preferredGpuInstancePath, preferredGpuDescription) ?? result;
 
         // the system default adapter is picked by the system rather than the user, so an unusable one is
         // not used; an explicitly selected deprecated adapter is kept and reported by the caller instead
@@ -537,11 +528,11 @@ public abstract class GpuOption
     }
 
     /// <summary>
-    /// 重新枚举 DXGI 适配器并刷新给定 GPU 选项的实时 LUID 与驱动信息。
-    /// 驱动热更新后会重新分配适配器 LUID，调用方可借此避免继续使用进程早先缓存的旧 LUID。
+    /// Re-enumerates DXGI adapters to refresh the live LUID and driver information for the given GPU option,
+    /// avoiding stale cached LUIDs after a graphics driver hot update.
     /// </summary>
-    /// <param name="option">待刷新的 GPU 选项。</param>
-    /// <returns>刷新后的最新 GPU 选项；禁用或未找到匹配适配器时返回原选项。</returns>
+    /// <param name="option">The GPU option to refresh.</param>
+    /// <returns>The refreshed GPU option, or the original option when disabled or no matching adapter is found.</returns>
     internal static GpuOption RefreshOption(GpuOption option)
     {
         if (option is DisableOption)
@@ -559,20 +550,7 @@ public abstract class GpuOption
 
             if (option is SpecificGpuOption specific)
             {
-                SpecificGpuOption? refreshed = null;
-                if (!string.IsNullOrEmpty(specific.InstancePath))
-                {
-                    refreshed = options.OfType<SpecificGpuOption>()
-                        .FirstOrDefault(x => string.Equals(x.InstancePath, specific.InstancePath, StringComparison.Ordinal));
-                }
-
-                refreshed ??= options.OfType<SpecificGpuOption>()
-                    .FirstOrDefault(x => string.Equals(x.GpuInfo.Description, specific.GpuInfo.Description, StringComparison.OrdinalIgnoreCase));
-
-                if (refreshed is not null)
-                {
-                    return refreshed;
-                }
+                return FindMatchingSpecificGpu(options, specific.InstancePath, specific.GpuInfo.Description) ?? option;
             }
         }
         catch (Exception ex)
@@ -581,6 +559,30 @@ public abstract class GpuOption
         }
 
         return option;
+    }
+
+    private static SpecificGpuOption? FindMatchingSpecificGpu(
+        IEnumerable<GpuOption> options,
+        string? instancePath,
+        string? description)
+    {
+        if (!string.IsNullOrEmpty(instancePath))
+        {
+            var matched = options.OfType<SpecificGpuOption>()
+                .FirstOrDefault(x => string.Equals(x.InstancePath, instancePath, StringComparison.Ordinal));
+            if (matched is not null)
+            {
+                return matched;
+            }
+        }
+
+        if (!string.IsNullOrEmpty(description))
+        {
+            return options.OfType<SpecificGpuOption>()
+                .FirstOrDefault(x => string.Equals(x.GpuInfo.Description, description, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return null;
     }
 
     public static void SetCurrent(GpuOption option)
