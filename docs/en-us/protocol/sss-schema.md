@@ -82,6 +82,48 @@ Please note that JSON files do not support comments. The comments in this docume
                 "name": "桃金娘",
                 "skill": 1
             }
+        ],
+        // Operator combo priority, optional, evaluated before per-profession priorities
+        // Each combo has name, count, required, optional: all required operators must be available, and optional operators are picked in top-to-bottom order until count members are filled
+        // Combo members can come from tool operator candidates or operators already in the core formation (core operators count toward the combo directly without consuming tool operator quota)
+        // The whole combo must fit within tool_men profession quotas and tool operator level requirements; otherwise the combo is skipped and normal selection continues
+        "combos": [
+            {
+                "name": "天有四时",
+                "count": 4,
+                "required": [
+                    {
+                        "name": "黍",
+                        "skill": 1
+                    }
+                ],
+                "optional": [
+                    {
+                        "name": "年",
+                        "skill": 2
+                    },
+                    {
+                        "name": "夕",
+                        "skill": 2
+                    },
+                    {
+                        "name": "令",
+                        "skill": 2
+                    },
+                    {
+                        "name": "重岳",
+                        "skill": 2
+                    },
+                    {
+                        "name": "余",
+                        "skill": 2
+                    },
+                    {
+                        "name": "望",
+                        "skill": 2
+                    }
+                ]
+            }
         ]
     },
     "drops": [

@@ -83,7 +83,68 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
     m_data.tool_men = parse_sss_tool_men(json.at("tool_men"));
 
     if (auto priority_opt = json.find<json::object>("tool_men_priority")) {
+        auto parse_priority_opers = [](const json::value& value) {
+            std::vector<ToolMenPriority> opers;
+            if (!value.is_array()) {
+                return opers;
+            }
+            for (const auto& oper_info : value.as_array()) {
+                if (!oper_info.is_object()) {
+                    LogError << __FUNCTION__ << "| Invalid tool men combo oper entry";
+                    continue;
+                }
+                ToolMenPriority oper;
+                oper.name = oper_info.get("name", std::string());
+                oper.skill = oper_info.get("skill", 0);
+                if (oper.name.empty()) {
+                    LogWarn << __FUNCTION__ << "| Empty tool men combo oper name";
+                    continue;
+                }
+                opers.emplace_back(std::move(oper));
+            }
+            return opers;
+        };
+
+        if (auto combos_opt = priority_opt->find<json::array>("combos")) {
+            for (const auto& combo_info : combos_opt.value()) {
+                if (!combo_info.is_object()) {
+                    LogError << __FUNCTION__ << "| Invalid tool_men_priority combo entry";
+                    continue;
+                }
+                ToolMenCombo combo;
+                combo.name = combo_info.get("name", std::string());
+                combo.count = combo_info.get("count", 0);
+                if (auto required_opt = combo_info.find("required")) {
+                    combo.required = parse_priority_opers(*required_opt);
+                }
+                if (auto optional_opt = combo_info.find("optional")) {
+                    combo.optional = parse_priority_opers(*optional_opt);
+                }
+                if (combo.required.empty() && combo.optional.empty()) {
+                    LogWarn << __FUNCTION__ << "| Empty tool_men_priority combo" << combo.name;
+                    continue;
+                }
+                if (combo.count <= 0) {
+                    LogWarn << __FUNCTION__ << "| Invalid tool_men_priority combo count of" << combo.name
+                            << ", skip combo";
+                    continue;
+                }
+                if (static_cast<int>(combo.required.size()) > combo.count) {
+                    LogWarn << __FUNCTION__ << "| tool_men_priority combo" << combo.name
+                            << "has more required opers than count, skip combo";
+                    continue;
+                }
+                if (combo.name.empty()) {
+                    combo.name = combo.required.empty() ? combo.optional.front().name : combo.required.front().name;
+                }
+                m_data.tool_men_combos.emplace_back(std::move(combo));
+            }
+        }
+
         for (const auto& [role_name, priority_list] : priority_opt.value()) {
+            if (role_name == "combos") {
+                continue;
+            }
             const Role role = get_role_type(role_name);
             if (role == Role::Unknown || role == Role::Drone) {
                 LogError << __FUNCTION__ << "| Invalid role in tool_men_priority:" << role_name;

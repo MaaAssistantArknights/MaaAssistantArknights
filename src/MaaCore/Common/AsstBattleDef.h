@@ -598,6 +598,14 @@ struct ToolMenPriority
     int skill = 0;
 };
 
+struct ToolMenCombo
+{
+    std::string name;
+    int count = 0;
+    std::vector<ToolMenPriority> required;
+    std::vector<ToolMenPriority> optional;
+};
+
 struct ToolMenCount
 {
     int ground = 0;
@@ -617,6 +625,7 @@ struct CompleteData
     copilot::OperUsageGroups groups;
     std::unordered_map<Role, ToolMenCount> tool_men;
     std::unordered_map<Role, std::vector<ToolMenPriority>> tool_men_priority;
+    std::vector<ToolMenCombo> tool_men_combos;
     std::vector<std::string> order_of_drops;
     std::unordered_set<std::string> blacklist;
 

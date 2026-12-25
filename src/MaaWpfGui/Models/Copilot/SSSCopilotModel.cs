@@ -77,10 +77,11 @@ public class SSSCopilotModel : CopilotBase
     public Dictionary<string, ToolMenCount>? ToolMen { get; set; }
 
     /// <summary>
-    /// Gets or sets 各职业工具人优先级，可选
+    /// Gets or sets 各职业工具人优先级及干员组合优先级，可选
     /// </summary>
     [JsonProperty("tool_men_priority")]
-    public Dictionary<string, List<ToolMenPriorityOper>>? ToolMenPriority { get; set; }
+    [JsonConverter(typeof(ToolMenPriorityConverter))]
+    public ToolMenPriorityConfig? ToolMenPriority { get; set; }
 
     /// <summary>
     /// Gets or sets 战斗开始时和战斗中途，招募干员、获取装备优先级
@@ -234,6 +235,89 @@ public class SSSCopilotModel : CopilotBase
 
         [JsonProperty("skill")]
         public int Skill { get; set; }
+    }
+
+    public class ToolMenPriorityCombo
+    {
+        [JsonProperty("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [JsonProperty("count")]
+        public int Count { get; set; }
+
+        [JsonProperty("required")]
+        public List<ToolMenPriorityOper>? Required { get; set; }
+
+        [JsonProperty("optional")]
+        public List<ToolMenPriorityOper>? Optional { get; set; }
+    }
+
+    public class ToolMenPriorityConfig
+    {
+        public Dictionary<string, List<ToolMenPriorityOper>> Roles { get; set; } = new();
+
+        public List<ToolMenPriorityCombo>? Combos { get; set; }
+    }
+
+    public class ToolMenPriorityConverter : JsonConverter<ToolMenPriorityConfig>
+    {
+        public override void WriteJson(JsonWriter writer, ToolMenPriorityConfig? value, JsonSerializer serializer)
+        {
+            if (value is null)
+            {
+                writer.WriteNull();
+                return;
+            }
+
+            writer.WriteStartObject();
+            foreach (var (key, opers) in value.Roles)
+            {
+                writer.WritePropertyName(key);
+                serializer.Serialize(writer, opers);
+            }
+
+            if (value.Combos is not null)
+            {
+                writer.WritePropertyName("combos");
+                serializer.Serialize(writer, value.Combos);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        public override ToolMenPriorityConfig? ReadJson(JsonReader reader, Type objectType, ToolMenPriorityConfig? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            var token = JToken.Load(reader);
+            if (token.Type == JTokenType.Null)
+            {
+                return null;
+            }
+
+            if (token is not JObject obj)
+            {
+                throw new JsonSerializationException("tool_men_priority must be an object.");
+            }
+
+            var result = new ToolMenPriorityConfig();
+            foreach (var property in obj.Properties())
+            {
+                if (string.Equals(property.Name, "combos", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (property.Value is JArray combos)
+                    {
+                        result.Combos = combos.ToObject<List<ToolMenPriorityCombo>>(serializer);
+                    }
+                    continue;
+                }
+
+                if (property.Value is JArray opers)
+                {
+                    result.Roles[property.Name] = opers.ToObject<List<ToolMenPriorityOper>>(serializer) ?? [];
+                }
+            }
+
+            return result;
+        }
     }
 
     public class ToolMenCount
