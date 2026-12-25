@@ -7,6 +7,7 @@
 #include <fstream>
 #include <string_view>
 
+#include "Config/GpuDeviceError.h"
 #include "Config/Roguelike/BlackFlow/BlackFlowMapPerceptionResource.h"
 #include "MaaUtils/ImageIo.h"
 #include "Utils/WorkingDir.hpp"
@@ -74,6 +75,9 @@ bool BlackFlowMapObservationSource::prepare(std::string* error)
         return true;
     }
     catch (const std::exception& exception) {
+        if (is_gpu_device_removed(exception)) {
+            throw;
+        }
         m_initialization_error = "BlackFlow map perception initialization failed: " + std::string(exception.what());
     }
     catch (...) {
@@ -205,6 +209,9 @@ bool BlackFlowMapObservationSource::recognize(
         return true;
     }
     catch (const std::exception& exception) {
+        if (is_gpu_device_removed(exception)) {
+            throw;
+        }
         result.ok = false;
         result.error = "BlackFlow map recognition failed: " + std::string(exception.what());
     }

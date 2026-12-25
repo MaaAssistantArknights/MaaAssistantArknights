@@ -9,6 +9,7 @@
 
 #include <meojson/json.hpp>
 
+#include "Config/GpuDeviceError.h"
 #include "Task/Roguelike/BlackFlow/BlackFlowMapTemplateMatcher.h"
 #include "Utils/Logger.hpp"
 #include "Utils/Platform.hpp"
@@ -130,6 +131,11 @@ bool BlackFlowMapAnalyzer::load(
         return true;
     }
     catch (const std::exception& exception) {
+        if (is_gpu_device_removed(exception)) {
+            m_node_detector.reset();
+            m_loaded = false;
+            throw;
+        }
         error = "BlackFlow map perception initialization failed: " + std::string(exception.what());
         m_node_detector.reset();
         m_loaded = false;
@@ -336,6 +342,9 @@ MapRecognitionResult BlackFlowMapAnalyzer::recognize(const cv::Mat& image, int f
         }
     }
     catch (const std::exception& exception) {
+        if (is_gpu_device_removed(exception)) {
+            throw;
+        }
         result.error = exception.what();
     }
     catch (...) {

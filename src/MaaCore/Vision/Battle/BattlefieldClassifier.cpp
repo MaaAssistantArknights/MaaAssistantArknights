@@ -104,7 +104,13 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
     constexpr const char* output_names[] = { "output" }; // session.GetOutputName()
 
     Ort::RunOptions run_options;
-    session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
+    try {
+        session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
+    }
+    catch (const std::exception&) {
+        OnnxSessions::get_instance().check_device_ready();
+        throw;
+    }
     Log.info(__FUNCTION__, "raw results:", raw_results);
 
     SkillReadyResult::Prob prob = softmax(raw_results);
@@ -254,7 +260,13 @@ BattlefieldClassifier::DeployDirectionResult BattlefieldClassifier::deploy_direc
     constexpr const char* output_names[] = { "output" }; // session.GetOutputName()
 
     Ort::RunOptions run_options;
-    session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
+    try {
+        session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
+    }
+    catch (const std::exception&) {
+        OnnxSessions::get_instance().check_device_ready();
+        throw;
+    }
     Log.info(__FUNCTION__, "raw result:", raw_results);
 
     DeployDirectionResult::Prob prob = softmax(raw_results);

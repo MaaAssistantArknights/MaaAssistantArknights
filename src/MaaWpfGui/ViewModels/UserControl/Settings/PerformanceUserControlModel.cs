@@ -275,6 +275,11 @@ public class PerformanceUserControlModel : PropertyChangedBase
 
         try
         {
+            if (gpuOption is GpuOption.EnableOption)
+            {
+                gpuOption = await Task.Run(() => GpuOption.RefreshOption(gpuOption), ct);
+            }
+
             var report = await OcrCompatTestService.RunTestAsync(gpuOption, backend, clientType, progress, ct);
             _lastOcrCompatReport = report;
             _logger.Information(

@@ -14,6 +14,7 @@
 
 #include "Vision/Roguelike/BlackFlow/BlackFlowFloor.h"
 
+#include "Config/GpuDeviceError.h"
 #include "Config/Roguelike/BlackFlow/BlackFlowNodeExecutionConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
@@ -263,6 +264,9 @@ bool BlackFlowTaskPort::refresh(
         return true;
     }
     catch (const std::exception& exception) {
+        if (is_gpu_device_removed(exception)) {
+            throw;
+        }
         set_error(error, "BlackFlow map refresh failed: " + std::string(exception.what()));
         return false;
     }

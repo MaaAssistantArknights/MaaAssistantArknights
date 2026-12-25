@@ -99,6 +99,7 @@ void asst::OnnxSessions::warmup_locked(const std::string& name)
     m_gpu_selector = std::nullopt;
     gpu_enabled = false;
     gpu_options_initialized = false;
+    m_webgpu_active.store(false, std::memory_order_release);
 
     try {
         const auto created = m_sessions.emplace(name, Ort::Session(m_env, m_model_paths.at(name).c_str(), m_options));
@@ -142,20 +143,37 @@ Ort::Session& asst::OnnxSessions::get_or_create(const std::string& name)
         m_gpu_selector = std::nullopt;
         gpu_enabled = false;
         gpu_options_initialized = false;
+        m_webgpu_active.store(false, std::memory_order_release);
         m_sessions.emplace(name, Ort::Session(m_env, m_model_paths.at(name).c_str(), m_options));
     }
 
     return m_sessions.at(name);
 }
 
+void asst::OnnxSessions::check_device_ready() const
+{
+    if (!m_webgpu_active.load(std::memory_order_acquire)) {
+        return;
+    }
+
+    std::optional<GpuDeviceSelector> selector;
+    {
+        std::lock_guard lock(m_mutex);
+        selector = m_gpu_selector;
+    }
+    throw_if_webgpu_device_lost(selector ? &*selector : nullptr);
+}
+
 Ort::Session& asst::OnnxSessions::get(const std::string& name)
 {
+    check_device_ready();
     std::lock_guard lock(m_mutex);
     return get_or_create(name);
 }
 
 Ort::Session& asst::OnnxSessions::acquire(const std::string& name)
 {
+    check_device_ready();
     std::lock_guard lock(m_mutex);
     Ort::Session& session = get_or_create(name);
     ++m_session_users[name];
@@ -225,6 +243,7 @@ bool asst::OnnxSessions::use_cpu_locked()
     m_gpu_selector = std::nullopt;
     gpu_enabled = false;
     gpu_options_initialized = false;
+    m_webgpu_active.store(false, std::memory_order_release);
     return true;
 }
 
@@ -253,6 +272,7 @@ bool asst::OnnxSessions::use_gpu_locked(GpuDeviceSelector selector)
     m_gpu_selector = std::move(selector);
     gpu_enabled = true;
     gpu_options_initialized = false;
+    m_webgpu_active.store(false, std::memory_order_release);
     return true;
 }
 
@@ -377,6 +397,7 @@ bool asst::OnnxSessions::initialize_gpu_options()
     }
 
     gpu_options_initialized = true;
+    m_webgpu_active.store(backend == InferenceBackend::WebGPU, std::memory_order_release);
     return true;
 }
 

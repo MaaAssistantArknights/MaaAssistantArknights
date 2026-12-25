@@ -536,6 +536,53 @@ public abstract class GpuOption
         return new(result, null);
     }
 
+    /// <summary>
+    /// 重新枚举 DXGI 适配器并刷新给定 GPU 选项的实时 LUID 与驱动信息。
+    /// 驱动热更新后会重新分配适配器 LUID，调用方可借此避免继续使用进程早先缓存的旧 LUID。
+    /// </summary>
+    /// <param name="option">待刷新的 GPU 选项。</param>
+    /// <returns>刷新后的最新 GPU 选项；禁用或未找到匹配适配器时返回原选项。</returns>
+    internal static GpuOption RefreshOption(GpuOption option)
+    {
+        if (option is DisableOption)
+        {
+            return option;
+        }
+
+        try
+        {
+            var options = GetGpuOptions();
+            if (option is SystemDefaultOption)
+            {
+                return options.OfType<SystemDefaultOption>().FirstOrDefault() ?? option;
+            }
+
+            if (option is SpecificGpuOption specific)
+            {
+                SpecificGpuOption? refreshed = null;
+                if (!string.IsNullOrEmpty(specific.InstancePath))
+                {
+                    refreshed = options.OfType<SpecificGpuOption>()
+                        .FirstOrDefault(x => string.Equals(x.InstancePath, specific.InstancePath, StringComparison.Ordinal));
+                }
+
+                refreshed ??= options.OfType<SpecificGpuOption>()
+                    .FirstOrDefault(x => string.Equals(x.GpuInfo.Description, specific.GpuInfo.Description, StringComparison.OrdinalIgnoreCase));
+
+                if (refreshed is not null)
+                {
+                    return refreshed;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to refresh GPU option; keeping cached selection");
+        }
+
+        return option;
+    }
+
     public static void SetCurrent(GpuOption option)
     {
         switch (option)

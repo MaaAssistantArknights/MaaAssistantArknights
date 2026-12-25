@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "Config/GeneralConfig.h"
+#include "Config/GpuDeviceError.h"
 #include "Config/GpuDeviceSelector.h"
 #include "Config/Miscellaneous/OcrPack.h"
 #include "Config/OnnxSessions.h"
@@ -68,12 +69,6 @@ const char* task_exception_name(TaskExceptionKind kind) noexcept
     default:
         return "";
     }
-}
-
-bool is_directml_device_removed(std::string_view message) noexcept
-{
-    return message.find("887A0005") != std::string_view::npos || message.find("887a0005") != std::string_view::npos ||
-           message.find("DXGI_ERROR_DEVICE_REMOVED") != std::string_view::npos;
 }
 
 template <typename Function>
@@ -653,9 +648,9 @@ void Assistant::working_proc()
                 exception_kind = TaskExceptionKind::OutOfMemory;
             }
             catch (const std::exception& e) {
-                if (is_directml_device_removed(e.what())) {
+                if (is_gpu_device_removed(e)) {
                     exception_kind = TaskExceptionKind::GpuDeviceRemoved;
-                    best_effort([&] { LogError << "DirectML device removed in task thread" << e.what(); });
+                    best_effort([&] { LogError << "GPU device removed in task thread" << e.what(); });
                 }
                 else {
                     exception_kind = TaskExceptionKind::Standard;
