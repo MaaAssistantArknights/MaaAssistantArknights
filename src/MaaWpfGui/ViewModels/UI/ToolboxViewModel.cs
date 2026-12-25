@@ -1379,7 +1379,7 @@ public class ToolboxViewModel : Screen
             NotifyOfPropertyChange(nameof(LastOperBoxSyncTimeText));
         }
 
-        // 仅按内存现有条目原地重建展示名，保留正在进行中的去重集合与识别进度，避免从磁盘重载旧数据导致后续回调重复追加
+        // 仅按内存现有条目重建展示名，保留正在进行中的去重集合与识别进度，避免从磁盘重载旧数据导致后续回调重复追加
         if (OperBoxHaveList.Count == 0 && OperBoxNotHaveList.Count == 0)
         {
             return;

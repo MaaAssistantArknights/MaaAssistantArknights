@@ -72,9 +72,28 @@ public static class ItemListHelper
             tempItems = JsonSerializer.Deserialize<Dictionary<string, ArkItem>>(jsonStr);
             if (language == "pallas" && tempItems is not null)
             {
-                foreach (var item in tempItems.Values)
+                // 掉落下拉关闭时按显示名反查材料 ID，去重生成避免帕拉斯随机名碰撞导致误选同名材料
+                HashSet<string> usedNames = new(tempItems.Count);
+                foreach (var (id, item) in tempItems)
                 {
-                    item.Name = LocalizationHelper.GetPallasString();
+                    string? uniqueName = null;
+                    for (int attempt = 0; attempt < 32; attempt++)
+                    {
+                        var candidate = LocalizationHelper.GetPallasString();
+                        if (usedNames.Add(candidate))
+                        {
+                            uniqueName = candidate;
+                            break;
+                        }
+                    }
+
+                    if (uniqueName is null)
+                    {
+                        uniqueName = $"{LocalizationHelper.GetPallasString()} ({id})";
+                        usedNames.Add(uniqueName);
+                    }
+
+                    item.Name = uniqueName;
                 }
             }
         }
