@@ -1717,7 +1717,7 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     <system:String x:Key="Roguelike.Theme.BlackFlow">블랙 플로우</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow.Tip" xml:space="preserve">{key=Roguelike.Theme.BlackFlow} 추천 구성:
 
-{key=Roguelike.StartingCoreChar}: 메커니스트 (2차 정예화 및 숙달 ｢모집 II｣ 3단계 해금 필수)
+{key=Roguelike.StartingCoreChar}: 메커니스트 (2차 정예화 및 숙달 ｢모집 II｣의 ｢효과상승 II｣ 해금 필수)
 {key=Roguelike.StartingSquad}: ｢{key=Roguelike.Squad.SpecialForce}｣ / ｢{key=Roguelike.Squad.TacticalFortification}｣
 {key=Roguelike.StartingRoles}: ｢{key=Roguelike.Roles.SlowAndSteadyWinsTheRace}｣ / ｢{key=Roguelike.Roles.Unbreakable}｣
 
@@ -1726,7 +1726,7 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     위 구성으로 시작하면 메커니스트를 모집한 후 효율을 위해 정예화 상태를 확인하지 않고 정예화된 것으로 간주해 전략을 실행합니다.
     3층으로 신속 비행할 때 재능을 모두 해금하지 않은 메커니스트는 비행할 수 없으므로 재능을 모두 해금한 2차 정예화 메커니스트를 사용하세요.
     또한 첫 클리어 전에는 일부 이벤트의 선택지가 달라 만나면 멈출 수 있습니다. 난이도 1을 한 번 클리어하면 정예화와 이벤트 선택지의 전제 조건을 동시에 충족할 수 있습니다 (비교적 쉽습니다)
-2. 숙달 ｢모집 II｣를 3단계까지 해금해야 시작 시 ｢구조적 원리｣ 부품(맵 전역으로 3회 비행)을 지참합니다.
+2. 숙달 ｢모집 II｣의 ｢효과상승 II｣를 해금해야 시작 시 ｢구조적 원리｣ 부품(맵 전역으로 3회 비행)을 지참합니다.
     해금은 정말 쉬워서 정예화 후 부품을 누적 10개 판매하면 됩니다
 3. 레벨 우선에서는 ｢{key=Roguelike.BlackFlow.FastFlight}｣ 를 체크했을 때만 비행하며, 체크하면 분대, 직업 그룹, 시작 오퍼레이터가 자동으로 위 구성으로 바뀝니다.
     체크하지 않으면 목표 엔딩을 향해 진행하며, 위 구성으로 시작해도 비행하지 않습니다. 시작 보상 반복에서는 준비 탐험도 ｢{key=Roguelike.BlackFlow.FastFlight}｣ 를 체크할 수 있습니다
