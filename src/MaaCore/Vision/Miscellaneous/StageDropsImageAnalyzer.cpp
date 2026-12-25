@@ -851,7 +851,7 @@ std::optional<asst::TextRect> asst::StageDropsImageAnalyzer::match_quantity_stri
         return std::nullopt;
     }
     const auto& color_scale = std::get<MatchTaskInfo::GrayRange>(task_ptr->color_scales.front());
-    const cv::Mat& templ = TemplResource::get_instance().get_templ(item);
+    const cv::Mat templ = TemplResource::get_instance().get_templ(item);
     if (templ.empty()) {
         LogError << __FUNCTION__ << "templ is empty:" << item;
         return std::nullopt;
@@ -937,7 +937,11 @@ std::optional<asst::TextRect> asst::StageDropsImageAnalyzer::match_quantity_stri
         return std::nullopt;
     }
 
-    return ocr.get_result();
+    // ocr_img 是裁剪图，结果坐标需还原到整帧
+    TextRect result = ocr.get_result();
+    result.rect.x += crop_box.x;
+    result.rect.y += crop_box.y;
+    return result;
 }
 
 int asst::StageDropsImageAnalyzer::quantity_string_to_int(const std::string& str)
