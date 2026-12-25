@@ -20,6 +20,7 @@
 #include "Utils/Logger.hpp"
 #include "Vision/Battle/BattlefieldMatcher.h"
 #include "Vision/Matcher.h"
+#include "Vision/OCRer.h"
 #include "Vision/RegionOCRer.h"
 
 using namespace asst::battle;
@@ -54,7 +55,7 @@ bool asst::BattleProcessTask::_run()
         do_action(action, i);
     }
 
-    if (need_to_wait_until_end()) {
+    if (need_to_wait_until_end() && (!m_watch_mission_failure || m_in_battle)) {
         wait_until_end(true, need_strategy_during_wait());
     }
 
@@ -65,8 +66,43 @@ void asst::BattleProcessTask::clear()
 {
     BattleHelper::clear();
 
+    m_mission_failed = false;
+    m_next_failure_check = {};
     m_oper_in_group.clear();
     m_in_bullet_time = false;
+}
+
+bool asst::BattleProcessTask::check_in_battle(const cv::Mat& reusable, bool weak)
+{
+    if (!m_watch_mission_failure) {
+        return BattleHelper::check_in_battle(reusable, weak);
+    }
+    if (m_mission_failed) {
+        return false;
+    }
+
+    const auto image = reusable.empty() ? ctrler()->get_image() : reusable;
+    if (!BattleHelper::check_in_battle(image, weak)) {
+        return false;
+    }
+
+    // 战败结算的亮色区域可能被误判为暂停按钮。限频检查，正常战斗有生命值图标时不跑 OCR。
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= m_next_failure_check && !image.empty()) {
+        m_next_failure_check = now + std::chrono::seconds(2);
+        Matcher hp(image);
+        hp.set_task_info("BattleHpFlag");
+        if (!hp.analyze()) {
+            OCRer failure(image);
+            failure.set_task_info("FightMissionFailed");
+            if (failure.analyze()) {
+                Log.info("Mission failure detected during copilot action", m_stage_name);
+                m_mission_failed = true;
+                m_in_battle = false;
+            }
+        }
+    }
+    return m_in_battle;
 }
 
 bool asst::BattleProcessTask::set_stage_name(const std::string& stage_name)
@@ -229,7 +265,7 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
         std::this_thread::sleep_for(min_frame_interval - (now - prev_frame_time));
     }
 
-    if (!wait_condition(action)) {
+    if (!wait_condition(action) || need_exit() || (m_watch_mission_failure && !m_in_battle)) {
         return false;
     }
 
@@ -237,6 +273,10 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
 
     if (action.pre_delay > 0) {
         sleep_and_do_strategy(action.pre_delay);
+        // 前摇期间战斗可能已经结束，不再点击干员或等待技能转好。
+        if (need_exit() || (m_watch_mission_failure && !m_in_battle)) {
+            return false;
+        }
         if (action.type == ActionType::Deploy) {
             update_deployment(); // 等待之后画面可能会变化, 更新下干员信息, 但若为非部署动作, 则无需更新
         }

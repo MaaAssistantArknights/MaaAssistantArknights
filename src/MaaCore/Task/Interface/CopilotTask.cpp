@@ -61,6 +61,7 @@ void asst::CopilotTask::start_from_formation()
     m_start_task_ptr->set_enable(false);
     m_medicine_task_ptr->set_enable(false);
     m_battle_task_ptr->set_wait_until_end(true);
+    m_battle_task_ptr->set_watch_mission_failure(true);
     // 自动复刻统一处理代理与作业的结算、失败跳关，不能提前点掉结算画面。
     m_stop_task_ptr->set_enable(false);
 }

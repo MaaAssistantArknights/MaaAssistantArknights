@@ -1,4 +1,6 @@
 #pragma once
+#include <chrono>
+
 #include "Task/AbstractTask.h"
 #include "Task/BattleHelper.h"
 
@@ -18,6 +20,8 @@ public:
 
     void set_wait_until_end(bool wait_until_end) { m_need_to_wait_until_end = wait_until_end; };
 
+    void set_watch_mission_failure(bool enable) { m_watch_mission_failure = enable; }
+
     void set_formation_task_ptr(std::shared_ptr<std::unordered_map<battle::OperNameTag, std::string>> value);
 
 protected:
@@ -26,6 +30,7 @@ protected:
     virtual AbstractTask& this_task() override { return *this; }
 
     virtual void clear() override;
+    virtual bool check_in_battle(const cv::Mat& reusable = cv::Mat(), bool weak = true) override;
 
     virtual bool
         do_derived_action([[maybe_unused]] const battle::copilot::Action& action, [[maybe_unused]] size_t index)
@@ -54,6 +59,9 @@ protected:
     battle::copilot::CombatData m_combat_data;
     std::unordered_map</*group*/ battle::OperNameTag, /*oper*/ battle::OperNameTag> m_oper_in_group;
 
+    bool m_watch_mission_failure = false;
+    bool m_mission_failed = false;
+    std::chrono::steady_clock::time_point m_next_failure_check {};
     bool m_in_bullet_time = false;
     bool m_need_to_wait_until_end = false;
     std::shared_ptr<std::unordered_map<battle::OperNameTag, std::string>> m_formation_ptr = nullptr;
