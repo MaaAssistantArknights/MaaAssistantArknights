@@ -326,6 +326,7 @@
             ["Sing it a lullaby", "唱一首摇篮曲"],
             ["Smack three times", "敲三次"],
             ["Smack once", "敲一次"],
+            ["^Rest$", "休息"],
             ["Leave", "离开"]
         ]
     }
