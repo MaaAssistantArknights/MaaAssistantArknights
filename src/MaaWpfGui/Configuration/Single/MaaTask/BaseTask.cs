@@ -54,7 +54,7 @@ public class BaseTask : NotifyPropertyChangedWithValue
     /// <summary>
     /// 清除只属于本任务实例的执行记录，复制出的新任务从空记录开始
     /// </summary>
-    public virtual void ClearInstanceRecords()
+    public virtual void ClearTaskData()
     {
     }
 }

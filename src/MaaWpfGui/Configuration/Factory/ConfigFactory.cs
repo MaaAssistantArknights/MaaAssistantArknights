@@ -502,7 +502,7 @@ public static class ConfigFactory
             var config = JsonSerializer.Deserialize<SpecificConfig>(JsonSerializer.Serialize(Root.Configurations[copyFrom], _options), _options) ?? new();
             foreach (var task in config.TaskQueue)
             {
-                task.ClearInstanceRecords();
+                task.ClearTaskData();
             }
 
             Root.Configurations[configName] = config;

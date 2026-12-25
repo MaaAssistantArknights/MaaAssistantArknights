@@ -126,7 +126,7 @@ public class AwardTask : BaseTask
     /// <summary>
     /// 清除各商店的本月兑换完成记录
     /// </summary>
-    public override void ClearInstanceRecords()
+    public override void ClearTaskData()
     {
         GreenTicketStoreLastDate = DateTime.MinValue;
         YellowTicketStoreLastDate = DateTime.MinValue;
