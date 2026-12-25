@@ -19,8 +19,16 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
 {
     LogTraceFunction;
 
-    m_begin_task_ptr->set_tasks({ inst_string() + "@SSSBegin", "SSSStartFighting" })
-        .set_times_limit("SSSStartFighting", 0)
+    const std::string prefix = inst_string() + "@";
+    // 允许从开始保全作战、确认完毕、确认选择、装备确认任一界面前置阶段进入，点击推进到阵容确认；其余界面直接结束本阶段
+    m_begin_task_ptr
+        ->set_tasks(
+            { prefix + "SSSBegin",
+              prefix + "SSSBuffChoose",
+              prefix + "SSSDebuffConfirm",
+              prefix + "SSSBuffChooseConfirm",
+              prefix + "SSSEquipmentConfirm",
+              "Stop" })
         .set_ignore_error(false);
     m_equipment_plugin_ptr = m_begin_task_ptr->register_plugin<SSSEquipmentTaskPlugin>();
     m_equipment_plugin_ptr->set_retry_times(0);
@@ -31,10 +39,9 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
     m_formation_task_ptr->set_retry_times(0);
     m_subtasks.emplace_back(m_formation_task_ptr);
 
+    // 识别到阵容确认才点击，已在开始部署/开始行动界面则直接跳过
     auto start_2_tp = std::make_shared<ProcessTask>(callback, inst, TaskType);
-    start_2_tp->set_tasks({ inst_string() + "@SSSTeamConfirm", "SSSStartFighting" })
-        .set_times_limit("SSSStartFighting", 0)
-        .set_ignore_error(false);
+    start_2_tp->set_tasks({ prefix + "SSSTeamConfirm", "Stop" }).set_ignore_error(false);
     m_subtasks.emplace_back(start_2_tp);
 
     m_stage_task_ptr->register_plugin<SSSDropRewardsTaskPlugin>();
