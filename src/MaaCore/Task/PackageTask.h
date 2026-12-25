@@ -22,6 +22,8 @@ public:
 protected:
     virtual bool _run() override { return true; }
 
+    virtual bool should_stop() const { return false; }
+
     bool m_running = false;
     std::vector<std::shared_ptr<AbstractTask>> m_subtasks;
 };

@@ -5480,12 +5480,6 @@
         "specificRect": [1127, 377, 118, 16],
         "postDelay": 300
     },
-    "SSSEquipmentTitleOCR": {
-        "Doc": "保全派驻装备确认界面标题识别",
-        "algorithm": "OcrDetect",
-        "text": ["请确认战术装备配置", "战术装备配置"],
-        "roi": [0, 0, 1280, 220]
-    },
     "SSSStrategyCurrentOCR": {
         "Doc": "保全派驻当前策略识别，text 依次为优选策略、自由策略，外服可替换为对应本地化名称",
         "algorithm": "OcrDetect",
