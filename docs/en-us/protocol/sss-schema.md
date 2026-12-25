@@ -66,10 +66,13 @@ Please note that JSON files do not support comments. The comments in this docume
         "Pioneer": 13,
         "近卫": 2, // Both Chinese and English supported ("近卫" = "Guard")
         "Medic": 2,
-        // You can also nest an object under a profession to specify ground and high-ground counts separately (ground/high; Chinese 地面/高台 also accepted)
+        // You can also nest an object under a profession to specify ground, high-ground, and position-agnostic counts separately (ground/high/any; Chinese 地面/高台/任意 also accepted)
+        // any does not distinguish ground from high ground; it is useful on maps where ranged operators can be deployed on the ground (ranged_on_ground is true)
+        // When picking operators, ground/high quotas matching the operator's position are consumed first; any is used only after those are exhausted
         "Sniper": {
             "ground": 1,
-            "high": 2
+            "high": 2,
+            "any": 1
         }
     },
     "tool_men_priority": {

@@ -1088,6 +1088,7 @@ PC 版と同様の AnchoredTouch 合成タッチ注入（Win10 1809+、カーソ
     <system:String x:Key="Copilot.TasksWithEmptyName">ステージ名が空の作業があります</system:String>
     <system:String x:Key="Copilot.ThanksForLikeWebJson">感謝と評価！\nウェブページには既にコメント欄が開放されており、あなたのコメントを心待ちにしています！</system:String>
     <system:String x:Key="Copilot.Title">自動戦闘</system:String>
+    <system:String x:Key="Copilot.ToolMenAny">不問</system:String>
     <system:String x:Key="Copilot.ToolMenGround">地上</system:String>
     <system:String x:Key="Copilot.ToolMenHigh">高台</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">合計 {0} 名の{key=Game.Operator}</system:String>

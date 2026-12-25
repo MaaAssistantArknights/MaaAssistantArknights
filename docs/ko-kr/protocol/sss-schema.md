@@ -57,10 +57,13 @@ icon: game-icons:prisoner
         "Pioneer": 13,
         "近卫": 2,                         // 중/영문 모두 가능
         "Medic": 2,
-        // 직군 내부에 객체를 중첩해 지상과 고지대 수를 각각 지정할 수도 있습니다(ground/high, 地面/高台 지원)
+        // 직군 내부에 객체를 중첩해 지상·고지대·위치 무관 수를 각각 지정할 수도 있습니다(ground/high/any, 地面/高台/任意 지원)
+        // any는 지상과 고지대를 구분하지 않으며, 고지대 오퍼레이터를 지상에 배치할 수 있는 맵(ranged_on_ground가 true)에서 임의 위치의 도구 오퍼레이터를 보충하는 데 사용됩니다
+        // 선택 시 오퍼레이터 위치에 맞는 ground/high 자리를 먼저 사용하고, 모두 소진한 뒤 any 자리를 사용합니다
         "Sniper": {
             "ground": 1,
-            "high": 2
+            "high": 2,
+            "any": 1
         }
     },
     "tool_men_priority": {

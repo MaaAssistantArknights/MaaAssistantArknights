@@ -46,6 +46,7 @@ static std::unordered_map<Role, ToolMenCount> parse_sss_tool_men(const json::val
             };
             count.ground = read_count({ "ground", "Ground", "GROUND", "地面" });
             count.high = read_count({ "high", "High", "HIGH", "高台" });
+            count.any = read_count({ "any", "Any", "ANY", "任意" });
         }
         else {
             LogError << __FUNCTION__ << "| Invalid tool_men value for role:" << role_name;
