@@ -50,20 +50,12 @@ public static class ItemListHelper
     private static Dictionary<string, ArkItem> LoadItems()
     {
         var language = ConfigFactory.Root.Gui.Localization;
-        string filename = string.Empty;
-        switch (language)
-        {
-            case "zh-cn":
-                filename = Path.Combine(PathsHelper.ResourceDir, "item_index.json");
-                break;
-
-            case "pallas":
-                break;
-
-            default:
-                filename = Path.Combine(PathsHelper.ResourceDir, "global", DataHelper.ClientDirectoryMapper[language].ToCustomString(), "resource", "item_index.json");
-                break;
-        }
+        string filename = language switch {
+            "zh-cn" or "pallas" => Path.Combine(PathsHelper.ResourceDir, "item_index.json"),
+            _ => DataHelper.ClientDirectoryMapper.TryGetValue(language, out var clientType)
+                ? Path.Combine(PathsHelper.ResourceDir, "global", clientType.ToCustomString(), "resource", "item_index.json")
+                : string.Empty,
+        };
 
         var tempItems = new Dictionary<string, ArkItem>();
 
@@ -78,6 +70,32 @@ public static class ItemListHelper
             _logger.Information("Loading item list from {filename}", filename);
             var jsonStr = File.ReadAllText(filename);
             tempItems = JsonSerializer.Deserialize<Dictionary<string, ArkItem>>(jsonStr);
+            if (language == "pallas" && tempItems is not null)
+            {
+                // 掉落下拉关闭时按显示名反查材料 ID，去重生成避免帕拉斯随机名碰撞导致误选同名材料
+                HashSet<string> usedNames = new(tempItems.Count);
+                foreach (var (id, item) in tempItems)
+                {
+                    string? uniqueName = null;
+                    for (int attempt = 0; attempt < 32; attempt++)
+                    {
+                        var candidate = LocalizationHelper.GetPallasString();
+                        if (usedNames.Add(candidate))
+                        {
+                            uniqueName = candidate;
+                            break;
+                        }
+                    }
+
+                    if (uniqueName is null)
+                    {
+                        uniqueName = $"{LocalizationHelper.GetPallasString()} ({id})";
+                        usedNames.Add(uniqueName);
+                    }
+
+                    item.Name = uniqueName;
+                }
+            }
         }
         catch (Exception e)
         {

@@ -100,7 +100,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
 
         AddStageToPlan();
-        InitDrops(attachGlobalEvents ? ConfigFactory.CurrentConfig.TaskQueue.OfType<FightTask>() : []);
+        InitDrops(attachGlobalEvents ? ConfigFactory.CurrentConfig.TaskQueue : []);
     }
 
     internal void RefreshLocalization()
@@ -815,8 +815,11 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         "30165", // 重相位对映体
     ];
 
-    private void InitDrops(IEnumerable<FightTask> tasks)
+    private void InitDrops(IEnumerable<BaseTask> taskQueue)
     {
+        var taskList = taskQueue as IReadOnlyCollection<BaseTask> ?? taskQueue.ToList();
+        var fightTasks = taskList.OfType<FightTask>();
+
         AllDrops.Add(new() { Display = LocalizationHelper.GetString("Common.NotSelected"), Value = string.Empty });
         foreach (var (val, value) in ItemListHelper.ArkItems)
         {
@@ -837,6 +840,45 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
 
         AllDrops.Sort((a, b) => string.Compare(a.Value, b.Value, StringComparison.Ordinal));
+
+        // 物品表为空（如资源文件缺失或解析失败）时只更新空选项文案，并为已配置的非空 DropId 补齐占位项，
+        // 避免冷启动或热切换期间开合下拉框时误清空用户配置
+        if (ItemListHelper.ArkItems.Count == 0)
+        {
+            var notSelectedDisplay = AllDrops[0].Display;
+            if (DropsList.Count == 0)
+            {
+                DropsList.Add(AllDrops[0]);
+            }
+            else if (DropsList.FirstOrDefault(i => string.IsNullOrEmpty(i.Value)) is { } emptyItem)
+            {
+                emptyItem.Display = notSelectedDisplay;
+            }
+
+            var existingDrops = DropsList.ToDictionary(i => i.Value, i => i.Display);
+            var configuredDropIds = fightTasks
+                .Select(t => t.DropId)
+                .Concat(taskList.OfType<DepotMaintainTask>().SelectMany(t => t.PlanList).Select(p => p.DropId))
+                .Where(id => !string.IsNullOrEmpty(id))
+                .Distinct();
+
+            foreach (var dropId in configuredDropIds)
+            {
+                if (!existingDrops.TryGetValue(dropId, out var display))
+                {
+                    display = dropId;
+                    existingDrops[dropId] = display;
+                    DropsList.Add(new() { Display = display, Value = dropId });
+                }
+
+                if (AllDrops.All(i => i.Value != dropId))
+                {
+                    AllDrops.Add(new() { Display = display, Value = dropId });
+                }
+            }
+
+            return;
+        }
 
         // 原地更新 DropsList：只更新 Display 不增删项，避免 ComboBox SelectedValue 丢失
         // 首次构建时 DropsList 为空，需要完整 Add；后续语言切换时只更新 Display
@@ -876,7 +918,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             }
         }
 
-        foreach (var task in tasks)
+        foreach (var task in fightTasks)
         {
             if (task.DropId is null || !allDropsDict.ContainsKey(task.DropId))
             {
@@ -899,7 +941,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         var savedDropId = GetCurrentTaskConfigOrNull<FightTask>()?.DropId;
         ItemListHelper.Reload();
         AllDrops.Clear();
-        InitDrops(TaskConfigQueue.OfType<FightTask>());
+        InitDrops(TaskConfigQueue);
 
         // 恢复选中状态
         if (!string.IsNullOrEmpty(savedDropId) && AllDrops.Any(i => i.Value == savedDropId))
@@ -1630,6 +1672,11 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         if (AllDrops.FirstOrDefault(i => i.Value == id) is { } item)
         {
             DropsItemName = item.Display;
+        }
+        else if (ItemListHelper.ArkItems.Count == 0 && !string.IsNullOrEmpty(id))
+        {
+            // 物品表为空时保留既有 DropId，避免资源异常或临时加载失败清空用户配置
+            DropsItemName = DropsList.FirstOrDefault(i => i.Value == id)?.Display ?? id;
         }
         else
         {
