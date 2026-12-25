@@ -519,6 +519,8 @@ public class ToolboxViewModel : Screen
             DepotInfo = LocalizationHelper.GetString(_depotInfoLocalizationKey);
         }
 
+        NotifyOfPropertyChange(nameof(LastDepotSyncTimeText));
+
         if (DepotResult.Count == 0)
         {
             return;
@@ -1367,9 +1369,14 @@ public class ToolboxViewModel : Screen
 
     private void RefreshOperBoxLocalization(bool refreshStatusText)
     {
-        if (refreshStatusText && _operBoxInfoKind != OperBoxInfoKind.Custom)
+        if (refreshStatusText)
         {
-            OperBoxInfo = FormatOperBoxInfo(_operBoxInfoKind);
+            if (_operBoxInfoKind != OperBoxInfoKind.Custom)
+            {
+                OperBoxInfo = FormatOperBoxInfo(_operBoxInfoKind);
+            }
+
+            NotifyOfPropertyChange(nameof(LastOperBoxSyncTimeText));
         }
 
         // 仅按内存现有条目原地重建展示名，保留正在进行中的去重集合与识别进度，避免从磁盘重载旧数据导致后续回调重复追加

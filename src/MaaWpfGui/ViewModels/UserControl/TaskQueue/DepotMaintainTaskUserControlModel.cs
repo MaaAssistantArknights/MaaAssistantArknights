@@ -126,9 +126,24 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
         RefreshStageList();
         foreach (var plan in PlanList)
         {
-            plan.DropName = DropsList.FirstOrDefault(item => item.Value == plan.DropId)?.Display ?? LocalizationHelper.GetString("Common.NotSelected");
+            plan.DropName = ResolvePlanDropName(plan.DropId);
             plan.RefreshTitle();
         }
+    }
+
+    private string ResolvePlanDropName(string dropId)
+    {
+        if (DropsList.FirstOrDefault(item => item.Value == dropId) is { } item)
+        {
+            return item.Display;
+        }
+
+        if (ItemListHelper.ArkItems.Count == 0 && !string.IsNullOrEmpty(dropId))
+        {
+            return dropId;
+        }
+
+        return LocalizationHelper.GetString("Common.NotSelected");
     }
 
     private void OnTaskStatusChanged(int taskId, TaskItemStatus status)
@@ -761,7 +776,7 @@ public class DepotMaintainTaskUserControlModel : TaskSettingsViewModel, DepotMai
         foreach (var plan in task.PlanList)
         {
             // 根据 DropId 从掉落列表恢复 DropName，避免初始化显示为"不选择"
-            var dropName = DropsList.FirstOrDefault(i => i.Value == plan.DropId)?.Display ?? LocalizationHelper.GetString("Common.NotSelected");
+            var dropName = ResolvePlanDropName(plan.DropId);
 
             var uiPlan = new DepotPlanItemViewModel(this, plan.Stage, plan.DropId, dropName, plan.DropCount, plan.UseMedicine, plan.MedicineCount, plan.UseStone, plan.StoneCount, plan.TaskId) {
                 Index = index,
