@@ -85,8 +85,8 @@
     "RoguelikeSettlementOcr-Difficulty": {
         "ocrReplace": [
             ["Ca1m", "Calm"],
-            ["^(?:[^\\d]+|Secur1tyC1earance)(?=\\d+$)", ""],
-            ["^(?:[^\\d]+|Secur1tyC1earance)$", "0"]
+            ["^[^\\d]+(?=\\d+$)", ""],
+            ["^[^\\d]+$", "0"]
         ]
     },
     "RoguelikeTraderShoppingOcr": {
@@ -1099,47 +1099,6 @@
             ["Hide-and-Seek", "迷藏"],
             ["Bend Spears - Evasion", "折戟-避锋"],
             ["Hound Coffee", "猎犬咖啡"]
-        ]
-    },
-    "Roguelike@ChooseDifficulty_AnalyzeCurrentDifficulty": {
-        "text": [
-            "0",
-            "1",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9",
-            "10",
-            "11",
-            "12",
-            "13",
-            "14",
-            "15",
-            "16",
-            "17",
-            "18",
-            "19",
-            "20"
-        ],
-        "ocrReplace": [
-            ["^Security Clearance$", "0"],
-            ["[Oo]", "0"],
-            ["[Ii]", "1"],
-            ["[Ll]", "1"],
-            ["[\\{\\}\\[\\]]", "1"],
-            ["B", "8"],
-            ["台", "8"],
-            ["十", "+"],
-            ["萬", "万"],
-            ["만", "万"],
-            ["億", "亿"],
-            ["억", "亿"],
-            ["^\\.", ""],
-            [" ", ""]
         ]
     },
     "Roguelike@ChooseDifficultyConfirm": {
