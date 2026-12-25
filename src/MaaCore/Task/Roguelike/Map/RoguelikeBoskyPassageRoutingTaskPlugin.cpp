@@ -434,6 +434,24 @@ void asst::RoguelikeBoskyPassageRoutingTaskPlugin::bosky_decide_and_click(
         if (node_type == RoguelikeNodeType::Playtime) {
             identify_playtime_nodes(nodes_of_type);
 
+            // 投币重铸只进「令」的常乐节点（掷地有声）：黍＝种因得果、年＝三缺一，点进去是普通事件页，
+            // 既没有钱卡面板，宏链/慢链也都处理不了，只会卡在事件页上。以前 Unknown（探详情没认出来）
+            // 和别的常乐都留在候选里，解锁第二颗常乐后就会轮到它（20261225 23:37 停在种因得果页）。
+            // 这里只保留已确认是令的节点；一个都没有就跳过常乐，按优先级去看下一类节点。
+            // 只改投币重铸模式，普通「找常乐」策略的行为不变。
+            if (m_config->get_mode() == RoguelikeMode::CoppersRecast) {
+                std::erase_if(nodes_of_type, [](const size_t idx) {
+                    return RoguelikeBoskyPassageMap::get_instance().get_node_subtype(idx) !=
+                           RoguelikeBoskySubNodeType::Ling;
+                });
+                if (nodes_of_type.empty()) {
+                    Log.info(
+                        __FUNCTION__,
+                        "| CoppersRecast: no confirmed Ling playtime node on this screen, skip playtime nodes");
+                    continue;
+                }
+            }
+
             std::stable_sort(nodes_of_type.begin(), nodes_of_type.end(), [](size_t lhs, size_t rhs) {
                 return playtime_subtype_rank(RoguelikeBoskyPassageMap::get_instance().get_node_subtype(lhs)) <
                        playtime_subtype_rank(RoguelikeBoskyPassageMap::get_instance().get_node_subtype(rhs));

@@ -58,6 +58,7 @@
         "maxTimes": 3,
         "next": [
             "JieGarden@Roguelike@CoppersRecast-Resume",
+            "JieGarden@Roguelike@CoppersRecast-OtherEvent",
             "JieGarden@Roguelike@Stages#next",
             "JieGarden@Roguelike@NextLevel",
             "JieGarden@Roguelike@Routing_BoskyPassage",
@@ -104,6 +105,7 @@
             "JieGarden@Roguelike@Routing_BoskyPassage",
             "JieGarden@Roguelike@NextLevel#next",
             "JieGarden@Roguelike@CoppersRecast-CloseEvent",
+            "JieGarden@Roguelike@CoppersRecast-OtherEvent",
             "JieGarden@Roguelike@TodoEnter",
             "JieGarden@Roguelike@Continue",
             "JieGarden@Roguelike@StartExploreCD",
@@ -1294,6 +1296,7 @@
         "onErrorNext": ["JieGarden@Roguelike@ExitThenAbandon"]
     },
     "JieGarden@Roguelike@Stages_boskyPassageDefault": {
+        "Doc": "树洞层（是非境）阶段链。末尾追加 -CoppersRecast-OtherEvent：人停在黍/年的常乐事件页（种因得果/三缺一）时，地图与阶段模板全都认不到，若就这么 RetryFailed 20 轮，Stages 实例的 onErrorNext 会走 ExitThenAbandon→Abandon 放弃本局（20261225 23:37 日志就是 20 轮全落空，用户抢先手动停掉）。放在 Routing_BoskyPassage 之后，正常地图上路由先命中、不增加任何开销；若确实认成事件页，由 -LeaveOtherEvent 点「还是算了」退回地图再交给路由。",
         "algorithm": "JustReturn",
         "next": [
             "JieGarden@Roguelike@NextLevel",
@@ -1301,7 +1304,8 @@
             "JieGarden@Roguelike@Stages@(JieGarden@Roguelike@CloseCollectionContinue)",
             "JieGarden@Roguelike@Stages@(JieGarden@Roguelike@CloseCollectionClose)",
             "JieGarden@Roguelike@Routing_BoskyPassage",
-            "JieGarden@Roguelike@Stages_leaveBoskyPassage#next"
+            "JieGarden@Roguelike@Stages_leaveBoskyPassage#next",
+            "JieGarden@Roguelike@CoppersRecast-OtherEvent"
         ]
     },
     "JieGarden@Roguelike@Stages_default": {
@@ -2546,6 +2550,48 @@
         "next": [],
         "onErrorNext": []
     },
+    "JieGarden@Roguelike@CoppersRecast-OtherEvent": {
+        "Doc": "非投币常乐事件页探针：树洞地图上另外两颗常乐节点（黍=种因得果、年=三缺一）点进去是事件页而非投币面板。20261225 23:37 日志：上一局停在种因得果页时重启，继续探索后层数策略切到 _boskyPassageDefault，Stages 只认地图/阶段模板，20 轮全落空、一下不点（再一轮就按 onErrorNext 点放弃探索）。这里按事件页左侧标题认（定版标题 x≈184、动画滑入时右移约 134px 到 x≈317~417、y≈495，roi 都罩得住），只认不点。掷地有声标题不在这两个词里，不会抢投币事件的活。",
+        "algorithm": "OcrDetect",
+        "text": ["种因得果", "三缺一"],
+        "ocrReplace": [
+            ["[\\s\\u3000]+", ""]
+        ],
+        "roi": [0, 440, 725, 180],
+        "action": "DoNothing",
+        "next": ["JieGarden@Roguelike@CoppersRecast-LeaveOtherEvent"],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-ProbeMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-LeaveOtherEvent": {
+        "Doc": "把非投币常乐事件页退掉：点选项列表里的「还是算了」。20261220 / 20261225 实机 OCR：定版在 (876,545,97,29)、滑入动画中在 (1015,544)，roi 都罩住；ClickSelf 点 OCR 命中框中心（约 (924,559)）就是点那一行选项。点完要么直接回地图，要么弹「确定这么做？」确认条（-LeaveOtherEventConfirm 接）。next 依次认确认条、地图（Routing_BoskyPassage 命中即由路由插件继续按 FindPlaytime 找令的常乐）、再点一次还是算了；onErrorNext 落 ProbeMiss 收链，绝不接 ExitThenAbandon。",
+        "algorithm": "OcrDetect",
+        "text": ["还是算了"],
+        "ocrReplace": [
+            ["[\\s\\u3000]+", ""]
+        ],
+        "roi": [840, 40, 360, 575],
+        "action": "ClickSelf",
+        "postDelay": 700,
+        "next": [
+            "JieGarden@Roguelike@CoppersRecast-LeaveOtherEventConfirm",
+            "JieGarden@Roguelike@Routing_BoskyPassage",
+            "JieGarden@Roguelike@CoppersRecast-LeaveOtherEvent"
+        ],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-ProbeMiss"]
+    },
+    "JieGarden@Roguelike@CoppersRecast-LeaveOtherEventConfirm": {
+        "Doc": "事件选项的「确定这么做？」确认条（与 StageEncounter 插件 select_analyzed_option 同模板、同 roi，模板图就是 JieGarden 目录下的 StageEncounterLeaveConfirm.png）。点掉后回地图交给 Routing_BoskyPassage；确认条还在就再点一次。",
+        "algorithm": "MatchTemplate",
+        "template": ["JieGarden@Roguelike@StageEncounterLeaveConfirm.png"],
+        "roi": [1069, 0, 211, 700],
+        "action": "ClickSelf",
+        "postDelay": 700,
+        "next": [
+            "JieGarden@Roguelike@Routing_BoskyPassage",
+            "JieGarden@Roguelike@CoppersRecast-LeaveOtherEventConfirm"
+        ],
+        "onErrorNext": ["JieGarden@Roguelike@CoppersRecast-ProbeMiss"]
+    },
     "JieGarden@Roguelike@PlaytimeDetailLing": {
         "Doc": "点开常乐节点后右侧详情面板里写着「可以押上源石锭和令掷币取乐」，据此判定这是令的常乐（能投钱）。只认不点。",
         "algorithm": "OcrDetect",
@@ -2559,9 +2605,9 @@
         "onErrorNext": []
     },
     "JieGarden@Roguelike@PlaytimeDetailShu": {
-        "Doc": "同上，识别「和黍掷币取乐」——黍的常乐，不是投币目标。只认不点。",
+        "Doc": "同上，识别黍的常乐详情——黍的详情面板不写「掷币」，20261220/20261225 实机面板原文是「可以将希望种入黍的田地中」。只认不点。",
         "algorithm": "OcrDetect",
-        "text": ["黍掷币", "和黍掷"],
+        "text": ["种入黍", "黍的田地"],
         "ocrReplace": [
             ["[\\s\\u3000]+", ""]
         ],
@@ -2583,9 +2629,9 @@
         "onErrorNext": []
     },
     "JieGarden@Roguelike@PlaytimePanelPresent": {
-        "Doc": "详情面板是否还开着：面板正文里有「押上源石锭…掷币取乐」，地图上的节点铭牌没有。只认不点。（面板会盖住右边几列节点，没关掉的话下一次点击会打在面板上白点）",
+        "Doc": "详情面板是否还开着：面板正文里有「岁兽代理人」这句通用落款（令/黍/年的面板都带；黍的面板只写「可以将希望种入黍的田地中」，没有「押上源石锭/掷币取乐」，以前只认那两句导致黍面板关没关都判成已关），地图上的节点铭牌没有这句话。只认不点。（面板会盖住右边几列节点，没关掉的话下一次点击会打在面板上白点）",
         "algorithm": "OcrDetect",
-        "text": ["押上源石锭", "掷币取乐"],
+        "text": ["押上源石锭", "掷币取乐", "岁兽代理人"],
         "ocrReplace": [
             ["[\\s\\u3000]+", ""]
         ],
