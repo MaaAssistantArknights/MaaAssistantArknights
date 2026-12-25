@@ -378,7 +378,7 @@ asst::SideStoryStageNavigator::SelectResult
 {
     LogTraceFunction;
 
-    if (prefix.size() != 2 || target_index < 1) {
+    if ((prefix.size() != 2 && !(prefix.size() == 5 && prefix.ends_with("-EX"))) || target_index < 1) {
         LogError << __FUNCTION__ << "| invalid sidestory target:" << prefix << target_index;
         return SelectResult::Failed;
     }

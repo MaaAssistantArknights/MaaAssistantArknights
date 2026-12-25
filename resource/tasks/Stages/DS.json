@@ -1,4 +1,29 @@
 {
+    "DS-ReopenOpen": {
+        "algorithm": "JustReturn",
+        "next": ["DS-ReopenOpenOcr", "DS-ReopenOpenTemplate"]
+    },
+    "DS-ReopenOpenOcr": {
+        "baseTask": "DS-OpenOcr",
+        "next": []
+    },
+    "DS-ReopenOpenTemplate": {
+        "baseTask": "DS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": []
+    },
+    "DS-ReopenMission": {
+        "baseTask": "ReopenMissionEntry",
+        "text": ["白日梦集"]
+    },
+    "DS-ReopenNormal": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["美梦时间"]
+    },
+    "DS-ReopenEX": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["嬉闹惊梦"]
+    },
     "DS-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["DS-OpenOcr", "DS-Open"]

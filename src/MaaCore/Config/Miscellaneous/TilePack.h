@@ -67,6 +67,8 @@ public:
 public:
     virtual ~TilePack() override = default;
 
+    const LazyMap& levels() const noexcept { return m_summarize; }
+
     template <typename KeyT>
     std::optional<LazyMap::value_type> find(const KeyT& key) const
     {

@@ -1,4 +1,29 @@
 {
+    "TA-ReopenOpen": {
+        "algorithm": "JustReturn",
+        "next": ["TA-ReopenOpenOcr", "TA-ReopenOpenTemplate"]
+    },
+    "TA-ReopenOpenOcr": {
+        "baseTask": "TA-OpenOcr",
+        "next": []
+    },
+    "TA-ReopenOpenTemplate": {
+        "baseTask": "TA-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": []
+    },
+    "TA-ReopenMission": {
+        "baseTask": "ReopenMissionEntry",
+        "text": ["岁时考异"]
+    },
+    "TA-ReopenNormal": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["霜秋实录"]
+    },
+    "TA-ReopenEX": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["望春遗事"]
+    },
     "TA-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["TA-OpenOcr", "TA-Open"]

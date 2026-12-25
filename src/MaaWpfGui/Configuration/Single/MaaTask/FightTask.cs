@@ -29,6 +29,26 @@ public class FightTask : BaseTask, IJsonOnDeserialized
 {
     public FightTask() => TaskType = TaskType.Fight;
 
+    public bool AutoReopen { get; set; }
+
+    public bool ReopenUseMedicine { get; set; }
+
+    public int ReopenMedicineCount { get; set; } = 1;
+
+    public string ReopenMissionEntry { get; set; } = string.Empty;
+
+    public string ReopenActivity { get; set; } = string.Empty;
+
+    public List<string> ReopenCompleted { get; set; } = [];
+
+    public string ReopenExEntry { get; set; } = string.Empty;
+
+    public bool ReopenAutoSearch { get; set; }
+
+    public bool ReopenUseSupport { get; set; } = true;
+
+    public string ReopenRaidFile { get; set; } = string.Empty;
+
     /// <summary>
     /// Gets or sets a value indicating whether 是否使用理智药
     /// </summary>

@@ -434,8 +434,27 @@
     <system:String x:Key="Asst.Fight.MissionFailedAndStop">대리 지휘 실패 횟수 초과, 작업 중단</system:String>
     <system:String x:Key="Asst.Fight.MissionStart">작전 개시</system:String>
     <system:String x:Key="Asst.Fight.MissionStartSummary">작전 개시 {0}회 (-{1} 이성)</system:String>
+    <system:String x:Key="Asst.Fight.ReopenBattleFailed">클리어 미확인. 이성, 대리 지휘 및 결과를 확인하세요.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotFailed">작전 미완료. 작전, 편성, 지원 유닛 및 결과를 확인하세요.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotReady">작전 확인 완료</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotStart">작전으로 자동 편성 중</system:String>
+    <system:String x:Key="Asst.Fight.ReopenDefeatSkipped">작전 실패로 퇴장했습니다. 이번 실행에서는 재시도하지 않고 건너뜁니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenEXEntryMissing">EX 입구를 찾지 못했습니다. 이벤트 화면의 EX 구역 이름을 입력하세요.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationRetry">편성 조건이 맞지 않아 다음 작전을 시도합니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationSkipped">대체 편성이 없어 이 스테이지를 건너뜁니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenInvalidCopilot">중복, 스테이지 및 난이도를 확인하세요. 개별 작전 코드 또는 JSON 파일만 지원합니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionFailed">임무를 확인할 수 없어 전투 전에 중단했습니다. 메뉴와 목록을 확인하세요.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionScanned">임무 목록에서 확인한 미완료 스테이지 수</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionUnknown">확인할 수 없어 건너뛴 임무를 확인하세요</system:String>
+    <system:String x:Key="Asst.Fight.ReopenNoProxy">대리 지휘와 맞는 작전이 없어 건너뜁니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenProxyRetry">대리 지휘에 실패하여 작전으로 전환합니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenRosterEmpty">오퍼레이터를 인식하지 못해 이번에는 검색을 사용하지 않습니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSanityShort">이성 부족 또는 회복 확인 실패로 중단했습니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearchFailed">작전 검색에 실패하여 건너뜁니다.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearching">맞는 작전 검색 중</system:String>
     <system:String x:Key="Asst.Fight.SanityReport">{DateTime}에 이성이 모두 회복됩니다.\n(남은 시간: {TimeDiff})</system:String>
     <system:String x:Key="Asst.Fight.StageQueue">스테이지 대기열:</system:String>
+    <system:String x:Key="Asst.Fight.StageQueueStageNotFound">스테이지를 찾을 수 없습니다</system:String>
     <system:String x:Key="Asst.Fight.StoneUsed">순오리지늄 사용</system:String>
     <system:String x:Key="Asst.Fight.StoneUsedTimes" xml:space="preserve">\n순오리지늄: {0}  </system:String>
     <system:String x:Key="Asst.Fight.TheEx">EX 스테이지 없음, 중단</system:String>
@@ -2223,6 +2242,19 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Tip">기본적으로 ｢{key=TaskQueue.Fight.UseOriginitePrime}｣는 한 번만 유효합니다. 체크하면 상태가 저장되어 좌클릭으로 정상적으로 전환할 수 있으며, 우클릭으로 선택한 경우에도 한 번만 유효합니다</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Warning">이 기능은 위험할 수 있습니다. ｢{key=Common.Confirm}｣ 버튼을 누르면 잠재적인 위험을 이해하고 감수하는 것으로 간주됩니다.</system:String>
     <system:String x:Key="TaskQueue.Fight.AssignedMaterial">드롭 제한</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen">복각 자동 전투</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Codes">한 줄에 하나씩 입력하세요. 예시 prts://112368. 대리 지휘 불가 시 작전으로 자동 편성하며 EX-8 하드 모드는 작전을 우선합니다.</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Entry.Tip">기본적으로 비워 두세요. 입구를 찾지 못하면 이벤트 메인 화면에 표시된 해당 버튼의 문구를 입력하세요.</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.ExEntry">EX 구역 이름 (선택)</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Medicine">이성 부족 시 이성 회복제 사용</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.MissionEntry">임무 메뉴 이름 (선택)</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Progress">{0} · {1} · {2}개 완료</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Raid">로컬 작전 JSON 선택</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Reset">이번 복각 진행 기록 초기화</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search">대리 지휘가 불가능하거나 실패하면 작전 자동 검색</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search.Tip">실행마다 한 번 오퍼레이터를 인식하므로 시간이 더 걸립니다. 대리 지휘가 불가능하거나 실패하면 스테이지마다 서로 다른 작전을 최대 3개 시도합니다. 스테이지 코드만 전송하며 편성은 로컬에서 확인합니다.</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Tip">미완료로 확인한 임무만 진행합니다. 회복제는 작업 한도까지 사용하며 순오리지늄은 사용하지 않습니다.</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Unavailable">진행 중인 복각 이벤트를 하나로 특정할 수 없어 건너뜁니다.</system:String>
     <system:String x:Key="TaskQueue.Fight.CandidateStages">대안</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet">그랑데 영감 모드</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet.Tip">회복제나 순오리지늄 사용 시 이성이 자연 회복될 때까지 기다렸다가 회복되는 즉시 사용합니다.</system:String>

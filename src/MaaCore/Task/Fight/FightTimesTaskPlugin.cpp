@@ -43,6 +43,7 @@ bool asst::FightTimesTaskPlugin::verify(AsstMsg msg, const json::value& details)
 bool asst::FightTimesTaskPlugin::_run()
 {
     LogTraceFunction;
+    m_confirmed_single_run = false;
     json::value sanity_info = basic_info_with_what("SanityBeforeStage");
     json::value fight = basic_info_with_what("FightTimes");
     sanity_info["details"]["report_time"] = MAA_NS::format_now();
@@ -76,6 +77,7 @@ bool asst::FightTimesTaskPlugin::_run()
         return false;
     }
     if (!series) { // 默认代理倍率为1, 部分关卡不支持代理倍率
+        m_confirmed_single_run = true;
         m_series_current = 1;
         fight["details"]["series"] = 1;
         fight["details"]["sanity_cost"] = *sanity_cost;
@@ -119,6 +121,7 @@ bool asst::FightTimesTaskPlugin::_run()
     }
 
     // 连续战斗次数+当前战斗次数 <= 最大战斗次数
+    m_confirmed_single_run = *series == 1;
     m_series_current = *series;
     fight["details"]["series"] = *series;
     fight["details"]["sanity_cost"] = *sanity_cost;

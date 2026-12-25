@@ -25,6 +25,27 @@ public class AsstFightTask : AsstBaseTask
 {
     public override AsstTaskType TaskType => AsstTaskType.Fight;
 
+    [JsonProperty("reopen_completed", NullValueHandling = NullValueHandling.Ignore)]
+    public List<string>? ReopenCompleted { get; set; }
+
+    [JsonProperty("reopen_mission_entry", NullValueHandling = NullValueHandling.Ignore)]
+    public string? ReopenMissionEntry { get; set; }
+
+    [JsonProperty("reopen_ex_entry", NullValueHandling = NullValueHandling.Ignore)]
+    public string? ReopenExEntry { get; set; }
+
+    [JsonProperty("reopen_copilots", NullValueHandling = NullValueHandling.Ignore)]
+    public Dictionary<string, string>? ReopenCopilots { get; set; }
+
+    [JsonProperty("reopen_auto_search", NullValueHandling = NullValueHandling.Ignore)]
+    public bool? ReopenAutoSearch { get; set; }
+
+    [JsonProperty("reopen_use_support", NullValueHandling = NullValueHandling.Ignore)]
+    public bool? ReopenUseSupport { get; set; }
+
+    [JsonProperty("reopen_raid_file", NullValueHandling = NullValueHandling.Ignore)]
+    public string? ReopenRaidFile { get; set; }
+
     /// <summary>
     /// Gets or sets 关卡id
     /// </summary>

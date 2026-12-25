@@ -12,6 +12,7 @@
 #include "Task/Fight/SideStoryReopenTask.h"
 #include "Task/Fight/StageDropsTaskPlugin.h"
 #include "Task/Fight/StageNavigationTask.h"
+#include "Task/Interface/OperBoxTask.h"
 #include "Task/Miscellaneous/ScreenshotTaskPlugin.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
@@ -68,6 +69,13 @@ bool asst::FightTask::set_params(const json::value& params)
 {
     LogTraceFunction;
 
+    // 作业查询回复只交给正在等待的关卡，不能重置原任务的理智、次数或导航参数。
+    if (params.contains("reopen_search_result")) {
+        return m_sidestory_reopen_task_ptr->receive_search_result(
+            params.get("reopen_search_result", "stage_code", ""),
+            params.get("reopen_search_result", "filename", ""));
+    }
+
     const std::string stage = params.get("stage", "");
     const int medicine = params.get("medicine", 0);
     int medicine_expire_days = 0;
@@ -121,16 +129,51 @@ bool asst::FightTask::set_params(const json::value& params)
     // 避免排队中编辑非法关卡或外部传入无效参数时破坏原任务配置
     bool is_sidestory_reopen = false;
     std::string reopen_prefix;
+    bool full_reopen = false;
+    std::vector<std::string> completed;
+    std::unordered_map<std::string, std::string> reopen_copilots;
     if (!m_running && !stage.empty()) {
-        static const boost::regex sidestory_reopen_regex(R"(^SSReopen-([A-Za-z]{2})$)", boost::regex::icase);
+        static const boost::regex sidestory_reopen_regex(R"(^SSReopen-([A-Za-z]{2})(-All)?$)", boost::regex::icase);
         boost::smatch reopen_sm;
         if (boost::regex_match(stage, reopen_sm, sidestory_reopen_regex)) {
             reopen_prefix = reopen_sm[1].str();
+            full_reopen = reopen_sm[2].matched;
+            if (full_reopen && params.contains("reopen_completed")) {
+                const auto stages = params.find<json::array>("reopen_completed");
+                if (!stages) {
+                    return false;
+                }
+                for (const auto& code : *stages) {
+                    if (!code.is_string()) {
+                        return false;
+                    }
+                    completed.emplace_back(code.as_string());
+                }
+            }
             std::ranges::transform(reopen_prefix, reopen_prefix.begin(), [](const char ch) -> char {
                 return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
             });
+            if (full_reopen) {
+                if (params.contains("reopen_copilots")) {
+                    const auto files = params.find<json::object>("reopen_copilots");
+                    if (!files) {
+                        return false;
+                    }
+                    for (const auto& [key, file] : *files) {
+                        if (!key.starts_with(reopen_prefix + "-") || !file.is_string() || file.as_string().empty()) {
+                            return false;
+                        }
+                        reopen_copilots.emplace(key, file.as_string());
+                    }
+                }
+                // 兼容仅指定 EX-8 突袭本地作业的旧调用。
+                if (auto raid = params.get("reopen_raid_file", ""); !raid.empty()) {
+                    reopen_copilots.try_emplace(reopen_prefix + "-EX-8-Raid", std::move(raid));
+                }
+            }
+            const auto entry = full_reopen && Task.has(reopen_prefix + "-ReopenOpen") ? "-ReopenOpen" : "-OpenOpt";
             if (Task.has(reopen_prefix + "-CustomStageNavFlag") ||
-                !m_stage_navigation_task_ptr->set_stage_name(reopen_prefix + "-OpenOpt")) {
+                !m_stage_navigation_task_ptr->set_stage_name(reopen_prefix + entry)) {
                 LogError << __FUNCTION__ << "| StageNavigationTask not support sidestory reopen stage:" << stage;
                 return false;
             }
@@ -148,6 +191,23 @@ bool asst::FightTask::set_params(const json::value& params)
     m_stage_drops_plugin_ptr->set_specify_quantity(drops);
 
     if (!m_running) {
+        // 每次任务只使用当次干员识别结果，不读取或覆盖其他账号的工具箱缓存。
+        const bool search = full_reopen && params.get("reopen_auto_search", false);
+        if (search && !m_reopen_operbox_task_ptr) {
+            m_reopen_operbox_task_ptr = std::make_shared<OperBoxTask>(
+                [reopen = m_sidestory_reopen_task_ptr](AsstMsg msg, const json::value& info, Assistant*) {
+                    if (msg == AsstMsg::SubTaskExtraInfo && info.get("what", "") == "OperBoxInfo" &&
+                        info.get("details", "done", false)) {
+                        reopen->set_roster(info.get("details", "own_opers", json::array()));
+                    }
+                },
+                m_inst);
+            m_reopen_operbox_task_ptr->set_ignore_error(true);
+            m_subtasks.insert(m_subtasks.begin(), m_reopen_operbox_task_ptr);
+        }
+        if (m_reopen_operbox_task_ptr) {
+            m_reopen_operbox_task_ptr->set_enable(search);
+        }
         if (stage.empty()) {
             m_start_up_task_ptr->set_tasks({ "LastOrCurBattleBegin" }).set_times_limit("GoLastBattle", INT_MAX);
             m_stage_navigation_task_ptr->set_enable(false);
@@ -156,6 +216,14 @@ bool asst::FightTask::set_params(const json::value& params)
         else if (is_sidestory_reopen) {
             m_start_up_task_ptr->set_tasks({ "StageBegin" }).set_times_limit("GoLastBattle", 0);
             m_sidestory_reopen_task_ptr->set_sidestory_name(reopen_prefix);
+            m_sidestory_reopen_task_ptr->set_reopen_options(
+                full_reopen,
+                std::move(completed),
+                params.get("reopen_mission_entry", ""),
+                params.get("reopen_ex_entry", ""),
+                std::move(reopen_copilots),
+                params.get("reopen_use_support", false),
+                search);
             m_sidestory_reopen_task_ptr->set_enable(true);
             m_stage_navigation_task_ptr->set_enable(true);
         }
@@ -171,6 +239,9 @@ bool asst::FightTask::set_params(const json::value& params)
     // times=0 视为跳过本任务（如库存保持判定无需进图）：禁用全部子任务。
     // 任务排队中则瞬间以成功结束；已开始则在当前子任务的节点边界优雅中断。
     if (times == 0) {
+        if (m_reopen_operbox_task_ptr) {
+            m_reopen_operbox_task_ptr->set_enable(false);
+        }
         m_start_up_task_ptr->set_enable(false);
         m_stage_navigation_task_ptr->set_enable(false);
         m_fight_task_ptr->set_enable(false);

@@ -1,4 +1,30 @@
 {
+    "UR-ReopenOpen": {
+        "algorithm": "JustReturn",
+        "next": ["UR-ReopenOpenOcr", "UR-ReopenOpenTemplate"]
+    },
+    "UR-ReopenOpenOcr": {
+        "baseTask": "UR-OpenOcr",
+        "next": []
+    },
+    "UR-ReopenOpenTemplate": {
+        "baseTask": "UR-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": []
+    },
+    "UR-ReopenMission": {
+        "baseTask": "ReopenMissionEntry",
+        "text": ["浮空舱检修单"],
+        "roi": [180, 470, 380, 210]
+    },
+    "UR-ReopenNormal": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["天空生活展会"]
+    },
+    "UR-ReopenEX": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["逃离哥伦比亚", "逃离哥", "伦比亚"]
+    },
     "UR-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["UR-OpenOcr", "UR-Open"]

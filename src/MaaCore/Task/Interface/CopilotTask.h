@@ -34,12 +34,16 @@ public:
 
     virtual bool set_params(const json::value& params) override;
 
+    // 调用方已在编队页完成难度选择和理智检查。仅供单份作业使用。
+    void start_from_formation();
+
     std::string get_stage_name() const { return m_stage_name; }
 
 private:
     std::optional<std::filesystem::path> parse_copilot_filename(const std::string& name);
 
     std::shared_ptr<MultiCopilotTaskPlugin> m_multi_copilot_plugin_ptr = nullptr;
+    std::shared_ptr<ProcessTask> m_start_task_ptr;
     std::shared_ptr<ProcessTask> m_medicine_task_ptr = nullptr;
     std::shared_ptr<BattleFormationTask> m_formation_task_ptr = nullptr;
     std::shared_ptr<BattleProcessTask> m_battle_task_ptr = nullptr;

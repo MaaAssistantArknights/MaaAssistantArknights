@@ -39,6 +39,8 @@ public:
 
     void set_fight_times(int times) { m_fight_times_max = times; }
 
+    bool confirmed_single_run() const { return m_confirmed_single_run; }
+
     void finish_fight() { m_fight_times += m_series_current; }
 
     void set_has_used_medicine() { m_has_used_medicine = true; }
@@ -76,6 +78,7 @@ private:
     mutable int m_fight_times = 0;                // 已战斗次数
     int m_fight_times_max = INT_MAX;              // 最大战斗次数
     int m_series = -1;                            // 代理倍率
+    bool m_confirmed_single_run = false;
     int m_series_current = 1;                     // 当前代理倍率
     const int m_series_max = 10;                  // 最大代理倍率
     mutable bool m_has_used_medicine = false;     // 是否使用过药品

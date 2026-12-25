@@ -434,8 +434,27 @@
     <system:String x:Key="Asst.Fight.MissionFailedAndStop">代理失敗次數已達上限，任務已停止</system:String>
     <system:String x:Key="Asst.Fight.MissionStart">已開始行動</system:String>
     <system:String x:Key="Asst.Fight.MissionStartSummary">開始行動 {0} 次，消耗 {1} 理智</system:String>
+    <system:String x:Key="Asst.Fight.ReopenBattleFailed">未確認通關，請檢查理智、代理紀錄與結算。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotFailed">作業執行未完成，請檢查作業、陣容、助戰和結算。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotReady">已配對作業</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotStart">正在使用作業自動編隊</system:String>
+    <system:String x:Key="Asst.Fight.ReopenDefeatSkipped">作戰失敗，已退出並略過本關，本輪不再重試。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenEXEntryMissing">找不到 EX 入口，請填入活動首頁的 EX 區域名稱。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationRetry">編隊未滿足要求，嘗試下一份作業。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationSkipped">沒有可用的替代陣容，已跳過本關。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenInvalidCopilot">請檢查作業是否重複、關卡和難度是否相符。僅支援單份作業代碼或 JSON 檔案。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionFailed">無法確認活動任務，請檢查任務入口及清單。已停止，未開始作戰。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionScanned">獎勵頁確認待打關卡數</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionUnknown">未辨識獎勵狀態，略過並請手動確認</system:String>
+    <system:String x:Key="Asst.Fight.ReopenNoProxy">無法代理且無適用作業，已略過。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenProxyRetry">代理失敗，改用作業。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenRosterEmpty">未辨識到幹員，本次停用自動搜尋。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSanityShort">理智不足或無法安全補充，已停止。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearchFailed">查詢作業失敗，略過此關。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearching">正在搜尋適用作業</system:String>
     <system:String x:Key="Asst.Fight.SanityReport">理智會在 {DateTime} 回滿（{TimeDiff} 後）。</system:String>
     <system:String x:Key="Asst.Fight.StageQueue">關卡佇列：</system:String>
+    <system:String x:Key="Asst.Fight.StageQueueStageNotFound">找不到關卡</system:String>
     <system:String x:Key="Asst.Fight.StoneUsed">已使用源石</system:String>
     <system:String x:Key="Asst.Fight.StoneUsedTimes" xml:space="preserve">石: {0}  </system:String>
     <system:String x:Key="Asst.Fight.TheEx">無獎勵關卡，已停止</system:String>
@@ -2222,6 +2241,19 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Tip">預設 ｢{key=TaskQueue.Fight.UseOriginitePrime}｣ 僅生效一次；勾選後其狀態將儲存，左鍵可正常切換，右鍵選取時仍僅生效一次</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Warning">該功能屬於危險功能。按下 ｢{key=Common.Confirm}｣ 鍵即視為您了解並願意承擔可能出現的風險。</system:String>
     <system:String x:Key="TaskQueue.Fight.AssignedMaterial">指定材料</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen">自動復刻</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Codes">每行一份，如 prts://112368。普通關及 EX 無代理時使用對應作業，EX-8 突襲優先用作業。作業會自動編隊。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Entry.Tip">預設留空。找不到入口時，請填寫活動首頁上對應的按鈕文字。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.ExEntry">EX 區域名稱（選填）</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Medicine">理智不足時使用理智藥</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.MissionEntry">任務獎勵入口名稱（選填）</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Progress">{0} · {1} · 已完成 {2} 關</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Raid">選擇本機作業 JSON</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Reset">重設本期進度</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search">無代理或代理失敗時自動找作業</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search.Tip">每輪先辨識一次幹員，會增加耗時。無代理或代理失敗後，每關最多嘗試 3 份不同的作業。僅向作業站查詢關卡代號，在本機比對陣容。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Tip">僅打獎勵頁確認未完成的關卡。理智藥按本次任務累計，額度用盡即停，不碎石。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Unavailable">找不到唯一開放的復刻活動，略過本任務。</system:String>
     <system:String x:Key="TaskQueue.Fight.CandidateStages">備選</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet">博朗台模式</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet.Tip">在恢復理智確認介面等待，直到目前的 1 點理智恢復完成再立即確認。</system:String>

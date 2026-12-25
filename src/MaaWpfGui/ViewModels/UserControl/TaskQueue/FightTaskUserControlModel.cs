@@ -610,7 +610,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     private static bool IsInventoryTargetDropEnabled(FightTask fight)
     {
-        return fight.EnableTargetDrop != false && !string.IsNullOrEmpty(fight.DropId) && fight.IsInventoryTarget;
+        return !fight.AutoReopen && fight.EnableTargetDrop != false && !string.IsNullOrEmpty(fight.DropId) && fight.IsInventoryTarget;
     }
 
     /// <summary>
@@ -1006,6 +1006,125 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         ("Chernobog@Annihilation", "TaskQueue.Annihilation.Chernobog"),
         ("LungmenOutskirts@Annihilation", "TaskQueue.Annihilation.LungmenOutskirts"),
         ("LungmenDowntown@Annihilation", "TaskQueue.Annihilation.LungmenDowntown"));
+
+    public bool AutoReopen
+    {
+        get => GetTaskConfig<FightTask>().AutoReopen;
+        set {
+            if (IsQueueIdle && SetTaskConfig<FightTask>(t => t.AutoReopen == value, t => t.AutoReopen = value))
+            {
+                RefreshReopen();
+            }
+        }
+    }
+
+    public string ReopenSummary
+    {
+        get {
+            var stage = Instances.StageManager.GetOpenReopenStage();
+            if (stage == null)
+            {
+                return LocalizationHelper.GetString("TaskQueue.Fight.AutoReopen.Unavailable");
+            }
+
+            var fight = GetTaskConfig<FightTask>();
+            var count = fight.ReopenActivity == ReopenKey(stage) ? fight.ReopenCompleted.Count : 0;
+            return LocalizationHelper.GetStringFormat("TaskQueue.Fight.AutoReopen.Progress", stage.Activity!.StageName, stage.Value, count);
+        }
+    }
+
+    public bool ReopenUseMedicine
+    {
+        get => GetTaskConfig<FightTask>().ReopenUseMedicine;
+        set => SetTaskConfig<FightTask>(t => t.ReopenUseMedicine == value, t => t.ReopenUseMedicine = value);
+    }
+
+    public int ReopenMedicineCount
+    {
+        get => GetTaskConfig<FightTask>().ReopenMedicineCount;
+        set => SetTaskConfig<FightTask>(t => t.ReopenMedicineCount == value, t => t.ReopenMedicineCount = value);
+    }
+
+    public string ReopenMissionEntry
+    {
+        get => GetTaskConfig<FightTask>().ReopenMissionEntry;
+        set => SetTaskConfig<FightTask>(t => t.ReopenMissionEntry == value, t => t.ReopenMissionEntry = value);
+    }
+
+    public string ReopenExEntry
+    {
+        get => GetTaskConfig<FightTask>().ReopenExEntry;
+        set => SetTaskConfig<FightTask>(t => t.ReopenExEntry == value, t => t.ReopenExEntry = value);
+    }
+
+    public bool ReopenAutoSearch
+    {
+        get => GetTaskConfig<FightTask>().ReopenAutoSearch;
+        set => SetTaskConfig<FightTask>(t => t.ReopenAutoSearch == value, t => t.ReopenAutoSearch = value);
+    }
+
+    public bool ReopenUseSupport
+    {
+        get => GetTaskConfig<FightTask>().ReopenUseSupport;
+        set => SetTaskConfig<FightTask>(t => t.ReopenUseSupport == value, t => t.ReopenUseSupport = value);
+    }
+
+    public string ReopenRaidFile
+    {
+        get => GetTaskConfig<FightTask>().ReopenRaidFile;
+        set => SetTaskConfig<FightTask>(t => t.ReopenRaidFile == value, t => t.ReopenRaidFile = value);
+    }
+
+    public void SelectReopenRaidFile()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "JSON|*.json", Multiselect = true };
+        if (dialog.ShowDialog() == true)
+        {
+            ReopenRaidFile = string.Join(Environment.NewLine, dialog.FileNames);
+        }
+    }
+
+    public void ResetReopen()
+    {
+        GetTaskConfig<FightTask>().ReopenCompleted = [];
+        NotifyOfPropertyChange(nameof(ReopenSummary));
+    }
+
+    private static string ReopenKey(StageInfo stage) =>
+        $"{SettingsViewModel.GameSettings.ClientType}/{stage.Value}/{stage.Activity!.UtcStartTime.Ticks}";
+
+    private static void BindReopenActivity(FightTask fight, StageInfo stage)
+    {
+        var key = ReopenKey(stage);
+        if (fight.ReopenActivity == key)
+        {
+            return;
+        }
+
+        fight.ReopenActivity = key;
+        fight.ReopenCompleted = [];
+        fight.ReopenMissionEntry = string.Empty;
+        fight.ReopenExEntry = string.Empty;
+        fight.ReopenRaidFile = string.Empty;
+    }
+
+    private void RefreshReopen()
+    {
+        if (IsQueueIdle && GetCurrentTaskConfigOrNull<FightTask>() is { AutoReopen: true } fight &&
+            Instances.StageManager.GetOpenReopenStage() is { } stage)
+        {
+            BindReopenActivity(fight, stage);
+        }
+
+        NotifyOfPropertyChange(nameof(ReopenSummary));
+        NotifyOfPropertyChange(nameof(ReopenUseMedicine));
+        NotifyOfPropertyChange(nameof(ReopenMedicineCount));
+        NotifyOfPropertyChange(nameof(ReopenMissionEntry));
+        NotifyOfPropertyChange(nameof(ReopenExEntry));
+        NotifyOfPropertyChange(nameof(ReopenAutoSearch));
+        NotifyOfPropertyChange(nameof(ReopenUseSupport));
+        NotifyOfPropertyChange(nameof(ReopenRaidFile));
+    }
 
     public bool UseCustomAnnihilation
     {
@@ -1439,6 +1558,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         RefreshStageList();
         RefreshCurrentStagePlan();
         RefreshWeeklySchedule();
+        RefreshReopen();
         RefreshDropName();
         NotifySpecifiedDropsStateChanged();
         Refresh();
@@ -1481,6 +1601,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     {
         return Execute.OnUIThreadAsync(async () => {
             using var log = new LogScope(_logger);
+            RefreshReopen();
             var stageList = Instances.StageManager.GetStageList();
             await TaskQueueViewModel.TaskQueueSerializingLock.WaitAsync();
             RefreshActivityInfo();
@@ -1717,6 +1838,53 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     #endregion UI Item
 
+    internal static async Task<(bool? IsSuccess, IEnumerable<int> TaskIds)> SerializeReopenAsync(FightTask fight)
+    {
+        if (fight.UseWeeklySchedule && fight.WeeklySchedule.TryGetValue(Instances.TaskQueueViewModel.CurDayOfWeek, out var enabled) && !enabled)
+        {
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.Fight.SkippedWeeklySchedule"), UiLogColor.Info);
+            return (null, []);
+        }
+
+        var reopen = Instances.StageManager.GetOpenReopenStage();
+        if (reopen == null)
+        {
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.Fight.AutoReopen.Unavailable"), UiLogColor.Info);
+            return (null, []);
+        }
+
+        BindReopenActivity(fight, reopen);
+        var key = ReopenKey(reopen);
+        var prefix = reopen.Value["SSReopen-".Length..].ToUpperInvariant();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        var files = await CopilotHelper.ResolveReopenCopilotsAsync(fight.ReopenRaidFile, prefix, timeout.Token);
+        if (Instance._runningState.GetStopping() || Instance._runningState.Idle ||
+            Instances.StageManager.GetOpenReopenStage() is not { } current || key != ReopenKey(current))
+        {
+            return (null, []);
+        }
+
+        if (files.Count > 0)
+        {
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenCopilotReady") + " " + string.Join(", ", files.Keys), UiLogColor.Info);
+        }
+
+        var rerun = new AsstFightTask {
+            Stage = $"{reopen.Value}-All",
+            ClientType = SettingsViewModel.GameSettings.ClientType,
+            ServerType = Instances.SettingsViewModel.ServerType,
+            Medicine = fight.ReopenUseMedicine ? Math.Clamp(fight.ReopenMedicineCount, 0, 999) : 0,
+            ReopenMissionEntry = fight.ReopenMissionEntry.Trim(),
+            ReopenExEntry = fight.ReopenExEntry.Trim(),
+            ReopenCopilots = files,
+            ReopenAutoSearch = fight.ReopenAutoSearch,
+            ReopenUseSupport = fight.ReopenUseSupport,
+        };
+        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("TaskQueue.Fight.AutoReopen.Progress", reopen.Activity!.StageName, reopen.Value, fight.ReopenCompleted.Count), UiLogColor.Info);
+        var result = Instances.AsstProxy.AsstAppendTaskWithEncoding(TaskType.Fight, rerun);
+        return (result.IsSuccess, result.TaskId > 0 ? [result.TaskId] : []);
+    }
+
     private interface ISerialize : ITaskQueueModelSerialize
     {
         (bool? IsSuccess, IEnumerable<int> TaskId) ITaskQueueModelSerialize.Serialize(BaseTask? baseTask, int? taskId)
@@ -1729,6 +1897,12 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             if (fight.UseWeeklySchedule && fight.WeeklySchedule.TryGetValue(Instances.TaskQueueViewModel.CurDayOfWeek, out var isEnabled) && !isEnabled)
             {
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.Fight.SkippedWeeklySchedule"), UiLogColor.Info);
+                return (null, []);
+            }
+
+            if (fight.AutoReopen)
+            {
+                // 仅在队列创建时异步加载作业，运行中不替换已下发的任务。
                 return (null, []);
             }
 

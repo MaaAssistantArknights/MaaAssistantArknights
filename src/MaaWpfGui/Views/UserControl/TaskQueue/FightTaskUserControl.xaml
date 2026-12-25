@@ -22,7 +22,75 @@
         <converters:ItemImageConverter x:Key="ItemImageConverter" />
     </UserControl.Resources>
     <StackPanel>
-        <Grid d:Visibility="Visible" Visibility="{c:Binding !EnableAdvancedSettings}">
+        <StackPanel
+            Margin="6"
+            IsEnabled="{Binding IsQueueIdle}"
+            Visibility="{c:Binding !EnableAdvancedSettings}">
+            <StackPanel Orientation="Horizontal">
+                <CheckBox Content="{DynamicResource TaskQueue.Fight.AutoReopen}" IsChecked="{Binding AutoReopen}" />
+                <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.Fight.AutoReopen.Tip}" />
+            </StackPanel>
+            <StackPanel Visibility="{c:Binding AutoReopen}">
+                <controls:TextBlock
+                    Margin="0,8"
+                    Text="{Binding ReopenSummary}"
+                    TextWrapping="Wrap" />
+                <controls:TextBlock Text="{DynamicResource TaskQueue.Fight.AutoReopen.Tip}" TextWrapping="Wrap" />
+                <WrapPanel Margin="0,8,0,0">
+                    <CheckBox IsChecked="{Binding ReopenUseMedicine}">
+                        <controls:TextBlock Text="{DynamicResource TaskQueue.Fight.AutoReopen.Medicine}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <hc:NumericUpDown
+                        Width="70"
+                        Height="30"
+                        Margin="6,0"
+                        IsEnabled="{Binding ReopenUseMedicine}"
+                        Maximum="999"
+                        Minimum="0"
+                        Value="{Binding ReopenMedicineCount, UpdateSourceTrigger=PropertyChanged}" />
+                </WrapPanel>
+                <CheckBox Margin="0,10,0,4" IsChecked="{Binding ReopenAutoSearch}">
+                    <controls:TextBlock Text="{DynamicResource TaskQueue.Fight.AutoReopen.Search}" TextWrapping="Wrap" />
+                </CheckBox>
+                <controls:TextBlock Text="{DynamicResource TaskQueue.Fight.AutoReopen.Search.Tip}" TextWrapping="Wrap" />
+                <controls:TextBlock Margin="0,10,0,4" Text="{DynamicResource Copilot.Location}" />
+                <TextBox
+                    AcceptsReturn="True"
+                    MaxLines="5"
+                    MinLines="2"
+                    Text="{Binding ReopenRaidFile, UpdateSourceTrigger=PropertyChanged}"
+                    TextWrapping="Wrap"
+                    VerticalScrollBarVisibility="Auto" />
+                <controls:TextBlock
+                    Margin="0,4,0,6"
+                    Text="{DynamicResource TaskQueue.Fight.AutoReopen.Codes}"
+                    TextWrapping="Wrap" />
+                <Button Command="{s:Action SelectReopenRaidFile}" Content="{DynamicResource TaskQueue.Fight.AutoReopen.Raid}" />
+                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                    <CheckBox IsChecked="{Binding ReopenUseSupport}">
+                        <TextBlock><Run Text="{DynamicResource Copilot.SupportUnitUsage}" /> <Run Text="{DynamicResource Copilot.SupportUnitUsage.WhenNeeded}" /></TextBlock>
+                    </CheckBox>
+                    <controls:TooltipBlock TooltipText="{DynamicResource Copilot.SupportUnitUsage.Tip}" />
+                </StackPanel>
+                <Button
+                    Margin="0,12,0,0"
+                    Command="{s:Action ResetReopen}"
+                    Content="{DynamicResource TaskQueue.Fight.AutoReopen.Reset}" />
+            </StackPanel>
+        </StackPanel>
+        <Grid d:Visibility="Visible">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding AutoReopen}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding EnableAdvancedSettings}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -464,6 +532,26 @@
         </Grid>
 
         <StackPanel d:Visibility="Visible" Visibility="{c:Binding EnableAdvancedSettings}">
+            <StackPanel
+                Margin="6"
+                IsEnabled="{Binding IsQueueIdle}"
+                Visibility="{c:Binding AutoReopen}">
+                <controls:TextBlock FontWeight="SemiBold" Text="{DynamicResource TaskQueue.Fight.AutoReopen}" />
+                <controls:TextBlock
+                    Margin="0,4,0,0"
+                    Text="{DynamicResource TaskQueue.Fight.AutoReopen.Entry.Tip}"
+                    TextWrapping="Wrap" />
+                <controls:TextBlock
+                    Margin="0,10,0,4"
+                    Text="{DynamicResource TaskQueue.Fight.AutoReopen.MissionEntry}"
+                    TextWrapping="Wrap" />
+                <TextBox Text="{Binding ReopenMissionEntry, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:TextBlock
+                    Margin="0,10,0,4"
+                    Text="{DynamicResource TaskQueue.Fight.AutoReopen.ExEntry}"
+                    TextWrapping="Wrap" />
+                <TextBox Text="{Binding ReopenExEntry, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
             <StackPanel>
                 <CheckBox
                     Margin="0,10"

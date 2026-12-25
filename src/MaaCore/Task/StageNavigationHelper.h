@@ -65,7 +65,7 @@ inline std::vector<std::pair<int, std::string>> list_sidestory_stage_templates(s
         return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
     });
 
-    const std::string dir_prefix = "StageNavigation/SideStory/" + upper_prefix + "/";
+    const std::string dir_prefix = "StageNavigation/SideStory/" + upper_prefix.substr(0, 2) + "/";
     const std::string file_prefix = upper_prefix + "-";
     const auto paths = TemplResource::get_instance().list_templs_with_prefix(dir_prefix);
 

@@ -434,8 +434,27 @@
     <system:String x:Key="Asst.Fight.MissionFailedAndStop">Proxy failed too many times, task stopped</system:String>
     <system:String x:Key="Asst.Fight.MissionStart">Mission started</system:String>
     <system:String x:Key="Asst.Fight.MissionStartSummary">Mission started {0} times (-{1} Sanity)</system:String>
+    <system:String x:Key="Asst.Fight.ReopenBattleFailed">Clear unconfirmed. Check sanity, Auto Deploy and results.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotFailed">Script incomplete. Check the script, squad, support and result.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotReady">Scripts matched</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotStart">Auto-forming squad from script</system:String>
+    <system:String x:Key="Asst.Fight.ReopenDefeatSkipped">Operation failed. Left the stage and skipped it for this run.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenEXEntryMissing">EX entrance missing. Enter the EX area name shown on the event page.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationRetry">Squad requirements unmet. Trying the next script.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationSkipped">No viable alternative squad. Skipping this stage.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenInvalidCopilot">Check for duplicate scripts, wrong stages or difficulty. Use individual script IDs or JSON files.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionFailed">Unable to verify missions. Check the menu label and list. No battles started.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionScanned">Pending stages confirmed on the missions page</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionUnknown">Unverified missions skipped. Please check</system:String>
+    <system:String x:Key="Asst.Fight.ReopenNoProxy">No Auto Deploy or compatible script. Skipping.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenProxyRetry">Auto Deploy failed. Switching to scripts.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenRosterEmpty">Roster unavailable. Script search disabled for this run.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSanityShort">Stopped due to insufficient Sanity or an unconfirmed refill.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearchFailed">Script search failed. Skipping this stage.</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearching">Searching for a compatible script</system:String>
     <system:String x:Key="Asst.Fight.SanityReport">Sanity will be full at {DateTime} (in {TimeDiff})</system:String>
     <system:String x:Key="Asst.Fight.StageQueue">Stage Queue:&#160;</system:String>
+    <system:String x:Key="Asst.Fight.StageQueueStageNotFound">Stage not found</system:String>
     <system:String x:Key="Asst.Fight.StoneUsed">Originite Prime used</system:String>
     <system:String x:Key="Asst.Fight.StoneUsedTimes" xml:space="preserve">Stone: {0}  </system:String>
     <system:String x:Key="Asst.Fight.TheEx">No bonus stage, stopped</system:String>
@@ -2222,6 +2241,19 @@ Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS r
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Tip">By default, ｢{key=TaskQueue.Fight.UseOriginitePrime}｣ is effective only once; when checked, its state will be saved, the left-click toggles it normally, and a right-click selection still takes effect only once</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Warning">This function is considered dangerous. Pressing the ｢{key=Common.Confirm}｣ button indicates that you understand and are willing to accept the potential risks.</system:String>
     <system:String x:Key="TaskQueue.Fight.AssignedMaterial">Material</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen">Auto Rerun</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Codes">One script per line, e.g. prts://112368. Auto-form with a script when Auto Deploy is unavailable, or by preference for EX-8 Challenge Mode.</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Entry.Tip">Leave these blank unless an entrance cannot be found. Enter the button label shown on the event home screen.</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.ExEntry">EX area name (optional)</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Medicine">Use Sanity potions when Sanity is insufficient</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.MissionEntry">Mission menu label (optional)</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Progress">{0} · {1} · {2} cleared</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Raid">Select local JSON files</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Reset">Reset rerun progress</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search">Find scripts when Auto Deploy is unavailable or fails</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search.Tip">Scanning operators once per run adds startup time. If Auto Deploy is unavailable or fails, try up to 3 different scripts per stage. Only the stage code is sent to the script site. Teams are matched locally.</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Tip">Runs confirmed pending missions only. Stops at the potion limit for this task. Never spends Prime.</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Unavailable">No unique active rerun. Skipping this task.</system:String>
     <system:String x:Key="TaskQueue.Fight.CandidateStages">Candidates</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet">Dr. Grandet Mode</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet.Tip">Wait on the sanity confirmation screen until the current sanity recovers to 1 point, then confirm immediately.</system:String>

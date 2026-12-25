@@ -434,8 +434,27 @@
     <system:String x:Key="Asst.Fight.MissionFailedAndStop">自動指揮の失敗回数が上限に達したため、任務が停止されました</system:String>
     <system:String x:Key="Asst.Fight.MissionStart">行動開始しました</system:String>
     <system:String x:Key="Asst.Fight.MissionStartSummary">行動開始しました {0} 回 (-{1}理性)</system:String>
+    <system:String x:Key="Asst.Fight.ReopenBattleFailed">クリア未確認。理性、自動指揮、作戦結果を確認してください。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotFailed">作戦未完了。作戦、編成、戦友サポートと結果を確認してください。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotReady">作戦を確認しました</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotStart">作戦で自動編成中</system:String>
+    <system:String x:Key="Asst.Fight.ReopenDefeatSkipped">作戦失敗。ステージを退出し、今回は再挑戦せずスキップします。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenEXEntryMissing">EX の入口が見つかりません。イベント画面の EX エリア名を入力してください。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationRetry">編成条件を満たさないため次の作戦を試します。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationSkipped">代替編成がないため、このステージをスキップします。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenInvalidCopilot">重複、ステージ、難易度を確認してください。単体の作戦コードか JSON ファイルのみ使用できます。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionFailed">任務を確認できません。入口と一覧を確認してください。戦闘前に停止しました。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionScanned">任務一覧で確認した未達成ステージ数</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionUnknown">任務状態を確認できずスキップしました。要確認</system:String>
+    <system:String x:Key="Asst.Fight.ReopenNoProxy">自動指揮も対応作戦も利用できないためスキップします。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenProxyRetry">自動指揮が失敗したため作戦に切り替えます。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenRosterEmpty">所持オペレーターを認識できないため、今回は自動検索を無効にします。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSanityShort">理性不足または回復を確認できないため停止しました。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearchFailed">検索失敗。このステージをスキップします。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearching">作戦を検索中</system:String>
     <system:String x:Key="Asst.Fight.SanityReport">({TimeDiff} 後)、{DateTime} に理性が完全回復します。</system:String>
     <system:String x:Key="Asst.Fight.StageQueue">ステージキュー:</system:String>
+    <system:String x:Key="Asst.Fight.StageQueueStageNotFound">ステージが見つかりません</system:String>
     <system:String x:Key="Asst.Fight.StoneUsed">源石を使った</system:String>
     <system:String x:Key="Asst.Fight.StoneUsedTimes" xml:space="preserve">石: {0}  </system:String>
     <system:String x:Key="Asst.Fight.TheEx">ステージ報酬がないため停止します</system:String>
@@ -2224,6 +2243,19 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Tip">デフォルトでは ｢{key=TaskQueue.Fight.UseOriginitePrime}｣ は一度だけ有効です。チェックするとその状態が保存され、左クリックで通常どおり切り替えられ、右クリックで選択した場合も一度だけ有効になります</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Warning">この機能は危険な機能と見なされます。｢{key=Common.Confirm}｣ ボタンを押すと、リスクを理解し、受け入れることに同意したと見なされます。</system:String>
     <system:String x:Key="TaskQueue.Fight.AssignedMaterial">素材の指定</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen">復刻自動周回</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Codes">1 行に 1 件（例 prts://112368）。自動指揮できない場合は作戦で自動編成し、EX-8 強襲は作戦を優先します。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Entry.Tip">通常は空欄のままにしてください。入口が見つからない場合は、イベントトップの該当ボタンの文字を入力してください。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.ExEntry">EX エリア名（任意）</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Medicine">理性不足時に理性回復剤を使用</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.MissionEntry">任務メニュー名（任意）</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Progress">{0} · {1} · {2} ステージ完了</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Raid">ローカル作戦 JSON を選択</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Reset">今回の進捗をリセット</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search">自動指揮が使えない場合や失敗した場合に作戦を自動検索</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search.Tip">毎回開始時に一度オペレーターを認識するため時間がかかります。自動指揮が使えない場合や失敗した場合は各ステージで最大 3 件の異なる作戦を試します。検索にはステージコードだけを送信し、編成は端末で照合します。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Tip">未達成と確認できた任務のみ実行。理性回復剤はタスクの上限まで使用し、純正源石は使いません。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Unavailable">開催中の復刻イベントを特定できないため、スキップします。</system:String>
     <system:String x:Key="TaskQueue.Fight.CandidateStages">代替ステージ</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet">Dr.グランデモード</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet.Tip">理性の回復画面で、現在の待機中の回復が完了するまで待ってから、理性剤などを使用します。</system:String>

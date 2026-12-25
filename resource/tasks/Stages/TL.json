@@ -1,4 +1,29 @@
 {
+    "TL-ReopenOpen": {
+        "algorithm": "JustReturn",
+        "next": ["TL-ReopenOpenOcr", "TL-ReopenOpenTemplate"]
+    },
+    "TL-ReopenOpenOcr": {
+        "baseTask": "TL-OpenOcr",
+        "next": []
+    },
+    "TL-ReopenOpenTemplate": {
+        "baseTask": "TL-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": []
+    },
+    "TL-ReopenMission": {
+        "baseTask": "ReopenMissionEntry",
+        "text": ["晨曦所见证的"]
+    },
+    "TL-ReopenNormal": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["残照终尽"]
+    },
+    "TL-ReopenEX": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["长冬初青"]
+    },
     "TL-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["TL-OpenOcr", "TL-Open"]

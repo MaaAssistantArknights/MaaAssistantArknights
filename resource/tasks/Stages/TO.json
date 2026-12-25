@@ -1,4 +1,29 @@
 {
+    "TO-ReopenOpen": {
+        "algorithm": "JustReturn",
+        "next": ["TO-ReopenOpenOcr", "TO-ReopenOpenTemplate"]
+    },
+    "TO-ReopenOpenOcr": {
+        "baseTask": "TO-OpenOcr",
+        "next": []
+    },
+    "TO-ReopenOpenTemplate": {
+        "baseTask": "TO-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": []
+    },
+    "TO-ReopenMission": {
+        "baseTask": "ReopenMissionEntry",
+        "text": ["愿望清单"]
+    },
+    "TO-ReopenNormal": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["驶向大地尽头"]
+    },
+    "TO-ReopenEX": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["踏上归家长途"]
+    },
     "TO-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["TO-OpenOcr", "TO-Open"]

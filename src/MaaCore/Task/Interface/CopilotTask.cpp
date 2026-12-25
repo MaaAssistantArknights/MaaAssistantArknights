@@ -29,9 +29,9 @@ asst::CopilotTask::CopilotTask(const AsstCallback& callback, Assistant* inst) :
     m_multi_copilot_plugin_ptr->set_battle_task_ptr(m_battle_task_ptr);
     m_subtasks.emplace_back(m_multi_copilot_plugin_ptr);
 
-    auto start_1_tp = std::make_shared<ProcessTask>(callback, inst, TaskType);
-    start_1_tp->set_tasks({ "BattleStartPre" }).set_retry_times(3).set_ignore_error(true);
-    m_subtasks.emplace_back(start_1_tp);
+    m_start_task_ptr = std::make_shared<ProcessTask>(callback, inst, TaskType);
+    m_start_task_ptr->set_tasks({ "BattleStartPre" }).set_retry_times(3).set_ignore_error(true);
+    m_subtasks.emplace_back(m_start_task_ptr);
 
     m_medicine_task_ptr = std::make_shared<ProcessTask>(callback, inst, TaskType);
     m_medicine_task_ptr->set_tasks({ "BattleStartPre@UseMedicine", "BattleStartPre@BattleQuickFormation" })
@@ -54,6 +54,15 @@ asst::CopilotTask::CopilotTask(const AsstCallback& callback, Assistant* inst) :
 
     m_stop_task_ptr->set_enable(false);
     m_subtasks.emplace_back(m_stop_task_ptr);
+}
+
+void asst::CopilotTask::start_from_formation()
+{
+    m_start_task_ptr->set_enable(false);
+    m_medicine_task_ptr->set_enable(false);
+    m_battle_task_ptr->set_wait_until_end(true);
+    // 自动复刻统一处理代理与作业的结算、失败跳关，不能提前点掉结算画面。
+    m_stop_task_ptr->set_enable(false);
 }
 
 bool asst::CopilotTask::set_params(const json::value& params)
@@ -204,7 +213,9 @@ bool asst::CopilotTask::set_params(const json::value& params)
     m_formation_task_ptr->set_add_trust(add_trust);
     m_formation_task_ptr->set_ignore_requirements(ignore_requirements);
     m_formation_task_ptr->set_support_unit_usage(support_unit_usage);
-    m_formation_task_ptr->set_specific_support_unit(support_unit_name);
+    if (support_unit_usage == SupportUnitUsage::Specific) {
+        m_formation_task_ptr->set_specific_support_unit(support_unit_name);
+    }
 
     if (auto opt = params.find<json::array>("user_additional"); with_formation && add_user_additional && opt) {
         std::vector<std::pair<std::string, int>> user_additional;

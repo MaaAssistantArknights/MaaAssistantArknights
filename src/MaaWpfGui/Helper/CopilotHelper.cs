@@ -14,6 +14,8 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MaaWpfGui.Constants;
@@ -28,6 +30,179 @@ namespace MaaWpfGui.Helper;
 
 public static class CopilotHelper
 {
+    private const string CopilotIdPrefix = "maa://";
+    private const string CopilotNewIdPrefix = "prts://"; // 新格式前缀，prts://12345 为作业，prts://s12345 为作业集
+    private const string CopilotNewSetIdPrefix = "prts://s"; // 新格式作业集前缀
+
+    /// <summary>
+    /// 作业站代码类型
+    /// </summary>
+    internal enum CopilotCodeType
+    {
+        /// <summary>不是作业站代码</summary>
+        None,
+
+        /// <summary>单个作业</summary>
+        Copilot,
+
+        /// <summary>作业集</summary>
+        CopilotSet,
+    }
+
+    /// <summary>
+    /// 解析作业站代码，识别所有已知格式并提取数字 ID
+    /// </summary>
+    /// <param name="input">原始输入（maa://12345、prts://12345、prts://s12345、s12345、12345）</param>
+    /// <param name="type">解析出的类型</param>
+    /// <param name="id">提取的数字 ID</param>
+    /// <returns>是否成功解析</returns>
+    internal static bool TryParseCopilotCode(string input, out CopilotCodeType type, out int id)
+    {
+        type = CopilotCodeType.None;
+        id = 0;
+
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return false;
+        }
+
+        // 带前缀的格式（从长到短匹配，避免 prts://s 被 prts:// 抢先）
+        if (input.StartsWith(CopilotNewSetIdPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            type = CopilotCodeType.CopilotSet;
+            return int.TryParse(input[CopilotNewSetIdPrefix.Length..], out id);
+        }
+
+        if (input.StartsWith(CopilotNewIdPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            type = CopilotCodeType.Copilot;
+            return int.TryParse(input[CopilotNewIdPrefix.Length..], out id);
+        }
+
+        if (input.StartsWith(CopilotIdPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            type = CopilotCodeType.Copilot;
+            return int.TryParse(input[CopilotIdPrefix.Length..], out id);
+        }
+
+        // s12345 格式作业集
+        if (input.Length > 1 && (input[0] is 's' or 'S') && int.TryParse(input[1..], out id))
+        {
+            type = CopilotCodeType.CopilotSet;
+            return true;
+        }
+
+        // 纯数字，默认当单个作业
+        if (int.TryParse(input, out id))
+        {
+            type = CopilotCodeType.Copilot;
+            return true;
+        }
+
+        return false;
+    }
+
+    internal static async Task<Dictionary<string, string>> ResolveReopenCopilotsAsync(
+        string sources, string prefix, CancellationToken token)
+    {
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in sources.Split(['\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct())
+        {
+            token.ThrowIfCancellationRequested();
+            CopilotModel? job;
+            string path;
+            var online = TryParseCopilotCode(source, out var type, out int id);
+            if (online)
+            {
+                if (type != CopilotCodeType.Copilot || id <= 0)
+                {
+                    throw new InvalidDataException(LocalizationHelper.GetString("Asst.Fight.ReopenInvalidCopilot") + " " + source);
+                }
+
+                var (status, response) = await RequestCopilotAsync(id, token);
+                if (status != PrtsStatus.Success || response?.Data is not { Available: true, Content: CopilotModel downloaded } data || data.Id != id)
+                {
+                    var error = status == PrtsStatus.NetworkError ? "Copilot.NetworkServiceError" : "Copilot.NoFound";
+                    throw new InvalidDataException(LocalizationHelper.GetString(error) + " " + source);
+                }
+
+                job = downloaded;
+                path = Path.Combine(PathsHelper.CacheDir, "reopen", $"{id}.json");
+            }
+            else
+            {
+                if (!File.Exists(source) || !string.Equals(Path.GetExtension(source), ".json", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException(LocalizationHelper.GetString("Copilot.FileReadError") + " " + source);
+                }
+
+                path = Path.GetFullPath(source);
+                job = JsonConvert.DeserializeObject<CopilotModel>(await File.ReadAllTextAsync(path, token));
+            }
+
+            var code = string.IsNullOrWhiteSpace(job?.StageName) ? null : DataHelper.FindMap(job.StageName)?.Code;
+            if (job?.Actions is not { Count: > 0 } || code == null ||
+                !AddReopenTargets(files, prefix, code, job.Difficulty, path))
+            {
+                throw new InvalidDataException(LocalizationHelper.GetString("Asst.Fight.ReopenInvalidCopilot") + $" {source} ({code ?? job?.StageName})");
+            }
+
+            if (online)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var json = JsonConvert.SerializeObject(job, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
+                await File.WriteAllTextAsync(path, json, token);
+            }
+        }
+
+        return files;
+    }
+
+    internal static bool AddReopenTargets(Dictionary<string, string> files, string prefix, string code, CopilotModel.DifficultyFlags difficulty, string path)
+    {
+        if (!code.StartsWith(prefix + "-", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var suffix = code[(prefix.Length + 1)..];
+        if (suffix.StartsWith("EX-", StringComparison.Ordinal))
+        {
+            suffix = suffix[3..];
+        }
+
+        if (!int.TryParse(suffix, out var number) || number <= 0 || number > 99 || suffix != number.ToString())
+        {
+            return false;
+        }
+
+        // 没有难度标记的旧 EX-8 文件仍按原来的突袭入口处理。
+        var isEx8 = code == prefix + "-EX-8";
+        if (difficulty == CopilotModel.DifficultyFlags.None)
+        {
+            difficulty = isEx8 ? CopilotModel.DifficultyFlags.Raid : CopilotModel.DifficultyFlags.Normal;
+        }
+
+        var normal = difficulty.HasFlag(CopilotModel.DifficultyFlags.Normal);
+        var raid = isEx8 && difficulty.HasFlag(CopilotModel.DifficultyFlags.Raid);
+        if ((!normal && !raid) || (normal && files.ContainsKey(code)) || (raid && files.ContainsKey(code + "-Raid")))
+        {
+            return false;
+        }
+
+        if (normal)
+        {
+            files.Add(code, path);
+        }
+
+        if (raid)
+        {
+            files.Add(code + "-Raid", path);
+        }
+
+        return true;
+    }
+
     private static readonly ILogger _logger = Log.ForContext(typeof(CopilotHelper));
 
     public static async Task<(PrtsStatus Status, PrtsCopilotModel? Copilot)> RequestCopilotAsync(int copilotId, CancellationToken token = default)

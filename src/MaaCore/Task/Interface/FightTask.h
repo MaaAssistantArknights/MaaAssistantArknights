@@ -7,6 +7,7 @@ namespace asst
 {
 class FightTimesTaskPlugin;
 class ProcessTask;
+class OperBoxTask;
 class StageDropsTaskPlugin;
 class StageNavigationTask;
 class DrGrandetTaskPlugin;
@@ -24,6 +25,7 @@ public:
     virtual bool set_params(const json::value& params) override;
 
 protected:
+    std::shared_ptr<OperBoxTask> m_reopen_operbox_task_ptr;
     std::shared_ptr<ProcessTask> m_start_up_task_ptr = nullptr;
     std::shared_ptr<StageNavigationTask> m_stage_navigation_task_ptr = nullptr;
     std::shared_ptr<ProcessTask> m_fight_task_ptr = nullptr;

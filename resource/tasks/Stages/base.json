@@ -1,4 +1,166 @@
 {
+    "ReopenQuickSelectionCheck": {
+        "baseTask": "BattleQuickFormationClear",
+        "template": "BattleQuickFormationClear.png",
+        "action": "DoNothing",
+        "next": []
+    },
+    "ReopenBack": {
+        "baseTask": "ReturnButton",
+        "template": ["Return.png", "Return-White.png"],
+        "postDelay": 1800,
+        "next": []
+    },
+    "ReopenMissionEntry": {
+        "baseTask": "ReopenEXEntry",
+        "text": [],
+        "postDelay": 1600
+    },
+    "ReopenMissionRows": {
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [430, 110, 700, 610]
+    },
+    "ReopenMissionSwipe": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [685, 572, 24, 18],
+        "rectMove": [685, 312, 24, 18],
+        "specialParams": [360, 0, 25, 1],
+        "postDelay": 1500
+    },
+    "ReopenMissionSwipeBack": {
+        "baseTask": "ReopenMissionSwipe",
+        "specificRect": [685, 300, 24, 18],
+        "rectMove": [685, 513, 24, 18],
+        "specialParams": [400, 0, 25, 1]
+    },
+    "ReopenEXEntry": {
+        "algorithm": "OcrDetect",
+        "text": [],
+        "action": "ClickSelf",
+        "roi": [0, 72, 1280, 648],
+        "postDelay": 2300
+    },
+    "ReopenUncheck": {
+        "baseTask": "NotUsePrts",
+        "template": "NotUsePrts.png",
+        "postDelay": 600,
+        "next": ["RaidConfirm", "ChangeToRaidDifficulty"]
+    },
+    "ReopenStartButton1": {
+        "baseTask": "StageDetailOpened",
+        "text": ["开始行动", "开始作战", "开始突袭"],
+        "roi": [1000, 600, 280, 120]
+    },
+    "ReopenStart": {
+        "baseTask": "ReopenStartButton1",
+        "action": "ClickSelf",
+        "postDelay": 1000,
+        "next": ["ReopenStone", "ReopenNoStone", "ReopenUseMedicine", "ReopenReady"]
+    },
+    "ReopenFormationStart": {
+        "baseTask": "ReopenStart",
+        "next": ["ReopenStone", "ReopenNoStone", "ReopenUseMedicine", "BattleStartPre@BattleQuickFormation"]
+    },
+    "ReopenReady": {
+        "baseTask": "ReopenTeam",
+        "action": "DoNothing",
+        "template": ["StartButton2.png", "StartButton2Adverse.png", "BattleStartRaid.png"],
+        "preDelay": 0,
+        "next": []
+    },
+    "ReopenUseMedicine": {
+        "baseTask": "UseMedicine",
+        "template": "UseMedicine.png",
+        "reduceOtherTimes": [],
+        "next": []
+    },
+    "ReopenStone": {
+        "baseTask": "UseStone",
+        "template": "UseStone.png",
+        "next": []
+    },
+    "ReopenNoStone": {
+        "baseTask": "NoStone",
+        "template": "NoStone.png",
+        "next": []
+    },
+    "ReopenTeam": {
+        "baseTask": "StartButton2",
+        "template": ["StartButton2.png", "StartButton2Adverse.png", "BattleStartRaid.png"],
+        "reduceOtherTimes": [],
+        "next": ["ReopenWait"]
+    },
+    "ReopenWait": {
+        "algorithm": "JustReturn",
+        "postDelay": 3000,
+        "maxTimes": 380,
+        "next": ["ReopenFailed", "ReopenError", "ReopenLevelUp", "ReopenEnd", "ReopenWait"]
+    },
+    "ReopenFailed": {
+        "baseTask": "FightMissionFailed",
+        "action": "DoNothing",
+        "preDelay": 0,
+        "next": [],
+        "onErrorNext": [],
+        "exceededNext": []
+    },
+    "ReopenError": {
+        "baseTask": "PrtsErrorConfirm",
+        "template": "PrtsErrorConfirm.png",
+        "next": []
+    },
+    "ReopenAbandon": {
+        "baseTask": "AbandonAction",
+        "template": "AbandonAction.png",
+        "rectMove": [365, 18, 155, 40],
+        "reduceOtherTimes": [],
+        "postDelay": 1500,
+        "next": []
+    },
+    "ReopenMapCheck": {
+        "baseTask": "ReturnButton",
+        "template": ["Return.png", "Return-White.png"],
+        "action": "DoNothing",
+        "postDelay": 500,
+        "next": []
+    },
+    "ReopenMapTarget": {
+        "baseTask": "ClickStageName",
+        "action": "DoNothing",
+        "fullMatch": true,
+        "next": []
+    },
+    "ReopenDismissFailed": {
+        "baseTask": "FightMissionFailed",
+        "preDelay": 1500,
+        "postDelay": 1800,
+        "maxTimes": 2,
+        "next": ["StageDetailOpened", "ReopenExitFailure", "#self", "ReopenMapCheck"],
+        "onErrorNext": [],
+        "exceededNext": []
+    },
+    "ReopenExitFailure": {
+        "baseTask": "ReopenEnd",
+        "template": "EndOfAction.png",
+        "action": "ClickRect",
+        "specificRect": [1260, 100, 10, 10],
+        "maxTimes": 8,
+        "next": ["StageDetailOpened", "#self", "ReopenMapCheck"]
+    },
+    "ReopenLevelUp": {
+        "baseTask": "CheckLevelUp",
+        "template": "CheckLevelUp.png",
+        "maxTimes": 2,
+        "next": ["ReopenWait"]
+    },
+    "ReopenEnd": {
+        "baseTask": "EndOfAction",
+        "template": "EndOfAction.png",
+        "postDelay": 1200,
+        "next": []
+    },
     "SS-OpenOcr": {
         "Doc": "base_task",
         "action": "ClickSelf",

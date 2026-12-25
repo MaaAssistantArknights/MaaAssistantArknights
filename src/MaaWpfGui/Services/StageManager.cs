@@ -98,6 +98,17 @@ public class StageManager
 
     public IReadOnlyDictionary<string, SideStoryActivity> ActivityList => _activityList.AsReadOnly();
 
+    // 只接受当前客户端已开放的复刻条目，不能用普通活动的前缀推断。
+    public StageInfo? GetOpenReopenStage()
+    {
+        var candidates = _stages.Values
+            .Where(s => !s.IsHidden && s.Activity is { BeingOpen: true } && SideStoryReopenRegex.IsMatch(s.Value))
+            .DistinctBy(s => s.Value, StringComparer.OrdinalIgnoreCase)
+            .Take(2)
+            .ToArray();
+        return candidates.Length == 1 ? candidates[0] : null;
+    }
+
     /// <summary>
     /// 关卡与活动数据重载完成（本地缓存加载或 OTA 更新后触发）。
     /// 可能在非 UI 线程触发，监听方自行处理线程上下文。

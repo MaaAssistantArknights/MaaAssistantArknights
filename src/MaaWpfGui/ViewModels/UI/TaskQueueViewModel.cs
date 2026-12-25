@@ -2653,7 +2653,16 @@ public class TaskQueueViewModel : Screen
 
             try
             {
-                var (isSuccess, taskIds) = SerializeTask(item);
+                var (isSuccess, taskIds) = item is FightTask { AutoReopen: true } rerun
+                    ? await FightTaskUserControlModel.SerializeReopenAsync(rerun)
+                    : SerializeTask(item);
+                if (_runningState.GetStopping() || _runningState.Idle)
+                {
+                    Instances.AsstProxy.AsstStop();
+                    SetStopped();
+                    return;
+                }
+
                 switch (isSuccess)
                 {
                     case true:

@@ -1,6 +1,11 @@
 #pragma once
 #include "Task/AbstractTask.h"
 
+#include <mutex>
+#include <optional>
+#include <unordered_map>
+#include <vector>
+
 namespace asst
 {
 class SideStoryReopenTask final : public AbstractTask
@@ -11,6 +16,18 @@ public:
     virtual ~SideStoryReopenTask() noexcept override = default;
 
     void set_sidestory_name(std::string sidestory_name);
+    void set_reopen_options(
+        bool full,
+        std::vector<std::string> completed,
+        std::string mission_entry,
+        std::string ex_entry,
+        std::unordered_map<std::string, std::string> copilots,
+        bool use_support,
+        bool auto_search);
+
+    void set_roster(json::array roster) { m_roster = std::move(roster); }
+
+    bool receive_search_result(const std::string& key, std::string filename);
     void set_medicine(int medicine);
     void set_expiring_medicine(int expiring_medicine);
     void set_stone(int stone);
@@ -38,6 +55,27 @@ private:
     bool activate_prts();
     bool fight(bool use_medicine, bool use_stone);
     void clear();
+    bool run_full_reopen();
+    bool scan_missions(const std::vector<struct ReopenStage>& stages, std::vector<std::string>& pending);
+    bool enter_ex(bool from_lobby);
+    bool enter_formation(const std::string& code, bool raid, bool proxy);
+    bool confirm_reopen_difficulty(const ReopenStage& stage);
+    bool restore_reopen_stage(const ReopenStage& stage, const std::string& screen);
+    bool leave_failed_battle(const ReopenStage& stage, bool abandon);
+    bool leave_failed_formation(const ReopenStage& stage);
+    bool run_reopen_copilot(const ReopenStage& stage, const std::string& filename, bool& missing);
+    std::string search_copilot(const std::string& key, const std::vector<std::string>& excluded);
+    bool m_auto_search = false;
+    json::array m_roster;
+    std::mutex m_search_mutex;
+    std::string m_search_stage;
+    std::optional<std::string> m_search_result;
+    bool m_full_reopen = false;
+    std::vector<std::string> m_completed;
+    std::string m_mission_entry;
+    std::string m_ex_entry;
+    std::unordered_map<std::string, std::string> m_copilots;
+    bool m_use_support = false;
 
     std::string m_sidestory_name; // 活动名简称：IC、CW等
     int m_medicine = 0;

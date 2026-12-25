@@ -78,9 +78,6 @@ public partial class CopilotViewModel : Screen
     /// 输入框逐字符推送时，用于取消上一轮仍在途的解析/网络请求的令牌源
     /// </summary>
     private CancellationTokenSource? _updateFilenameCts;
-    private const string CopilotIdPrefix = "maa://";
-    private const string CopilotNewIdPrefix = "prts://"; // 新格式前缀，prts://12345 为作业，prts://s12345 为作业集
-    private const string CopilotNewSetIdPrefix = "prts://s"; // 新格式作业集前缀
     private static readonly string _tempCopilotFile = Path.Combine(CacheDir, "_temp_copilot.json");
 
     // VideoRecognition 已不支持：仅保留 json 作业
@@ -404,74 +401,6 @@ public partial class CopilotViewModel : Screen
     private static bool IsCopilotCode(string value)
     {
         return TryParseCopilotCode(value, out _, out _);
-    }
-
-    /// <summary>
-    /// 作业站代码类型
-    /// </summary>
-    private enum CopilotCodeType
-    {
-        /// <summary>不是作业站代码</summary>
-        None,
-
-        /// <summary>单个作业</summary>
-        Copilot,
-
-        /// <summary>作业集</summary>
-        CopilotSet,
-    }
-
-    /// <summary>
-    /// 解析作业站代码，识别所有已知格式并提取数字 ID
-    /// </summary>
-    /// <param name="input">原始输入（maa://12345、prts://12345、prts://s12345、s12345、12345）</param>
-    /// <param name="type">解析出的类型</param>
-    /// <param name="id">提取的数字 ID</param>
-    /// <returns>是否成功解析</returns>
-    private static bool TryParseCopilotCode(string input, out CopilotCodeType type, out int id)
-    {
-        type = CopilotCodeType.None;
-        id = 0;
-
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return false;
-        }
-
-        // 带前缀的格式（从长到短匹配，避免 prts://s 被 prts:// 抢先）
-        if (input.StartsWith(CopilotNewSetIdPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            type = CopilotCodeType.CopilotSet;
-            return int.TryParse(input[CopilotNewSetIdPrefix.Length..], out id);
-        }
-
-        if (input.StartsWith(CopilotNewIdPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            type = CopilotCodeType.Copilot;
-            return int.TryParse(input[CopilotNewIdPrefix.Length..], out id);
-        }
-
-        if (input.StartsWith(CopilotIdPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            type = CopilotCodeType.Copilot;
-            return int.TryParse(input[CopilotIdPrefix.Length..], out id);
-        }
-
-        // s12345 格式作业集
-        if (input.Length > 1 && (input[0] is 's' or 'S') && int.TryParse(input[1..], out id))
-        {
-            type = CopilotCodeType.CopilotSet;
-            return true;
-        }
-
-        // 纯数字，默认当单个作业
-        if (int.TryParse(input, out id))
-        {
-            type = CopilotCodeType.Copilot;
-            return true;
-        }
-
-        return false;
     }
 
     private bool _form;

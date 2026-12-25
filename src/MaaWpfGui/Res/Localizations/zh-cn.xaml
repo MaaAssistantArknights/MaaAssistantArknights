@@ -435,8 +435,27 @@
     <system:String x:Key="Asst.Fight.MissionFailedAndStop">代理失败次数已达上限，任务已停止</system:String>
     <system:String x:Key="Asst.Fight.MissionStart">已开始行动</system:String>
     <system:String x:Key="Asst.Fight.MissionStartSummary">开始行动 {0} 次, -{1}理智</system:String>
+    <system:String x:Key="Asst.Fight.ReopenBattleFailed">未确认通关，请检查理智、代理记录和结算。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotFailed">作业执行未完成，请检查作业、阵容、助战和结算。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotReady">已匹配作业</system:String>
+    <system:String x:Key="Asst.Fight.ReopenCopilotStart">正在使用作业自动编队</system:String>
+    <system:String x:Key="Asst.Fight.ReopenDefeatSkipped">作战失败，已退出并跳过本关，本轮不再重试。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenEXEntryMissing">找不到 EX 入口，请填写活动首页的 EX 区域名。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationRetry">编队未满足要求，尝试下一份作业。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenFormationSkipped">没有可用的替代阵容，已跳过本关。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenInvalidCopilot">请检查作业是否重复、关卡和难度是否匹配。仅支持单份作业代码或 JSON 文件。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionFailed">无法确认活动任务，请检查任务入口和列表。已停止，未开始作战。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionScanned">奖励页确认待打关卡数</system:String>
+    <system:String x:Key="Asst.Fight.ReopenMissionUnknown">未识别奖励状态，跳过并请手动核对</system:String>
+    <system:String x:Key="Asst.Fight.ReopenNoProxy">无法代理且没有匹配作业，已跳过。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenProxyRetry">代理失败，改用作业。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenRosterEmpty">未识别到干员，已停用本次自动查找。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSanityShort">理智不足或未能安全补充，已停止。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearchFailed">作业查询失败，本关跳过。</system:String>
+    <system:String x:Key="Asst.Fight.ReopenSearching">正在搜索匹配作业</system:String>
     <system:String x:Key="Asst.Fight.SanityReport">理智将在 {DateTime} 回满。({TimeDiff} 后)</system:String>
     <system:String x:Key="Asst.Fight.StageQueue">关卡队列:</system:String>
+    <system:String x:Key="Asst.Fight.StageQueueStageNotFound">未找到关卡</system:String>
     <system:String x:Key="Asst.Fight.StoneUsed">已使用源石</system:String>
     <system:String x:Key="Asst.Fight.StoneUsedTimes" xml:space="preserve">石: {0}  </system:String>
     <system:String x:Key="Asst.Fight.TheEx">无奖励关卡，已停止</system:String>
@@ -2222,6 +2241,19 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Tip">默认 ｢{key=TaskQueue.Fight.UseOriginitePrime}｣ 仅生效一次；勾选后其状态将保存，左键可正常切换，右键选中时仍仅生效一次</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave.Warning">该功能属于危险功能。按下 ｢{key=Common.Confirm}｣ 键即视为你了解并愿意承担可能出现的风险。</system:String>
     <system:String x:Key="TaskQueue.Fight.AssignedMaterial">指定材料</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen">自动复刻</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Codes">每行一份，如 prts://112368。普通关和 EX 无代理时使用对应作业，EX-8 突袭优先用作业。作业会自动编队。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Entry.Tip">默认留空。找不到入口时，填写活动首页上对应的按钮文字。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.ExEntry">EX 区域名（可选）</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Medicine">理智不足时吃理智药</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.MissionEntry">任务奖励入口名（可选）</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Progress">{0} · {1} · 已完成 {2} 关</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Raid">选择本地作业 JSON</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Reset">重置本期进度</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search">无代理或代理失败时自动找作业</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Search.Tip">每轮先识别一次干员，会增加用时。无代理或代理失败后，每关最多尝试 3 份不同的作业。仅向作业站查询关卡代号，在本机匹配阵容。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Tip">仅打奖励页确认未完成的关卡。理智药按本次任务累计，额度用尽即停，不碎石。</system:String>
+    <system:String x:Key="TaskQueue.Fight.AutoReopen.Unavailable">未找到唯一开放的复刻活动，跳过本任务。</system:String>
     <system:String x:Key="TaskQueue.Fight.CandidateStages">候选关卡</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet">博朗台模式</system:String>
     <system:String x:Key="TaskQueue.Fight.DrGrandet.Tip">在恢复理智确认界面等待，直到当前的 1 点理智恢复完成再立即确认。</system:String>

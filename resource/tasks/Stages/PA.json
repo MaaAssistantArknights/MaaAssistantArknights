@@ -1,4 +1,29 @@
 {
+    "PA-ReopenOpen": {
+        "algorithm": "JustReturn",
+        "next": ["PA-ReopenOpenOcr", "PA-ReopenOpenTemplate"]
+    },
+    "PA-ReopenOpenOcr": {
+        "baseTask": "PA-OpenOcr",
+        "next": []
+    },
+    "PA-ReopenOpenTemplate": {
+        "baseTask": "PA-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": []
+    },
+    "PA-ReopenMission": {
+        "baseTask": "ReopenMissionEntry",
+        "text": ["临时听证会"]
+    },
+    "PA-ReopenNormal": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["告别天真年代"]
+    },
+    "PA-ReopenEX": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["踏入新生黎明"]
+    },
     "PA-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["PA-OpenOcr", "PA-Open"]

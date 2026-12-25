@@ -158,6 +158,10 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 - **別傳**：支援 `OF-1` / `OF-F3`。
 - **當期 SideStory 活動**：支援全部普通關（第一期關卡）。可存取 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 查看當期活動與推薦關卡列表。新活動若未隨本體發版，需額外載入 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 中的活動入口導航。
 - **復刻 SideStory 活動**：輸入 `SSReopen-<關卡前綴>` ，可一次性刷完該活動的全部普通關，如 `SSReopen-IC`。
+- 自動復刻使用 `SSReopen-UR-All`（將 `UR` 換成當期復刻前綴）。對支援的陸服活動先掃描任務，只執行確認未完成的普通關、EX 關及 EX-8 突襲各一次。無法辨識時略過。可用 `reopen_mission_entry` 指定任務入口文字。`medicine` 限制本次任務總用藥量（預設 0），不使用源石或額外臨期藥。理智不足且無法補充時停止。回呼 `ReopenMissionScanned` 傳回 `pending`、`completed`、`unknown` 三組關卡代號。選填的 `reopen_completed` 是已完成關卡的字串陣列，如 `["UR-1", "UR-EX-8", "UR-EX-8-Raid"]`，依 `ReopenStageCompleted` 回呼的 `details.stage_code` 儲存。可用 `reopen_ex_entry` 指定 EX 入口文字，或用 `reopen_raid_file` 指定本機突襲作業路徑，改用自動編隊與作業執行突襲。
+- 用 `reopen_copilots` 將關卡代號對應至本機作業路徑，例如 `{"UR-EX-8-Raid": "raid.json"}`。普通關與 EX 無代理時使用對應作業，EX-8 突襲優先使用指定作業。無代理且無對應作業時略過。開啟 `reopen_use_support` 後，自動編隊只缺一組幹員時會嘗試借助戰。WPF 可逐行輸入單份作業代碼，介面會下載並傳入本機路徑。
+- 選填的 `reopen_auto_search`（預設關閉）會在每次任務前辨識幹員。無代理且未指定作業時觸發 `ReopenCopilotRequest`，包含 `stage_code`、`own_opers` 及 `use_support`。呼叫端應在 30 秒內對同一任務呼叫 `AsstSetTaskParams`，傳入 `{"reopen_search_result":{"stage_code":"UR-8","filename":"copilot.json"}}`。找不到作業時傳空檔名。WPF 僅以關卡代號查詢作業站，在本機依精英化、等級與潛能比對，優先使用自有幹員。
+- 代理失誤時放棄行動。開啟 `reopen_auto_search` 後，無代理或代理失敗（`ReopenProxyRetry`）時，每關每種難度最多嘗試 3 份不同作業，指定作業優先且計入上限。`ReopenCopilotRequest` 的 `details.exclude_filenames` 列出已嘗試的檔案，呼叫端應排除對應作業。`ReopenCopilotStart` 傳回 `attempt` 和 `limit`。編隊確定缺員（`ReopenFormationRetry`）或戰敗並確認返回原關後才換作業。無可用作業或達到上限時跳關（`ReopenNoProxy`、`ReopenFormationSkipped` 或 `ReopenDefeatSkipped`），不計為完成。理智無法補充或畫面不明時停止。
 
 :::  
 ::: field medicine  

@@ -12,19 +12,57 @@
 // </copyright>
 
 #nullable enable
+using System;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Configuration.Single.MaaTask;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Main;
 using MaaWpfGui.Models;
+using Newtonsoft.Json.Linq;
 using static MaaWpfGui.Helper.Instances.Data;
 
 namespace MaaWpfGui.ViewModels.UserControl.TaskQueue;
 
 public partial class FightTaskUserControlModel
 {
+    private static async Task SearchReopenCopilotAsync(AsstSubTaskMsg msg, string stage)
+    {
+        var queue = Instances.TaskQueueViewModel;
+        var filename = string.Empty;
+        try
+        {
+            queue.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenSearching") + " " + stage, UiLogColor.Info);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(24));
+            if (msg.Details?["own_opers"] is JArray roster)
+            {
+                var match = await ReopenCopilotSearch.FindAsync(stage, roster, msg.Details.Value<bool>("use_support"), timeout.Token,
+                    msg.Details["exclude_filenames"]?.ToObject<string[]>());
+                if (match != null && !Instance._runningState.Idle && !Instance._runningState.GetStopping())
+                {
+                    filename = match.Filename;
+                    var support = match.Support == null ? string.Empty : $" · {LocalizationHelper.GetString("Copilot.SupportUnitUsage")} {match.Support}";
+                    queue.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenCopilotReady") + $" {stage} · prts://{match.Id}{support}", UiLogColor.Info);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Serilog.Log.Warning(e, "Failed to select a rerun script for {Stage}", stage);
+            queue.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenSearchFailed") + " " + stage, UiLogColor.Warning);
+        }
+
+        if (!Instance._runningState.Idle && !Instance._runningState.GetStopping())
+        {
+            Instances.AsstProxy.AsstSetTaskParamsEncoded(msg.TaskId, new JObject {
+                ["reopen_search_result"] = new JObject { ["stage_code"] = stage, ["filename"] = filename },
+            });
+        }
+    }
+
     private static void ProcSubTaskMsg(AsstMsg type, AsstSubTaskMsg? msg)
     {
         if (type != AsstMsg.SubTaskExtraInfo || msg is null)
@@ -34,6 +72,68 @@ public partial class FightTaskUserControlModel
 
         switch (msg.What)
         {
+            case "ReopenMissionScanned":
+                if (Instance.GetConfigByTaskId<FightTask>(msg.TaskId) is { AutoReopen: true } scanned)
+                {
+                    scanned.ReopenCompleted = msg.Details?["completed"]?.ToObject<string[]>()?.ToList() ?? [];
+                    Instance.NotifyOfPropertyChange(nameof(ReopenSummary));
+                    var unknown = msg.Details?["unknown"]?.ToObject<string[]>() ?? [];
+                    if (unknown.Length > 0)
+                    {
+                        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenMissionUnknown") + " " + string.Join(", ", unknown), UiLogColor.Warning);
+                    }
+
+                    var pending = msg.Details?["pending"]?.ToObject<string[]>() ?? [];
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenMissionScanned") + $" {pending.Length}  " + string.Join(", ", pending), UiLogColor.Info);
+                }
+
+                break;
+
+            case "ReopenStageCompleted":
+                if (msg.Details?["stage_code"]?.ToString() is { Length: > 0 } code &&
+                    Instance.GetConfigByTaskId<FightTask>(msg.TaskId) is { AutoReopen: true } fight &&
+                    !fight.ReopenCompleted.Contains(code))
+                {
+                    fight.ReopenCompleted = [.. fight.ReopenCompleted, code];
+                    Instance.NotifyOfPropertyChange(nameof(ReopenSummary));
+                    Instances.TaskQueueViewModel.AddLog($"{LocalizationHelper.GetString("Asst.Fight.StageQueue")} {code} - 3 ★", UiLogColor.Info);
+                }
+
+                break;
+
+            case "ReopenProxyRetry":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenProxyRetry") + $" {msg.Details?["stage_code"]}", UiLogColor.Info);
+                break;
+
+            case "ReopenCopilotRequest":
+                if (msg.Details?["stage_code"]?.ToString() is { Length: > 0 } stage)
+                {
+                    _ = SearchReopenCopilotAsync(msg, stage);
+                }
+
+                break;
+
+            case "ReopenCopilotStart":
+                var attempt = msg.Details?.Value<int>("attempt") ?? 0;
+                var limit = msg.Details?.Value<int>("limit") ?? 0;
+                var count = limit > 1 && attempt > 0 ? $" ({attempt}/{limit})" : string.Empty;
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Fight.ReopenCopilotStart") + $" {msg.Details?["stage_code"]}" + count, UiLogColor.Info);
+                break;
+
+            case "ReopenFormationRetry":
+            case "ReopenFormationSkipped":
+            case "ReopenDefeatSkipped":
+            case "ReopenRosterEmpty":
+            case "ReopenCopilotFailed":
+            case "ReopenNoProxy":
+            case "ReopenSanityShort":
+            case "ReopenMissionFailed":
+            case "ReopenEXEntryMissing":
+            case "ReopenBattleFailed":
+            case "StageQueueStageNotFound":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString($"Asst.Fight.{msg.What}") + $" {msg.Details?["stage_code"]}", UiLogColor.Warning);
+                break;
+
             case "UseMedicine":
                 var report = msg.Details?.ToObject<MedicineUsingInfo>();
                 if (report is null)
@@ -85,7 +185,7 @@ public partial class FightTaskUserControlModel
                         }
 
                         var task = Instance.GetConfigByTaskId<FightTask>(msg.TaskId);
-                        if (task is not null && task.EnableTimesLimit != false && FightReport.IsFinished && FightReport.TimesFinished < task.TimesLimit)
+                        if (task is { AutoReopen: false } && task.EnableTimesLimit != false && FightReport.IsFinished && FightReport.TimesFinished < task.TimesLimit)
                         {
                             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("Asst.Fight.TimesUnused", FightReport.TimesFinished, FightReport.Series, FightReport.TimesFinished + FightReport.Series, task.TimesLimit), UiLogColor.Warning);
                         }

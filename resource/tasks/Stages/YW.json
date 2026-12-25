@@ -1,4 +1,29 @@
 {
+    "YW-ReopenOpen": {
+        "algorithm": "JustReturn",
+        "next": ["YW-ReopenOpenOcr", "YW-ReopenOpenTemplate"]
+    },
+    "YW-ReopenOpenOcr": {
+        "baseTask": "YW-OpenOcr",
+        "next": []
+    },
+    "YW-ReopenOpenTemplate": {
+        "baseTask": "YW-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": []
+    },
+    "YW-ReopenMission": {
+        "baseTask": "ReopenMissionEntry",
+        "text": ["打捞方案"]
+    },
+    "YW-ReopenNormal": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["雷亚-伊比利亚", "雷亚伊比利亚", "雷亚"]
+    },
+    "YW-ReopenEX": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["我们的伊比利亚"]
+    },
     "YW-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["YW-OpenOcr", "YW-Open"]

@@ -1,4 +1,29 @@
 {
+    "ME-ReopenOpen": {
+        "algorithm": "JustReturn",
+        "next": ["ME-ReopenOpenOcr", "ME-ReopenOpenTemplate"]
+    },
+    "ME-ReopenOpenOcr": {
+        "baseTask": "ME-OpenOcr",
+        "next": []
+    },
+    "ME-ReopenOpenTemplate": {
+        "baseTask": "ME-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": []
+    },
+    "ME-ReopenMission": {
+        "baseTask": "ReopenMissionEntry",
+        "text": ["古典戏剧集"]
+    },
+    "ME-ReopenNormal": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["神殿仪式"]
+    },
+    "ME-ReopenEX": {
+        "baseTask": "ReopenEXEntry",
+        "text": ["街头戏剧"]
+    },
     "ME-OpenOpt": {
         "algorithm": "JustReturn",
         "next": ["ME-OpenOcr", "ME-Open"]
