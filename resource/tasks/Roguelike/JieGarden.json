@@ -2497,13 +2497,12 @@
         "roi": [0, 60, 1280, 575],
         "postDelay": 0
     },
-    "JieGarden@Roguelike@CoppersRecast-MacroNodeTap": {
-        "Doc": "回地图后**自己**点开常乐节点（不经过路由插件）。只认常乐的单模板扫描 + ClickSelf 直接点节点中心；roi 与 JieGarden@RoguelikeRoutingNodeAnalyze_BoskyPassage 一致。全量 12 个模板要 7 秒，这里单模板约 0.6 秒。postDelay 500 是等节点被选中后右侧「进入」浮出来。next 显式置空，绝不接上游链条。",
+    "JieGarden@Roguelike@CoppersRecast-MacroMapCheck": {
+        "Doc": "回节点地图后的可见性检查：只认常乐图标、不点击（DoNothing）。点哪颗节点由插件按路由记下来的当前节点像素（curr_pos）直接点击，不再让整图单模板匹配替它挑——地图上同时有两颗常乐时，整图匹配的分数排序会把另一颗排在前面，结果把本轮投币的节点换成另一颗（20261225「解锁另外一个常乐后老是走到那里」）。单模板约 0.6 秒，全量 12 个模板要 7 秒。next 显式置空，绝不接上游链条。",
         "algorithm": "MatchTemplate",
         "template": ["JieGarden@RoguelikeMapNode-Playtime.png"],
         "roi": [0, 60, 1280, 575],
-        "action": "ClickSelf",
-        "postDelay": 500,
+        "action": "DoNothing",
         "next": []
     },
     "JieGarden@Roguelike@CoppersRecast-MacroNodeEnter": {

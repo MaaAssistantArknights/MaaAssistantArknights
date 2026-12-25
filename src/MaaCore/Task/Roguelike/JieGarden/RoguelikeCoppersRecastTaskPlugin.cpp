@@ -4,6 +4,8 @@
 #include <string_view>
 
 #include "Config/TaskData.h"
+#include "Common/AsstTypes.h"
+#include "Controller/Controller.h"
 #include "Task/ProcessTask.h"
 #include "Task/Roguelike/Map/RoguelikeBoskyPassageMap.h"
 #include "Utils/Logger.hpp"
@@ -21,11 +23,13 @@ constexpr std::string_view TapTask = "JieGarden@Roguelike@CoppersRecast-Tap";
 // 客户端会当成一次任务失败（弹提示、计入「任务失败」成就），一轮探测能刷好几条。
 // 把占位任务排在最后，探针永远「成功」，靠 get_last_task_name() 判断真正命中的是哪一个。
 constexpr std::string_view ProbeMissTask = "JieGarden@Roguelike@CoppersRecast-ProbeMiss";
-// 回地图后自己重进常乐节点用到的四个任务。它们都是「上游任务的截断副本」：
+// 回地图后重进常乐节点用到的任务。它们都是「上游任务的截断副本」：
 // 用 baseTask 继承识别参数（模板/roi/算法/点击动作），但 next 显式写成 []，
 // 免得把路由/遭遇插件的后续链条一起拖起来——StageEncounterJudgeOption 的兜底是
 // ExitThenAbandon，一旦接上去就会真的退出并放弃这一局。
-constexpr std::string_view NodeTapTask = "JieGarden@Roguelike@CoppersRecast-MacroNodeTap";
+// MapCheckTask 只认不点：点哪颗节点由插件按路由记下来的当前节点像素（curr_pos）直接点击，
+// 不能再用「整图扫常乐模板 + ClickSelf」——地图上有两颗常乐时，分数最高的往往不是本轮该进的那颗。
+constexpr std::string_view MapCheckTask = "JieGarden@Roguelike@CoppersRecast-MacroMapCheck";
 constexpr std::string_view NodeEnterTask = "JieGarden@Roguelike@CoppersRecast-MacroNodeEnter";
 constexpr std::string_view NodeTap1Task = "JieGarden@Roguelike@CoppersRecast-MacroNodeTap1";
 constexpr std::string_view NodeTap2Task = "JieGarden@Roguelike@CoppersRecast-MacroNodeTap2";
@@ -404,18 +408,36 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::reopen_node()
     // 先把这个格子重新标成「未访问」：路由插件点完就记成已访问，
     // 不放开的话它会跳过常乐去点优先级更低的邻居节点。
     auto& bosky_map = RoguelikeBoskyPassageMap::get_instance();
-    bosky_map.set_unvisited(bosky_map.get_curr_pos());
+    const size_t target = bosky_map.get_curr_pos();
+    const int tx = bosky_map.get_node_x(target);
+    const int ty = bosky_map.get_node_y(target);
+    bosky_map.set_unvisited(target);
+
+    // 要重进的节点就是路由插件本轮选中的 curr_pos（常乐，实测像素已知）。
+    // 以前这里是用整图单模板扫描（CoppersRecast-MacroNodeTap）让匹配器自己挑一颗常乐点，
+    // 地图上同时出现两颗常乐时（解锁了另一个常乐节点）分数排序会把另一颗排在前面，
+    // 于是「老是走到那里」：进的是另一颗常乐的事件，等不到钱卡面板、8 次重试全败、停任务。
+    RoguelikeBoskyPassageMap::BoskyPassageMapConfig bosky_config;
+    if (const TaskPtr config_task = Task.get("JieGarden@RoguelikeRoutingConfig_BoskyPassage")) {
+        bosky_config = config_task->special_params;
+    }
+    const auto [px, py] = bosky_map.get_node_click_point(target, bosky_config);
+    if (px < 0 || py < 0) {
+        LogError << __FUNCTION__ << "| invalid click point for node" << target << "(" << tx << "," << ty << ")";
+        return false;
+    }
 
     for (int attempt = 1; attempt <= ReopenAttempts; ++attempt) {
         if (need_exit()) {
             return false;
         }
 
-        // ① 在地图上点常乐节点。单模板扫描 + ClickSelf，全程不经过路由插件。
-        ProcessTask tap(*this, { std::string(NodeTapTask), std::string(ProbeMissTask) });
-        tap.set_retry_times(0);
-        tap.run();
-        if (std::string_view(tap.get_last_task_name()) != NodeTapTask) {
+        // ① 先确认人真的回到了节点地图：单模板扫一眼常乐图标（只认不点）。
+        //    认不到就说明还停在结果插画/剧情上，点地图坐标只会点空。
+        ProcessTask map_check(*this, { std::string(MapCheckTask), std::string(ProbeMissTask) });
+        map_check.set_retry_times(0);
+        map_check.run();
+        if (std::string_view(map_check.get_last_task_name()) != MapCheckTask) {
             LogWarn << __FUNCTION__ << "| attempt" << attempt << "| no playtime node recognised on the map";
             // 慢链收尾时可能还停在结果插画上，此时地图不可见，扫不到节点。
             // 点一下中心把插画推掉再扫；整轮最多两次，绝不连点。
@@ -430,7 +452,14 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::reopen_node()
             continue;
         }
 
-        // ② 点右侧「进入」，再点两下中心把选项推出来——路由插件当初走通的就是这两步。
+        // ② 点回当前节点（curr_pos）本身；像素由路由插件识别到它时实测记录，
+        //    get_node_click_point 给的正是节点图标中心。postDelay 500 等右侧「进入」浮出。
+        LogInfo << __FUNCTION__ << "| attempt" << attempt << "| click current node" << target << "(" << tx << "," << ty
+                << ") at (" << px << "," << py << ")";
+        ctrler()->click(Point(px, py));
+        sleep(500);
+
+        // ③ 点右侧「进入」，再点两下中心把选项推出来——路由插件当初走通的就是这两步。
         ProcessTask enter(*this, { std::string(NodeEnterTask), std::string(ProbeMissTask) });
         enter.set_retry_times(0);
         enter.run();
@@ -439,9 +468,10 @@ bool asst::RoguelikeCoppersRecastTaskPlugin::reopen_node()
         judge_click.set_retry_times(0);
         judge_click.run();
 
-        // ③ 面板真的回来了才算重进成功
+        // ④ 面板真的回来了才算重进成功
         if (wait_for_panel(false)) {
-            LogInfo << __FUNCTION__ << "| reopened the playtime node on attempt" << attempt;
+            LogInfo << __FUNCTION__ << "| reopened the playtime node" << target << "(" << tx << "," << ty
+                    << ") on attempt" << attempt;
             return true;
         }
         LogWarn << __FUNCTION__ << "| attempt" << attempt << "| the panel did not come back";
