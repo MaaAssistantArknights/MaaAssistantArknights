@@ -1,4 +1,8 @@
 {
+    "BlackFlow@Roguelike@BattleStageNameReplace": {
+        "algorithm": "OcrDetect",
+        "ocrReplace": [["Hunting Grounds of the Far North", "远北猎场"]]
+    },
     "BlackFlow@Roguelike@ChooseDifficultyConfirm": {
         "text": ["Choice"]
     },

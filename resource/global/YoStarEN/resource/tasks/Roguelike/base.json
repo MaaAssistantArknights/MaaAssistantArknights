@@ -40,7 +40,6 @@
             ["Tactical Fortification", "堡垒战术分队"],
             ["Tactical Ranged", "远程战术分队"],
             ["Tactical Destruction", "破坏战术分队"],
-            ["Root Research Squad", "本源研修分队"],
             ["Research Squad", "研究分队"],
             ["First-Class Squad", "高规格分队"],
             ["Mind Over Matter Squad", "心胜于物分队"],
@@ -60,12 +59,7 @@
             ["Top Gun Squad", "专业人士分队"],
             ["Special Squad", "特勤分队"],
             ["High Ground Breaching Squad", "高台突破分队"],
-            ["Low Ground Breaching Squad", "地面突破分队"],
             ["Ground Breaching Squad", "地面突破分队"],
-            ["Civilization Advancement Squad", "文明开化分队"],
-            ["Pioneer Squad", "开拓者分队"],
-            ["Supertrader Squad", "多边贸易分队"],
-            ["Geological Investigation Squad", "地质调查分队"],
             ["Tourist Squad", "游客分队"],
             ["Sui Regulator Squad", "司岁台分队"],
             ["Tianshi Bureau Squad", "天师府分队"],
@@ -74,7 +68,13 @@
             ["Sui's Shadow Squad", "岁影回音分队"],
             ["Proxy Squad", "代理人分队"],
             ["Knowledge Squad", "知学分队"],
-            ["Merchant Squad", "商贾分队"]
+            ["Merchant Squad", "商贾分队"],
+            ["^Root 研究分队$", "本源研修分队"],
+            ["^Low 地面突破分队$", "地面突破分队"],
+            ["^Civilization Advancement Squad$", "文明开化分队"],
+            ["^Pioneer Squad$", "开拓者分队"],
+            ["^Supertrader Squad$", "多边贸易分队"],
+            ["^Geological Investigation Squad$", "地质调查分队"]
         ]
     },
     "RoguelikeFormationOcr": {
@@ -86,7 +86,7 @@
     "RoguelikeSettlementOcr-Difficulty": {
         "ocrReplace": [
             ["Ca1m", "Calm"],
-            ["Secur1tyC1earance", "0"],
+            ["^Secur1tyC1earance$", "0"],
             ["^[^\\d]+(?=\\d+$)", ""],
             ["^[^\\d]+$", "0"]
         ]
@@ -1128,7 +1128,7 @@
             "20"
         ],
         "ocrReplace": [
-            ["Security Clearance", "0"],
+            ["^Security Clearance$", "0"],
             ["[Oo]", "0"],
             ["[Ii]", "1"],
             ["[Ll]", "1"],
