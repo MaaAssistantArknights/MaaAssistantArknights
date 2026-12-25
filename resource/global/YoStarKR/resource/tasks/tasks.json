@@ -387,12 +387,6 @@
         "Doc": "结算界面关卡名 OCR 纠错，数据体在 tasks/hotfix/ocr_replace.json（BattleStageNameHotfix），随资源更新分发",
         "baseTask": "BattleStageNameHotfix"
     },
-    "BattleOperName": {
-        "roi": [5, 177, 280, 37]
-    },
-    "SSSBattleOperName": {
-        "roi": [0, 105, 300, 31]
-    },
     "BattleQuickFormationClear": {
         "docs": "Added as Vector Breakthrough formation clear differs from normal formation clear",
         "template": ["BattleQuickFormationClear.png", "BattleQuickFormationClear2.png"]
@@ -424,6 +418,12 @@
     },
     "BattleStartSimulationForTwo": {
         "text": ["시작", "시뮬레이션"]
+    },
+    "BattleOperName": {
+        "roi": [5, 177, 280, 37]
+    },
+    "SSSBattleOperName": {
+        "roi": [0, 105, 300, 31]
     },
     "StageDrops-TimesCheck": {
         "text": ["연속", "대리", "지휘"]
