@@ -80,6 +80,48 @@ icon: game-icons:prisoner
                 "name": "桃金娘",
                 "skill": 1
             }
+        ],
+        // 幹員組合優先級，選填，優先於按職業優先級選人
+        // 每個組合由 name、count、required、optional 組成；required 中的幹員必須全部滿足，optional 按從上到下順序補足到 count 人
+        // 組合成員可來自待選工具人或已在核心幹員中的幹員（核心幹員直接計入組合人數，不佔用工具人名額）
+        // 組合整體必須滿足 tool_men 的各職業數量限制與工具人練度限制，否則跳過該組合，回退正常選人
+        "combos": [
+            {
+                "name": "天有四時",
+                "count": 4,
+                "required": [
+                    {
+                        "name": "黍",
+                        "skill": 1
+                    }
+                ],
+                "optional": [
+                    {
+                        "name": "年",
+                        "skill": 2
+                    },
+                    {
+                        "name": "夕",
+                        "skill": 2
+                    },
+                    {
+                        "name": "令",
+                        "skill": 2
+                    },
+                    {
+                        "name": "重岳",
+                        "skill": 2
+                    },
+                    {
+                        "name": "余",
+                        "skill": 2
+                    },
+                    {
+                        "name": "望",
+                        "skill": 2
+                    }
+                ]
+            }
         ]
     },
     "drops": [

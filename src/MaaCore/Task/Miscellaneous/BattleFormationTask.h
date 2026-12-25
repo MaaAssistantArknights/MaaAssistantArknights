@@ -141,6 +141,7 @@ protected:
     // ————————————————————————————————
     struct SssToolMenCandidate
     {
+        battle::Role role = battle::Role::Unknown;
         std::string name;
         int elite = 0;
         int level = 0;
@@ -148,15 +149,26 @@ protected:
         battle::LocationType location = battle::LocationType::Invalid;
     };
 
+    struct SssPlannedOper
+    {
+        std::string name;
+        int skill = 0;
+    };
+
     bool add_sss_tool_men();
-    bool add_sss_tool_men_from_operbox();
-    bool add_sss_tool_men_for_role(battle::Role role, const battle::sss::ToolMenCount& required);
-    bool add_sss_tool_men_for_role_from_operbox(battle::Role role, const battle::sss::ToolMenCount& required);
-    bool add_sss_tool_men_with_candidates(
+    void collect_sss_tool_men_from_operbox(
+        const std::vector<battle::Role>& roles,
+        std::unordered_map<battle::Role, std::vector<SssToolMenCandidate>>& scanned_by_role) const;
+    void scan_sss_tool_men_role(
         battle::Role role,
-        const battle::sss::ToolMenCount& required,
-        const std::vector<SssToolMenCandidate>& scanned,
-        const std::optional<SssToolMenCandidate>& cutoff);
+        std::vector<SssToolMenCandidate>& scanned,
+        std::optional<SssToolMenCandidate>& cutoff);
+    bool plan_sss_tool_men(
+        const std::vector<battle::Role>& roles,
+        const std::unordered_map<battle::Role, std::vector<SssToolMenCandidate>>& scanned_by_role,
+        const std::unordered_map<battle::Role, std::optional<SssToolMenCandidate>>& cutoff_by_role,
+        std::unordered_map<battle::Role, std::vector<SssPlannedOper>>& planned_by_role);
+    bool select_sss_tool_men(battle::Role role, const std::vector<SssPlannedOper>& planned);
     std::optional<OperInfo> get_or_analyze_oper_info(const cv::Mat& image, const QuickFormationOper& res);
     bool can_select_sss_tool_men_skill(battle::Role role, const std::string& name, int elite, int skill) const;
     void report_sss_tool_men_unavailable(const std::string& oper_name, const std::string& requirement_type);
