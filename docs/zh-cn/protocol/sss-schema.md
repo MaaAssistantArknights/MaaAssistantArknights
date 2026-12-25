@@ -65,10 +65,13 @@ icon: game-icons:prisoner
         "Pioneer": 13,
         "近卫": 2, // 中英文均可
         "Medic": 2,
-        // 也可以按职业内嵌套对象分别指定地面与高台数量（ground/high，也兼容 地面/高台）
+        // 也可以按职业内嵌套对象分别指定地面、高台与不限位置的数量（ground/high/any，也兼容 地面/高台/任意）
+        // any 不区分地面与高台，在允许高台干员部署在地面的地图（ranged_on_ground 为 true）下可用于补充任意位置的工具人
+        // 选人时优先消耗与干员位置匹配的 ground/high 名额，用尽后才消耗 any 名额
         "Sniper": {
             "ground": 1,
-            "high": 2
+            "high": 2,
+            "any": 1
         }
     },
     "tool_men_priority": {

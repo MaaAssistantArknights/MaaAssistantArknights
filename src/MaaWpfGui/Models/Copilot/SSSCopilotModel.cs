@@ -177,7 +177,13 @@ public class SSSCopilotModel : CopilotBase
                 {
                     var ground = LocalizationHelper.GetString("Copilot.ToolMenGround");
                     var high = LocalizationHelper.GetString("Copilot.ToolMenHigh");
-                    lines.Add($"{GetLocalizedToolmenName(key)}: {ground} {value.Ground}, {high} {value.High}");
+                    var line = $"{GetLocalizedToolmenName(key)}: {ground} {value.Ground}, {high} {value.High}";
+                    if (value.Any > 0)
+                    {
+                        var any = LocalizationHelper.GetString("Copilot.ToolMenAny");
+                        line += $", {any} {value.Any}";
+                    }
+                    lines.Add(line);
                 }
             }
 
@@ -331,7 +337,12 @@ public class SSSCopilotModel : CopilotBase
 
         public int High { get; set; }
 
-        public int Total => Count ?? (Ground + High);
+        /// <summary>
+        /// Gets or sets 不区分地面与高台的数量，任意位置的干员均可计入
+        /// </summary>
+        public int Any { get; set; }
+
+        public int Total => Count ?? (Ground + High + Any);
     }
 
     public class ToolMenConverter : JsonConverter<Dictionary<string, ToolMenCount>>
@@ -359,6 +370,11 @@ public class SSSCopilotModel : CopilotBase
                     writer.WriteValue(count.Ground);
                     writer.WritePropertyName("high");
                     writer.WriteValue(count.High);
+                    if (count.Any > 0)
+                    {
+                        writer.WritePropertyName("any");
+                        writer.WriteValue(count.Any);
+                    }
                     writer.WriteEndObject();
                 }
             }
@@ -391,6 +407,7 @@ public class SSSCopilotModel : CopilotBase
                     result[property.Name] = new ToolMenCount {
                         Ground = ReadInt(countObj, "ground", "地面"),
                         High = ReadInt(countObj, "high", "高台"),
+                        Any = ReadInt(countObj, "any", "任意"),
                     };
                 }
                 else

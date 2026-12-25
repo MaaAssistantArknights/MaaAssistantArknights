@@ -2060,9 +2060,11 @@ public class AsstProxy
                             ? LocalizationHelper.GetString(roleEnum.LocalizationKey())
                             : role;
                         var location = details["details"]?["location"]?.ToString() ?? string.Empty;
-                        var locationName = location == "high"
-                            ? LocalizationHelper.GetString("Copilot.ToolMenHigh")
-                            : LocalizationHelper.GetString("Copilot.ToolMenGround");
+                        var locationName = location switch {
+                            "high" => LocalizationHelper.GetString("Copilot.ToolMenHigh"),
+                            "any" => LocalizationHelper.GetString("Copilot.ToolMenAny"),
+                            _ => LocalizationHelper.GetString("Copilot.ToolMenGround"),
+                        };
                         var required = details["details"]?["required"]?.ToObject<int>() ?? 0;
                         var found = details["details"]?["found"]?.ToObject<int>() ?? 0;
                         Instances.CopilotViewModel.AddLog(

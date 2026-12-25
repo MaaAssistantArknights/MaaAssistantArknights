@@ -1075,6 +1075,7 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Copilot.TasksWithEmptyName">스테이지 이름이 비어 있는 작업이 있습니다</system:String>
     <system:String x:Key="Copilot.ThanksForLikeWebJson">감사합니다!\n웹사이트에 댓글을 남길 수도 있으니 의견을 남겨 주세요!</system:String>
     <system:String x:Key="Copilot.Title">자동지휘</system:String>
+    <system:String x:Key="Copilot.ToolMenAny">무관</system:String>
     <system:String x:Key="Copilot.ToolMenGround">지상</system:String>
     <system:String x:Key="Copilot.ToolMenHigh">고지대</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">총 {0}명의 {key=Game.Operator}</system:String>

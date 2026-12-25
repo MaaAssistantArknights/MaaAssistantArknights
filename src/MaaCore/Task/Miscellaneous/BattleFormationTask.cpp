@@ -753,26 +753,39 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
     {
         Ground,
         High,
+        Any,
     };
 
     auto slots_for_location = [](battle::Role role, battle::LocationType location) -> std::vector<Slot> {
         const bool usual_ground = battle::get_role_usual_location(role) == battle::LocationType::Melee;
+        // 优先消耗位置匹配的地面/高台名额，均用尽后再使用不区分位置的 any 名额
+        std::vector<Slot> slots;
         switch (location) {
         case battle::LocationType::Melee:
-            return { Slot::Ground };
+            slots = { Slot::Ground };
+            break;
         case battle::LocationType::Ranged:
-            return { Slot::High };
+            slots = { Slot::High };
+            break;
         case battle::LocationType::All:
             if (usual_ground) {
-                return { Slot::Ground, Slot::High };
+                slots = { Slot::Ground, Slot::High };
             }
-            return { Slot::High, Slot::Ground };
+            else {
+                slots = { Slot::High, Slot::Ground };
+            }
+            break;
         default:
             if (usual_ground) {
-                return { Slot::Ground };
+                slots = { Slot::Ground };
             }
-            return { Slot::High };
+            else {
+                slots = { Slot::High };
+            }
+            break;
         }
+        slots.emplace_back(Slot::Any);
+        return slots;
     };
 
     std::unordered_map<battle::Role, battle::sss::ToolMenCount> remaining;
@@ -807,7 +820,17 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
             return false;
         }
         for (const Slot slot : slots_for_location(role, location)) {
-            int& quota = slot == Slot::Ground ? role_iter->second.ground : role_iter->second.high;
+            int& quota = [&]() -> int& {
+                switch (slot) {
+                case Slot::Ground:
+                    return role_iter->second.ground;
+                case Slot::High:
+                    return role_iter->second.high;
+                case Slot::Any:
+                    return role_iter->second.any;
+                }
+                return role_iter->second.any;
+            }();
             if (quota > 0) {
                 --quota;
                 return true;
@@ -907,7 +930,7 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
         if (auto priority_iter = sss_data.tool_men_priority.find(role);
             priority_iter != sss_data.tool_men_priority.end()) {
             for (const auto& priority : priority_iter->second) {
-                if (remaining[role].ground <= 0 && remaining[role].high <= 0) {
+                if (remaining[role].total() <= 0) {
                     LogInfo << __FUNCTION__ << "| Too many priority tool men for role" << enum_to_string(role);
                     break;
                 }
@@ -948,7 +971,7 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
         const auto scanned_iter = scanned_by_role.find(role);
         const auto& scanned = scanned_iter == scanned_by_role.end() ? EmptyCandidates : scanned_iter->second;
         for (const auto& oper : scanned) {
-            if (remaining[role].ground <= 0 && remaining[role].high <= 0) {
+            if (remaining[role].total() <= 0) {
                 break;
             }
             if (oper.selected || planned_names.contains(oper.name)) {
@@ -965,12 +988,13 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
             planned_names.emplace(oper.name);
         }
 
-        if (remaining[role].ground > 0 || remaining[role].high > 0) {
+        if (remaining[role].total() > 0) {
             const int planned_ground = required.ground - remaining[role].ground;
             const int planned_high = required.high - remaining[role].high;
+            const int planned_any = required.any - remaining[role].any;
             LogWarn << __FUNCTION__ << "| Not enough eligible tool men for role" << enum_to_string(role)
-                    << ", required ground:" << required.ground << "high:" << required.high
-                    << ", found ground:" << planned_ground << "high:" << planned_high;
+                    << ", required ground:" << required.ground << "high:" << required.high << "any:" << required.any
+                    << ", found ground:" << planned_ground << "high:" << planned_high << "any:" << planned_any;
             if (auto cutoff_iter = cutoff_by_role.find(role);
                 cutoff_iter != cutoff_by_role.end() && cutoff_iter->second.has_value()) {
                 const auto& cutoff = cutoff_iter->second.value();
@@ -982,6 +1006,9 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
             }
             if (remaining[role].high > 0) {
                 report_sss_tool_men_insufficient(role, "high", required.high, planned_high);
+            }
+            if (remaining[role].any > 0) {
+                report_sss_tool_men_insufficient(role, "any", required.any, planned_any);
             }
             return false;
         }

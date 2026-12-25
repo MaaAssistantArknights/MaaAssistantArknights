@@ -610,8 +610,9 @@ struct ToolMenCount
 {
     int ground = 0;
     int high = 0;
+    int any = 0; // 不区分地面与高台，任意位置均可计入
 
-    int total() const noexcept { return ground + high; }
+    int total() const noexcept { return ground + high + any; }
 };
 
 struct CompleteData

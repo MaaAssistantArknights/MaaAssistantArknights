@@ -1074,6 +1074,7 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Copilot.TasksWithEmptyName">存在關卡名稱為空的作業</system:String>
     <system:String x:Key="Copilot.ThanksForLikeWebJson">感謝評價！\n網頁已經開放評論區，歡迎前往留下您的評論！</system:String>
     <system:String x:Key="Copilot.Title">自動戰鬥</system:String>
+    <system:String x:Key="Copilot.ToolMenAny">不限</system:String>
     <system:String x:Key="Copilot.ToolMenGround">地面</system:String>
     <system:String x:Key="Copilot.ToolMenHigh">高台</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">共 {0} 名{key=Game.Operator}</system:String>

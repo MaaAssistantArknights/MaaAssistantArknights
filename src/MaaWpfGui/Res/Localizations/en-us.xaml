@@ -1074,6 +1074,7 @@ Right-click: select this job and exit multi-job mode</system:String>
     <system:String x:Key="Copilot.TasksWithEmptyName">copilot tasks with empty name</system:String>
     <system:String x:Key="Copilot.ThanksForLikeWebJson">Thanks for the likes!\nThe comment section is already open on the web page, please feel free to leave your comment!</system:String>
     <system:String x:Key="Copilot.Title">Copilot</system:String>
+    <system:String x:Key="Copilot.ToolMenAny">Any</system:String>
     <system:String x:Key="Copilot.ToolMenGround">Ground</system:String>
     <system:String x:Key="Copilot.ToolMenHigh">High ground</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">Total {0} {key=Game.Operator}(s)</system:String>
