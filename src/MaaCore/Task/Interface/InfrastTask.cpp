@@ -84,6 +84,14 @@ bool asst::InfrastTask::set_params(const json::value& params)
 {
     LogTraceFunction;
 
+    const bool preset = params.get("preset_init", false);
+    if ((m_running && (preset || m_preset_init)) ||
+        (params.contains("preset_init") && !params.at("preset_init").is_boolean())) {
+        return false;
+    }
+    if (preset) {
+        return params.get("mode", 0) == static_cast<int>(Mode::Rotation) && set_preset_import(params);
+    }
     auto mode = static_cast<Mode>(params.get("mode", 0));
     // 仅常规模式支持菲亚梅塔配对；关闭时不把前置宿舍步骤纳入子任务序列。
     const bool fiammetta_recovery_enabled = mode == Mode::Default && params.get("fiammetta_recovery_enabled", false);
@@ -130,6 +138,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
         };
 
         m_subtasks.clear();
+        m_preset_init = false;
         append_infrast_begin();
 
         if (mode == Mode::Rotation) {
