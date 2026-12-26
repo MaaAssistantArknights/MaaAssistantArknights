@@ -767,7 +767,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
     - `reward_unrecognized`: 지원 선택 화면의 보상을 인식하지 못해 해당 화면에 머문 채 작업 중지.
     - `reward_page_missing`: 목표 탐험에서 지원 선택 화면이 나타나지 않아 작업 중지.
     - `reward_recognition_failed`: 준비 탐험 또는 목표 탐험에서 지원 선택 화면의 보상 선택에 실패해 작업 중지.
-  - `rewards` (`array<string>`, optional): 목표 탐험의 지원 선택 화면에서 인식한 보상 이름(중국어 간체), 예: 공간 대여(空间租赁), 강보 삼족오(金乌). `reward_missed`, `reward_picked`, `completed`, `reward_unrecognized`, `reward_recognition_failed`일 때만 전달되며, `blackflow_start_rewards`가 0이고 `blackflow_start_utopia`가 꺼져 있거나(보상을 인식하지 않음) 하나도 인식하지 못하면 생략됩니다.
+  - `rewards` (`array<string>`, optional): 목표 탐험의 지원 선택 화면에서 인식한 보상 이름(중국어 간체), 예: `空间租赁`, `金乌`. `reward_missed`, `reward_picked`, `completed`, `reward_unrecognized`, `reward_recognition_failed`일 때만 전달되며, `blackflow_start_rewards`가 0이고 `blackflow_start_utopia`가 꺼져 있거나(보상을 인식하지 않음) 하나도 인식하지 못하면 생략됩니다.
 
 ### ReportRequest
 
