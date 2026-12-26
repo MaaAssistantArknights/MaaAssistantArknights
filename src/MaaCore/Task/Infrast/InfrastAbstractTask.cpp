@@ -556,9 +556,11 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
         }
         return false;
     }
-    // 训练室协助者 0 人命中时未做任何点击，保持现任协助者不变是设计行为，跳过复核避免被本房现任的在班标记拦下
+    // 训练室协助者 0 人命中时未做任何点击，保持现任协助者不变是设计行为，跳过复核避免被本房现任的在班标记拦下；
+    // 单人设施不执行清空也不重排，把已选人数传给复核，防止现任选中态漏检被误点反选或空房点击失效后静默确认成空房
     const bool skip_review = is_dorm_order || (is_assistant_select && room_config.selected == 0);
-    if (!room_config.names.empty() || (!skip_review && !select_opers_review(origin_room_config))) {
+    const size_t num_of_opers_expect = max_num_of_opers() == 1 ? static_cast<size_t>(room_config.selected) : 0;
+    if (!room_config.names.empty() || (!skip_review && !select_opers_review(origin_room_config, num_of_opers_expect))) {
         // 复核失败，说明current_room_config与OCR识别是不符的，current_room_config是无效信息，还原到用户原来的配置，重选
         current_room_config() = std::move(origin_room_config);
         return false;
@@ -800,11 +802,10 @@ bool asst::InfrastAbstractTask::sample_current_room_opers()
     LogTraceFunction;
     m_current_room_opers.clear();
 
-    constexpr int SampleRetryTimes = 3;
-    constexpr int SampleRetryDelayMs = 300;
     const auto& ocr_replace = Task.get<OcrTaskInfo>("CharsNameOcrReplace");
+    bool detected_any_page = false;
 
-    for (int attempt = 0; attempt < SampleRetryTimes; ++attempt) {
+    for (int attempt = 0; attempt < CurrentRoomSampleRetryTimes; ++attempt) {
         if (need_exit()) {
             return false;
         }
@@ -812,14 +813,15 @@ bool asst::InfrastAbstractTask::sample_current_room_opers()
         analyzer.set_to_be_calced(InfrastOperImageAnalyzer::ToBeCalced::Selected);
         if (!analyzer.analyze()) {
             LogWarn << __FUNCTION__ << "no oper detected on first page, attempt:" << attempt;
-            if (attempt + 1 < SampleRetryTimes) {
-                sleep(SampleRetryDelayMs);
+            if (attempt + 1 < CurrentRoomSampleRetryTimes) {
+                sleep(CurrentRoomSampleRetryDelayMs);
             }
             continue;
         }
-        analyzer.sort_by_loc();
-        // 已进驻本设施的干员置顶在首页最前面（单房上限 5 人远小于首页容量），
-        // 遍历整页跳过未选中项，零额外 OCR 且能兜住单卡选中态偶发漏检
+        detected_any_page = true;
+        bool has_ocr_failure = false;
+        // 已进驻本设施的干员置顶在首页最前面（单房上限 5 人远小于首页容量）；
+        // 仅对已选中卡片做姓名 OCR，遍历整页而非遇首张未选中卡即停，避免单卡选中态偶发漏检导致漏采后续现任
         for (const auto& oper : analyzer.get_result()) {
             if (!oper.selected) {
                 continue;
@@ -828,15 +830,32 @@ bool asst::InfrastAbstractTask::sample_current_room_opers()
             name_analyzer.set_replace(ocr_replace->replace_map, ocr_replace->replace_full);
             name_analyzer.set_image(oper.name_img);
             name_analyzer.set_bin_expansion(0);
-            if (!name_analyzer.analyze()) {
+            if (!name_analyzer.analyze() || name_analyzer.get_result().text.empty()) {
+                has_ocr_failure = true;
                 continue;
             }
             m_current_room_opers.emplace(name_analyzer.get_result().text);
         }
+        if (!has_ocr_failure) {
+            m_current_room_opers_sampled = true;
+            m_current_room_opers_facility_index = m_cur_facility_index;
+            LogInfo << __FUNCTION__ << "current room operators:" << m_current_room_opers << facility_name()
+                    << m_cur_facility_index;
+            return true;
+        }
+        LogWarn << __FUNCTION__ << "selected operator name OCR failed, retry sampling, attempt:" << attempt
+                << "sampled so far:" << m_current_room_opers;
+        if (attempt + 1 < CurrentRoomSampleRetryTimes) {
+            sleep(CurrentRoomSampleRetryDelayMs);
+        }
+    }
+
+    if (detected_any_page) {
+        // 列表页已渲染但个别选中卡持续 OCR 失败：保留已采到的现任并锁定，不阻塞整房换班
         m_current_room_opers_sampled = true;
         m_current_room_opers_facility_index = m_cur_facility_index;
-        LogInfo << __FUNCTION__ << "current room operators:" << m_current_room_opers << facility_name()
-                << m_cur_facility_index;
+        LogWarn << __FUNCTION__ << "current room operators sampled partially after retries:" << m_current_room_opers
+                << facility_name() << m_cur_facility_index;
         return true;
     }
 
