@@ -55,6 +55,11 @@ bool asst::BattleFormationTask::_run()
 {
     LogTraceFunction;
 
+    if (m_data_resource == DataResource::SSSCopilot && m_sss_formed) {
+        LogInfo << __FUNCTION__ << "| SSS formation already completed in this run, skip";
+        return true;
+    }
+
     auto img = ctrler()->get_image();
     if (m_data_resource == DataResource::SSSCopilot) {
         if (!is_sss_formation_ready(img)) {
@@ -157,6 +162,10 @@ bool asst::BattleFormationTask::_run()
         Log.info(__FUNCTION__, "| Returned to quick formation scene");
     }
 
+    if (need_exit()) {
+        return false;
+    }
+
     // 在尝试补齐编队后依然有缺失干员，自动编队失败
     bool has_missing = std::ranges::any_of(missing_groups, [&](const auto& pair) {
         // 缺失组未被助战补齐干员
@@ -169,7 +178,7 @@ bool asst::BattleFormationTask::_run()
     }
 
     if (m_data_resource == DataResource::SSSCopilot) {
-        if (!add_sss_tool_men()) {
+        if (!add_sss_tool_men() || need_exit()) {
             return false;
         }
     }
@@ -210,7 +219,14 @@ bool asst::BattleFormationTask::_run()
     if (m_add_trust) {
         add_trust_operators();
     }
-    confirm_selection();
+    const bool confirmed = confirm_selection();
+    if (m_data_resource == DataResource::SSSCopilot) {
+        if (!confirmed || need_exit()) {
+            return false;
+        }
+        m_sss_formed = true;
+        return true;
+    }
 
     if (m_support_unit_usage == SupportUnitUsage::Specific && !m_used_support_unit) { // 使用指定助战干员
         m_used_support_unit = add_support_unit({ m_specific_support_unit }).has_value();
@@ -491,21 +507,143 @@ void asst::BattleFormationTask::report_missing_operators()
     callback(AsstMsg::SubTaskError, info);
 }
 
+namespace asst::sss_formation_detail
+{
+constexpr int kConsecutiveIneligibleCutoff = 3;
+
+bool is_tool_man_eligible(int elite, int level) noexcept
+{
+    return elite >= 2 || (elite == 1 && level >= 55);
+}
+
+std::string build_page_signature(const std::vector<BattleFormationTask::QuickFormationOper>& opers)
+{
+    std::string sig;
+    for (const auto& op : opers) {
+        sig.append(op.text);
+        sig.push_back('|');
+    }
+    return sig;
+}
+} // namespace asst::sss_formation_detail
+
+asst::battle::LocationType
+    asst::BattleFormationTask::SssRoleQuota::normalize_location(battle::LocationType location) const noexcept
+{
+    if (location == battle::LocationType::Melee || location == battle::LocationType::Ranged ||
+        location == battle::LocationType::All) {
+        return location;
+    }
+    return battle::get_role_usual_location(role) == battle::LocationType::Ranged ? battle::LocationType::Ranged
+                                                                                 : battle::LocationType::Melee;
+}
+
+bool asst::BattleFormationTask::SssRoleQuota::can_add(battle::LocationType location) const noexcept
+{
+    if (total_used() >= required.total()) {
+        return false;
+    }
+    int m = used_melee;
+    int r = used_ranged;
+    int a = used_all;
+    switch (normalize_location(location)) {
+    case battle::LocationType::Melee:
+        ++m;
+        break;
+    case battle::LocationType::Ranged:
+        ++r;
+        break;
+    case battle::LocationType::All:
+        ++a;
+        break;
+    default:
+        return false;
+    }
+    // 地面/高台溢出部分均只能消耗 any 名额，双部署位干员可填任意剩余槽位
+    const int overflow_m = std::max(0, m - required.ground);
+    const int overflow_r = std::max(0, r - required.high);
+    return overflow_m + overflow_r <= required.any && (m + r + a) <= required.total();
+}
+
+bool asst::BattleFormationTask::SssRoleQuota::add(battle::LocationType location) noexcept
+{
+    if (!can_add(location)) {
+        return false;
+    }
+    switch (normalize_location(location)) {
+    case battle::LocationType::Melee:
+        ++used_melee;
+        return true;
+    case battle::LocationType::Ranged:
+        ++used_ranged;
+        return true;
+    case battle::LocationType::All:
+        ++used_all;
+        return true;
+    default:
+        return false;
+    }
+}
+
+asst::battle::sss::ToolMenCount asst::BattleFormationTask::SssRoleQuota::allocated_counts() const noexcept
+{
+    battle::sss::ToolMenCount found;
+    found.ground = std::min(used_melee, required.ground);
+    found.high = std::min(used_ranged, required.high);
+    const int overflow_m = std::max(0, used_melee - required.ground);
+    const int overflow_r = std::max(0, used_ranged - required.high);
+    found.any = std::min(required.any, overflow_m + overflow_r);
+
+    int left_all = used_all;
+    auto fill = [&left_all](int& slot_found, int slot_req) {
+        const int take = std::min(left_all, std::max(0, slot_req - slot_found));
+        slot_found += take;
+        left_all -= take;
+    };
+    if (battle::get_role_usual_location(role) == battle::LocationType::Ranged) {
+        fill(found.high, required.high);
+        fill(found.ground, required.ground);
+    }
+    else {
+        fill(found.ground, required.ground);
+        fill(found.high, required.high);
+    }
+    fill(found.any, required.any);
+    return found;
+}
+
+bool asst::BattleFormationTask::is_oper_card_selected(const cv::Mat& image, const Rect& flag_rect)
+{
+    cv::Mat selected_image = make_roi(image, flag_rect.move({ 0, -10, 5, 4 }));
+    if (selected_image.empty()) {
+        return false;
+    }
+    cv::inRange(selected_image, cv::Scalar(170, 115, 0), cv::Scalar(255, 180, 100), selected_image);
+    return cv::hasNonZero(selected_image);
+}
+
 std::optional<asst::BattleFormationTask::OperInfo>
     asst::BattleFormationTask::get_or_analyze_oper_info(const cv::Mat& image, const QuickFormationOper& res)
 {
+    auto is_valid_level_info = [](int elite, int level) noexcept {
+        // 精零上限为 50 级，elite == 0 且 level > 50 说明精英化图标漏识
+        return elite >= 0 && level > 0 && !(elite == 0 && level > 50);
+    };
+
     const battle::OperNameTag tag { res.role, res.text };
-    auto oper_cache_it = m_opers.find(tag);
-    if (oper_cache_it == m_opers.end()) {
-        auto [_elite, _level] = m_quick_formation_ui.analyze_oper_level(image, res.flag_rect);
-        if (_elite == -1 || _level == -1) {
-            LogWarn << __FUNCTION__ << "| Cannot recognize oper" << res.text << "level info, reset to 0,0";
-            _elite = 0;
-            _level = 0;
+    if (auto oper_cache_it = m_opers.find(tag); oper_cache_it != m_opers.end()) {
+        if (is_valid_level_info(oper_cache_it->second.elite, oper_cache_it->second.level)) {
+            return oper_cache_it->second;
         }
-        oper_cache_it = m_opers.emplace(tag, OperInfo { res.role, res.text, _elite, _level, std::nullopt }).first;
     }
-    return oper_cache_it->second;
+    auto [elite, level] = m_quick_formation_ui.analyze_oper_level(image, res.flag_rect);
+    if (!is_valid_level_info(elite, level)) {
+        LogWarn << __FUNCTION__ << "| Invalid level recognition for oper" << res.text << "elite:" << elite
+                << "level:" << level << ", skip";
+        return std::nullopt;
+    }
+    auto [it, _] = m_opers.insert_or_assign(tag, OperInfo { res.role, res.text, elite, level, std::nullopt });
+    return it->second;
 }
 
 bool asst::BattleFormationTask::can_select_sss_tool_men_skill(
@@ -584,11 +722,40 @@ void asst::BattleFormationTask::report_sss_tool_men_insufficient(
     callback(AsstMsg::SubTaskError, info);
 }
 
+void asst::BattleFormationTask::report_sss_role_insufficient(
+    battle::Role role,
+    const SssRoleQuota& quota,
+    const std::optional<SssToolMenCandidate>& cutoff)
+{
+    if (need_exit()) {
+        return;
+    }
+    const battle::sss::ToolMenCount found = quota.allocated_counts();
+    LogWarn << __FUNCTION__ << "| Not enough eligible tool men for role" << enum_to_string(role)
+            << ", required ground:" << quota.required.ground << "high:" << quota.required.high
+            << "any:" << quota.required.any << ", found ground:" << found.ground << "high:" << found.high
+            << "any:" << found.any;
+    if (cutoff.has_value()) {
+        const std::string requirement_type = cutoff->elite <= 0 ? "elite" : "level";
+        report_sss_tool_men_unavailable(cutoff->name, requirement_type);
+    }
+    if (found.ground < quota.required.ground) {
+        report_sss_tool_men_insufficient(role, "ground", quota.required.ground, found.ground);
+    }
+    if (found.high < quota.required.high) {
+        report_sss_tool_men_insufficient(role, "high", quota.required.high, found.high);
+    }
+    if (found.any < quota.required.any) {
+        report_sss_tool_men_insufficient(role, "any", quota.required.any, found.any);
+    }
+}
+
 bool asst::BattleFormationTask::add_sss_tool_men()
 {
     LogTraceFunction;
 
-    const auto& tool_men = SSSCopilot.get_data().tool_men;
+    const auto& sss_data = SSSCopilot.get_data();
+    const auto& tool_men = sss_data.tool_men;
     std::vector<battle::Role> roles;
     roles.reserve(tool_men.size());
     for (const auto& [role, count] : tool_men) {
@@ -605,42 +772,714 @@ bool asst::BattleFormationTask::add_sss_tool_men()
         return true;
     }
 
-    // 先扫描全部职业的候选干员，再统一规划并选人
-    std::unordered_map<battle::Role, std::vector<SssToolMenCandidate>> scanned_by_role;
-    std::unordered_map<battle::Role, std::optional<SssToolMenCandidate>> cutoff_by_role;
+    std::unordered_map<battle::Role, SssRoleScanState> scan_states;
+    for (battle::Role role : roles) {
+        scan_states.emplace(role, SssRoleScanState {});
+    }
+
+    auto is_in_formation = [this](const std::string& name) {
+        return std::ranges::any_of(*m_opers_in_formation, [&name](const auto& pair) {
+            return pair.first.name == name;
+        });
+    };
+
     if (m_use_operbox) {
-        collect_sss_tool_men_from_operbox(roles, scanned_by_role);
+        collect_sss_tool_men_from_operbox(roles, scan_states);
     }
     else {
+        auto get_member_valid_roles = [&](const battle::sss::ToolMenPriority& member) {
+            std::vector<battle::Role> valid_roles;
+            if (member.name.empty()) {
+                return valid_roles;
+            }
+            const auto member_roles = BattleData.get_roles(member.name, true);
+            for (battle::Role r : roles) {
+                if (!member_roles.contains(r)) {
+                    continue;
+                }
+                if (SSSCopilot.is_blacklisted(r, member.name)) {
+                    continue;
+                }
+                if (!can_select_sss_tool_men_skill(r, member.name, 2, member.skill)) {
+                    continue;
+                }
+                valid_roles.emplace_back(r);
+            }
+            return valid_roles;
+        };
+
+        auto find_usable_scanned = [&](battle::Role role,
+                                       const std::string& name,
+                                       int skill,
+                                       const std::unordered_set<std::string>& taken) -> const SssToolMenCandidate* {
+            const auto& scanned = scan_states.at(role).scanned;
+            auto it = std::ranges::find_if(scanned, [&name](const SssToolMenCandidate& c) { return c.name == name; });
+            if (it == scanned.end() || it->selected || is_in_formation(it->name) || taken.contains(it->name)) {
+                return nullptr;
+            }
+            if (SSSCopilot.is_blacklisted(role, it->name)) {
+                return nullptr;
+            }
+            if (!sss_formation_detail::is_tool_man_eligible(it->elite, it->level)) {
+                return nullptr;
+            }
+            if (!can_select_sss_tool_men_skill(role, it->name, it->elite, skill)) {
+                return nullptr;
+            }
+            return &(*it);
+        };
+
+        enum class ComboState
+        {
+            Pending,
+            Locked,
+            Eliminated,
+        };
+
+        std::vector<ComboState> combo_states(sss_data.tool_men_combos.size(), ComboState::Pending);
+        std::unordered_map<battle::Role, SssRoleQuota> locked_quotas;
         for (battle::Role role : roles) {
-            std::vector<SssToolMenCandidate> scanned;
-            std::optional<SssToolMenCandidate> cutoff;
-            scan_sss_tool_men_role(role, scanned, cutoff);
-            scanned_by_role.emplace(role, std::move(scanned));
-            cutoff_by_role.emplace(role, std::move(cutoff));
+            locked_quotas.emplace(role, SssRoleQuota { role, tool_men.at(role) });
+        }
+        std::unordered_set<std::string> locked_names;
+
+        // 某成员在单职业内是否已确定：该职业已完整扫描，或该成员已在当前扫描结果中出现过
+        auto is_member_resolved_in_role = [&](battle::Role r, const std::string& name) -> bool {
+            const auto& st = scan_states.at(r);
+            return st.fully_scanned || st.seen_names.contains(name);
+        };
+
+        // 判定某成员在当前扫描进度下是否已确定不可用（无合法职业，或所有合法职业均已确定且未找到可用候选）
+        auto is_member_definitely_unavailable = [&](const battle::sss::ToolMenPriority& member,
+                                                    const std::unordered_set<std::string>& taken) -> bool {
+            if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                return false;
+            }
+            const auto valid_roles = get_member_valid_roles(member);
+            if (valid_roles.empty()) {
+                return true;
+            }
+            for (battle::Role r : valid_roles) {
+                if (scan_states.at(r).direct_selected) {
+                    continue;
+                }
+                if (!is_member_resolved_in_role(r, member.name)) {
+                    return false;
+                }
+                if (find_usable_scanned(r, member.name, member.skill, taken) != nullptr) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        // 判断某成员是否还可能在未扫描完成的合法职业中出现并装入给定配额
+        auto has_unresolved_fittable_role = [&](const battle::sss::ToolMenPriority& member,
+                                                const std::unordered_map<battle::Role, SssRoleQuota>& quotas) -> bool {
+            for (battle::Role r : get_member_valid_roles(member)) {
+                if (scan_states.at(r).direct_selected || is_member_resolved_in_role(r, member.name)) {
+                    continue;
+                }
+                const battle::LocationType loc = BattleData.get_deploy_location_type(r, member.name);
+                if (quotas.at(r).can_add(loc)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        // 尝试用当前已扫到候选与核心干员锁定指定 combo，成功时写入 locked_quotas 与 locked_names
+        auto try_lock_combo = [&](size_t idx) -> bool {
+            const auto& combo = sss_data.tool_men_combos[idx];
+            if (combo.count <= 0 || static_cast<int>(combo.required.size()) > combo.count) {
+                return false;
+            }
+            auto trial_quotas = locked_quotas;
+            std::unordered_set<std::string> combo_names;
+            std::vector<std::string> new_names;
+            int filled = 0;
+
+            auto try_pick = [&](const battle::sss::ToolMenPriority& member) -> bool {
+                if (member.name.empty() || !combo_names.emplace(member.name).second) {
+                    return false;
+                }
+                if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                    return true;
+                }
+                for (battle::Role r : get_member_valid_roles(member)) {
+                    if (scan_states.at(r).direct_selected) {
+                        continue;
+                    }
+                    const SssToolMenCandidate* cand = find_usable_scanned(r, member.name, member.skill, locked_names);
+                    if (cand != nullptr && trial_quotas.at(r).add(cand->location)) {
+                        new_names.emplace_back(cand->name);
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            for (const auto& member : combo.required) {
+                if (!try_pick(member)) {
+                    return false;
+                }
+                ++filled;
+            }
+
+            if (combo.ordered) {
+                for (const auto& member : combo.optional) {
+                    if (filled >= combo.count) {
+                        break;
+                    }
+                    if (member.name.empty() || combo_names.contains(member.name)) {
+                        continue;
+                    }
+                    if (try_pick(member)) {
+                        ++filled;
+                    }
+                    else if (has_unresolved_fittable_role(member, trial_quotas)) {
+                        // 有序模式下靠前成员在仍有空槽的职业里尚未扫描确定，不能提前越过它锁定靠后成员
+                        return false;
+                    }
+                }
+            }
+            else {
+                // 无序模式先免费计入已在核心或已锁定的成员
+                for (const auto& member : combo.optional) {
+                    if (filled >= combo.count) {
+                        break;
+                    }
+                    if (member.name.empty() || combo_names.contains(member.name)) {
+                        continue;
+                    }
+                    if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                        combo_names.emplace(member.name);
+                        ++filled;
+                    }
+                }
+                if (filled < combo.count) {
+                    // 预装各职业已扫到的可用 optional 成员后再检查未确定成员，与早停判据保持闭合
+                    auto opt_check_quotas = trial_quotas;
+                    std::unordered_set<std::string> opt_check_names = combo_names;
+                    for (const auto& member : combo.optional) {
+                        if (member.name.empty() || opt_check_names.contains(member.name)) {
+                            continue;
+                        }
+                        for (battle::Role r : get_member_valid_roles(member)) {
+                            if (scan_states.at(r).direct_selected) {
+                                continue;
+                            }
+                            if (const SssToolMenCandidate* cand =
+                                    find_usable_scanned(r, member.name, member.skill, locked_names)) {
+                                if (opt_check_quotas.at(r).add(cand->location)) {
+                                    opt_check_names.emplace(member.name);
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    // 仍需从工具人补足时，若还有未扫描确定且有空槽可装的 optional 成员，暂不锁定以保留跨职业高练度竞争
+                    for (const auto& member : combo.optional) {
+                        if (member.name.empty() || combo_names.contains(member.name)) {
+                            continue;
+                        }
+                        if (has_unresolved_fittable_role(member, opt_check_quotas)) {
+                            return false;
+                        }
+                    }
+
+                    struct FoundOpt
+                    {
+                        const battle::sss::ToolMenPriority* member = nullptr;
+                        battle::Role role = battle::Role::Unknown;
+                        const SssToolMenCandidate* cand = nullptr;
+                        size_t order_idx = 0;
+                    };
+                    std::vector<FoundOpt> found_opts;
+                    for (size_t oi = 0; oi < combo.optional.size(); ++oi) {
+                        const auto& member = combo.optional[oi];
+                        if (member.name.empty() || combo_names.contains(member.name)) {
+                            continue;
+                        }
+                        for (battle::Role r : get_member_valid_roles(member)) {
+                            if (scan_states.at(r).direct_selected) {
+                                continue;
+                            }
+                            if (const SssToolMenCandidate* cand =
+                                    find_usable_scanned(r, member.name, member.skill, locked_names)) {
+                                found_opts.emplace_back(FoundOpt { &member, r, cand, oi });
+                                break;
+                            }
+                        }
+                    }
+                    std::ranges::sort(found_opts, [](const FoundOpt& lhs, const FoundOpt& rhs) {
+                        if (lhs.cand->elite != rhs.cand->elite) {
+                            return lhs.cand->elite > rhs.cand->elite;
+                        }
+                        if (lhs.cand->level != rhs.cand->level) {
+                            return lhs.cand->level > rhs.cand->level;
+                        }
+                        return lhs.order_idx < rhs.order_idx;
+                    });
+                    for (const auto& opt : found_opts) {
+                        if (filled >= combo.count) {
+                            break;
+                        }
+                        if (combo_names.contains(opt.member->name)) {
+                            continue;
+                        }
+                        if (trial_quotas.at(opt.role).add(opt.cand->location)) {
+                            combo_names.emplace(opt.member->name);
+                            new_names.emplace_back(opt.cand->name);
+                            ++filled;
+                        }
+                    }
+                }
+            }
+
+            if (filled < combo.count) {
+                return false;
+            }
+            locked_quotas = std::move(trial_quotas);
+            for (const auto& name : new_names) {
+                locked_names.emplace(name);
+            }
+            return true;
+        };
+
+        // 静态/动态淘汰必不可能成立的 combo，并按顺位锁定已满足的最高顺位 combo
+        auto refresh_combo_states = [&]() {
+            for (size_t ci = 0; ci < sss_data.tool_men_combos.size(); ++ci) {
+                if (combo_states[ci] != ComboState::Pending) {
+                    continue;
+                }
+                const auto& combo = sss_data.tool_men_combos[ci];
+                if (combo.count <= 0 || static_cast<int>(combo.required.size()) > combo.count) {
+                    combo_states[ci] = ComboState::Eliminated;
+                    continue;
+                }
+
+                // 检查 required 成员是否全部理论可达且不超出当前剩余配额
+                bool possible = true;
+                std::unordered_set<std::string> seen_combo_names;
+                auto req_quotas = locked_quotas;
+                int max_possible = 0;
+                for (const auto& member : combo.required) {
+                    if (member.name.empty() || !seen_combo_names.emplace(member.name).second) {
+                        possible = false;
+                        break;
+                    }
+                    if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                        ++max_possible;
+                        continue;
+                    }
+                    if (is_member_definitely_unavailable(member, locked_names)) {
+                        possible = false;
+                        break;
+                    }
+                    bool slot_ok = false;
+                    for (battle::Role r : get_member_valid_roles(member)) {
+                        if (scan_states.at(r).direct_selected) {
+                            continue;
+                        }
+                        if (is_member_resolved_in_role(r, member.name)) {
+                            if (const SssToolMenCandidate* cand =
+                                    find_usable_scanned(r, member.name, member.skill, locked_names)) {
+                                if (req_quotas.at(r).add(cand->location)) {
+                                    slot_ok = true;
+                                    break;
+                                }
+                            }
+                        }
+                        else {
+                            const battle::LocationType loc = BattleData.get_deploy_location_type(r, member.name);
+                            if (req_quotas.at(r).add(loc)) {
+                                slot_ok = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!slot_ok) {
+                        possible = false;
+                        break;
+                    }
+                    ++max_possible;
+                }
+
+                if (possible) {
+                    // 估算 optional 在剩余配额下的理论最大贡献人数
+                    std::unordered_map<battle::Role, int> role_opt_slots;
+                    for (battle::Role r : roles) {
+                        role_opt_slots[r] = scan_states.at(r).direct_selected ? 0 : req_quotas.at(r).remaining_total();
+                    }
+                    for (const auto& member : combo.optional) {
+                        if (member.name.empty() || !seen_combo_names.emplace(member.name).second) {
+                            continue;
+                        }
+                        if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                            ++max_possible;
+                            continue;
+                        }
+                        if (is_member_definitely_unavailable(member, locked_names)) {
+                            continue;
+                        }
+                        bool can_contribute = false;
+                        for (battle::Role r : get_member_valid_roles(member)) {
+                            if (role_opt_slots[r] <= 0) {
+                                continue;
+                            }
+                            if (is_member_resolved_in_role(r, member.name)) {
+                                if (const SssToolMenCandidate* cand =
+                                        find_usable_scanned(r, member.name, member.skill, locked_names)) {
+                                    if (req_quotas.at(r).can_add(cand->location)) {
+                                        --role_opt_slots[r];
+                                        can_contribute = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            else {
+                                const battle::LocationType loc = BattleData.get_deploy_location_type(r, member.name);
+                                if (req_quotas.at(r).can_add(loc)) {
+                                    --role_opt_slots[r];
+                                    can_contribute = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (can_contribute) {
+                            ++max_possible;
+                        }
+                    }
+                    if (max_possible < combo.count) {
+                        possible = false;
+                    }
+                }
+
+                if (!possible) {
+                    LogInfo << __FUNCTION__ << "| Combo" << combo.name << "eliminated early";
+                    combo_states[ci] = ComboState::Eliminated;
+                }
+            }
+
+            // 仅按顺位锁定队首已满足的 Pending combo，避免低顺位抢占高顺位名额
+            for (size_t ci = 0; ci < sss_data.tool_men_combos.size(); ++ci) {
+                if (combo_states[ci] != ComboState::Pending) {
+                    continue;
+                }
+                if (try_lock_combo(ci)) {
+                    LogInfo << __FUNCTION__ << "| Combo" << sss_data.tool_men_combos[ci].name << "locked early";
+                    combo_states[ci] = ComboState::Locked;
+                }
+                else {
+                    break;
+                }
+            }
+        };
+
+        refresh_combo_states();
+
+        auto role_involves_pending_combo = [&](battle::Role role, bool* in_required = nullptr) -> bool {
+            bool involved = false;
+            if (in_required != nullptr) {
+                *in_required = false;
+            }
+            for (size_t ci = 0; ci < sss_data.tool_men_combos.size(); ++ci) {
+                if (combo_states[ci] != ComboState::Pending) {
+                    continue;
+                }
+                const auto& combo = sss_data.tool_men_combos[ci];
+                for (const auto& member : combo.required) {
+                    if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                        continue;
+                    }
+                    const auto valid_roles = get_member_valid_roles(member);
+                    if (std::ranges::find(valid_roles, role) != valid_roles.end()) {
+                        involved = true;
+                        if (in_required != nullptr) {
+                            *in_required = true;
+                        }
+                    }
+                }
+                for (const auto& member : combo.optional) {
+                    if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                        continue;
+                    }
+                    const auto valid_roles = get_member_valid_roles(member);
+                    if (std::ranges::find(valid_roles, role) != valid_roles.end()) {
+                        involved = true;
+                    }
+                }
+            }
+            return involved;
+        };
+
+        auto has_role_priority = [&](battle::Role role) -> bool {
+            auto it = sss_data.tool_men_priority.find(role);
+            return it != sss_data.tool_men_priority.end() && !it->second.empty();
+        };
+
+        // 按 ｢涉及存活 combo required -> 涉及存活 combo optional -> 仅含本职业 priority -> 纯快路径｣ 排序
+        std::ranges::stable_sort(roles, [&](battle::Role lhs, battle::Role rhs) {
+            auto rank_of = [&](battle::Role r) -> int {
+                bool in_req = false;
+                const bool in_combo = role_involves_pending_combo(r, &in_req);
+                if (in_req) {
+                    return 0;
+                }
+                if (in_combo) {
+                    return 1;
+                }
+                if (has_role_priority(r)) {
+                    return 2;
+                }
+                return 3;
+            };
+            return rank_of(lhs) < rank_of(rhs);
+        });
+
+        // 判定当前慢路径职业是否可无损早停
+        auto can_early_stop_role = [&](battle::Role role) -> bool {
+            const auto& state = scan_states.at(role);
+            const auto& base_quota = locked_quotas.at(role);
+
+            // 1. 校验所有涉及本职业的 Pending combo
+            bool seen_higher_pending_on_role = false;
+            for (size_t ci = 0; ci < sss_data.tool_men_combos.size(); ++ci) {
+                if (combo_states[ci] != ComboState::Pending) {
+                    continue;
+                }
+                const auto& combo = sss_data.tool_men_combos[ci];
+                bool touches_role = false;
+
+                // required 中可能归属本职业且尚未找到的成员必须在场，否则不能早停
+                for (const auto& member : combo.required) {
+                    if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                        continue;
+                    }
+                    const auto valid_roles = get_member_valid_roles(member);
+                    if (std::ranges::find(valid_roles, role) == valid_roles.end()) {
+                        continue;
+                    }
+                    touches_role = true;
+                    if (!state.seen_names.contains(member.name)) {
+                        return false;
+                    }
+                }
+
+                // optional 检查
+                bool has_unseen_opt_in_role = false;
+                std::vector<const battle::sss::ToolMenPriority*> unseen_opts;
+                SssRoleQuota combo_role_quota = base_quota;
+                std::unordered_set<std::string> combo_seen_in_role;
+                for (const auto& member : combo.required) {
+                    if (is_in_formation(member.name) || locked_names.contains(member.name)) {
+                        continue;
+                    }
+                    const auto valid_roles = get_member_valid_roles(member);
+                    if (std::ranges::find(valid_roles, role) == valid_roles.end()) {
+                        continue;
+                    }
+                    if (const SssToolMenCandidate* cand =
+                            find_usable_scanned(role, member.name, member.skill, locked_names)) {
+                        combo_role_quota.add(cand->location);
+                        combo_seen_in_role.emplace(member.name);
+                    }
+                }
+                for (const auto& member : combo.optional) {
+                    if (is_in_formation(member.name) || locked_names.contains(member.name) ||
+                        combo_seen_in_role.contains(member.name)) {
+                        continue;
+                    }
+                    const auto valid_roles = get_member_valid_roles(member);
+                    if (std::ranges::find(valid_roles, role) == valid_roles.end()) {
+                        continue;
+                    }
+                    touches_role = true;
+                    if (state.seen_names.contains(member.name)) {
+                        if (const SssToolMenCandidate* cand =
+                                find_usable_scanned(role, member.name, member.skill, locked_names)) {
+                            combo_role_quota.add(cand->location);
+                            combo_seen_in_role.emplace(member.name);
+                        }
+                    }
+                    else {
+                        has_unseen_opt_in_role = true;
+                        unseen_opts.emplace_back(&member);
+                    }
+                }
+
+                if (!touches_role) {
+                    continue;
+                }
+                if (has_unseen_opt_in_role) {
+                    if (combo.ordered || seen_higher_pending_on_role) {
+                        return false;
+                    }
+                    // 无序且无更高顺位同职业 Pending combo 竞争：若未扫到的成员仍可能装入本职业配额，则不能停
+                    bool any_unseen_can_fit = std::ranges::any_of(unseen_opts, [&](const auto* member) {
+                        const battle::LocationType loc = BattleData.get_deploy_location_type(role, member->name);
+                        return combo_role_quota.can_add(loc);
+                    });
+                    if (any_unseen_can_fit) {
+                        return false;
+                    }
+                }
+                seen_higher_pending_on_role = true;
+            }
+
+            // 2. 校验本职业 tool_men_priority 与兜底普通工具人：按未扣 Pending combo 的全额剩余配额试算
+            SssRoleQuota sim_quota = base_quota;
+            std::unordered_set<std::string> sim_names = locked_names;
+
+            if (auto prio_it = sss_data.tool_men_priority.find(role); prio_it != sss_data.tool_men_priority.end()) {
+                for (const auto& prio : prio_it->second) {
+                    if (sim_quota.is_full()) {
+                        break;
+                    }
+                    if (prio.name.empty()) {
+                        continue;
+                    }
+                    const std::string sub_profession_id = BattleData.find_sub_profession_id(prio.name);
+                    const bool is_sub_profession =
+                        !sub_profession_id.empty() && BattleData.find_opers(role, prio.name).empty();
+                    if (is_sub_profession) {
+                        const bool sub_blacklisted =
+                            SSSCopilot.is_blacklisted(role, prio.name) ||
+                            std::ranges::any_of(sss_data.blacklist, [&](const std::string& black) {
+                                return battle::get_role_type(black) == role ||
+                                       BattleData.find_sub_profession_id(black) == sub_profession_id;
+                            });
+                        if (sub_blacklisted) {
+                            continue;
+                        }
+                        for (const auto& cand : state.scanned) {
+                            if (sim_quota.is_full()) {
+                                break;
+                            }
+                            if (cand.selected || is_in_formation(cand.name) || sim_names.contains(cand.name) ||
+                                cand.sub_profession_id != sub_profession_id ||
+                                SSSCopilot.is_blacklisted(role, cand.name) ||
+                                !sss_formation_detail::is_tool_man_eligible(cand.elite, cand.level)) {
+                                continue;
+                            }
+                            if (sim_quota.add(cand.location)) {
+                                sim_names.emplace(cand.name);
+                            }
+                        }
+                        // 若该子职业对应部署位仍有空槽，后面可能还有同子职业干员，不能早停
+                        const battle::SubRole sub_role = BattleData.get_subrole_type(sub_profession_id);
+                        battle::LocationType sub_loc = battle::get_subrole_deploy_location(sub_role);
+                        if (sub_loc == battle::LocationType::Invalid) {
+                            sub_loc = battle::LocationType::All;
+                        }
+                        if (sim_quota.can_add(sub_loc)) {
+                            return false;
+                        }
+                        continue;
+                    }
+
+                    if (sim_names.contains(prio.name) || is_in_formation(prio.name) ||
+                        SSSCopilot.is_blacklisted(role, prio.name)) {
+                        continue;
+                    }
+                    if (BattleData.find_first_oper(role, prio.name) == nullptr ||
+                        !can_select_sss_tool_men_skill(role, prio.name, 2, prio.skill)) {
+                        continue;
+                    }
+                    if (state.seen_names.contains(prio.name)) {
+                        if (const SssToolMenCandidate* cand =
+                                find_usable_scanned(role, prio.name, prio.skill, sim_names)) {
+                            if (sim_quota.add(cand->location)) {
+                                sim_names.emplace(cand->name);
+                            }
+                        }
+                    }
+                    else {
+                        const battle::LocationType p_loc = BattleData.get_deploy_location_type(role, prio.name);
+                        if (sim_quota.can_add(p_loc)) {
+                            // 优先级更高的指定干员尚未扫到且仍有对应空槽，必须继续往后扫描
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            // 3. 兜底普通工具人：当前已扫到的候选须已足以填满剩余配额
+            for (const auto& cand : state.scanned) {
+                if (sim_quota.is_full()) {
+                    break;
+                }
+                if (cand.selected || is_in_formation(cand.name) || sim_names.contains(cand.name) ||
+                    SSSCopilot.is_blacklisted(role, cand.name) ||
+                    !sss_formation_detail::is_tool_man_eligible(cand.elite, cand.level)) {
+                    continue;
+                }
+                if (sim_quota.add(cand.location)) {
+                    sim_names.emplace(cand.name);
+                }
+            }
+            return sim_quota.is_full();
+        };
+
+        for (battle::Role role : roles) {
+            if (need_exit()) {
+                return false;
+            }
+            auto& state = scan_states.at(role);
+            const bool need_slow_scan =
+                role_involves_pending_combo(role) || has_role_priority(role) || locked_quotas.at(role).total_used() > 0;
+            if (!need_slow_scan) {
+                SssRoleQuota direct_quota { role, tool_men.at(role) };
+                if (!direct_select_sss_tool_men_role(role, direct_quota, state)) {
+                    return false;
+                }
+                state.direct_selected = true;
+            }
+            else {
+                scan_sss_tool_men_role(role, state, [&]() { return can_early_stop_role(role); });
+                if (need_exit()) {
+                    return false;
+                }
+                refresh_combo_states();
+            }
         }
     }
 
+    if (need_exit()) {
+        return false;
+    }
+
+    std::unordered_set<std::string> excluded_names;
     std::unordered_map<battle::Role, std::vector<SssPlannedOper>> planned_by_role;
-    if (!plan_sss_tool_men(roles, scanned_by_role, cutoff_by_role, planned_by_role)) {
+    if (!plan_sss_tool_men(roles, scan_states, excluded_names, planned_by_role)) {
         return false;
     }
 
     for (battle::Role role : roles) {
-        auto planned_iter = planned_by_role.find(role);
-        if (planned_iter == planned_by_role.end() || planned_iter->second.empty()) {
+        if (need_exit()) {
+            return false;
+        }
+        auto& state = scan_states.at(role);
+        if (state.direct_selected) {
             continue;
         }
-        if (!select_sss_tool_men(role, planned_iter->second)) {
+        auto planned_iter = planned_by_role.find(role);
+        std::vector<SssPlannedOper> planned =
+            planned_iter == planned_by_role.end() ? std::vector<SssPlannedOper> {} : planned_iter->second;
+        if (planned.empty()) {
+            continue;
+        }
+        if (!select_sss_tool_men_with_fallback(role, std::move(planned), state, excluded_names)) {
             return false;
         }
     }
-    return true;
+    return !need_exit();
 }
 
 void asst::BattleFormationTask::collect_sss_tool_men_from_operbox(
     const std::vector<battle::Role>& roles,
-    std::unordered_map<battle::Role, std::vector<SssToolMenCandidate>>& scanned_by_role) const
+    std::unordered_map<battle::Role, SssRoleScanState>& scan_states) const
 {
     LogTraceFunction;
 
@@ -657,50 +1496,81 @@ void asst::BattleFormationTask::collect_sss_tool_men_from_operbox(
         const std::string& name = props->name;
         const bool selected =
             std::ranges::any_of(*m_opers_in_formation, [&name](const auto& pair) { return pair.first.name == name; });
-        if (!selected && !(info.elite >= 2 || (info.elite == 1 && info.level >= 55))) {
+        if (!selected && !sss_formation_detail::is_tool_man_eligible(info.elite, info.level)) {
             continue;
         }
-        scanned_by_role[role].emplace_back(
+        auto& state = scan_states[role];
+        if (!state.seen_names.emplace(name).second) {
+            continue;
+        }
+        state.scanned.emplace_back(
             SssToolMenCandidate {
                 role,
                 name,
                 info.elite,
                 info.level,
                 selected,
-                BattleData.get_location_type(role, name),
+                BattleData.get_deploy_location_type(role, name),
                 props->sub_profession_id,
             });
+    }
+
+    for (battle::Role role : roles) {
+        auto& state = scan_states[role];
+        // 一图流数据同样按练度降序排列，与游戏编队列表默认排序一致
+        std::ranges::stable_sort(state.scanned, [](const SssToolMenCandidate& lhs, const SssToolMenCandidate& rhs) {
+            if (lhs.elite != rhs.elite) {
+                return lhs.elite > rhs.elite;
+            }
+            return lhs.level > rhs.level;
+        });
+        state.fully_scanned = true;
     }
 }
 
 void asst::BattleFormationTask::scan_sss_tool_men_role(
     battle::Role role,
-    std::vector<SssToolMenCandidate>& scanned,
-    std::optional<SssToolMenCandidate>& cutoff)
+    SssRoleScanState& state,
+    const std::function<bool()>& should_early_stop)
 {
     LogTraceFunction;
+
+    if (state.fully_scanned) {
+        return;
+    }
 
     // 预先扫描该职业干员列表（默认按等级降序），了解有哪些干员及其练度
     click_role_table(battle::Role::Unknown);
     click_role_table(role);
 
-    std::string last_page_name;
+    std::string last_page_sig;
     constexpr int MaxScanPages = 50;
+    bool reached_end = false;
     for (int page = 0; page < MaxScanPages && !need_exit(); ++page) {
         cv::Mat image = ctrler()->get_image();
         auto opers_result = analyzer_opers(image);
         if (opers_result.empty()) {
             LogInfo << __FUNCTION__ << "| No oper found when scanning role" << enum_to_string(role);
+            reached_end = true;
             break;
         }
-        if (opers_result.back().text == last_page_name) {
+        const std::string page_sig = sss_formation_detail::build_page_signature(opers_result);
+        if (page_sig == last_page_sig) {
+            reached_end = true;
             break;
         }
-        last_page_name = opers_result.back().text;
+        last_page_sig = page_sig;
 
-        bool stopped = false;
+        bool stopped_by_cutoff = false;
         for (const auto& res : opers_result) {
+            if (need_exit()) {
+                return;
+            }
             if (res.role != role) {
+                continue;
+            }
+            // 翻页存在重叠列，已记录过的干员直接跳过，避免重复计入或重复累计不合格计数
+            if (state.seen_names.contains(res.text)) {
                 continue;
             }
             const std::optional<OperInfo> oper_info = get_or_analyze_oper_info(image, res);
@@ -714,100 +1584,186 @@ void asst::BattleFormationTask::scan_sss_tool_men_role(
                 oper_info->elite,
                 oper_info->level,
                 res.is_selected,
-                BattleData.get_location_type(role, res.text),
+                BattleData.get_deploy_location_type(role, res.text),
                 oper_props != nullptr ? oper_props->sub_profession_id : std::string(),
             };
-            if (res.is_selected) { // 已选干员跳过
-                scanned.emplace_back(std::move(oper));
+            state.seen_names.emplace(oper.name);
+            const bool already_in_formation = std::ranges::any_of(*m_opers_in_formation, [&oper](const auto& pair) {
+                return pair.first.name == oper.name;
+            });
+            if (res.is_selected || already_in_formation) {
+                oper.selected = true;
+                state.scanned.emplace_back(std::move(oper));
                 continue;
             }
-            if (oper.level <= 0) {
-                LogInfo << __FUNCTION__ << "| Cannot recognize level of" << oper.name << "when scanning tool men";
+            if (!sss_formation_detail::is_tool_man_eligible(oper.elite, oper.level)) {
+                if (!state.first_ineligible.has_value()) {
+                    state.first_ineligible = oper;
+                }
+                ++state.consecutive_ineligible;
+                if (state.consecutive_ineligible >= sss_formation_detail::kConsecutiveIneligibleCutoff) {
+                    // 连续多名低于精一 55 级再截断，避免单次精英化漏识提前停扫
+                    state.cutoff = state.first_ineligible;
+                    stopped_by_cutoff = true;
+                    break;
+                }
                 continue;
             }
-            const bool eligible = oper.elite >= 2 || (oper.elite == 1 && oper.level >= 55);
-            if (!eligible) {
-                // 列表按等级降序，遇到精一 <55 或精零时停止该职业扫描
-                cutoff = std::move(oper);
-                stopped = true;
+            state.consecutive_ineligible = 0;
+            state.scanned.emplace_back(std::move(oper));
+        }
+        if (stopped_by_cutoff) {
+            reached_end = true;
+            break;
+        }
+        if (should_early_stop && should_early_stop()) {
+            LogInfo << __FUNCTION__ << "| Lossless early-stop triggered for role" << enum_to_string(role) << "at page"
+                    << page + 1;
+            return;
+        }
+        swipe_page();
+    }
+
+    if (!need_exit() && (reached_end || state.cutoff.has_value())) {
+        if (!state.cutoff.has_value() && state.first_ineligible.has_value()) {
+            state.cutoff = state.first_ineligible;
+        }
+        state.fully_scanned = true;
+    }
+}
+
+bool asst::BattleFormationTask::direct_select_sss_tool_men_role(
+    battle::Role role,
+    SssRoleQuota& quota,
+    SssRoleScanState& state)
+{
+    LogTraceFunction;
+
+    click_role_table(battle::Role::Unknown);
+    click_role_table(role);
+
+    const int delay = Task.get("BattleQuickFormationOCR")->post_delay;
+    std::string last_page_sig;
+    constexpr int MaxScanPages = 50;
+    for (int page = 0; page < MaxScanPages && !need_exit() && !quota.is_full(); ++page) {
+        cv::Mat image = ctrler()->get_image();
+        auto opers_result = analyzer_opers(image);
+        if (opers_result.empty()) {
+            LogInfo << __FUNCTION__ << "| No oper found when direct selecting role" << enum_to_string(role);
+            break;
+        }
+        const std::string page_sig = sss_formation_detail::build_page_signature(opers_result);
+        if (page_sig == last_page_sig) {
+            break;
+        }
+        last_page_sig = page_sig;
+
+        bool stopped_by_cutoff = false;
+        for (const auto& res : opers_result) {
+            if (need_exit() || quota.is_full()) {
                 break;
             }
-            scanned.emplace_back(std::move(oper));
+            if (res.role != role || state.seen_names.contains(res.text)) {
+                continue;
+            }
+            const std::optional<OperInfo> oper_info = get_or_analyze_oper_info(image, res);
+            if (!oper_info.has_value()) {
+                continue;
+            }
+            const auto oper_props = BattleData.find_first_oper(role, res.text);
+            SssToolMenCandidate oper {
+                role,
+                res.text,
+                oper_info->elite,
+                oper_info->level,
+                res.is_selected,
+                BattleData.get_deploy_location_type(role, res.text),
+                oper_props != nullptr ? oper_props->sub_profession_id : std::string(),
+            };
+            state.seen_names.emplace(oper.name);
+            const bool already_in_formation = std::ranges::any_of(*m_opers_in_formation, [&oper](const auto& pair) {
+                return pair.first.name == oper.name;
+            });
+            if (res.is_selected || already_in_formation) {
+                oper.selected = true;
+                state.scanned.emplace_back(std::move(oper));
+                continue;
+            }
+            if (!sss_formation_detail::is_tool_man_eligible(oper.elite, oper.level)) {
+                if (!state.first_ineligible.has_value()) {
+                    state.first_ineligible = oper;
+                }
+                ++state.consecutive_ineligible;
+                if (state.consecutive_ineligible >= sss_formation_detail::kConsecutiveIneligibleCutoff) {
+                    state.cutoff = state.first_ineligible;
+                    stopped_by_cutoff = true;
+                    break;
+                }
+                continue;
+            }
+            state.consecutive_ineligible = 0;
+
+            if (SSSCopilot.is_blacklisted(role, oper.name) || !quota.can_add(oper.location)) {
+                state.scanned.emplace_back(std::move(oper));
+                continue;
+            }
+
+            // 边扫边选并核验选中状态；点选失败则跳过该名干员继续向后选替补
+            bool picked = false;
+            for (int attempt = 0; attempt < 2 && !need_exit(); ++attempt) {
+                ctrler()->click(res.flag_rect);
+                sleep(delay);
+                if (is_oper_card_selected(ctrler()->get_image(), res.flag_rect)) {
+                    picked = true;
+                    break;
+                }
+            }
+            if (!picked) {
+                LogWarn << __FUNCTION__ << "| Failed to click tool men" << oper.name << ", skip to next candidate";
+                state.scanned.emplace_back(std::move(oper));
+                continue;
+            }
+
+            quota.add(oper.location);
+            oper.selected = true;
+            m_opers_in_formation->emplace(battle::OperNameTag { role, oper.name }, oper.name);
+            json::value info = basic_info_with_what("BattleFormationSelected");
+            info["details"]["selected"] = oper.name;
+            info["details"]["group_name"] = oper.name;
+            callback(AsstMsg::SubTaskExtraInfo, info);
+            state.scanned.emplace_back(std::move(oper));
         }
-        if (stopped) {
+
+        if (stopped_by_cutoff || quota.is_full()) {
             break;
         }
         swipe_page();
     }
+
+    if (need_exit()) {
+        return false;
+    }
+    if (!quota.is_full()) {
+        if (!state.cutoff.has_value() && state.first_ineligible.has_value()) {
+            state.cutoff = state.first_ineligible;
+        }
+        state.fully_scanned = true;
+        report_sss_role_insufficient(role, quota, state.cutoff);
+        return false;
+    }
+    return true;
 }
 
-bool asst::BattleFormationTask::plan_sss_tool_men(
-    const std::vector<battle::Role>& roles,
-    const std::unordered_map<battle::Role, std::vector<SssToolMenCandidate>>& scanned_by_role,
-    const std::unordered_map<battle::Role, std::optional<SssToolMenCandidate>>& cutoff_by_role,
-    std::unordered_map<battle::Role, std::vector<SssPlannedOper>>& planned_by_role)
+bool asst::BattleFormationTask::plan_sss_role_fill(
+    battle::Role role,
+    const SssRoleScanState& state,
+    const std::unordered_set<std::string>& excluded_names,
+    const std::unordered_set<std::string>& already_planned,
+    SssRoleQuota& quota,
+    std::vector<SssPlannedOper>& placed) const
 {
-    LogTraceFunction;
-
     const auto& sss_data = SSSCopilot.get_data();
-    const auto& tool_men = sss_data.tool_men;
-
-    enum class Slot
-    {
-        Ground,
-        High,
-        Any,
-    };
-
-    auto slots_for_location = [](battle::Role role, battle::LocationType location) -> std::vector<Slot> {
-        const bool usual_ground = battle::get_role_usual_location(role) == battle::LocationType::Melee;
-        // 优先消耗位置匹配的地面/高台名额，均用尽后再使用不区分位置的 any 名额
-        std::vector<Slot> slots;
-        switch (location) {
-        case battle::LocationType::Melee:
-            slots = { Slot::Ground };
-            break;
-        case battle::LocationType::Ranged:
-            slots = { Slot::High };
-            break;
-        case battle::LocationType::All:
-            if (usual_ground) {
-                slots = { Slot::Ground, Slot::High };
-            }
-            else {
-                slots = { Slot::High, Slot::Ground };
-            }
-            break;
-        default:
-            if (usual_ground) {
-                slots = { Slot::Ground };
-            }
-            else {
-                slots = { Slot::High };
-            }
-            break;
-        }
-        slots.emplace_back(Slot::Any);
-        return slots;
-    };
-
-    std::unordered_map<battle::Role, battle::sss::ToolMenCount> remaining;
-    for (battle::Role role : roles) {
-        if (auto iter = tool_men.find(role); iter != tool_men.end()) {
-            remaining[role] = iter->second;
-        }
-    }
-
-    auto find_scanned = [&scanned_by_role](battle::Role role, const std::string& name) -> const SssToolMenCandidate* {
-        auto role_iter = scanned_by_role.find(role);
-        if (role_iter == scanned_by_role.end()) {
-            return nullptr;
-        }
-        auto oper_iter = std::ranges::find_if(role_iter->second, [&name](const SssToolMenCandidate& oper) {
-            return oper.name == name;
-        });
-        return oper_iter == role_iter->second.end() ? nullptr : &(*oper_iter);
-    };
+    const auto& scanned = state.scanned;
 
     auto is_in_formation = [this](const std::string& name) {
         return std::ranges::any_of(*m_opers_in_formation, [&name](const auto& pair) {
@@ -815,31 +1771,143 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
         });
     };
 
-    auto take_slot = [&](std::unordered_map<battle::Role, battle::sss::ToolMenCount>& counts,
-                         battle::Role role,
-                         battle::LocationType location) -> bool {
-        auto role_iter = counts.find(role);
-        if (role_iter == counts.end()) {
-            return false;
-        }
-        for (const Slot slot : slots_for_location(role, location)) {
-            int& quota = [&]() -> int& {
-                switch (slot) {
-                case Slot::Ground:
-                    return role_iter->second.ground;
-                case Slot::High:
-                    return role_iter->second.high;
-                case Slot::Any:
-                    return role_iter->second.any;
-                }
-                return role_iter->second.any;
-            }();
-            if (quota > 0) {
-                --quota;
-                return true;
+    auto find_scanned = [&scanned](const std::string& name) -> const SssToolMenCandidate* {
+        auto it = std::ranges::find_if(scanned, [&name](const SssToolMenCandidate& oper) { return oper.name == name; });
+        return it == scanned.end() ? nullptr : &(*it);
+    };
+
+    std::unordered_set<std::string> local_planned = already_planned;
+    if (auto priority_iter = sss_data.tool_men_priority.find(role); priority_iter != sss_data.tool_men_priority.end()) {
+        for (const auto& priority : priority_iter->second) {
+            if (quota.is_full()) {
+                LogInfo << __FUNCTION__ << "| Too many priority tool men for role" << enum_to_string(role);
+                break;
             }
+            const std::string sub_profession_id = BattleData.find_sub_profession_id(priority.name);
+            const bool is_sub_profession =
+                !sub_profession_id.empty() && BattleData.find_opers(role, priority.name).empty();
+            if (is_sub_profession) {
+                if (priority.skill > 0) {
+                    LogWarn << __FUNCTION__ << "| Sub-profession priority" << priority.name
+                            << "does not support skill, use default skill";
+                }
+                for (const auto& oper : scanned) {
+                    if (quota.is_full()) {
+                        break;
+                    }
+                    if (oper.selected || is_in_formation(oper.name) || excluded_names.contains(oper.name) ||
+                        local_planned.contains(oper.name)) {
+                        continue;
+                    }
+                    if (oper.sub_profession_id != sub_profession_id) {
+                        continue;
+                    }
+                    if (SSSCopilot.is_blacklisted(role, oper.name)) {
+                        LogInfo << __FUNCTION__ << "| Skip blacklisted tool men" << oper.name;
+                        continue;
+                    }
+                    if (!quota.add(oper.location)) {
+                        continue;
+                    }
+                    placed.emplace_back(SssPlannedOper { oper.name, 0 });
+                    local_planned.emplace(oper.name);
+                }
+                continue;
+            }
+            if (local_planned.contains(priority.name) || excluded_names.contains(priority.name)) {
+                continue;
+            }
+            if (is_in_formation(priority.name)) {
+                LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "already selected as core, skip";
+                continue;
+            }
+            if (SSSCopilot.is_blacklisted(role, priority.name)) {
+                LogInfo << __FUNCTION__ << "| Skip blacklisted priority tool men" << priority.name;
+                continue;
+            }
+            const SssToolMenCandidate* scanned_oper = find_scanned(priority.name);
+            if (scanned_oper == nullptr || scanned_oper->selected) {
+                if (scanned_oper != nullptr && scanned_oper->selected) {
+                    LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "already selected, skip";
+                    continue;
+                }
+                LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name
+                        << "not found or level insufficient, fallback to other tool men";
+                continue;
+            }
+            if (!can_select_sss_tool_men_skill(role, scanned_oper->name, scanned_oper->elite, priority.skill)) {
+                LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "cannot select skill"
+                        << priority.skill << "with elite" << scanned_oper->elite << ", fallback to other tool men";
+                continue;
+            }
+            if (!quota.add(scanned_oper->location)) {
+                LogInfo << __FUNCTION__ << "| No remaining tool men quota for priority" << priority.name << "in role"
+                        << enum_to_string(role);
+                continue;
+            }
+            placed.emplace_back(SssPlannedOper { priority.name, priority.skill });
+            local_planned.emplace(priority.name);
         }
-        return false;
+    }
+
+    for (const auto& oper : scanned) {
+        if (quota.is_full()) {
+            break;
+        }
+        if (oper.selected || is_in_formation(oper.name) || excluded_names.contains(oper.name) ||
+            local_planned.contains(oper.name)) {
+            continue;
+        }
+        if (SSSCopilot.is_blacklisted(role, oper.name)) {
+            LogInfo << __FUNCTION__ << "| Skip blacklisted tool men" << oper.name;
+            continue;
+        }
+        if (!quota.add(oper.location)) {
+            continue;
+        }
+        placed.emplace_back(SssPlannedOper { oper.name, 0 });
+        local_planned.emplace(oper.name);
+    }
+
+    return quota.is_full();
+}
+
+bool asst::BattleFormationTask::plan_sss_tool_men(
+    const std::vector<battle::Role>& roles,
+    const std::unordered_map<battle::Role, SssRoleScanState>& scan_states,
+    const std::unordered_set<std::string>& excluded_names,
+    std::unordered_map<battle::Role, std::vector<SssPlannedOper>>& planned_by_role)
+{
+    LogTraceFunction;
+
+    const auto& sss_data = SSSCopilot.get_data();
+    const auto& tool_men = sss_data.tool_men;
+
+    std::unordered_map<battle::Role, SssRoleQuota> quotas;
+    for (battle::Role role : roles) {
+        if (scan_states.at(role).direct_selected) {
+            continue;
+        }
+        if (auto iter = tool_men.find(role); iter != tool_men.end()) {
+            quotas.emplace(role, SssRoleQuota { role, iter->second });
+        }
+    }
+
+    auto find_scanned = [&scan_states](battle::Role role, const std::string& name) -> const SssToolMenCandidate* {
+        auto role_iter = scan_states.find(role);
+        if (role_iter == scan_states.end() || role_iter->second.direct_selected) {
+            return nullptr;
+        }
+        const auto& scanned = role_iter->second.scanned;
+        auto oper_iter =
+            std::ranges::find_if(scanned, [&name](const SssToolMenCandidate& oper) { return oper.name == name; });
+        return oper_iter == scanned.end() ? nullptr : &(*oper_iter);
+    };
+
+    auto is_in_formation = [this](const std::string& name) {
+        return std::ranges::any_of(*m_opers_in_formation, [&name](const auto& pair) {
+            return pair.first.name == name;
+        });
     };
 
     std::unordered_set<std::string> planned_names;
@@ -849,10 +1917,39 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
         if (combo.count <= 0 || static_cast<int>(combo.required.size()) > combo.count) {
             continue;
         }
-        auto trial_remaining = remaining;
+        auto trial_quotas = quotas;
         std::vector<std::pair<battle::Role, SssPlannedOper>> new_members;
         std::unordered_set<std::string> combo_names;
         int filled = 0;
+
+        auto find_member_candidate = [&](const battle::sss::ToolMenPriority& member,
+                                         battle::Role& out_role) -> const SssToolMenCandidate* {
+            const auto member_roles = BattleData.get_roles(member.name, true);
+            for (battle::Role r : roles) {
+                if (!member_roles.contains(r) || !trial_quotas.contains(r)) {
+                    continue;
+                }
+                if (excluded_names.contains(member.name) || SSSCopilot.is_blacklisted(r, member.name)) {
+                    continue;
+                }
+                const SssToolMenCandidate* cand = find_scanned(r, member.name);
+                if (cand == nullptr || cand->selected) {
+                    continue;
+                }
+                if (!sss_formation_detail::is_tool_man_eligible(cand->elite, cand->level)) {
+                    continue;
+                }
+                if (!can_select_sss_tool_men_skill(r, cand->name, cand->elite, member.skill)) {
+                    continue;
+                }
+                if (!trial_quotas.at(r).can_add(cand->location)) {
+                    continue;
+                }
+                out_role = r;
+                return cand;
+            }
+            return nullptr;
+        };
 
         auto try_member = [&](const battle::sss::ToolMenPriority& member) -> bool {
             if (member.name.empty() || !combo_names.emplace(member.name).second) {
@@ -862,35 +1959,13 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
                 // 已在核心干员或前面组合中，直接计入组合人数
                 return true;
             }
-            const battle::Role member_role = BattleData.get_first_role(member.name);
-            if (member_role == battle::Role::Unknown || member_role == battle::Role::Drone) {
-                LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name << "has no valid role";
+            battle::Role member_role = battle::Role::Unknown;
+            const SssToolMenCandidate* candidate = find_member_candidate(member, member_role);
+            if (candidate == nullptr) {
+                LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name << "unavailable";
                 return false;
             }
-            const SssToolMenCandidate* candidate = find_scanned(member_role, member.name);
-            if (candidate == nullptr || candidate->selected) {
-                LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name
-                        << "not found or already selected";
-                return false;
-            }
-            if (SSSCopilot.is_blacklisted(member_role, candidate->name)) {
-                LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name << "is blacklisted";
-                return false;
-            }
-            if (!(candidate->elite >= 2 || (candidate->elite == 1 && candidate->level >= 55))) {
-                LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name << "level insufficient";
-                return false;
-            }
-            if (!can_select_sss_tool_men_skill(member_role, candidate->name, candidate->elite, member.skill)) {
-                LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name << "cannot select skill"
-                        << member.skill << "with elite" << candidate->elite;
-                return false;
-            }
-            if (!take_slot(trial_remaining, member_role, candidate->location)) {
-                LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name
-                        << "has no remaining tool men quota in role" << enum_to_string(member_role);
-                return false;
-            }
+            trial_quotas.at(member_role).add(candidate->location);
             new_members.emplace_back(member_role, SssPlannedOper { candidate->name, member.skill });
             return true;
         };
@@ -904,12 +1979,72 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
             ++filled;
         }
         if (ok) {
-            for (const auto& member : combo.optional) {
-                if (filled >= combo.count) {
-                    break;
+            if (combo.ordered) {
+                for (const auto& member : combo.optional) {
+                    if (filled >= combo.count) {
+                        break;
+                    }
+                    if (try_member(member)) {
+                        ++filled;
+                    }
                 }
-                if (try_member(member)) {
-                    ++filled;
+            }
+            else {
+                // 无序模式先免费计入已在核心或已规划的 optional 成员，剩余按练度降序补足
+                for (const auto& member : combo.optional) {
+                    if (filled >= combo.count) {
+                        break;
+                    }
+                    if (member.name.empty() || combo_names.contains(member.name)) {
+                        continue;
+                    }
+                    if (is_in_formation(member.name) || planned_names.contains(member.name)) {
+                        combo_names.emplace(member.name);
+                        ++filled;
+                    }
+                }
+                if (filled < combo.count) {
+                    struct OptCandidate
+                    {
+                        const battle::sss::ToolMenPriority* member = nullptr;
+                        battle::Role role = battle::Role::Unknown;
+                        const SssToolMenCandidate* cand = nullptr;
+                        size_t order_idx = 0;
+                    };
+
+                    std::vector<OptCandidate> opts;
+                    for (size_t oi = 0; oi < combo.optional.size(); ++oi) {
+                        const auto& member = combo.optional[oi];
+                        if (member.name.empty() || combo_names.contains(member.name)) {
+                            continue;
+                        }
+                        battle::Role member_role = battle::Role::Unknown;
+                        if (const SssToolMenCandidate* cand = find_member_candidate(member, member_role)) {
+                            opts.emplace_back(OptCandidate { &member, member_role, cand, oi });
+                        }
+                    }
+                    std::ranges::sort(opts, [](const OptCandidate& lhs, const OptCandidate& rhs) {
+                        if (lhs.cand->elite != rhs.cand->elite) {
+                            return lhs.cand->elite > rhs.cand->elite;
+                        }
+                        if (lhs.cand->level != rhs.cand->level) {
+                            return lhs.cand->level > rhs.cand->level;
+                        }
+                        return lhs.order_idx < rhs.order_idx;
+                    });
+                    for (const auto& opt : opts) {
+                        if (filled >= combo.count) {
+                            break;
+                        }
+                        if (combo_names.contains(opt.member->name)) {
+                            continue;
+                        }
+                        if (trial_quotas.at(opt.role).add(opt.cand->location)) {
+                            combo_names.emplace(opt.member->name);
+                            new_members.emplace_back(opt.role, SssPlannedOper { opt.cand->name, opt.member->skill });
+                            ++filled;
+                        }
+                    }
                 }
             }
         }
@@ -918,7 +2053,7 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
             continue;
         }
 
-        remaining = std::move(trial_remaining);
+        quotas = std::move(trial_quotas);
         for (auto& [member_role, member] : new_members) {
             planned_by_role[member_role].emplace_back(member);
             planned_names.emplace(member.name);
@@ -927,141 +2062,34 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
     }
 
     for (battle::Role role : roles) {
-        const auto required_iter = tool_men.find(role);
-        if (required_iter == tool_men.end()) {
+        if (!quotas.contains(role)) {
             continue;
         }
-        const battle::sss::ToolMenCount required = required_iter->second;
+        const auto& state = scan_states.at(role);
+        auto& quota = quotas.at(role);
         auto& placed = planned_by_role[role];
 
-        static const std::vector<SssToolMenCandidate> EmptyCandidates;
-        const auto scanned_iter = scanned_by_role.find(role);
-        const auto& scanned = scanned_iter == scanned_by_role.end() ? EmptyCandidates : scanned_iter->second;
-
-        if (auto priority_iter = sss_data.tool_men_priority.find(role);
-            priority_iter != sss_data.tool_men_priority.end()) {
-            for (const auto& priority : priority_iter->second) {
-                if (remaining[role].total() <= 0) {
-                    LogInfo << __FUNCTION__ << "| Too many priority tool men for role" << enum_to_string(role);
-                    break;
-                }
-                const std::string sub_profession_id = BattleData.find_sub_profession_id(priority.name);
-                const bool is_sub_profession =
-                    !sub_profession_id.empty() && BattleData.find_opers(role, priority.name).empty();
-                if (is_sub_profession) {
-                    if (priority.skill > 0) {
-                        LogWarn << __FUNCTION__ << "| Sub-profession priority" << priority.name
-                                << "does not support skill, use default skill";
-                    }
-                    for (const auto& oper : scanned) {
-                        if (remaining[role].total() <= 0) {
-                            break;
-                        }
-                        if (oper.selected || planned_names.contains(oper.name)) {
-                            continue;
-                        }
-                        if (oper.sub_profession_id != sub_profession_id) {
-                            continue;
-                        }
-                        if (SSSCopilot.is_blacklisted(role, oper.name)) {
-                            LogInfo << __FUNCTION__ << "| Skip blacklisted tool men" << oper.name;
-                            continue;
-                        }
-                        if (!take_slot(remaining, role, oper.location)) {
-                            continue;
-                        }
-                        placed.emplace_back(SssPlannedOper { oper.name, 0 });
-                        planned_names.emplace(oper.name);
-                    }
-                    continue;
-                }
-                if (planned_names.contains(priority.name)) {
-                    continue;
-                }
-                if (is_in_formation(priority.name)) {
-                    LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name
-                            << "already selected as core, skip";
-                    continue;
-                }
-                if (SSSCopilot.is_blacklisted(role, priority.name)) {
-                    LogInfo << __FUNCTION__ << "| Skip blacklisted priority tool men" << priority.name;
-                    continue;
-                }
-                const SssToolMenCandidate* scanned_oper = find_scanned(role, priority.name);
-                if (scanned_oper == nullptr || scanned_oper->selected) {
-                    if (scanned_oper != nullptr && scanned_oper->selected) {
-                        LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "already selected, skip";
-                        continue;
-                    }
-                    LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name
-                            << "not found or level insufficient, fallback to other tool men";
-                    continue;
-                }
-                if (!can_select_sss_tool_men_skill(role, scanned_oper->name, scanned_oper->elite, priority.skill)) {
-                    LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name << "cannot select skill"
-                            << priority.skill << "with elite" << scanned_oper->elite << ", fallback to other tool men";
-                    continue;
-                }
-                if (!take_slot(remaining, role, scanned_oper->location)) {
-                    LogInfo << __FUNCTION__ << "| No remaining tool men quota for priority" << priority.name
-                            << "in role" << enum_to_string(role);
-                    continue;
-                }
-                placed.emplace_back(SssPlannedOper { priority.name, priority.skill });
-                planned_names.emplace(priority.name);
-            }
-        }
-
-        for (const auto& oper : scanned) {
-            if (remaining[role].total() <= 0) {
-                break;
-            }
-            if (oper.selected || planned_names.contains(oper.name)) {
-                continue;
-            }
-            if (SSSCopilot.is_blacklisted(role, oper.name)) {
-                LogInfo << __FUNCTION__ << "| Skip blacklisted tool men" << oper.name;
-                continue;
-            }
-            if (!take_slot(remaining, role, oper.location)) {
-                continue;
-            }
-            placed.emplace_back(SssPlannedOper { oper.name, 0 });
-            planned_names.emplace(oper.name);
-        }
-
-        if (remaining[role].total() > 0) {
-            const int planned_ground = required.ground - remaining[role].ground;
-            const int planned_high = required.high - remaining[role].high;
-            const int planned_any = required.any - remaining[role].any;
-            LogWarn << __FUNCTION__ << "| Not enough eligible tool men for role" << enum_to_string(role)
-                    << ", required ground:" << required.ground << "high:" << required.high << "any:" << required.any
-                    << ", found ground:" << planned_ground << "high:" << planned_high << "any:" << planned_any;
-            if (auto cutoff_iter = cutoff_by_role.find(role);
-                cutoff_iter != cutoff_by_role.end() && cutoff_iter->second.has_value()) {
-                const auto& cutoff = cutoff_iter->second.value();
-                const std::string requirement_type = cutoff.elite <= 0 ? "elite" : "level";
-                report_sss_tool_men_unavailable(cutoff.name, requirement_type);
-            }
-            if (remaining[role].ground > 0) {
-                report_sss_tool_men_insufficient(role, "ground", required.ground, planned_ground);
-            }
-            if (remaining[role].high > 0) {
-                report_sss_tool_men_insufficient(role, "high", required.high, planned_high);
-            }
-            if (remaining[role].any > 0) {
-                report_sss_tool_men_insufficient(role, "any", required.any, planned_any);
-            }
+        if (!plan_sss_role_fill(role, state, excluded_names, planned_names, quota, placed)) {
+            report_sss_role_insufficient(role, quota, state.cutoff);
             return false;
+        }
+        for (const auto& oper : placed) {
+            planned_names.emplace(oper.name);
         }
     }
 
     return true;
 }
 
-bool asst::BattleFormationTask::select_sss_tool_men(battle::Role role, const std::vector<SssPlannedOper>& planned)
+asst::BattleFormationTask::SssSelectAttemptResult
+    asst::BattleFormationTask::try_select_sss_tool_men(battle::Role role, const std::vector<SssPlannedOper>& planned)
 {
     LogTraceFunction;
+
+    SssSelectAttemptResult result;
+    if (planned.empty() || need_exit()) {
+        return result;
+    }
 
     // 使用统一编队流程选择已确定的工具人：技能按优先级选择，模组使用默认
     std::vector<OperGroup> groups;
@@ -1082,28 +2110,106 @@ bool asst::BattleFormationTask::select_sss_tool_men(battle::Role role, const std
     for (auto& group : groups) {
         group_ptrs.emplace_back(&group);
     }
+
     // 工具人始终按精一 55 级的要求校验，不受 ｢忽略干员属性要求｣ 影响
     const bool ignore_requirements = m_ignore_requirements;
     m_ignore_requirements = false;
     add_formation(role, group_ptrs);
     m_ignore_requirements = ignore_requirements;
 
-    for (const auto& group : groups) {
-        if (has_oper_selected(group.opers)) {
-            continue;
-        }
-        const auto& oper = group.opers.front();
-        LogError << __FUNCTION__ << "| Failed to select tool men" << oper.name;
-        if (oper.skill > 0) {
-            report_sss_tool_men_unavailable(oper.name, "skill_level");
+    for (size_t i = 0; i < groups.size(); ++i) {
+        if (has_oper_selected(groups[i].opers)) {
+            result.selected.emplace_back(planned[i]);
         }
         else {
-            report_sss_tool_men_unavailable(oper.name, "level");
+            result.failed.emplace_back(groups[i].opers.front());
         }
-        report_sss_tool_men_missing(group.name, oper.name, "Unavailable");
-        return false;
     }
-    return true;
+    return result;
+}
+
+bool asst::BattleFormationTask::select_sss_tool_men_with_fallback(
+    battle::Role role,
+    std::vector<SssPlannedOper> planned,
+    SssRoleScanState& state,
+    std::unordered_set<std::string>& excluded_names)
+{
+    LogTraceFunction;
+
+    const auto& tool_men = SSSCopilot.get_data().tool_men;
+    auto req_iter = tool_men.find(role);
+    if (req_iter == tool_men.end()) {
+        return true;
+    }
+
+    SssRoleQuota confirmed_quota { role, req_iter->second };
+    std::unordered_set<std::string> confirmed_names;
+    std::vector<SssPlannedOper> pending = std::move(planned);
+
+    while (!pending.empty() && !need_exit()) {
+        auto attempt = try_select_sss_tool_men(role, pending);
+        if (need_exit()) {
+            return false;
+        }
+
+        for (const auto& ok_oper : attempt.selected) {
+            confirmed_names.emplace(ok_oper.name);
+            const battle::LocationType loc = BattleData.get_deploy_location_type(role, ok_oper.name);
+            confirmed_quota.add(loc);
+        }
+
+        if (attempt.failed.empty()) {
+            return true;
+        }
+
+        for (const auto& failed_oper : attempt.failed) {
+            LogWarn << __FUNCTION__ << "| Failed to select tool men" << failed_oper.name
+                    << ", exclude and try fallback in role" << enum_to_string(role);
+            excluded_names.emplace(failed_oper.name);
+        }
+
+        // 在当前职业剩余缺口上就地重规划替补；若此前早停则按需补扫剩余页
+        SssRoleQuota refill_quota = confirmed_quota;
+        std::vector<SssPlannedOper> replacements;
+        bool filled = plan_sss_role_fill(role, state, excluded_names, confirmed_names, refill_quota, replacements);
+        if (!filled && !m_use_operbox && !state.fully_scanned) {
+            LogInfo << __FUNCTION__ << "| Continuing scan for role" << enum_to_string(role)
+                    << "to find fallback tool men";
+            scan_sss_tool_men_role(role, state);
+            if (need_exit()) {
+                return false;
+            }
+            refill_quota = confirmed_quota;
+            replacements.clear();
+            filled = plan_sss_role_fill(role, state, excluded_names, confirmed_names, refill_quota, replacements);
+        }
+
+        if (!filled || replacements.empty()) {
+            for (const auto& failed_oper : attempt.failed) {
+                std::string reason = "Unchecked";
+                switch (failed_oper.status) {
+                case battle::OperStatus::Missing:
+                    reason = "Missing";
+                    break;
+                case battle::OperStatus::Unavailable:
+                    reason = "Unavailable";
+                    break;
+                default:
+                    break;
+                }
+                LogError << __FUNCTION__ << "| Failed to select tool men" << failed_oper.name << "reason:" << reason;
+                report_sss_tool_men_missing(failed_oper.name, failed_oper.name, reason);
+            }
+            if (!confirmed_quota.is_full()) {
+                report_sss_role_insufficient(role, confirmed_quota, state.cutoff);
+            }
+            return false;
+        }
+
+        pending = std::move(replacements);
+    }
+
+    return !need_exit() && confirmed_quota.is_full();
 }
 
 bool asst::BattleFormationTask::has_oper_selected(const std::vector<asst::battle::OperUsage>& opers) const
@@ -1169,10 +2275,7 @@ std::vector<asst::BattleFormationTask::QuickFormationOper>
                 continue;
             }
 
-            // 判断是否已被选中
-            cv::Mat selected_image = make_roi(image, res.flag_rect.move({ 0, -10, 5, 4 }));
-            cv::inRange(selected_image, cv::Scalar(170, 115, 0), cv::Scalar(255, 180, 100), selected_image);
-            res.is_selected = cv::hasNonZero(selected_image);
+            res.is_selected = is_oper_card_selected(image, res.flag_rect);
 
             opers_result.emplace_back(std::move(res));
         }
@@ -1197,7 +2300,8 @@ bool asst::BattleFormationTask::enter_selection_page(const cv::Mat& img)
 
     auto opers_result = analyzer_opers(ctrler()->get_image());
     int retry = 3;
-    while (std::ranges::any_of(opers_result, [](const QuickFormationOper& op) { return op.is_selected; })) {
+    while (!need_exit() &&
+           std::ranges::any_of(opers_result, [](const QuickFormationOper& op) { return op.is_selected; })) {
         if (ProcessTask(*this, { "BattleQuickFormationClear" }).set_retry_times(3).run()) {
             opers_result = analyzer_opers(ctrler()->get_image());
         }

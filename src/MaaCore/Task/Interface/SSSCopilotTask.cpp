@@ -59,9 +59,10 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
 
 bool asst::SSSCopilotTask::run()
 {
-    // 上一次失败可能停用了 m_begin_task_ptr，重跑前恢复
+    // 重跑前恢复装备插件状态、起始任务开关与本轮编队标记
     m_equipment_plugin_ptr->reset_failed();
     m_begin_task_ptr->set_enable(true);
+    m_formation_task_ptr->reset_sss_formed();
     return InterfaceTask::run();
 }
 
