@@ -570,7 +570,7 @@ Todo
   - `facility_empty`: the custom rooms array is empty.
   - `room_no_intent`: the room is configured but has no operator selection intent.
   - `candidates_unavailable`: none of the candidate operators is available, usually a misconfigured list (typo or unowned operator).
-  - `candidates_working`: all candidate operators are working in other facilities.
+  - `candidates_working`: all candidates are marked as working, including those already working in this room.
   - `candidates_low_mood`: all candidate operators are below the mood threshold.
 
 - `CustomInfrastRoomsNotConfigured`  
@@ -593,7 +593,7 @@ Todo
   // Corresponding details field example
   {
     "candidates": ["凯尔希"],        // List of candidate operators for the assistant
-    "working_excluded": ["琴柳"],    // Optional; candidates excluded because working in other facilities, only present when non-empty
+    "working_excluded": ["琴柳"],    // Candidates excluded as working, including those in this training room. Omitted if empty.
     "low_mood_excluded": ["歌蕾蒂娅"] // Optional; candidates excluded because their mood is below the threshold, only present when non-empty
   }
   ```

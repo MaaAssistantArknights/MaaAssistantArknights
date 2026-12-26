@@ -592,7 +592,7 @@ Todo
   - `facility_empty`：カスタム設定の rooms 配列が空。
   - `room_no_intent`：部屋の設定はあるが、配置の意思がない。
   - `candidates_unavailable`：候補オペレーターが全員利用不可。名簿の誤り（表記間違いや未所持）の可能性が高い。
-  - `candidates_working`：候補オペレーターが全員他の施設で勤務中。
+  - `candidates_working`：この施設で勤務している候補も含め、候補全員が勤務中と判定されました。
   - `candidates_low_mood`：候補オペレーターの気分が全員閾値未満。
 
 - `CustomInfrastRoomsNotConfigured`  
@@ -615,7 +615,7 @@ Todo
   // 対応する詳細フィールドの例
   {
       "candidates": ["ケルシー"],          // 補助者の候補オペレーター一覧
-      "working_excluded": ["テキーラ"],    // 任意、他の施設で勤務中のため除外された候補、空でない場合のみ含まれる
+      "working_excluded": ["テキーラ"],    // この訓練室で勤務している候補も含め、勤務中のため除外された候補の一覧。空の場合は省略されます。
       "low_mood_excluded": ["スルト"]      // 任意、気分が閾値未満のため除外された候補、空でない場合のみ含まれる
   }
   ```

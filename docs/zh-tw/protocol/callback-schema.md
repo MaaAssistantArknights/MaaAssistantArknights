@@ -629,7 +629,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   - `facility_empty`: 自訂排班的 rooms 陣列為空。
   - `room_no_intent`: 房間配置存在但沒有選人意圖。
   - `candidates_unavailable`: 候補幹員均不可用，通常是名單有誤（拼字錯誤或幹員未擁有）。
-  - `candidates_working`: 候補幹員均在其他設施工作。
+  - `candidates_working`: 候補幹員均被辨識為工作中，包括已在本設施工作的幹員。
   - `candidates_low_mood`: 候補幹員心情均低於閾值。
 
   :::  
@@ -661,7 +661,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   ::: field working_excluded  
   @type array<string>  
   @optional  
-  候選中因正在其他設施工作而被排除的幹員名單，僅非空時附帶。  
+  因工作中而被排除的候選幹員名單，包括已在本訓練室工作的幹員。僅在名單非空時附帶。
   :::  
   ::: field low_mood_excluded  
   @type array<string>  

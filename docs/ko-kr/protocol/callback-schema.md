@@ -623,7 +623,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   - `facility_empty`: 사용자 정의 설정의 rooms 배열이 비어 있음.
   - `room_no_intent`: 방 설정은 있지만 배치 의도가 없음.
   - `candidates_unavailable`: 후보 오퍼레이터가 모두 사용 불가. 일반적으로 후보 명단 오류(철자 오류 또는 미보유)일 가능성이 높음.
-  - `candidates_working`: 후보 오퍼레이터가 모두 다른 시설에서 근무 중.
+  - `candidates_working`: 이 시설에서 근무 중인 후보를 포함해 모든 후보가 근무 중으로 인식됨.
   - `candidates_low_mood`: 후보 오퍼레이터의 컨디션이 모두 임계값 미만.
 
   :::  
@@ -655,7 +655,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   ::: field working_excluded  
   @type array<string>  
   @optional  
-  다른 시설에서 근무 중이어서 제외된 후보 목록, 비어 있지 않을 때만 포함  
+  이 훈련실에서 근무 중인 후보를 포함해 근무 중으로 판정되어 제외된 후보 목록. 비어 있지 않을 때만 포함.
   :::  
   ::: field low_mood_excluded  
   @type array<string>  
