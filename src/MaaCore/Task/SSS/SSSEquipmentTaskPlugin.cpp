@@ -106,10 +106,11 @@ asst::SSSEquipmentTaskPlugin::StrategyType
     return StrategyType::Unknown;
 }
 
-bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
+asst::SSSEquipmentTaskPlugin::StrategySwitchResult asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
 {
     LogTraceFunction;
 
+    bool ever_recognized = false;
     constexpr int MaxAttempts = 3;
     for (int attempt = 0; attempt < MaxAttempts && !need_exit(); ++attempt) {
         // 若弹窗因前一次关闭失败而残留，先关闭弹窗再识别当前策略
@@ -123,7 +124,7 @@ bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
             }
         }
         if (need_exit()) {
-            return false;
+            return StrategySwitchResult::Failed;
         }
 
         const StrategyType current = recognize_current_strategy();
@@ -132,9 +133,10 @@ bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
             sleep(200);
             continue;
         }
+        ever_recognized = true;
         if (current == target) {
             LogInfo << __FUNCTION__ << "| Current strategy already matches target";
-            return true;
+            return StrategySwitchResult::Success;
         }
 
         if (!ProcessTask(*this, { "SSSEquipmentChangeStrategy" }).set_retry_times(0).run()) {
@@ -177,12 +179,20 @@ bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
 
         if (recognize_current_strategy() == target) {
             LogInfo << __FUNCTION__ << "| Strategy switched successfully";
-            return true;
+            return StrategySwitchResult::Success;
         }
         LogWarn << __FUNCTION__ << "| Strategy did not change as expected, retry";
     }
+    if (need_exit()) {
+        return StrategySwitchResult::Failed;
+    }
+    if (!ever_recognized) {
+        LogWarn << __FUNCTION__ << "| Current strategy unrecognized after" << MaxAttempts
+                << "attempts, skip strategy switch";
+        return StrategySwitchResult::Unrecognized;
+    }
     LogError << __FUNCTION__ << "| Failed to switch strategy after" << MaxAttempts << "attempts";
-    return false;
+    return StrategySwitchResult::Failed;
 }
 
 bool asst::SSSEquipmentTaskPlugin::_run()
@@ -197,12 +207,18 @@ bool asst::SSSEquipmentTaskPlugin::_run()
         if (target == StrategyType::Unknown) {
             LogWarn << __FUNCTION__ << "| Unknown strategy:" << data.strategy << ", skip";
         }
-        else if (!switch_strategy(target)) {
+        else {
+            const auto switch_res = switch_strategy(target);
             if (need_exit()) {
                 return false;
             }
-            LogError << __FUNCTION__ << "| Failed to switch strategy to" << data.strategy;
-            return fail("SSSEquipmentStrategySwitchFailed", json::object { { "strategy", data.strategy } });
+            if (switch_res == StrategySwitchResult::Unrecognized) {
+                LogWarn << __FUNCTION__ << "| Current strategy unrecognized, skip switching to" << data.strategy;
+            }
+            else if (switch_res == StrategySwitchResult::Failed) {
+                LogError << __FUNCTION__ << "| Failed to switch strategy to" << data.strategy;
+                return fail("SSSEquipmentStrategySwitchFailed", json::object { { "strategy", data.strategy } });
+            }
         }
     }
 
