@@ -1,5 +1,340 @@
 {
+    "BlackFlow@Roguelike@BattleStageNameReplace": {
+        "algorithm": "OcrDetect",
+        "ocrReplace": [["Hunting Grounds of the Far North", "远北猎场"]]
+    },
+    "BlackFlow@Roguelike@ChooseDifficultyConfirm": {
+        "text": ["Choice"]
+    },
+    "BlackFlow@Roguelike@CultivateHarvestItems": {
+        "ocrReplace": [
+            ["Cradled Cat", "襁褓中的猫"],
+            ["Cradled Dog", "襁褓中的狗"],
+            ["Cradled Tri-Maw", "襁褓三头犬"],
+            ["Cradled K'uk'ulkan", "襁褓羽蛇"]
+        ]
+    },
+    "BlackFlow@Roguelike@CultivateSellItems": {
+        "ocrReplace": [
+            ["'Easy Remote'", "简易遥控器"],
+            ["Air Cushion", "气垫底座"],
+            ["Bloodcap", "血蕈"],
+            ["Cage Control Device", "笼控器"],
+            ["Cannot's Tentacle", "坎诺特的触须"],
+            ["Clear Model Bird", "白模鸟"],
+            ["Clear Model Dog", "白模狗"],
+            ["Clear Model Fish", "白模鱼"],
+            ["Crystalfrost Tree", "霜晶树"],
+            ["Discarded Prosthetic", "报废假肢"],
+            ["Discarded Wheel", "报废轮子"],
+            ["Entangled Wood", "板藤"],
+            ["Foggy Tumbleweed", "雾滚草"],
+            ["Heavy Spring", "重弹簧"],
+            ["Homesick Fruit", "恋家果"],
+            ["Little Ba'jie", "小八界"],
+            ["Mother's Melted Snow", "老妈妈的融雪"],
+            ["Multiplying Moss", "多生苔藓"],
+            ["Painted Liberi", "涂装黎博利"],
+            ["Painted Perro", "涂装佩洛"],
+            ["Painted Ægir", "涂装阿戈尔"],
+            ["Proto-Exoskeleton", "试作外骨骼"],
+            ["Radiant Truffle", "光彩松露"],
+            ["Reverberating Corn", "回声玉米"],
+            ["Seed", "种子"],
+            ["Single-Use Jetpack", "一次性喷气背包"],
+            ["Standard Engine", "标准引擎"],
+            ["Structural Principle", "结构性原理"],
+            ["Waveflower", "浪花"],
+            ["Withered Mossball", "枯苔藓球"]
+        ]
+    },
+    "BlackFlow@Roguelike@CultivateShelfSeed": {
+        "ocrReplace": [["Seed", "种子"]]
+    },
+    "BlackFlow@Roguelike@CultivateSellConfirm": {
+        "roi": [940, 470, 95, 50]
+    },
+    "BlackFlow@Roguelike@CultivateStartButton": {
+        "text": ["Grow"]
+    },
+    "BlackFlow@Roguelike@EnteredPageClassification": {
+        "ocrReplace": [
+            ["Dreadful End", "险路尽头"],
+            ["Mechanist", "机械师"],
+            ["Odd Merchant Cannot", "坎诺特"],
+            ["Pedro", "佩德洛"],
+            ["Triple Body", "三重身"],
+            ["Tracing the Stream", "溯源"]
+        ]
+    },
     "BlackFlow@Roguelike@InventoryCleanupDiscard": {
-        "Doc": "Placeholder: discard button text"
+        "text": ["Discard"]
+    },
+    "BlackFlow@Roguelike@InventoryCleanupItems": {
+        "ocrReplace": [
+            ["'Easy Remote'", "简易遥控器"],
+            ["Air Cushion", "气垫底座"],
+            ["Bloodcap", "血蕈"],
+            ["Cage Control Device", "笼控器"],
+            ["Cannot's Tentacle", "坎诺特的触须"],
+            ["Clear Model Bird", "白模鸟"],
+            ["Clear Model Dog", "白模狗"],
+            ["Clear Model Fish", "白模鱼"],
+            ["Crystalfrost Tree", "霜晶树"],
+            ["Discarded Prosthetic", "报废假肢"],
+            ["Discarded Wheel", "报废轮子"],
+            ["Entangled Wood", "板藤"],
+            ["Foggy Tumbleweed", "雾滚草"],
+            ["Heavy Spring", "重弹簧"],
+            ["Homesick Fruit", "恋家果"],
+            ["Little Ba'jie", "小八界"],
+            ["Mother's Melted Snow", "老妈妈的融雪"],
+            ["Multiplying Moss", "多生苔藓"],
+            ["Painted Liberi", "涂装黎博利"],
+            ["Painted Perro", "涂装佩洛"],
+            ["Painted Ægir", "涂装阿戈尔"],
+            ["Proto-Exoskeleton", "试作外骨骼"],
+            ["Radiant Truffle", "光彩松露"],
+            ["Reverberating Corn", "回声玉米"],
+            ["Seed", "种子"],
+            ["Single-Use Jetpack", "一次性喷气背包"],
+            ["Standard Engine", "标准引擎"],
+            ["Structural Principle", "结构性原理"],
+            ["Waveflower", "浪花"],
+            ["Withered Mossball", "枯苔藓球"]
+        ]
+    },
+    "BlackFlow@Roguelike@MapNodeName": {
+        "ocrReplace": [
+            ["^'Resident' Stronghold$", "“居民”据点"],
+            ["^Encounter$", "不期而遇"],
+            ["^Combat$", "作战"],
+            ["^Scout$", "先行一步"],
+            ["^Lost and Found$", "失与得"],
+            ["^Safe House$", "安全的角落"],
+            ["^Emergency Assist$", "应急助力"],
+            ["^Wish Fulfilled$", "得偿所愿"],
+            ["^Twisted Passage$", "曲折密道"],
+            ["^Unknown Threat$", "未知的凶戾"],
+            ["^Unknown Mystery$", "未知的诡秘"],
+            ["^Face-Off$", "狭路相逢"],
+            ["^Obscure Trader$", "秘境行商"],
+            ["^Emergency Ops$", "紧急作战"],
+            ["^Viewpoint$", "羽瞰点"],
+            ["^Rogue Trader$", "诡意行商"],
+            ["^Wander into Wonderland$", "误入奇境"],
+            ["^Dreadful Path$", "险路小径"],
+            ["^Dreadful End$", "险路尽头"],
+            ["^Dreadful Foe$", "险路恶敌"]
+        ]
+    },
+    "BlackFlow@Roguelike@MovePreviewDisplayedName": {
+        "roi": [912, 83, 195, 114],
+        "ocrReplace": [
+            ["Encounter", "不期而遇"],
+            ["Combat", "作战"],
+            ["Scout", "先行一步"],
+            ["Forest Clearing", "林间空地"],
+            ["Lost and Found", "失与得"],
+            ["Safe House", "安全的角落"],
+            ["Emergency Assist", "应急助力"],
+            ["Wish Fulfilled", "得偿所愿"],
+            ["'Resident' Stronghold", "据点"],
+            ["Twisted Passage", "曲折密道"],
+            ["Unknown Mystery", "未知的诡秘"],
+            ["Face-Off", "狭路相逢"],
+            ["Obscure Trader", "秘境行商"],
+            ["Emergency Ops", "紧急作战"],
+            ["Viewpoint", "羽瞰点"],
+            ["Rogue Trader", "诡意行商"],
+            ["^Wander into( Wonderland)?$", "误入奇境"],
+            ["Dreadful Path", "险路小径"],
+            ["Dreadful End", "险路尽头"],
+            ["Dreadful Foe", "险路恶敌"]
+        ]
+    },
+    "BlackFlow@Roguelike@MovementInventoryItems": {
+        "ocrReplace": [
+            ["'Easy Remote'", "简易遥控器"],
+            ["Air Cushion", "气垫底座"],
+            ["Bloodcap", "血蕈"],
+            ["Cage Control Device", "笼控器"],
+            ["Cannot's Tentacle", "坎诺特的触须"],
+            ["Clear Model Bird", "白模鸟"],
+            ["Clear Model Dog", "白模狗"],
+            ["Clear Model Fish", "白模鱼"],
+            ["Crystalfrost Tree", "霜晶树"],
+            ["Discarded Prosthetic", "报废假肢"],
+            ["Discarded Wheel", "报废轮子"],
+            ["Entangled Wood", "板藤"],
+            ["Foggy Tumbleweed", "雾滚草"],
+            ["Heavy Spring", "重弹簧"],
+            ["Homesick Fruit", "恋家果"],
+            ["Little Ba'jie", "小八界"],
+            ["Mother's Melted Snow", "老妈妈的融雪"],
+            ["Multiplying Moss", "多生苔藓"],
+            ["Painted Liberi", "涂装黎博利"],
+            ["Painted Perro", "涂装佩洛"],
+            ["Painted Ægir", "涂装阿戈尔"],
+            ["Proto-Exoskeleton", "试作外骨骼"],
+            ["Radiant Truffle", "光彩松露"],
+            ["Reverberating Corn", "回声玉米"],
+            ["Seed", "种子"],
+            ["Single-Use Jetpack", "一次性喷气背包"],
+            ["Standard Engine", "标准引擎"],
+            ["Structural Principle", "结构性原理"],
+            ["Waveflower", "浪花"],
+            ["Withered Mossball", "枯苔藓球"]
+        ]
+    },
+    "BlackFlow@Roguelike@MovementPanelItems": {
+        "ocrReplace": [
+            ["Walk", "徒步跋涉"],
+            ["Equipped", "装载中"],
+            ["Uses left: 1", "剩余1次"],
+            ["Uses left: 2", "剩余2次"],
+            ["Uses left: 3", "剩余3次"],
+            ["'Easy Remote'", "简易遥控器"],
+            ["Air Cushion", "气垫底座"],
+            ["Bloodcap", "血蕈"],
+            ["Cage Control Device", "笼控器"],
+            ["Cannot's Tentacle", "坎诺特的触须"],
+            ["Clear Model Bird", "白模鸟"],
+            ["Clear Model Dog", "白模狗"],
+            ["Clear Model Fish", "白模鱼"],
+            ["Crystalfrost Tree", "霜晶树"],
+            ["Discarded Prosthetic", "报废假肢"],
+            ["Discarded Wheel", "报废轮子"],
+            ["Entangled Wood", "板藤"],
+            ["Foggy Tumbleweed", "雾滚草"],
+            ["Heavy Spring", "重弹簧"],
+            ["Homesick Fruit", "恋家果"],
+            ["Little Ba'jie", "小八界"],
+            ["Mother's Melted Snow", "老妈妈的融雪"],
+            ["Multiplying Moss", "多生苔藓"],
+            ["Painted Liberi", "涂装黎博利"],
+            ["Painted Perro", "涂装佩洛"],
+            ["Painted Ægir", "涂装阿戈尔"],
+            ["Proto-Exoskeleton", "试作外骨骼"],
+            ["Radiant Truffle", "光彩松露"],
+            ["Reverberating Corn", "回声玉米"],
+            ["Seed", "种子"],
+            ["Single-Use Jetpack", "一次性喷气背包"],
+            ["Standard Engine", "标准引擎"],
+            ["Structural Principle", "结构性原理"],
+            ["Waveflower", "浪花"],
+            ["Withered Mossball", "枯苔藓球"]
+        ]
+    },
+    "BlackFlow@Roguelike@MovementPanelTitle": {
+        "ocrReplace": [["Choose how to move", "选择移动方式"]]
+    },
+    "BlackFlow@Roguelike@NextLevel": {
+        "ocrReplace": [
+            ["SUPERFICIE", "玻利瓦尔肤层"],
+            ["CARNE", "甜美的伤口"],
+            ["VENA", "血色空脉"],
+            ["DOLOR", "受害者腐殖"],
+            ["BOLÍVAR", "卡德霍之颅"],
+            ["BESTIA ARISTÓCRATA", "源流交汇处"],
+            ["FETO", "未萌生的摇篮"]
+        ]
+    },
+    "BlackFlow@Roguelike@ScrapTradeItems": {
+        "ocrReplace": [
+            ["'Easy Remote'", "简易遥控器"],
+            ["Air Cushion", "气垫底座"],
+            ["Bloodcap", "血蕈"],
+            ["Cage Control Device", "笼控器"],
+            ["Cannot's Tentacle", "坎诺特的触须"],
+            ["Clear Model Bird", "白模鸟"],
+            ["Clear Model Dog", "白模狗"],
+            ["Clear Model Fish", "白模鱼"],
+            ["Crystalfrost Tree", "霜晶树"],
+            ["Discarded Prosthetic", "报废假肢"],
+            ["Discarded Wheel", "报废轮子"],
+            ["Entangled Wood", "板藤"],
+            ["Foggy Tumbleweed", "雾滚草"],
+            ["Heavy Spring", "重弹簧"],
+            ["Homesick Fruit", "恋家果"],
+            ["Little Ba'jie", "小八界"],
+            ["Mother's Melted Snow", "老妈妈的融雪"],
+            ["Multiplying Moss", "多生苔藓"],
+            ["Painted Liberi", "涂装黎博利"],
+            ["Painted Perro", "涂装佩洛"],
+            ["Painted Ægir", "涂装阿戈尔"],
+            ["Proto-Exoskeleton", "试作外骨骼"],
+            ["Radiant Truffle", "光彩松露"],
+            ["Reverberating Corn", "回声玉米"],
+            ["Seed", "种子"],
+            ["Single-Use Jetpack", "一次性喷气背包"],
+            ["Standard Engine", "标准引擎"],
+            ["Structural Principle", "结构性原理"],
+            ["Waveflower", "浪花"],
+            ["Withered Mossball", "枯苔藓球"]
+        ]
+    },
+    "BlackFlow@Roguelike@SelectTheme": {
+        "text": ["Stream Stack"]
+    },
+    "BlackFlow@Roguelike@StageEncounterOcr": {
+        "roi": [126, 405, 310, 150],
+        "ocrReplace": [
+            ["A Lonely Life", "独活"],
+            ["A Quiet Corner for Slumber", "安眠一隅"],
+            ["Beneath Bloody Clothes", "血衣之下"],
+            ["Black Birth", "黑诞"],
+            ["Breath of the Scarlet Moss", "呼吸的红苔"],
+            ["Captured and Bound", "擒与缚"],
+            ["Cough Up the Goods", "货从口出"],
+            ["Curiosity Killed the\\.\\.\\.", "好奇心与死"],
+            ["Dreadful End", "险路尽头"],
+            ["Ducktopia", "鸭托邦"],
+            ["Exalted Shadows", "被歌颂的影子"],
+            ["Fairy of the Lake", "湖中仙女"],
+            ["Frozen in Gold", "金色凝滞"],
+            ["Gang of Legend", "传奇团伙"],
+            ["Homesickness", "思乡心切"],
+            ["Informant", "线人"],
+            ["Ironclad Contract", "沉重的契约"],
+            ["Lignum Vitae", "愈创之心"],
+            ["Looter by Nature", "掠夺成性"],
+            ["Market Calculations", "划算买卖"],
+            ["Peacekeepers", "和平守卫者"],
+            ["Peeking in the Box", "窥视箱中"],
+            ["Primitive Entertainment", "原始娱乐"],
+            ["Ritual of Harmony", "调谐仪式"],
+            ["Rolling Back Civilization", "回滚文明"],
+            ["Sight and Scent Unalike", "色味不同源"],
+            ["Silent Abode", "沉寂之屋"],
+            ["Smack-a-Vole", "敲动杠杆"],
+            ["Sonny's Invitation", "桑尼的邀请"],
+            ["Temp Agency", "临时中介所"],
+            ["Tracing the Stream", "溯源"],
+            ["Treasure in the Hole", "洞中宝"],
+            ["Tribe of Tears", "泪之聚落"],
+            ["Triple Body", "三重身"],
+            ["Uncharted Tree", "未涉足之树"],
+            ["Unmanned Store", "无人商店"]
+        ]
+    },
+    "BlackFlow@Roguelike@StartAction": {
+        "template": "BlackFlow@Roguelike@StartAction.png"
+    },
+    "BlackFlow@RoguelikeEncounterOptionAnalyzer-OptionHeaderBar-Text": {
+        "ocrReplace": [
+            ["Take a sample of golden water", "采样金色泉水"],
+            ["Shouldn't jump in recklessly", "不应该冒进"],
+            ["Accept its suggestion", "接受它的提议"],
+            ["Leave the black pool", "离开黑池"],
+            ["Convince your party", "说服同伴"],
+            ["Gather your party", "召集同伴"],
+            ["Move a big barrel", "搬一个大桶"],
+            ["Sing it a lullaby", "唱一首摇篮曲"],
+            ["Smack three times", "敲三次"],
+            ["Smack once", "敲一次"],
+            ["^Rest$", "休息"],
+            ["Leave", "离开"]
+        ]
     }
 }

@@ -1673,11 +1673,11 @@ To enable this mechanism, make sure the selected difficulty is N3 or higher (exc
     <system:String x:Key="Roguelike.Squad.IS5NewSquad7">Perilous Game Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad8">Sui's Shadow Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad9">Proxy Squad (Not Supported)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad1">本源研修分队 (Primal Research Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad2">文明开化分队 (Enlightenment Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad3">开拓者分队 (Pioneer Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad4">多边贸易分队 (Multilateral Trade Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad5">地质调查分队 (Geological Survey Squad)</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad1">Root Research Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad2">Civilization Advancement Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad3">Pioneer Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad4">Supertrader Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad5">Geological Investigation Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS6NewSquad6">团结阵线分队 (United Front Squad)</system:String>
     <system:String x:Key="Roguelike.Squad.IS6NewSquad7">踏足遍历分队 (Traversal Squad)</system:String>
     <system:String x:Key="Roguelike.Squad.Leader">Leader Squad</system:String>

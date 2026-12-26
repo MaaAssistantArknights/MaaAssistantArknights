@@ -59,7 +59,7 @@
             ["Top Gun Squad", "专业人士分队"],
             ["Special Squad", "特勤分队"],
             ["High Ground Breaching Squad", "高台突破分队"],
-            ["Ground Breaching Squad", "地面突破分队"],
+            ["(?:Low )?Ground Breaching Squad", "地面突破分队"],
             ["Tourist Squad", "游客分队"],
             ["Sui Regulator Squad", "司岁台分队"],
             ["Tianshi Bureau Squad", "天师府分队"],
@@ -68,7 +68,12 @@
             ["Sui's Shadow Squad", "岁影回音分队"],
             ["Proxy Squad", "代理人分队"],
             ["Knowledge Squad", "知学分队"],
-            ["Merchant Squad", "商贾分队"]
+            ["Merchant Squad", "商贾分队"],
+            ["^Root 研究分队$", "本源研修分队"],
+            ["^Civilization Advancement Squad$", "文明开化分队"],
+            ["^Pioneer Squad$", "开拓者分队"],
+            ["^Supertrader Squad$", "多边贸易分队"],
+            ["^Geological Investigation Squad$", "地质调查分队"]
         ]
     },
     "RoguelikeFormationOcr": {
