@@ -1559,15 +1559,15 @@ Recruitment permits are consumed faster than acquired; normally the timer expire
     <system:String x:Key="Roguelike.BlackFlow.CultivationTargetFeatheredSerpent">Swaddled Feathered Serpent</system:String>
     <system:String x:Key="Roguelike.BlackFlow.CultivationTargetFeatheredSerpent.Tip">Adds a random blue swaddled creature to the support options in the next run. The run in which it is cultivated must pass through at least two floors.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.Ending">Target Ending</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.Ending1">Ending 1 · 强制重启 (Forced Restart)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.Ending2">Ending 2 · 维度重构 (Dimensional Reconstruction)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.Ending3">Ending 3 · 纠缠，调和 (Entanglement, Reconciliation)</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.Ending1">Ending 1 · Reboot</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.Ending2">Ending 2 · Reshape</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.Ending3">Ending 3 · Reconcile</system:String>
     <system:String x:Key="Roguelike.BlackFlow.EndingFlight.Tip">The ending can only be selected when ｢{key=Roguelike.BlackFlow.FastFlight}｣ is unchecked</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.FastFlight">Fly to Floor 3 quickly</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.FastFlight">Quick move to Floor 3</system:String>
     <system:String x:Key="Roguelike.BlackFlow.FastFlight.Lock.Tip">This option can only be edited when ｢{key=Roguelike.BlackFlow.FastFlight}｣ is unchecked</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.Flight.Tip" xml:space="preserve">Always starts with Special Squad, Slow and Steady Wins the Race and your own Mechanic, recruits only the Mechanic, flies straight from Floor 2 to Floor 3 with the built-in Structural Principle, and restarts on arrival.&#10;The squad, roles and starting operator in General settings cannot be edited while this is checked; unchecking it makes them editable again. When unchecked, the run plays toward the target ending and does not fly even if the starting setup matches this combination.&#10;Do not check this if your Mechanic's talent is not fully unlocked, as the flight will fail.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.FlightRequirement">Requires a Mechanic with talent fully unlocked</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.PrepFlight.Tip" xml:space="preserve">The preparation run always starts with Special Squad, Slow and Steady Wins the Race and your own Mechanic, recruits only the Mechanic, and flies straight from Floor 2 to Floor 3 with the built-in Structural Principle.&#10;When checked, ｢{key=Roguelike.CollectibleMode.Squad}｣ shows Special Squad and cannot be changed; unchecking restores the previous setting. The roles and starting operator in General settings are not affected.&#10;Do not check this if your Mechanic's talent is not fully unlocked, as the flight will fail.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.Flight.Tip" xml:space="preserve">Always starts with Special Squad, Slow and Steady Wins the Race and your own Mechanist, recruits only Mechanist, moves straight from Floor 2 to Floor 3 with the built-in Structural Principle, and restarts on arrival.&#10;The squad, roles and starting operator in General settings cannot be edited while this is checked; unchecking it makes them editable again. When unchecked, the run plays toward the target ending and does not quick move even if the starting setup matches this combination.&#10;Do not check this if your Mechanist's talent is not fully unlocked, as the move will fail.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.FlightRequirement">Requires a Mechanist with talent fully unlocked</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.PrepFlight.Tip" xml:space="preserve">The preparation run always starts with Special Squad, Slow and Steady Wins the Race and your own Mechanist, recruits only Mechanist, and moves straight from Floor 2 to Floor 3 with the built-in Structural Principle.&#10;When checked, ｢{key=Roguelike.CollectibleMode.Squad}｣ shows Special Squad and cannot be changed; unchecking restores the previous setting. The roles and starting operator in General settings are not affected.&#10;Do not check this if your Mechanist's talent is not fully unlocked, as the move will fail.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardBaiZe">襁褓白泽 (Swaddled Bai Ze)</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardBaiZe.Tip">Increases the chance of temporary recruitment operators appearing.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardDragon">襁褓巨龙 (Swaddled Dragon)</system:String>
@@ -1673,11 +1673,11 @@ To enable this mechanism, make sure the selected difficulty is N3 or higher (exc
     <system:String x:Key="Roguelike.Squad.IS5NewSquad7">Perilous Game Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad8">Sui's Shadow Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad9">Proxy Squad (Not Supported)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad1">本源研修分队 (Primal Research Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad2">文明开化分队 (Enlightenment Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad3">开拓者分队 (Pioneer Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad4">多边贸易分队 (Multilateral Trade Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad5">地质调查分队 (Geological Survey Squad)</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad1">Root Research Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad2">Civilization Advancement Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad3">Pioneer Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad4">Supertrader Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad5">Geological Investigation Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS6NewSquad6">团结阵线分队 (United Front Squad)</system:String>
     <system:String x:Key="Roguelike.Squad.IS6NewSquad7">踏足遍历分队 (Traversal Squad)</system:String>
     <system:String x:Key="Roguelike.Squad.Leader">Leader Squad</system:String>
@@ -1724,23 +1724,23 @@ To enable this mechanism, make sure the selected difficulty is N3 or higher (exc
     <system:String x:Key="Roguelike.Strategy.LastReward">Grind to obtain Hot Water Kettle or Elite 2 {key=Game.Operator}s</system:String>
     <system:String x:Key="Roguelike.Strategy.MonthlySquad">Grind Monthly Squad, end runs early per squad task</system:String>
     <system:String x:Key="Roguelike.Theme">I.S. Theme</system:String>
-    <system:String x:Key="Roguelike.Theme.BlackFlow">黑流树海 (BlackFlow)</system:String>
+    <system:String x:Key="Roguelike.Theme.BlackFlow">Black Flow</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow.Tip" xml:space="preserve">{key=Roguelike.Theme.BlackFlow} recommended configuration:
 
-{key=Roguelike.StartingCoreChar}: Mechanic (Elite 2 and the ｢Effect Improvement II｣ of the ｢Recruitment Mastery II｣ talent required)
+{key=Roguelike.StartingCoreChar}: Mechanist (Elite 2 and the ｢Effect Buff II｣ of the ｢Expert Recruit II｣ talent required)
 {key=Roguelike.StartingSquad}: ｢{key=Roguelike.Squad.SpecialForce}｣ / ｢{key=Roguelike.Squad.TacticalFortification}｣
 {key=Roguelike.StartingRoles}: ｢{key=Roguelike.Roles.SlowAndSteadyWinsTheRace}｣ / ｢{key=Roguelike.Roles.Unbreakable}｣
 
 1. There is no dedicated battle strategy yet; combat is decided automatically by the recruitment scoring system.
-    Ingot farming and the fast flight to Floor 3 currently revolve around the Elite 2 Mechanic's flight.
-    When starting with the setup above, once the Mechanic is recruited, the promotion check is skipped and the strategy runs as if it were Elite 2 for efficiency;
-    when flying to Floor 3 quickly, a Mechanic without the full talent cannot fly, so an Elite 2 Mechanic with the full talent is required.
+    Ingot farming and the quick move to Floor 3 currently revolve around the Elite 2 Mechanist's move.
+    When starting with the setup above, once Mechanist is recruited, the promotion check is skipped and the strategy runs as if it were Elite 2 for efficiency;
+    when moving to Floor 3 quickly, a Mechanist without the full talent cannot quick move, so an Elite 2 Mechanist with the full talent is required.
     Some events also have different options before the first clear and may get stuck; clearing N1 once satisfies both the Elite 2 requirement and the event options, and is fairly easy
-2. You must unlock the ｢Effect Improvement II｣ of the ｢Recruitment Mastery II｣ talent, so that a ｢Structural Principle｣ part (fly anywhere on the map 3 times) is carried from the start.
+2. You must unlock the ｢Effect Buff II｣ of the ｢Expert Recruit II｣ talent, so that a ｢Structural Principle｣ part (quick move anywhere on the map 3 times) is carried from the start.
     The unlock is easy — just sell 10 parts in total after Elite 2
-3. Level farming only flies when ｢{key=Roguelike.BlackFlow.FastFlight}｣ is checked; the squad, roles and starting operator then switch to the setup above automatically.
-    When unchecked, the run plays toward the target ending and does not fly even if it starts with the setup above. When farming starting rewards, the preparation run can also check ｢{key=Roguelike.BlackFlow.FastFlight}｣
-4. Without an Elite 2 Mechanic with the full talent, you can still farm money normally, but battles will most likely end in defeat
+3. Level farming only quick moves when ｢{key=Roguelike.BlackFlow.FastFlight}｣ is checked; the squad, roles and starting operator then switch to the setup above automatically.
+    When unchecked, the run plays toward the target ending and does not quick move even if it starts with the setup above. When farming starting rewards, the preparation run can also check ｢{key=Roguelike.BlackFlow.FastFlight}｣
+4. Without an Elite 2 Mechanist with the full talent, you can still farm money normally, but battles will most likely end in defeat
 5. Farming levels with ｢{key=Roguelike.BlackFlow.FastFlight}｣ checked and ｢{key=Roguelike.InvestmentEnabled}｣ unchecked skips shops entirely</system:String>
     <system:String x:Key="Roguelike.Theme.JieGarden">Sui's Garden</system:String>
     <system:String x:Key="Roguelike.Theme.JieGarden.Tip" xml:space="preserve">{key=Roguelike.Theme.JieGarden} recommended configuration:
