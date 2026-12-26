@@ -202,6 +202,9 @@ protected:
     std::unordered_set<std::string> m_current_room_opers;
     bool m_current_room_opers_sampled = false;
     int m_current_room_opers_facility_index = -1;
+    // 本轮自定义选人中实际选中的干员名，每轮清空；用于避免重复配置或编组与候补交集导致重复计数，
+    // 以及 sort 重排时仅按配置顺序点选本轮实际选中的干员
+    std::unordered_set<std::string> m_selected_custom_opers;
     // 本轮自定义候补选人实际选中的本设施现任干员名，每轮清空；复核只豁免本集合，
     // 防止单人设施不清空时点击替换失效导致原现任静默通过复核
     std::unordered_set<std::string> m_selected_current_room_opers;

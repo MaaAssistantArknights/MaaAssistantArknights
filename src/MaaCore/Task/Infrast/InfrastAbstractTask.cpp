@@ -407,6 +407,7 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     }
     m_working_excluded_candidates.clear();
     m_low_mood_excluded_candidates.clear();
+    m_selected_custom_opers.clear();
     m_selected_current_room_opers.clear();
     if (m_current_room_opers_facility_index != m_cur_facility_index) {
         reset_current_room_opers();
@@ -510,8 +511,19 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
 
     // 如果只选了一个人没必要排序
     if (room_config.sort && room_config.selected > 1) {
-        click_clear_button();
-        order_opers_selection(opers_order);
+        // 仅按配置顺序重排本轮实际选中的干员并去重，避免清空后把本轮跳过或在班的候补重新点上
+        std::vector<std::string> selected_opers_order;
+        selected_opers_order.reserve(m_selected_custom_opers.size());
+        std::unordered_set<std::string> seen;
+        for (const auto& name : opers_order) {
+            if (m_selected_custom_opers.contains(name) && seen.emplace(name).second) {
+                selected_opers_order.emplace_back(name);
+            }
+        }
+        if (selected_opers_order.size() > 1) {
+            click_clear_button();
+            order_opers_selection(selected_opers_order);
+        }
     }
 
     // 纯候补配置（names 为空、candidates 非空）选上 0 人，即全部候补正在其他设施工作，属计划内不可用；
@@ -723,12 +735,21 @@ bool asst::InfrastAbstractTask::select_custom_opers(std::vector<std::string>& pa
         partial_result.emplace_back(name);
 
         if (auto iter = std::ranges::find(room_config.names, name); iter != room_config.names.end()) {
+            if (m_selected_custom_opers.contains(name)) {
+                continue;
+            }
             room_config.names.erase(iter);
+            // 同步移除候补中的同名项，防止 operators 或编组与 candidates 存在交集时重复计数与多余职业翻页
+            std::erase(room_config.candidates, name);
         }
         else if (max_num_of_opers() - room_config.selected > room_config.names.size()) {
             // names中的数量，比剩余的空位多，就可以选备选的
             if (auto candd_iter = std::ranges::find(room_config.candidates, name);
                 candd_iter != room_config.candidates.end()) {
+                if (m_selected_custom_opers.contains(name)) {
+                    std::erase(room_config.candidates, name);
+                    continue;
+                }
                 const bool is_current_room_oper = m_current_room_opers.contains(name);
                 // 候补在选人阶段即排除正在其他设施工作中的干员：点选后要等复核才发现并整体失败，
                 // 重试也不会顺延到下一个候选；本设施现任豁免在班拦截，交由下方心情门禁决定留任或换下。
@@ -751,7 +772,7 @@ bool asst::InfrastAbstractTask::select_custom_opers(std::vector<std::string>& pa
                     }
                     continue;
                 }
-                room_config.candidates.erase(candd_iter);
+                std::erase(room_config.candidates, name);
                 if (is_current_room_oper) {
                     m_selected_current_room_opers.emplace(name);
                 }
@@ -763,6 +784,7 @@ bool asst::InfrastAbstractTask::select_custom_opers(std::vector<std::string>& pa
         else {
             continue;
         }
+        m_selected_custom_opers.emplace(name);
         if (!oper.selected) {
             ctrler()->click(oper.rect);
         }
@@ -827,6 +849,7 @@ void asst::InfrastAbstractTask::reset_current_room_opers() noexcept
     m_current_room_opers.clear();
     m_current_room_opers_sampled = false;
     m_current_room_opers_facility_index = -1;
+    m_selected_custom_opers.clear();
     m_selected_current_room_opers.clear();
 }
 
