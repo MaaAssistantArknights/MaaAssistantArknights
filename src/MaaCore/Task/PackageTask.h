@@ -22,6 +22,8 @@ public:
 protected:
     virtual bool _run() override { return true; }
 
+    virtual void on_ignored_subtask_error(const AbstractTask&) {}
+
     bool m_running = false;
     std::vector<std::shared_ptr<AbstractTask>> m_subtasks;
 };

@@ -26,8 +26,11 @@ bool asst::PackageTask::run()
 
         task_ptr->set_task_id(m_task_id);
 
-        if (!task_ptr->run() && !task_ptr->get_ignore_error()) {
-            return false;
+        if (!task_ptr->run()) {
+            if (!task_ptr->get_ignore_error()) {
+                return false;
+            }
+            on_ignored_subtask_error(*task_ptr);
         }
 
         if (i != m_subtasks.size() - 1) {
