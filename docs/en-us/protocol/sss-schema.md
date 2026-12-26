@@ -79,17 +79,24 @@ Please note that JSON files do not support comments. The comments in this docume
         // Tool operator priority, optional
         // Specifies preferred tool operators and their skills by profession (1/2/3; omitted means the game default skill);
         // tool operator modules always use the default
-        // Priority operators are not affected by the blacklist; if one is missing, under-leveled, or cannot use the specified skill, skip it and fall back to other eligible non-blacklisted operators; formation fails only if there are still not enough eligible tool operators
+        // Sub-professions can also be written below the specified operators (e.g. { "name": "执旗手" }), to set the priority for selecting tool operators other than the specified ones
+        // Sub-profession entries cannot specify a skill and always use the game default skill
+        // Priority operators and sub-professions are also subject to the blacklist: if an operator name, profession name, or sub-profession name in the blacklist overlaps with tool_men_priority, the blacklist takes precedence and blacklisted operators will not be selected as tool operators
+        // For example, if the blacklist contains 桃金娘 and the priority contains sub-profession 执旗手, other 执旗手 operators excluding 桃金娘 will be preferred
+        // If a priority operator is missing, under-leveled, or cannot use the specified skill, skip it and fall back to other eligible non-blacklisted operators; formation fails only if there are still not enough eligible tool operators
         "Pioneer": [
             {
                 "name": "桃金娘",
                 "skill": 1
+            },
+            {
+                "name": "执旗手"
             }
         ],
         // Operator combo priority, optional, evaluated before per-profession priorities
         // Each combo has name, count, required, optional: all required operators must be available, and optional operators are picked in top-to-bottom order until count members are filled
         // Combo members can come from tool operator candidates or operators already in the core formation (core operators count toward the combo directly without consuming tool operator quota)
-        // The whole combo must fit within tool_men profession quotas and tool operator level requirements; otherwise the combo is skipped and normal selection continues
+        // Combo members selected as tool operators are also subject to the blacklist; the whole combo must fit within tool_men profession quotas and tool operator level requirements, otherwise the combo is skipped and normal selection continues
         "combos": [
             {
                 "name": "天有四时",
@@ -144,6 +151,7 @@ Please note that JSON files do not support comments. The comments in this docume
     "blacklist": [
         // Blacklist, optional. These won't be selected in drops or as tool operators during formation.
         // Supports operator names, profession names (e.g., Pioneer / 先锋 / Special / 特种), and sub-profession branch names (localized names such as 处决者 / Executor / 執行者, or English subProfessionId such as executor / stalker / lord / bearer)
+        // Operator names, profession names, or sub-profession names in the blacklist must not overlap with tool_men_priority; if they do, the blacklist takes precedence, and it can be used to exclude specific operators from a sub-profession priority (e.g., blacklisting 桃金娘 excludes 桃金娘 from sub-profession 执旗手)
         "夜半", // ("夜半" = "Nightingale")
         "梅尔", // ("梅尔" = "Mayer")
         "处决者",

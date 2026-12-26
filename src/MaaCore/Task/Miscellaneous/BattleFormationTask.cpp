@@ -668,6 +668,7 @@ void asst::BattleFormationTask::collect_sss_tool_men_from_operbox(
                 info.level,
                 selected,
                 BattleData.get_location_type(role, name),
+                props->sub_profession_id,
             });
     }
 }
@@ -706,6 +707,7 @@ void asst::BattleFormationTask::scan_sss_tool_men_role(
             if (!oper_info.has_value()) {
                 continue;
             }
+            const auto oper_props = BattleData.find_first_oper(role, res.text);
             SssToolMenCandidate oper {
                 role,
                 res.text,
@@ -713,6 +715,7 @@ void asst::BattleFormationTask::scan_sss_tool_men_role(
                 oper_info->level,
                 res.is_selected,
                 BattleData.get_location_type(role, res.text),
+                oper_props != nullptr ? oper_props->sub_profession_id : std::string(),
             };
             if (res.is_selected) { // 已选干员跳过
                 scanned.emplace_back(std::move(oper));
@@ -870,6 +873,10 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
                         << "not found or already selected";
                 return false;
             }
+            if (SSSCopilot.is_blacklisted(member_role, candidate->name)) {
+                LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name << "is blacklisted";
+                return false;
+            }
             if (!(candidate->elite >= 2 || (candidate->elite == 1 && candidate->level >= 55))) {
                 LogInfo << __FUNCTION__ << "| Combo" << combo.name << "member" << member.name << "level insufficient";
                 return false;
@@ -927,6 +934,10 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
         const battle::sss::ToolMenCount required = required_iter->second;
         auto& placed = planned_by_role[role];
 
+        static const std::vector<SssToolMenCandidate> EmptyCandidates;
+        const auto scanned_iter = scanned_by_role.find(role);
+        const auto& scanned = scanned_iter == scanned_by_role.end() ? EmptyCandidates : scanned_iter->second;
+
         if (auto priority_iter = sss_data.tool_men_priority.find(role);
             priority_iter != sss_data.tool_men_priority.end()) {
             for (const auto& priority : priority_iter->second) {
@@ -934,12 +945,46 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
                     LogInfo << __FUNCTION__ << "| Too many priority tool men for role" << enum_to_string(role);
                     break;
                 }
+                const std::string sub_profession_id = BattleData.find_sub_profession_id(priority.name);
+                const bool is_sub_profession =
+                    !sub_profession_id.empty() && BattleData.find_opers(role, priority.name).empty();
+                if (is_sub_profession) {
+                    if (priority.skill > 0) {
+                        LogWarn << __FUNCTION__ << "| Sub-profession priority" << priority.name
+                                << "does not support skill, use default skill";
+                    }
+                    for (const auto& oper : scanned) {
+                        if (remaining[role].total() <= 0) {
+                            break;
+                        }
+                        if (oper.selected || planned_names.contains(oper.name)) {
+                            continue;
+                        }
+                        if (oper.sub_profession_id != sub_profession_id) {
+                            continue;
+                        }
+                        if (SSSCopilot.is_blacklisted(role, oper.name)) {
+                            LogInfo << __FUNCTION__ << "| Skip blacklisted tool men" << oper.name;
+                            continue;
+                        }
+                        if (!take_slot(remaining, role, oper.location)) {
+                            continue;
+                        }
+                        placed.emplace_back(SssPlannedOper { oper.name, 0 });
+                        planned_names.emplace(oper.name);
+                    }
+                    continue;
+                }
                 if (planned_names.contains(priority.name)) {
                     continue;
                 }
                 if (is_in_formation(priority.name)) {
                     LogInfo << __FUNCTION__ << "| Priority tool men" << priority.name
                             << "already selected as core, skip";
+                    continue;
+                }
+                if (SSSCopilot.is_blacklisted(role, priority.name)) {
+                    LogInfo << __FUNCTION__ << "| Skip blacklisted priority tool men" << priority.name;
                     continue;
                 }
                 const SssToolMenCandidate* scanned_oper = find_scanned(role, priority.name);
@@ -967,9 +1012,6 @@ bool asst::BattleFormationTask::plan_sss_tool_men(
             }
         }
 
-        static const std::vector<SssToolMenCandidate> EmptyCandidates;
-        const auto scanned_iter = scanned_by_role.find(role);
-        const auto& scanned = scanned_iter == scanned_by_role.end() ? EmptyCandidates : scanned_iter->second;
         for (const auto& oper : scanned) {
             if (remaining[role].total() <= 0) {
                 break;
