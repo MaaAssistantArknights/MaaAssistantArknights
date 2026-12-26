@@ -889,12 +889,13 @@
     },
     "BlackFlow@Roguelike@LastRewardConfirm": {
         "Doc": [
-            "开局奖励确认。点击后每隔一个 taskDelay（500ms）识别一次确认按钮；任一次没识别到就离开，连续四次（约 2 秒）都还在才再次点击。",
+            "开局奖励确认。点击后先等 500ms，避开最后一张卡离场的画面，再每隔一个 taskDelay（500ms）识别一次确认按钮；任一次没识别到就离开，连续四次（约 2.5 秒）都还在才再次点击。",
             "确认按钮要先选中奖励才出现。带襁褓三头犬时，确认后仍停在开局奖励页但确认按钮消失，经 LastRewardNext 等待卡片重排后再选一张；点击没生效时确认按钮还在，不会被当成第二次选择。",
             "maxTimes 只计点击；每次点击都把 LastRewardConfirmObserve 的执行次数清零。点击四次仍未生效时进入 RecoveryFailed 并停在当前画面。"
         ],
         "template": "BlackFlow@Roguelike@LastRewardConfirm.png",
         "roi": [0, 474, 1280, 205],
+        "postDelay": 500,
         "maxTimes": 4,
         "next": [
             "BlackFlow@Roguelike@LastRewardConfirmLeave@(BlackFlow@Roguelike@CloseCollection)",
@@ -916,7 +917,7 @@
         ]
     },
     "BlackFlow@Roguelike@LastRewardConfirmObserve": {
-        "Doc": "maxTimes 为 2，第三次识别到时进入 exceededNext，再隔一个 taskDelay 由 LastRewardConfirm 识别并点击；默认配置下两次点击间隔约 2 秒。",
+        "Doc": "maxTimes 为 2，第三次识别到时进入 exceededNext，再隔一个 taskDelay 由 LastRewardConfirm 识别并点击；默认配置下两次点击间隔约 2.5 秒。",
         "template": "BlackFlow@Roguelike@LastRewardConfirm.png",
         "roi": [0, 474, 1280, 205],
         "maxTimes": 2,
