@@ -18,18 +18,23 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using JetBrains.Annotations;
 using MaaWpfGui.Configuration.Single.MaaTask;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Helper;
+using MaaWpfGui.Main;
 using MaaWpfGui.Models;
 using MaaWpfGui.Models.AsstTasks;
+using MaaWpfGui.Services;
+using MaaWpfGui.States;
 using MaaWpfGui.Utilities;
 using MaaWpfGui.Utilities.ValueType;
 using Microsoft.Win32;
 using Newtonsoft.Json;
 using Serilog;
+using Stylet;
 using static MaaWpfGui.Main.AsstProxy;
 using Mode = MaaWpfGui.ViewModels.UserControl.TaskQueue.InfrastMode;
 
@@ -56,6 +61,67 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
                     SaveWeeklySchedule();
                 }
             };
+        }
+
+        _runningState.StateChanged += (_, _) => Execute.OnUIThread(() => NotifyOfPropertyChange(nameof(CanImportPresets)));
+    }
+
+    private readonly RunningState _runningState = RunningState.Instance;
+    private bool _presetImportStarting;
+
+    public string RotationFile { get; private set => SetAndNotify(ref field, value); } = string.Empty;
+
+    [PropertyDependsOn(nameof(RotationFile), nameof(InfrastMode))]
+    public bool CanImportPresets => InfrastMode == Mode.Rotation && !_presetImportStarting && _runningState.Inited && !_runningState.Stopping && _runningState.CanInterrupt() && File.Exists(RotationFile);
+
+    public async Task ImportPresets()
+    {
+        if (!CanImportPresets)
+        {
+            return;
+        }
+        var queue = Instances.TaskQueueViewModel;
+        var proxy = Instances.AsstProxy;
+        var invalid = LocalizationHelper.GetString("Infrast.PresetImport.Invalid");
+        if (Bootstrapper.TryGetTaskBlockReason() is { } block)
+        {
+            queue.AddLog(block, UiLogColor.Error);
+            return;
+        }
+
+        var started = false;
+        try
+        {
+            var parameters = new Newtonsoft.Json.Linq.JObject { ["mode"] = (int)Mode.Rotation, ["preset_init"] = true, ["filename"] = RotationFile };
+            _presetImportStarting = true;
+            _runningState.BeginRun(RunOwner.InfrastPresetImport);
+            var error = string.Empty;
+            queue.AddLog(LocalizationHelper.GetString("Connection.Connecting"));
+            var connected = await Task.Run(() => proxy.AsstConnect(ref error));
+            if (_runningState.Owner == RunOwner.InfrastPresetImport && !_runningState.Stopping)
+            {
+                started = connected && proxy.AsstStop() &&
+                    proxy.AsstAppendTaskWithEncoding(TaskType.Infrast, AsstTaskType.Infrast, parameters) && proxy.AsstStart();
+                if (!started)
+                {
+                    queue.AddLog(connected ? invalid : error, UiLogColor.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to start infrastructure preset import");
+            queue.AddLog(invalid, UiLogColor.Error);
+        }
+        finally
+        {
+            if (_presetImportStarting && !started && _runningState.Owner == RunOwner.InfrastPresetImport)
+            {
+                proxy.AsstStop();
+                queue.SetStopped();
+            }
+            _presetImportStarting = false;
+            NotifyOfPropertyChange(nameof(CanImportPresets));
         }
     }
 
@@ -454,12 +520,31 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
             Filter = LocalizationHelper.GetString("Infrast.Custom.File") + "|*.json",
         };
 
-        if (dialog.ShowDialog() == true)
+        if (dialog.ShowDialog() != true)
         {
-            CustomInfrastFile = dialog.FileName;
+            return;
         }
 
+        if (InfrastMode == Mode.Rotation)
+        {
+            RotationFile = dialog.FileName;
+            try
+            {
+                var info = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(RotationFile));
+                var title = info.Value<string>("title");
+                var queue = Instances.TaskQueueViewModel;
+                queue.AddLog(LocalizationHelper.GetString("Infrast.Mode.Rotation"), UiLogColor.Message, splitMode: UI.TaskQueueViewModel.LogCardSplitMode.Before);
+                queue.AddLog(string.IsNullOrWhiteSpace(title) ? Path.GetFileName(RotationFile) : title, UiLogColor.Info);
+                queue.AddLog(info.Value<string>("description"), UiLogColor.Trace, splitMode: UI.TaskQueueViewModel.LogCardSplitMode.After);
+            }
+            catch (Exception)
+            {
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Infrast.Custom.FileParseFailed"), UiLogColor.Error);
+            }
+            return;
+        }
         DefaultInfrast = UserDefined;
+        CustomInfrastFile = dialog.FileName;
         if (CustomInfrastPlanList.Count > 0)
         {
             AchievementTrackerHelper.Instance.Unlock(AchievementIds.PrivateDormManager);

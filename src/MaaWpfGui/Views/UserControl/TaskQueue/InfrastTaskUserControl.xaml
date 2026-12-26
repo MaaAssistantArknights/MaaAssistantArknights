@@ -101,6 +101,25 @@
                     IsReadOnly="{Binding IsCustomInfrastFileReadOnly}"
                     Text="{Binding CustomInfrastFile}" />
             </StackPanel>
+            <StackPanel Visibility="{c:Binding 'InfrastMode == taskQueue_vms:InfrastMode.Rotation', Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}">
+                <DockPanel Margin="0,5">
+                    <Button
+                        Command="{s:Action SelectCustomInfrastFile}"
+                        Content="{DynamicResource Common.Select}"
+                        DockPanel.Dock="Right" />
+                    <TextBox
+                        hc:InfoElement.Placeholder="{DynamicResource Infrast.Custom.File}"
+                        IsReadOnly="True"
+                        Text="{Binding RotationFile, Mode=OneWay}" />
+                </DockPanel>
+                <WrapPanel Margin="0,5">
+                    <Button
+                        Command="{s:Action ImportPresets}"
+                        Content="{DynamicResource Infrast.PresetImport.Title}"
+                        IsEnabled="{Binding CanImportPresets}" />
+                    <controls:TooltipBlock Margin="5,0" TooltipText="{DynamicResource Infrast.PresetImport.Tip}" />
+                </WrapPanel>
+            </StackPanel>
             <ComboBox
                 Margin="0,5"
                 d:IsEnabled="True"
