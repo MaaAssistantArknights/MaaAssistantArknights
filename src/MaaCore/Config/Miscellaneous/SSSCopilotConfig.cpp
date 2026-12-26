@@ -83,6 +83,16 @@ static std::optional<std::unordered_map<Role, ToolMenCount>> parse_sss_tool_men(
             LogError << __FUNCTION__ << "| Invalid tool_men value for role:" << role_name;
             return std::nullopt;
         }
+        if (count.ground > 0 && !asst::BattleData.role_supports_deploy_location(role, LocationType::Melee)) {
+            LogError << __FUNCTION__ << "| Role" << role_name
+                     << "has no ground-deployable operators, cannot satisfy ground count:" << count.ground;
+            return std::nullopt;
+        }
+        if (count.high > 0 && !asst::BattleData.role_supports_deploy_location(role, LocationType::Ranged)) {
+            LogError << __FUNCTION__ << "| Role" << role_name
+                     << "has no high-ground-deployable operators, cannot satisfy high count:" << count.high;
+            return std::nullopt;
+        }
         if (count.total() <= 0) {
             continue;
         }
@@ -124,14 +134,19 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
     m_data.tool_men = std::move(*parsed_tool_men);
 
     if (auto priority_opt = json.find<json::object>("tool_men_priority")) {
-        auto parse_priority_opers = [](const json::value& value) {
+        auto parse_priority_opers = [](const json::value& value,
+                                       bool strict) -> std::optional<std::vector<ToolMenPriority>> {
             std::vector<ToolMenPriority> opers;
             if (!value.is_array()) {
-                return opers;
+                LogError << __FUNCTION__ << "| tool men combo oper list is not an array";
+                return strict ? std::nullopt : std::make_optional(std::move(opers));
             }
             for (const auto& oper_info : value.as_array()) {
                 if (!oper_info.is_object()) {
                     LogError << __FUNCTION__ << "| Invalid tool men combo oper entry";
+                    if (strict) {
+                        return std::nullopt;
+                    }
                     continue;
                 }
                 ToolMenPriority oper;
@@ -139,6 +154,9 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
                 oper.skill = oper_info.get("skill", 0);
                 if (oper.name.empty()) {
                     LogWarn << __FUNCTION__ << "| Empty tool men combo oper name";
+                    if (strict) {
+                        return std::nullopt;
+                    }
                     continue;
                 }
                 opers.emplace_back(std::move(oper));
@@ -165,10 +183,17 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
                     }
                 }
                 if (auto required_opt = combo_info.find("required")) {
-                    combo.required = parse_priority_opers(*required_opt);
+                    auto parsed_required = parse_priority_opers(*required_opt, true);
+                    if (!parsed_required) {
+                        LogWarn << __FUNCTION__ << "| Invalid required opers in tool_men_priority combo" << combo.name
+                                << ", skip combo";
+                        continue;
+                    }
+                    combo.required = std::move(*parsed_required);
                 }
                 if (auto optional_opt = combo_info.find("optional")) {
-                    combo.optional = parse_priority_opers(*optional_opt);
+                    combo.optional =
+                        parse_priority_opers(*optional_opt, false).value_or(std::vector<ToolMenPriority> {});
                 }
                 if (combo.required.empty() && combo.optional.empty()) {
                     LogWarn << __FUNCTION__ << "| Empty tool_men_priority combo" << combo.name;
@@ -296,11 +321,19 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
 
 bool asst::SSSCopilotConfig::is_blacklisted(battle::Role role, const std::string& name) const
 {
-    if (name.empty() || m_data.blacklist.empty()) {
+    if (m_data.blacklist.empty()) {
         return false;
     }
-    if (m_data.blacklist.contains(name)) {
+    if (!name.empty() && m_data.blacklist.contains(name)) {
         return true;
+    }
+    if (role != Role::Unknown && std::ranges::any_of(m_data.blacklist, [role](const std::string& black) {
+            return get_role_type(black) == role;
+        })) {
+        return true;
+    }
+    if (name.empty()) {
+        return false;
     }
 
     auto props = BattleData.find_opers(role, name);

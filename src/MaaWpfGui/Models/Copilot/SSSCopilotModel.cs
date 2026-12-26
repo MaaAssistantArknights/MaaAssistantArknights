@@ -69,8 +69,8 @@ public class SSSCopilotModel : CopilotBase
     public List<CopilotModel.Group>? Groups { get; set; }
 
     /// <summary>
-    /// Gets or sets 剩余所需各职业人数，按费用排序随便拿，可选。
-    /// 值可为整数（按职业默认位置）或 { "ground": x, "high": y } 对象
+    /// Gets or sets 剩余所需各职业工具人数量，必选。
+    /// 值可为非负整数（按职业默认位置）或包含 ground / high / any 的对象
     /// </summary>
     [JsonProperty("tool_men")]
     [JsonConverter(typeof(ToolMenConverter))]
@@ -90,7 +90,7 @@ public class SSSCopilotModel : CopilotBase
     public List<string>? Drops { get; set; }
 
     /// <summary>
-    /// Gets or sets 黑名单，可选。在 drops 里不会选这些人。
+    /// Gets or sets 黑名单，可选。在 drops 里不会选这些人，自动编队时也不会选为工具人。
     /// </summary>
     [JsonProperty("blacklist")]
     public List<string>? Blacklist { get; set; }
@@ -387,15 +387,33 @@ public class SSSCopilotModel : CopilotBase
             {
                 if (property.Value.Type == JTokenType.Integer)
                 {
-                    result[property.Name] = new ToolMenCount { Count = Math.Max(0, property.Value.Value<int>()) };
+                    result[property.Name] = new ToolMenCount { Count = ParseNonNegativeInt(property.Value, property.Name) };
                 }
                 else if (property.Value is JObject countObj)
                 {
-                    result[property.Name] = new ToolMenCount {
-                        Ground = ReadInt(countObj, "ground", "地面"),
-                        High = ReadInt(countObj, "high", "高台"),
-                        Any = ReadInt(countObj, "any", "任意"),
-                    };
+                    var count = new ToolMenCount();
+                    foreach (var slotProp in countObj.Properties())
+                    {
+                        var val = ParseNonNegativeInt(slotProp.Value, $"{property.Name}.{slotProp.Name}");
+                        if (slotProp.Name.Equals("ground", StringComparison.OrdinalIgnoreCase) || slotProp.Name == "地面")
+                        {
+                            count.Ground = val;
+                        }
+                        else if (slotProp.Name.Equals("high", StringComparison.OrdinalIgnoreCase) || slotProp.Name == "高台")
+                        {
+                            count.High = val;
+                        }
+                        else if (slotProp.Name.Equals("any", StringComparison.OrdinalIgnoreCase) || slotProp.Name == "任意")
+                        {
+                            count.Any = val;
+                        }
+                        else
+                        {
+                            throw new JsonSerializationException($"Unknown tool_men slot key '{slotProp.Name}' for {property.Name}.");
+                        }
+                    }
+
+                    result[property.Name] = count;
                 }
                 else
                 {
@@ -406,18 +424,20 @@ public class SSSCopilotModel : CopilotBase
             return result;
         }
 
-        private static int ReadInt(JObject obj, params string[] names)
+        private static int ParseNonNegativeInt(JToken token, string fieldName)
         {
-            foreach (var name in names)
+            if (token.Type != JTokenType.Integer)
             {
-                var property = obj.Property(name, StringComparison.OrdinalIgnoreCase);
-                if (property?.Value.Type == JTokenType.Integer)
-                {
-                    return Math.Max(0, property.Value.Value<int>());
-                }
+                throw new JsonSerializationException($"Invalid integer value for tool_men.{fieldName}.");
             }
 
-            return 0;
+            var value = token.Value<int>();
+            if (value < 0)
+            {
+                throw new JsonSerializationException($"Negative value is not allowed for tool_men.{fieldName}.");
+            }
+
+            return value;
         }
     }
 

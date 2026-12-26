@@ -131,6 +131,30 @@ public:
         return battle::LocationType::Invalid;
     }
 
+    // 动态判定某职业在已加载干员数据中是否存在可部署于指定地形（Melee/Ranged）的干员；数据未加载时保守返回 true
+    bool role_supports_deploy_location(battle::Role role, battle::LocationType tile_type) const
+    {
+        if (m_chars.empty() || role == battle::Role::Unknown || role == battle::Role::Drone) {
+            return true;
+        }
+        if (tile_type != battle::LocationType::Melee && tile_type != battle::LocationType::Ranged) {
+            return true;
+        }
+        for (const auto& [id, props] : m_chars) {
+            if (!props || props->role != role) {
+                continue;
+            }
+            battle::LocationType loc = battle::get_subrole_deploy_location(props->sub_role);
+            if (loc == battle::LocationType::Invalid || loc == battle::LocationType::None) {
+                loc = props->location_type;
+            }
+            if (loc == battle::LocationType::All || loc == tile_type) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static inline const battle::AttackRange& EmptyRange { { 0, 0 } };
 
     const battle::AttackRange& get_range(battle::Role role, const std::string& name, size_t index) const
