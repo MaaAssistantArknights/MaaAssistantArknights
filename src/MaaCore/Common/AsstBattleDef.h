@@ -692,6 +692,7 @@ struct ToolMenCombo
 {
     std::string name;
     int count = 0;
+    bool ordered = false;
     std::vector<ToolMenPriority> required;
     std::vector<ToolMenPriority> optional;
 };

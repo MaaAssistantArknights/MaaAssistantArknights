@@ -1,6 +1,9 @@
 #pragma once
 
+#include <algorithm>
+#include <functional>
 #include <optional>
+#include <unordered_set>
 
 #include "Common/AsstBattleDef.h"
 #include "MaaUtils/NoWarningCVMat.hpp"
@@ -53,6 +56,9 @@ public:
 
     // 设置 SSS 工具人是否使用一图流干员数据确定（不扫描编队界面干员列表）
     void set_use_operbox(bool value) { m_use_operbox = value; }
+
+    // 重置保全派驻本轮自动编队完成状态，使下一次任务启动时重新编队
+    void reset_sss_formed() noexcept { m_sss_formed = false; }
 
     // 设置对指定编队自动编队
     void set_select_formation(int index) { m_select_formation_index = index; }
@@ -158,21 +164,76 @@ protected:
         int skill = 0;
     };
 
+    struct SssRoleScanState
+    {
+        std::vector<SssToolMenCandidate> scanned;
+        std::unordered_set<std::string> seen_names;
+        std::optional<SssToolMenCandidate> first_ineligible;
+        std::optional<SssToolMenCandidate> cutoff;
+        int consecutive_ineligible = 0;
+        bool fully_scanned = false;
+        bool direct_selected = false;
+    };
+
+    struct SssRoleQuota
+    {
+        battle::Role role = battle::Role::Unknown;
+        battle::sss::ToolMenCount required;
+        int used_melee = 0;
+        int used_ranged = 0;
+        int used_all = 0;
+
+        int total_used() const noexcept { return used_melee + used_ranged + used_all; }
+
+        int remaining_total() const noexcept { return std::max(0, required.total() - total_used()); }
+
+        bool is_full() const noexcept { return total_used() >= required.total(); }
+
+        battle::LocationType normalize_location(battle::LocationType location) const noexcept;
+        bool can_add(battle::LocationType location) const noexcept;
+        bool add(battle::LocationType location) noexcept;
+        battle::sss::ToolMenCount allocated_counts() const noexcept;
+    };
+
+    struct SssSelectAttemptResult
+    {
+        std::vector<SssPlannedOper> selected;
+        std::vector<battle::OperUsage> failed;
+    };
+
     bool add_sss_tool_men();
     void collect_sss_tool_men_from_operbox(
         const std::vector<battle::Role>& roles,
-        std::unordered_map<battle::Role, std::vector<SssToolMenCandidate>>& scanned_by_role) const;
+        std::unordered_map<battle::Role, SssRoleScanState>& scan_states) const;
     void scan_sss_tool_men_role(
         battle::Role role,
-        std::vector<SssToolMenCandidate>& scanned,
-        std::optional<SssToolMenCandidate>& cutoff);
+        SssRoleScanState& state,
+        const std::function<bool()>& should_early_stop = {});
+    bool direct_select_sss_tool_men_role(battle::Role role, SssRoleQuota& quota, SssRoleScanState& state);
     bool plan_sss_tool_men(
         const std::vector<battle::Role>& roles,
-        const std::unordered_map<battle::Role, std::vector<SssToolMenCandidate>>& scanned_by_role,
-        const std::unordered_map<battle::Role, std::optional<SssToolMenCandidate>>& cutoff_by_role,
+        const std::unordered_map<battle::Role, SssRoleScanState>& scan_states,
+        const std::unordered_set<std::string>& excluded_names,
         std::unordered_map<battle::Role, std::vector<SssPlannedOper>>& planned_by_role);
-    bool select_sss_tool_men(battle::Role role, const std::vector<SssPlannedOper>& planned);
+    bool plan_sss_role_fill(
+        battle::Role role,
+        const SssRoleScanState& state,
+        const std::unordered_set<std::string>& excluded_names,
+        const std::unordered_set<std::string>& already_planned,
+        SssRoleQuota& quota,
+        std::vector<SssPlannedOper>& placed) const;
+    SssSelectAttemptResult try_select_sss_tool_men(battle::Role role, const std::vector<SssPlannedOper>& planned);
+    bool select_sss_tool_men_with_fallback(
+        battle::Role role,
+        std::vector<SssPlannedOper> planned,
+        SssRoleScanState& state,
+        std::unordered_set<std::string>& excluded_names);
+    void report_sss_role_insufficient(
+        battle::Role role,
+        const SssRoleQuota& quota,
+        const std::optional<SssToolMenCandidate>& cutoff);
     std::optional<OperInfo> get_or_analyze_oper_info(const cv::Mat& image, const QuickFormationOper& res);
+    static bool is_oper_card_selected(const cv::Mat& image, const Rect& flag_rect);
     bool can_select_sss_tool_men_skill(battle::Role role, const std::string& name, int elite, int skill) const;
     void report_sss_tool_men_unavailable(const std::string& oper_name, const std::string& requirement_type);
     void report_sss_tool_men_missing(
@@ -194,6 +255,7 @@ protected:
     bool m_add_trust = false;                                   // 是否需要追加信赖干员
     bool m_ignore_requirements = false;                         // 是否跳过未满足的干员属性要求
     bool m_use_operbox = false;                                 // SSS 是否用一图流数据确定工具人
+    bool m_sss_formed = false;                                  // 本轮保全任务是否已完成一次完整编队
     std::vector<std::pair<std::string, int>> m_user_additional; // 追加干员表，从头往后加
     DataResource m_data_resource = DataResource::Copilot;
     std::vector<AdditionalFormation> m_additional;

@@ -155,6 +155,15 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
                 ToolMenCombo combo;
                 combo.name = combo_info.get("name", std::string());
                 combo.count = combo_info.get("count", 0);
+                if (auto ordered_opt = combo_info.find("ordered")) {
+                    if (ordered_opt->is_boolean()) {
+                        combo.ordered = ordered_opt->as_boolean();
+                    }
+                    else {
+                        LogWarn << __FUNCTION__ << "| Invalid ordered flag in tool_men_priority combo" << combo.name
+                                << ", fallback to false";
+                    }
+                }
                 if (auto required_opt = combo_info.find("required")) {
                     combo.required = parse_priority_opers(*required_opt);
                 }
