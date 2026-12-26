@@ -20,7 +20,7 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
     LogTraceFunction;
 
     const std::string prefix = inst_string() + "@";
-    // 允许从战前任一界面进入并推进到阵容确认；若已在阵容确认或开战界面则限次 0 直接跳过
+    // 允许从战前任一界面进入并推进到阵容确认；若已在阵容确认或开始部署界面则限次 0 直接跳过
     m_begin_task_ptr
         ->set_tasks(
             { prefix + "SSSBegin",
@@ -29,11 +29,9 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
               prefix + "SSSBuffChooseConfirm",
               prefix + "SSSEquipmentConfirm",
               "SSSTeamConfirm",
-              "SSSStartFighting",
-              "SSSStartFighting2" })
+              "SSSStartFighting" })
         .set_times_limit("SSSTeamConfirm", 0)
         .set_times_limit("SSSStartFighting", 0)
-        .set_times_limit("SSSStartFighting2", 0)
         .set_ignore_error(false);
     m_equipment_plugin_ptr = m_begin_task_ptr->register_plugin<SSSEquipmentTaskPlugin>();
     m_equipment_plugin_ptr->set_retry_times(0);
@@ -44,11 +42,10 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
     m_formation_task_ptr->set_retry_times(0);
     m_subtasks.emplace_back(m_formation_task_ptr);
 
-    // 识别到阵容确认才点击，已在开始部署/开始行动界面则限次 0 跳过，避免转场空档提前退出
+    // 识别到阵容确认才点击，已在开始部署界面则限次 0 跳过，避免转场空档提前退出
     auto start_2_tp = std::make_shared<ProcessTask>(callback, inst, TaskType);
-    start_2_tp->set_tasks({ prefix + "SSSTeamConfirm", "SSSStartFighting", "SSSStartFighting2" })
+    start_2_tp->set_tasks({ prefix + "SSSTeamConfirm", "SSSStartFighting" })
         .set_times_limit("SSSStartFighting", 0)
-        .set_times_limit("SSSStartFighting2", 0)
         .set_ignore_error(false);
     m_subtasks.emplace_back(start_2_tp);
 

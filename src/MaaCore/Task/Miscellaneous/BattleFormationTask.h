@@ -120,8 +120,15 @@ protected:
     // 判断当前编队是否与上次相同, 同时为相同部分添加进已选中, return 是否完全相同
     bool compare_formation();
     bool is_formation_valid(cv::Mat& img) const;
-    // 保全派驻：等待并确认处于阵容确认界面；若已进入开始部署界面则跳过自动编队
-    bool is_sss_formation_ready(cv::Mat& img) const;
+    enum class SssFormationScreen
+    {
+        Ready,        // 处于阵容确认界面，可执行自动编队
+        InDeployment, // 已进入开始部署界面，跳过本次自动编队
+        Timeout,      // 等待超时或外部中断，中止编队
+    };
+
+    // 保全派驻：等待并判定当前界面为阵容确认、开始部署还是超时失败
+    SssFormationScreen wait_sss_formation_screen(cv::Mat& img) const;
     bool select_formation(int select_index, const cv::Mat& img);
     bool enter_selection_page(const cv::Mat& img = cv::Mat());
     // 进入快捷编队清空选择后执行，快速选择非干员组的干员
