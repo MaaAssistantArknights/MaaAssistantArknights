@@ -92,13 +92,15 @@ icon: game-icons:prisoner
             }
         ],
         // 干员组合优先级，可选，优先于按职业优先级选人
-        // 每个组合由 name、count、required、optional 组成；required 中的干员必须全部满足，optional 按从上到下顺序补足到 count 人
+        // 每个组合由 name、count、ordered（可选，默认 false）、required、optional 组成；required 中的干员必须全部满足
+        // ordered 为 false（默认）时，optional 不限顺序，优先计入已在核心中的成员，其余按练度从高到低补足到 count 人；ordered 为 true 时，optional 严格按从上到下书写顺序补足到 count 人
         // 组合成员可来自待选工具人或已在核心干员中的干员（核心干员直接计入组合人数，不占用工具人名额）
         // 组合成员作为工具人时同样受黑名单限制；组合整体必须满足 tool_men 的各职业数量限制与工具人练度限制，否则跳过该组合，回退正常选人
         "combos": [
             {
                 "name": "天有四时",
                 "count": 4,
+                "ordered": false, // 可选，默认 false；需严格按 optional 书写顺序选取时设为 true
                 "required": [
                     {
                         "name": "黍",

@@ -25,7 +25,7 @@ icon: game-icons:prisoner
         "A", "A", "A", "A",
         "B", "B", "B", "B"
     ],
-    "strategy": "优选策略",                // "우선 전략"(Optimized) 또는 "자유 전략"(Free), 선택 사항
+    "strategy": "优选策略",                // "优选策略"(우선 전략) 또는 "自由策略"(자유 전략), 선택 사항
     "opers": [                             // 지정 핵심 오퍼레이터, 선택 사항
                                            // 자동 편성 시 requirements로 육성도를 검증합니다
         {
@@ -85,13 +85,15 @@ icon: game-icons:prisoner
             }
         ],
         // 오퍼레이터 조합 우선순위, 선택 사항, 직군별 우선순위보다 먼저 평가됩니다
-        // 각 조합은 name, count, required, optional로 구성되며 required 오퍼레이터는 모두 필요하고 optional은 위에서 아래 순서로 count명까지 채웁니다
+        // 각 조합은 name, count, ordered(선택 사항, 기본값 false), required, optional로 구성되며 required 오퍼레이터는 모두 필요합니다
+        // ordered가 false(기본값)이면 optional 순서를 강제하지 않고 코어 편성에 이미 있는 구성원을 우선 집계한 뒤 나머지를 육성도 내림차순으로 count명까지 채웁니다. ordered가 true이면 optional을 위에서 아래 작성 순서대로 엄격히 채웁니다
         // 조합 구성원은 도구 오퍼레이터 후보 또는 코어 편성에 이미 있는 오퍼레이터에서 선택할 수 있습니다(코어 오퍼레이터는 인원에 바로 포함되며 도구 오퍼레이터 자리를 차지하지 않습니다)
         // 도구 오퍼레이터로 선택되는 조합 구성원도 블랙리스트의 영향을 받습니다. 조합 전체가 tool_men의 직군별 수량 제한과 도구 오퍼레이터 육성도 제한을 만족해야 하며, 그렇지 않으면 조합을 건너뛰고 일반 선택으로 돌아갑니다
         "combos": [
             {
                 "name": "天有四时",
                 "count": 4,
+                "ordered": false, // 선택 사항, 기본값 false; optional 작성 순서대로 선택해야 할 때 true로 설정
                 "required": [
                     {
                         "name": "黍",
