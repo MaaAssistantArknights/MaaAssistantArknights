@@ -279,6 +279,37 @@
             },
             "description": "Match image"
         },
+        "OcrColorFilterByte": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+        },
+        "OcrColorFilterRgbBound": {
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "items": {
+                "$ref": "#/definitions/OcrColorFilterByte"
+            }
+        },
+        "OcrColorFilterHsvBound": {
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "items": [
+                {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 179
+                },
+                {
+                    "$ref": "#/definitions/OcrColorFilterByte"
+                },
+                {
+                    "$ref": "#/definitions/OcrColorFilterByte"
+                }
+            ]
+        },
         "OcrDetectTask": {
             "allOf": [
                 {
@@ -293,6 +324,17 @@
                     }
                 }
             ],
+            "if": {
+                "required": ["colorFilter"],
+                "properties": {
+                    "colorFilter": { "minProperties": 1 }
+                }
+            },
+            "then": {
+                "not": {
+                    "required": ["binThreshold"]
+                }
+            },
             "properties": {
                 "text": {
                     "type": "array",
@@ -323,6 +365,91 @@
                     },
                     "description": "Optional, replacement of commonly misrecognised text (supports regex)"
                 },
+                "colorFilter": {
+                    "type": "object",
+                    "description": "Optional. Builds an OCR mask by colour range. Omit to inherit from baseTask, or use {} to disable. Each upper bound must be at least its lower bound in every channel. An active filter cannot be combined with binThreshold, and works with useRaw to keep raw pixels or use a binary mask.",
+                    "anyOf": [{ "maxProperties": 0 }, { "required": ["colorSpace", "colorScales"] }],
+                    "properties": {
+                        "colorSpace": {
+                            "enum": ["RGB", "HSV", "Gray"]
+                        },
+                        "colorScales": {
+                            "type": "array",
+                            "minItems": 1
+                        }
+                    },
+                    "allOf": [
+                        {
+                            "if": {
+                                "properties": {
+                                    "colorSpace": {
+                                        "const": "RGB"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "colorScales": {
+                                        "items": {
+                                            "type": "array",
+                                            "maxItems": 2,
+                                            "minItems": 2,
+                                            "items": {
+                                                "$ref": "#/definitions/OcrColorFilterRgbBound"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "properties": {
+                                    "colorSpace": {
+                                        "const": "HSV"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "colorScales": {
+                                        "items": {
+                                            "type": "array",
+                                            "maxItems": 2,
+                                            "minItems": 2,
+                                            "items": {
+                                                "$ref": "#/definitions/OcrColorFilterHsvBound"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "properties": {
+                                    "colorSpace": {
+                                        "const": "Gray"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "properties": {
+                                    "colorScales": {
+                                        "items": {
+                                            "type": "array",
+                                            "maxItems": 2,
+                                            "minItems": 2,
+                                            "items": {
+                                                "$ref": "#/definitions/OcrColorFilterByte"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
                 "withoutDet": {
                     "type": "boolean",
                     "default": false,
@@ -331,7 +458,7 @@
                 "useRaw": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Optional, whether to use the original image for matching.\nDefault is true. If false, grayscale image matching will be used.\nThis is only effective when algorithm is OcrDetect and withoutDet is false."
+                    "description": "Optional, whether to preserve raw image pixels (default true).\nWhen withoutDet is true: true sends the raw cropped ROI; false masks out inactive pixels while keeping raw pixels in active areas.\nWhen withoutDet is false with colorFilter: true keeps raw pixels in active areas and blacks out inactive areas; false sends the binary mask."
                 },
                 "binThreshold": {
                     "type": "array",
@@ -341,7 +468,7 @@
                         "type": "integer"
                     },
                     "default": [140, 255],
-                    "description": "Optional, threshold for grayscale binarisation (default [140, 255]).\nPixels with a grayscale value out of range will be considered background and excluded from the text region.\nThis is only effective when algorithm is OcrDetect and withoutDet is false."
+                    "description": "Optional, threshold for grayscale binarisation (default [140, 255]); equivalent to a single-range Gray colorFilter and mutually exclusive with colorFilter.\nPixels with a grayscale value out of range will be considered background and excluded from the text region.\nThis is only effective when algorithm is OcrDetect and withoutDet is true."
                 },
                 "orderBy": {
                     "type": "string",

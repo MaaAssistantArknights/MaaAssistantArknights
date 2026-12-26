@@ -2,12 +2,50 @@
 
 #include "Config/Miscellaneous/OcrConfig.h"
 #include "Config/TaskData.h"
+#include "MaaUtils/NoWarningCV.hpp"
+#include "Utils/Logger.hpp"
 
 using namespace asst;
 
 void OCRerConfig::set_params(Params params)
 {
     m_params = std::move(params);
+}
+
+cv::Mat OCRerConfig::make_color_mask(const cv::Mat& image, const OcrColorFilter& filter)
+{
+    cv::Mat converted = image;
+    if (filter.color_space == OcrColorFilter::ColorSpace::Gray) {
+        if (image.channels() != 1) {
+            cv::cvtColor(image, converted, cv::COLOR_BGR2GRAY);
+        }
+    }
+    else {
+        if (image.channels() == 1) {
+            cv::cvtColor(image, converted, cv::COLOR_GRAY2BGR);
+        }
+        if (filter.color_space == OcrColorFilter::ColorSpace::HSV) {
+            cv::Mat hsv;
+            cv::cvtColor(converted, hsv, cv::COLOR_BGR2HSV);
+            converted = std::move(hsv);
+        }
+    }
+
+    // RGB thresholds are specified in RGB order, while the OpenCV image is BGR.
+    const auto to_scalar = [space = filter.color_space](const OcrColorFilter::Channels& channels) {
+        if (space == OcrColorFilter::ColorSpace::RGB) {
+            return cv::Scalar(channels[2], channels[1], channels[0]);
+        }
+        return cv::Scalar(channels[0], channels[1], channels[2]);
+    };
+
+    cv::Mat mask = cv::Mat::zeros(image.size(), CV_8UC1);
+    cv::Mat current;
+    for (const auto& [lower, upper] : filter.ranges) {
+        cv::inRange(converted, to_scalar(lower), to_scalar(upper), current);
+        cv::bitwise_or(mask, current, mask);
+    }
+    return mask;
 }
 
 void OCRerConfig::set_required(std::vector<std::string> required) noexcept
@@ -81,8 +119,11 @@ void asst::OCRerConfig::set_use_raw(bool value) noexcept
 
 void OCRerConfig::set_bin_threshold(int lower, int upper)
 {
-    m_params.bin_threshold_lower = lower;
-    m_params.bin_threshold_upper = upper;
+    if (m_params.filter_direct_ocr) {
+        LogWarn << __FUNCTION__ << "ignored because colorFilter is set" << lower << upper;
+        return;
+    }
+    m_params.color_filter = OcrColorFilter::gray(lower, upper);
 }
 
 void OCRerConfig::set_bin_expansion(int expansion)
@@ -103,10 +144,12 @@ void OCRerConfig::_set_task_info(OcrTaskInfo task_info)
     set_replace(task_info.replace_map, task_info.replace_full);
     m_params.use_char_model = task_info.is_ascii;
     m_params.without_det = task_info.without_det;
-    m_params.bin_threshold_lower = task_info.bin_threshold[0];
-    m_params.bin_threshold_upper = task_info.bin_threshold[1];
     m_params.use_raw = task_info.use_raw;
     m_params.order_by = task_info.order_by;
+    m_params.filter_direct_ocr = task_info.color_filter.has_value();
+    m_params.color_filter = task_info.color_filter
+                                ? std::move(*task_info.color_filter)
+                                : OcrColorFilter::gray(task_info.bin_threshold[0], task_info.bin_threshold[1]);
 
     _set_roi(task_info.roi);
 }

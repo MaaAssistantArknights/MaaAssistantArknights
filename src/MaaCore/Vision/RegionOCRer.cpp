@@ -1,6 +1,7 @@
 #include "RegionOCRer.h"
 
 #include "MaaUtils/NoWarningCV.hpp"
+#include "Utils/Logger.hpp"
 
 using namespace asst;
 
@@ -10,10 +11,10 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
         return std::nullopt;
     }
     cv::Mat img_roi = make_roi(m_image, m_roi);
-    cv::Mat img_roi_gray;
-    cv::cvtColor(img_roi, img_roi_gray, cv::COLOR_BGR2GRAY);
-    cv::Mat bin;
-    cv::inRange(img_roi_gray, m_params.bin_threshold_lower, m_params.bin_threshold_upper, bin);
+    cv::Mat bin = make_color_mask(img_roi, m_params.color_filter);
+    if (m_params.filter_direct_ocr) {
+        LogTrace << "OCR colorFilter" << m_roi.to_string() << "active pixels:" << cv::countNonZero(bin);
+    }
 
     bin_left_trim(bin);
     bin_right_trim(bin);
@@ -33,6 +34,9 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
         roi.height += 2 * exp;
     };
     expand_roi(bounding_rect, m_params.bin_expansion);
+    if (bounding_rect.width <= 0 || bounding_rect.height <= 0) {
+        return std::nullopt;
+    }
 
     auto new_roi = bounding_rect;
     new_roi.x += m_roi.x;
@@ -48,6 +52,7 @@ RegionOCRer::ResultOpt RegionOCRer::analyze() const
     OCRer ocr_analyzer(m_image, new_roi);
 
     config.without_det = true;
+    config.filter_direct_ocr = false;
     ocr_analyzer.set_params(std::move(config));
 
     auto result = use_raw ? ocr_analyzer.analyze() : ocr_analyzer.analyze_masked(bin, m_roi);
