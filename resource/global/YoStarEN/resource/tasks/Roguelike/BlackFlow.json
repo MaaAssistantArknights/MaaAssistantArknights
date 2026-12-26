@@ -1,5 +1,328 @@
 {
+    "BlackFlow@Roguelike@CheckLevel": {
+        "text": ["Stream Stack"]
+    },
+    "BlackFlow@Roguelike@ChooseDifficultyConfirm": {
+        "text": ["Choice"]
+    },
+    "BlackFlow@Roguelike@MovePreviewConfirm": {
+        "rectMove": [-53, 0, 50, 30]
+    },
+    "BlackFlow@Roguelike@CultivateHarvestItems": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^CradledCat$", "襁褓中的猫"],
+            ["^CradledK'uk'ulkan$", "襁褓羽蛇"],
+            ["^CradledDog$", "襁褓中的狗"],
+            ["^CradledTri-Maw$", "襁褓三头犬"]
+        ]
+    },
+    "BlackFlow@Roguelike@CultivateSellItems": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^DiscardedWheel$", "报废轮子"],
+            ["^DiscardedProsthetic$", "报废假肢"],
+            ["^StandardEngine$", "标准引擎"],
+            ["^HeavySpring$", "重弹簧"],
+            ["^.*AirCushion$", "气垫底座"],
+            ["^Proto-Exoskeleton$", "试作外骨骼"],
+            ["^LittleBa'Jie$", "小八界"],
+            ["^.*Single-?UseJetpack$", "一次性喷气背包"],
+            ["^Mother'sMeltedSnow$", "老妈妈的融雪"],
+            ["^Cannot.?sTentacle$", "坎诺特的触须"],
+            ["^StructuralPrinciple$", "结构性原理"],
+            ["^.*EasyRemote.*$", "“简易遥控器”"],
+            ["^Seed$", "种子"],
+            ["^Bloodcap$", "血蕈"],
+            ["^FoggyTumbleweed$", "雾滚草"],
+            ["^ReverberatingCorn$", "回声玉米"],
+            ["^Waveflower$", "浪花"],
+            ["^CrystalfrostTree$", "霜晶树"],
+            ["^MultiplyingMoss$", "多生苔藓"],
+            ["^WitheredMossball$", "枯苔藓球"],
+            ["^EntangledWood$", "板藤"],
+            ["^HomesickFruit$", "恋家果"],
+            ["^RadiantTruffle$", "光彩松露"],
+            ["^CageControlDevice$", "笼控器"],
+            ["^ClearModelBird$", "白模鸟"],
+            ["^ClearModelDog$", "白模狗"],
+            ["^ClearModelFish$", "白模鱼"],
+            ["^PaintedLiberi$", "涂装黎博利"],
+            ["^PaintedPerro$", "涂装佩洛"],
+            ["^PaintedAegir$", "涂装阿戈尔"],
+            ["^EmergencyEscapeSeatexpansion$", "紧急逃生座椅"],
+            ["^Force-?FeedbackSteeringWheelexpansion$", "力反馈方向盘"],
+            ["^horntexpansion$", "鸣笛"],
+            ["^CannotExpressexpansion$", "坎诺特特快"],
+            ["^ThinBurialGrassexpansion$", "薄葬草"],
+            ["^LifeAndPassingexpansion$", "生逝"],
+            ["^BloodOrangeexpansion$", "血橙"],
+            ["^TravelFleeceexpansion$", "旅行绒"],
+            ["^LovegrassHeartexpansion$", "恋心草"],
+            ["^FatelessFruitexpansion$", "无缘果"],
+            ["^SeedPodexpansion$", "种荚"],
+            ["^LorentzEyeexpansion$", "洛伦茨之眼"],
+            ["^ClearModelCannotexpansion$", "白模坎诺特"],
+            ["^PaintedCannotexpansion$", "涂装坎诺特"]
+        ]
+    },
+    "BlackFlow@Roguelike@CultivateShelfSeed": {
+        "text": ["Seed"]
+    },
+    "BlackFlow@Roguelike@CultivateStartButton": {
+        "text": ["Grow"]
+    },
+    "BlackFlow@Roguelike@EnteredPageClassification": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^DreadfulEnd$", "险路尽头"],
+            ["^TripleBody$", "三重身"],
+            ["^TracingtheStream$", "溯源"],
+            ["^.*Cannot$", "坎诺特"],
+            ["^Mechanist$", "机械师"],
+            ["^Pedro$", "佩德洛"]
+        ]
+    },
     "BlackFlow@Roguelike@InventoryCleanupDiscard": {
-        "Doc": "Placeholder: discard button text"
+        "text": ["Discard"]
+    },
+    "BlackFlow@Roguelike@MovementInventoryItems": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^DiscardedWheel$", "报废轮子"],
+            ["^DiscardedProsthetic$", "报废假肢"],
+            ["^StandardEngine$", "标准引擎"],
+            ["^HeavySpring$", "重弹簧"],
+            ["^.*AirCushion$", "气垫底座"],
+            ["^Proto-Exoskeleton$", "试作外骨骼"],
+            ["^LittleBa'Jie$", "小八界"],
+            ["^.*Single-?UseJetpack$", "一次性喷气背包"],
+            ["^Mother'sMeltedSnow$", "老妈妈的融雪"],
+            ["^Cannot.?sTentacle$", "坎诺特的触须"],
+            ["^StructuralPrinciple$", "结构性原理"],
+            ["^.*EasyRemote.*$", "简易遥控器"],
+            ["^Equipped$", "装载中"],
+            ["^EmergencyEscapeSeatexpansion$", "紧急逃生座椅"],
+            ["^Force-?FeedbackSteeringWheelexpansion$", "力反馈方向盘"],
+            ["^horntexpansion$", "鸣笛"],
+            ["^CannotExpressexpansion$", "坎诺特特快"]
+        ]
+    },
+    "BlackFlow@Roguelike@MovementPanelItems": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^DiscardedWheel$", "报废轮子"],
+            ["^DiscardedProsthetic$", "报废假肢"],
+            ["^StandardEngine$", "标准引擎"],
+            ["^HeavySpring$", "重弹簧"],
+            ["^.*AirCushion$", "气垫底座"],
+            ["^Proto-Exoskeleton$", "试作外骨骼"],
+            ["^LittleBa'Jie$", "小八界"],
+            ["^.*Single-?UseJetpack$", "一次性喷气背包"],
+            ["^Mother'sMeltedSnow$", "老妈妈的融雪"],
+            ["^Cannot.?sTentacle$", "坎诺特的触须"],
+            ["^StructuralPrinciple$", "结构性原理"],
+            ["^.*EasyRemote.*$", "简易遥控器"],
+            ["^EmergencyEscapeSeatexpansion$", "紧急逃生座椅"],
+            ["^Force-?FeedbackSteeringWheelexpansion$", "力反馈方向盘"],
+            ["^horntexpansion$", "鸣笛"],
+            ["^CannotExpressexpansion$", "坎诺特特快"],
+            ["^Walk$", "徒步跋涉"],
+            ["^Equipped$", "装载中"],
+            ["^Usesleft[:：]?1$", "剩余1次"],
+            ["^Usesleft[:：]?2$", "剩余2次"],
+            ["^Usesleft[:：]?3$", "剩余3次"]
+        ]
+    },
+    "BlackFlow@Roguelike@MovementPanelTitle": {
+        "ocrReplace": [["Choose how to move", "选择移动方式"]],
+        "roi": [870, 30, 241, 64]
+    },
+    "BlackFlow@Roguelike@NextLevel": {
+        "text": ["SUPERFICIE", "CARNE", "VENA", "DOLOR", "BOLÍVAR", "BESTIA ARISTÓCRATA", "FETO"]
+    },
+    "BlackFlow@Roguelike@SelectTheme": {
+        "text": ["Stream Stack"]
+    },
+    "BlackFlow@Roguelike@StageEncounterOcr": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^TripleBody$", "三重身"],
+            ["^Homesickness$", "思乡心切"],
+            ["^DreadfulEnd$", "险路尽头"],
+            ["^TracingtheStream$", "溯源"],
+            ["^UnchartedTree$", "未涉足之树"],
+            ["^RollingBackCivilization$", "回滚文明"],
+            ["^UnmannedStore$", "无人商店"],
+            ["^GoodDeal$", "划算买卖"],
+            ["^Ducktopia$", "鸭托邦"],
+            ["^LegendaryGang$", "传奇团伙"],
+            ["^FairyoftheLake$", "湖中仙女"],
+            ["^TreasureintheHole$", "洞中宝"],
+            ["^Sonny'sInvitation$", "桑尼的邀请"],
+            ["^SightandScentUnalike$", "色味不同源"],
+            ["^GoodsFromtheMouth$", "货从口出"],
+            ["^IroncladContract$", "沉重的契约"],
+            ["^Smack-a-Vole$", "敲动杠杆"],
+            ["^BeneaththeBloodyClothes$", "血衣之下"],
+            ["^CapturedandBound$", "擒与缚"],
+            ["^SilentAbode$", "沉寂之屋"],
+            ["^BlackBirth$", "黑诞"],
+            ["^BreathoftheScarletMoss$", "呼吸的红苔"],
+            ["^ExaltedShadows$", "被歌颂的影子"],
+            ["^HealingHeart$", "愈创之心"],
+            ["^TempAgency$", "临时中介所"],
+            ["^Peacekeeper$", "和平守卫者"],
+            ["^SoleSurvivor$", "独活"],
+            ["^PrimitiveEntertainment$", "原始娱乐"],
+            ["^LooterbyNature$", "掠夺成性"],
+            ["^FrozeninGold$", "金色凝滞"],
+            ["^RestfulCorner$", "安眠一隅"],
+            ["^Informant$", "线人"],
+            ["^CuriosityandDeath$", "好奇心与死"],
+            ["^PeekIntotheBox$", "窥视箱中"],
+            ["^SettlementofTears$", "泪之聚落"],
+            ["^TuningRitual$", "调谐仪式"]
+        ],
+        "roi": [126, 405, 260, 145]
+    },
+    "BlackFlow@Roguelike@StartAction": {
+        "template": "BlackFlow@Roguelike@StartAction.png"
+    },
+    "BlackFlow@RoguelikeEncounterOptionAnalyzer-OptionHeaderBar-Text": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^[\\s_—,，.-]*Leave[\\s_—,，.-]*$", "离开"],
+            ["^Rest$", "休息"],
+            ["^.*Moveabigbarrel.*$", "搬一个大桶"],
+            ["^.*AcceptItsProposal.*$", "接受它的提议"],
+            ["^.*SingaLullaby.*$", "唱一首摇篮曲"],
+            ["^.*KnockOnce.*$", "敲一次"],
+            ["^.*KnockThreeTimes.*$", "敲三次"],
+            ["^.*PersuadeCompanions.*$", "说服同伴"],
+            ["^.*GatherCompanions.*$", "召集同伴"],
+            ["^.*LeavetheBlackPool.*$", "离开黑池"],
+            ["^.*Takeasampleofgoldenwater.*$", "采样金色泉水"],
+            ["^.*ShouldNotBeRash.*$", "不应该冒进"],
+            ["^.*StayAwayFromThisMadman.*$", "远离这个疯子"],
+            ["^.*BegforMercy.*$", "果断求饶"],
+            ["^.*CheckforDanger.*$", "检测此地有无危险"],
+            ["^.*CloseYourEyes.*$", "闭上眼感受宁静"],
+            ["^.*CorrecttheResult.*$", "修正结果，必须找到目标"],
+            ["^.*ProtecttheEvidence.*$", "保护证据，查缴那些机器！"],
+            ["^.*IHaveSomeIdeas.*$", "我有一些头绪"],
+            ["^.*Maylander.*$", "我受雇于梅兰德"]
+        ]
+    },
+    "BlackFlow@Roguelike@MapNodeName": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^Emergency_?Ops$", "紧急作战"],
+            ["^Combat$", "作战"],
+            ["^.*Resident.*Stronghold$", "“居民”据点"],
+            ["^Scout$", "先行一步"],
+            ["^·?UnknownThreat$", "未知的凶戾"],
+            ["^[UI]?nknownMystery$", "未知的诡秘"],
+            ["^Encounter$", "不期而遇"],
+            ["^Viewpoint$", "羽瞰点"],
+            ["^WanderIntoWonderland$", "误入奇境"],
+            ["^SafeHouse$", "安全的角落"],
+            ["^LostandFound$", "失与得"],
+            ["^ObscureTrader$", "秘境行商"],
+            ["^RogueTrader$", "诡意行商"],
+            ["^WishFulfilled$", "得偿所愿"],
+            ["^EndOfThePerilousRoad$", "险路尽头"],
+            ["^[DO]readful'?En[dc]$", "险路尽头"],
+            ["^EmergencyAssist$", "应急助力"],
+            ["^Twisted *Passage$", "曲折密道"],
+            ["^Face-?Off$", "狭路相逢"],
+            ["^DreadfulFoe$", "险路恶敌"],
+            ["^DreadfulPath$", "险路小径"]
+        ]
+    },
+    "BlackFlow@Roguelike@MovePreviewDisplayedName": {
+        "roi": [912, 72, 196, 97],
+        "ocrReplace": [
+            [" ", ""],
+            ["^Emergency_?Ops$", "紧急作战"],
+            ["^Combat$", "作战"],
+            ["^.*Stronghold$", "据点"],
+            ["^Scout$", "先行一步"],
+            ["^[UI]?nknownMystery$", "未知的诡秘"],
+            ["^Encounter$", "不期而遇"],
+            ["^Viewpoint$", "羽瞰点"],
+            ["^WanderIntoWonderland$", "误入奇境"],
+            ["^SafeHouse$", "安全的角落"],
+            ["^LostandFound$", "失与得"],
+            ["^ObscureTrader$", "秘境行商"],
+            ["^RogueTrader$", "诡意行商"],
+            ["^WishFulfilled$", "得偿所愿"],
+            ["^ForestClearing$", "林间空地"],
+            ["^[DO]readful'?En[dc]$", "险路尽头"],
+            ["^RealmMerchant$", "秘境行商"],
+            ["^UnknownThreat$", "未知的凶戾"],
+            ["^EmergencyAssist$", "应急助力"],
+            ["^Twisted *Passage$", "曲折密道"],
+            ["^Face-?Off$", "狭路相逢"],
+            ["^DreadfulFoe$", "险路恶敌"],
+            ["^DreadfulPath$", "险路小径"]
+        ]
+    },
+    "BlackFlow@Roguelike@InventoryCleanupItems": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^DiscardedWheel$", "报废轮子"],
+            ["^DiscardedProsthetic$", "报废假肢"],
+            ["^StandardEngine$", "标准引擎"],
+            ["^HeavySpring$", "重弹簧"],
+            ["^.*AirCushion$", "气垫底座"],
+            ["^Proto-Exoskeleton$", "试作外骨骼"],
+            ["^LittleBa'Jie$", "小八界"],
+            ["^.*Single-?UseJetpack$", "一次性喷气背包"],
+            ["^Mother'sMeltedSnow$", "老妈妈的融雪"],
+            ["^Cannot.?sTentacle$", "坎诺特的触须"],
+            ["^StructuralPrinciple$", "结构性原理"],
+            ["^.*EasyRemote.*$", "“简易遥控器”"],
+            ["^Seed$", "种子"],
+            ["^Bloodcap$", "血蕈"],
+            ["^FoggyTumbleweed$", "雾滚草"],
+            ["^ReverberatingCorn$", "回声玉米"],
+            ["^Waveflower$", "浪花"],
+            ["^CrystalfrostTree$", "霜晶树"],
+            ["^MultiplyingMoss$", "多生苔藓"],
+            ["^WitheredMossball$", "枯苔藓球"],
+            ["^EntangledWood$", "板藤"],
+            ["^HomesickFruit$", "恋家果"],
+            ["^RadiantTruffle$", "光彩松露"],
+            ["^CageControlDevice$", "笼控器"],
+            ["^ClearModelBird$", "白模鸟"],
+            ["^ClearModelDog$", "白模狗"],
+            ["^ClearModelFish$", "白模鱼"],
+            ["^PaintedLiberi$", "涂装黎博利"],
+            ["^PaintedPerro$", "涂装佩洛"],
+            ["^PaintedAegir$", "涂装阿戈尔"]
+        ]
+    },
+    "BlackFlow@Roguelike@StartRunSerpentRewardNames": {
+        "ocrReplace": [
+            [" ", ""],
+            ["^CradledPegasus$", "襁褓天马"],
+            ["^CradledHippogr[iy]ph$", "襁褓骏鹰"],
+            ["^CradledDragon$", "襁褓巨龙"],
+            ["^CradledHydra$", "襁褓九头蛇"],
+            ["^CradledBaiZe$", "襁褓白泽"],
+            ["^CradledSunCrow$", "襁褓金乌"]
+        ]
+    },
+    "BlackFlow@Roguelike@BattleStageNameReplace": {
+        "algorithm": "OcrDetect",
+        "text": [],
+        "ocrReplace": [["^Deathmatch$", "搏杀"]]
+    },
+    "BlackFlow@Roguelike@InventoryCleanupReady": {
+        "roi": [252, 66, 706, 78]
+    },
+    "BlackFlow@Roguelike@InventoryFullFlag": {
+        "roi": [252, 66, 706, 78]
     }
 }

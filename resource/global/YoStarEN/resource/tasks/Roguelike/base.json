@@ -68,7 +68,12 @@
             ["Sui's Shadow Squad", "岁影回音分队"],
             ["Proxy Squad", "代理人分队"],
             ["Knowledge Squad", "知学分队"],
-            ["Merchant Squad", "商贾分队"]
+            ["Merchant Squad", "商贾分队"],
+            ["Root Research Squad", "本源研修分队"],
+            ["Civilization Advancement Squad", "文明开化分队"],
+            ["Pioneer Squad", "开拓者分队"],
+            ["Supertrader Squad", "多边贸易分队"],
+            ["Geological Investigation Squad", "地质调查分队"]
         ]
     },
     "RoguelikeFormationOcr": {
