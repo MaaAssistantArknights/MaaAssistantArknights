@@ -67,8 +67,8 @@ icon: game-icons:prisoner
         "Medic": 2,
         // 也可以按职业内嵌套对象分别指定地面、高台与不限位置的数量（ground/high/any，也兼容 地面/高台/任意）
         // any 不区分地面与高台，在允许高台干员部署在地面的地图（ranged_on_ground 为 true）下可用于补充任意位置的工具人
-        // 选人时优先消耗与干员位置匹配的 ground/high 名额，用尽后才消耗 any 名额
-        "Sniper": {
+        // 选人时优先消耗与干员位置匹配的 ground/high 名额，用尽后才消耗 any 名额；若该职业在游戏内不存在对应部署位干员（如狙击写 ground），解析会报错
+        "Special": {
             "ground": 1,
             "high": 2,
             "any": 1
@@ -151,11 +151,11 @@ icon: game-icons:prisoner
     "blacklist": [
         // 黑名单，可选。在 drops 里不会选这些人，编队时也不会选为工具人。
         // 支持干员名、职业名（如 Pioneer / 先锋 / Special / 特种）以及子职业分支名（各语言本地化名称如 处决者 / Executor / 執行者，或英文 subProfessionId 如 executor / stalker / lord / bearer）
-        // 黑名单中的干员名、职业名或子职业名不能和工具人优先级重合；若重合则黑名单优先生效，可在子职业优先级中用于排除特定干员（如黑名单写 ｢桃金娘｣ 可排除子职业 ｢执旗手｣ 中的桃金娘）
+        // 若黑名单中的干员名、职业名或子职业名与工具人优先级重合，黑名单优先生效，可在子职业优先级中用于排除特定干员（如黑名单写 ｢桃金娘｣ 可排除子职业 ｢执旗手｣ 中的桃金娘）
         "夜半",
         "梅尔",
         "处决者",
-        "先锋"
+        "狙击"
     ],
     "stages": [
         {
@@ -217,7 +217,7 @@ icon: game-icons:prisoner
                 }
             ],
             "draw_as_possible": true, // “调配干员”按钮，是否好了就用，必选
-            "ranged_on_ground": false, // 地图机制允许高台干员部署在地面，可选，默认为 false
+            "ranged_on_ground": false, // 地图机制允许高台干员部署在地面，可选；显式 false 严格拦截，未填写时常规部署位干员若未拆分该职业目标地形配额则在无严格匹配候选时告警放行
             "actions": [
                 // 可选
                 // 基本复用抄作业的逻辑，可参考 protocol/copilot-schema.md

@@ -68,8 +68,8 @@ Please note that JSON files do not support comments. The comments in this docume
         "Medic": 2,
         // You can also nest an object under a profession to specify ground, high-ground, and position-agnostic counts separately (ground/high/any; Chinese 地面/高台/任意 also accepted)
         // any does not distinguish ground from high ground; it is useful on maps where ranged operators can be deployed on the ground (ranged_on_ground is true)
-        // When picking operators, ground/high quotas matching the operator's position are consumed first; any is used only after those are exhausted
-        "Sniper": {
+        // When picking operators, ground/high quotas matching the operator's position are consumed first; any is used only after those are exhausted. Specifying a position that no operator of that profession supports (e.g. ground for Sniper) fails config parsing
+        "Special": {
             "ground": 1,
             "high": 2,
             "any": 1
@@ -153,11 +153,11 @@ Please note that JSON files do not support comments. The comments in this docume
     "blacklist": [
         // Blacklist, optional. These won't be selected in drops or as tool operators during formation.
         // Supports operator names, profession names (e.g., Pioneer / 先锋 / Special / 特种), and sub-profession branch names (localized names such as 处决者 / Executor / 執行者, or English subProfessionId such as executor / stalker / lord / bearer)
-        // Operator names, profession names, or sub-profession names in the blacklist must not overlap with tool_men_priority; if they do, the blacklist takes precedence, and it can be used to exclude specific operators from a sub-profession priority (e.g., blacklisting 桃金娘 excludes 桃金娘 from sub-profession 执旗手)
+        // If operator names, profession names, or sub-profession names in the blacklist overlap with tool_men_priority, the blacklist takes precedence; this can be used to exclude specific operators from a sub-profession priority (e.g., blacklisting 桃金娘 excludes 桃金娘 from sub-profession 执旗手)
         "夜半", // ("夜半" = "Nightingale")
         "梅尔", // ("梅尔" = "Mayer")
         "处决者",
-        "先锋"
+        "狙击"
     ],
     "stages": [
         {
@@ -219,7 +219,7 @@ Please note that JSON files do not support comments. The comments in this docume
                 }
             ],
             "draw_as_possible": true, // "Deploy Operator" button, whether to use when ready, required
-            "ranged_on_ground": false, // Map mechanic allows ranged operators to be deployed on ground tiles, optional, default false
+            "ranged_on_ground": false, // Map mechanic allows ranged operators to be deployed on ground tiles, optional; explicit false strictly blocks, omitted falls back with a warning to usual-location operators when no strict match exists and the profession does not split quota for the target tile type
             "actions": [
                 // Optional
                 // Reuses copywriting logic, refer to protocol/copilot-schema.md
