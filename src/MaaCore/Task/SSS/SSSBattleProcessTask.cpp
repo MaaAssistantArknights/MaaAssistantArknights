@@ -7,6 +7,7 @@
 #include "Controller/Controller.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
+#include "Vision/OCRer.h"
 
 using namespace asst::battle;
 using namespace asst::battle::sss;
@@ -545,15 +546,141 @@ bool asst::SSSBattleProcessTask::check_and_get_drops(const cv::Mat& reusable)
         return false;
     }
 
-    const auto& drops = m_sss_combat_data.order_of_drops;
-    std::string task_name;
-    if (drops.empty()) {
-        task_name = inst_string() + "@SSSHalfTimeDropsCancel";
+    auto confirm_selection = [&]() -> bool {
+        // 与原 ProcessTask 任务链一致，给选中动画留出任务间隔后再检查确认按钮。
+        sleep(Config.get_options().task_delay);
+        if (!ProcessTask(*this, { "SSSHalfTimeDropsConfirm" }).set_retry_times(5).run()) {
+            LogWarn << __FUNCTION__ << "| failed to confirm drop candidate";
+            return false;
+        }
+        mark_deployment_check_cooldown();
+        return true;
+    };
+
+    auto fallback_click = [&]() -> bool {
+        LogInfo << __FUNCTION__ << "| no suitable drop candidate, fallback to first candidate";
+        ctrler()->click(Task.get("SSSHalfTimeDropsFallback")->specific_rect);
+        return confirm_selection();
+    };
+
+    OCRer analyzer(image);
+    analyzer.set_task_info("SSSHalfTimeDrops");
+    if (!analyzer.analyze()) {
+        LogWarn << __FUNCTION__ << "| failed to analyze drop candidates";
+        return fallback_click();
     }
-    else {
-        Task.get<OcrTaskInfo>(inst_string() + "@SSSHalfTimeDrops")->text = { drops };
-        task_name = inst_string() + "@SSSHalfTimeDropsBegin";
+
+    struct Candidate
+    {
+        TextRect text_rect;
+        Role role = Role::Unknown;
+        std::string oper_name;
+    };
+
+    std::vector<Candidate> candidates;
+    candidates.reserve(analyzer.get_result().size());
+    for (const auto& result : analyzer.get_result()) {
+        if (SSSCopilot.is_blacklisted(Role::Unknown, result.text)) {
+            LogInfo << __FUNCTION__ << "| ignore blacklisted drop candidate" << result.text;
+            continue;
+        }
+        const auto oper = BattleData.find_first_oper(Role::Unknown, result.text, true);
+        if (oper == nullptr || oper->role == Role::Unknown) {
+            LogDebug << __FUNCTION__ << "| ignore unrecognized drop candidate" << result.text;
+            continue;
+        }
+        candidates.emplace_back(
+            Candidate {
+                .text_rect = result,
+                .role = oper->role,
+                .oper_name = oper->name,
+            });
     }
-    Log.info("Get drops", drops);
-    return ProcessTask(*this, { task_name }).set_reusable_image(image).set_retry_times(3).run();
+    std::ranges::sort(candidates, [](const Candidate& lhs, const Candidate& rhs) {
+        return lhs.text_rect.rect.x < rhs.text_rect.rect.x;
+    });
+
+    std::unordered_map<Role, size_t> all_needed_tools;
+    std::unordered_map<Role, size_t> waiting_core_needed_tools;
+    std::unordered_map<std::string, size_t> core_priority;
+    const auto& strategies = m_sss_combat_data.strategies;
+    for (size_t i = 0; i < strategies.size(); ++i) {
+        const auto& strategy = strategies.at(i);
+        if (strategy.all_deployed) {
+            continue;
+        }
+        for (const auto& [role, count] : strategy.tool_men) {
+            if (count > 0) {
+                all_needed_tools.try_emplace(role, i);
+            }
+        }
+        if (!strategy.core.has_value()) {
+            continue;
+        }
+
+        core_priority.try_emplace(strategy.core.value(), i);
+        const bool core_is_waiting = std::ranges::any_of(m_cur_deployment_opers, [&](const DeploymentOper& oper) {
+            return oper.name == strategy.core.value();
+        });
+        if (!core_is_waiting) {
+            continue;
+        }
+        for (const auto& [role, count] : strategy.tool_men) {
+            if (count > 0) {
+                waiting_core_needed_tools.try_emplace(role, i);
+            }
+        }
+    }
+
+    std::optional<size_t> best_index;
+    int best_group = 4;
+    size_t best_priority = 0;
+    for (size_t i = 0; i < candidates.size(); ++i) {
+        const auto& candidate = candidates.at(i);
+        // 组 0：待部署区的核心还缺它的工具人；组 1：核心；组 2：其他需要的工具人；组 3：兜底。
+        int group = 3;
+        size_t priority = i;
+
+        if (const auto waiting_iter = waiting_core_needed_tools.find(candidate.role);
+            waiting_iter != waiting_core_needed_tools.end()) {
+            group = 0;
+            priority = waiting_iter->second;
+        }
+        else {
+            std::optional<size_t> core_index;
+            if (const auto text_iter = core_priority.find(candidate.text_rect.text); text_iter != core_priority.end()) {
+                core_index = text_iter->second;
+            }
+            else if (!candidate.oper_name.empty()) {
+                if (const auto oper_iter = core_priority.find(candidate.oper_name); oper_iter != core_priority.end()) {
+                    core_index = oper_iter->second;
+                }
+            }
+
+            if (core_index.has_value()) {
+                group = 1;
+                priority = core_index.value();
+            }
+            else if (
+                const auto tool_iter = all_needed_tools.find(candidate.role); tool_iter != all_needed_tools.end()) {
+                group = 2;
+                priority = tool_iter->second;
+            }
+        }
+
+        if (!best_index.has_value() || group < best_group || (group == best_group && priority < best_priority)) {
+            best_index = i;
+            best_group = group;
+            best_priority = priority;
+        }
+    }
+
+    if (!best_index.has_value()) {
+        return fallback_click();
+    }
+
+    const Candidate& selected = candidates.at(best_index.value());
+    LogInfo << __FUNCTION__ << "| choose drop candidate" << selected.text_rect.text << "priority group" << best_group;
+    ctrler()->click(selected.text_rect.rect);
+    return confirm_selection();
 }

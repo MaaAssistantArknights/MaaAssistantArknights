@@ -5667,6 +5667,12 @@
         "templThreshold": 0.7,
         "roi": [1035, 284, 145, 145]
     },
+    "SSSHalfTimeDropsFallback": {
+        "Doc": "半场调配干员 OCR 失败或没有合适候选时，兜底选择最左侧候选卡片",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [303, 205, 172, 338]
+    },
     "SSSHalfTimeDropsCancel": {
         "action": "ClickSelf",
         "templThreshold": 0.7,
