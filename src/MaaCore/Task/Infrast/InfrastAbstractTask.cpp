@@ -396,7 +396,8 @@ bool asst::InfrastAbstractTask::is_facility_config_empty() const
 bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     bool is_dorm_order,
     bool is_assistant_select,
-    bool* room_kept_unchanged)
+    bool* room_kept_unchanged,
+    const std::function<bool()>& prepare_preset)
 {
     LogTraceFunction;
 
@@ -415,7 +416,7 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
 
     auto& room_config = current_room_config();
     auto origin_room_config = room_config;
-    if (!is_assistant_select) {
+    if (!is_assistant_select && !prepare_preset) {
         json::value cb_info = basic_info_with_what("CustomInfrastRoomOperators");
         auto& details = cb_info["details"];
         details["names"] = json::array(room_config.names);
@@ -438,7 +439,7 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
         }
     }
 
-    if (max_num_of_opers() > 1) {
+    if (max_num_of_opers() > 1 && !prepare_preset) {
         click_clear_button(); // 先排序后清空，加速干员变化不大时的选择速度
     }
 
@@ -504,7 +505,12 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     // 先按任意其他的tab排序，游戏会自动把已经选中的人放到最前面
     // 因为后面autofill要按工作状态排序，所以直接按工作状态排序好了
     // 然后滑动到最左边，清空一下，在走后面的识别+按序点击逻辑
-    if (is_dorm_order) {
+    if (prepare_preset) {
+        if (!prepare_preset()) {
+            return false;
+        }
+    }
+    else if (is_dorm_order) {
         ProcessTask(*this, { "InfrastOperListTabMoodDoubleClick" }).run();
         sleep(200);
     }

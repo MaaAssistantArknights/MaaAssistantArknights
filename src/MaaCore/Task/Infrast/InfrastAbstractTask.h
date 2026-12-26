@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <set>
 #include <unordered_set>
 
@@ -122,10 +123,12 @@ protected:
     /// 工作而被跳过时置 true；属计划内不可用，函数内已还原房间配置、退出选人界面（不确认）并发出
     /// CustomInfrastRoomKeptUnchanged 回调，调用方应跳过确认与选人重试，保持房间原样继续下一间；
     /// 此时返回值为 false。无需区分该信号的场景可不传，行为与普通选人失败一致
+    /// @param prepare_preset 预设已清空并复核，选人后用此回调重置列表，不发送换班通知
     bool swipe_and_select_custom_opers(
         bool is_dorm_order = false,
         bool is_assistant_select = false,
-        bool* room_kept_unchanged = nullptr);
+        bool* room_kept_unchanged = nullptr,
+        const std::function<bool()>& prepare_preset = {});
     bool select_custom_opers(std::vector<std::string>& partial_result, bool is_dorm_order = false);
     // 在清空与改动选择之前，扫描列表页已选中的本设施现任干员名存入 m_current_room_opers；
     // 列表页尚未渲染出任何干员卡时返回 false 且不锁定采样状态，避免未采样先清空丢失现任名单
