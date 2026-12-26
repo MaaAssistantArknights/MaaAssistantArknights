@@ -881,7 +881,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 <br>
 `JieGarden` - 쉐이의 기이한 계원
 <br>
-`BlackFlow` - 블랙 플로우  
+`BlackFlow` - 침몰자의 블랙 플로우  
 :::  
 ::: field mode  
 @type number  
@@ -909,9 +909,9 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 <br>
 `20001` - 상락(常樂) 노드 파밍. 1층 진입 후 필요한 노드가 없으면 재시작. JieGarden 테마 전용이며 `find_playTime_target` 필요
 <br>
-`30001` - 포대기 동물 파밍, BlackFlow 테마 전용
+`30001` - 강보 동물 파밍, BlackFlow 테마 전용
 <br>
-`30003` - 시작 보상 파밍. 먼저 준비 탐험을 진행한 뒤 목표 탐험을 시작합니다. 준비 탐험은 `blackflow_start_animals`에서 지정한 포대기 동물을 얻고 3층에 진입한 후 포기합니다. 목표 탐험의 지원 선택 화면에 `blackflow_start_rewards`의 항목이 하나라도 나오면 선택하지 않고 테마 화면으로 나가 해당 탐험을 유지한 채 작업을 종료합니다. 준비 탐험은 `collectible_mode_squad`를 사용하며 `difficulty`가 `-1`이 아니면 난이도 0으로 진행합니다. 목표 탐험은 `squad`와 `difficulty`를 사용하며 지원 선택 화면에서 종료합니다. `roles`와 시작 오퍼레이터는 준비 탐험에 사용되며, `collectible_mode_roles`와 `collectible_mode_core_char_list`를 지정하면 준비 탐험은 그것을 사용합니다. `blackflow_start_utopia`가 켜져 있으면 목표 탐험은 보상을 고른 뒤 1층에 들어갑니다. 해당 항목을 참고하세요. BlackFlow 테마 전용이며 `blackflow_start_animals`, `blackflow_start_rewards`와 함께 사용해야 합니다. (기계 번역)  
+`30003` - 시작 보상 반복. 먼저 준비 탐험을 진행한 뒤 목표 탐험을 시작합니다. 준비 탐험은 `blackflow_start_animals`에서 지정한 강보 동물을 얻고 3층에 진입한 후 포기합니다. 목표 탐험의 지원 선택 화면에 `blackflow_start_rewards`의 항목이 하나라도 나오면 선택하지 않고 테마 화면으로 나가 해당 탐험을 유지한 채 작업을 종료합니다. 준비 탐험은 `collectible_mode_squad`를 사용하며 `difficulty`가 `-1`이 아니면 난이도 0으로 진행합니다. 목표 탐험은 `squad`와 `difficulty`를 사용하며 지원 선택 화면에서 종료합니다. `roles`와 시작 오퍼레이터는 준비 탐험에 사용되며, `collectible_mode_roles`와 `collectible_mode_core_char_list`를 지정하면 준비 탐험은 그것을 사용합니다. `blackflow_start_utopia`가 켜져 있으면 목표 탐험은 보상을 고른 뒤 1층에 들어갑니다. 해당 항목을 참고하세요. BlackFlow 테마 전용이며 `blackflow_start_animals`, `blackflow_start_rewards`와 함께 사용해야 합니다.  
 :::  
 ::: field squad  
 @type string  
@@ -1099,7 +1099,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 @optional  
 파밍 중 사용할 분대, 기본적으로 squad와 동기화, squad가 비었고 이 값도 없으면 지휘 분대
 <br>
-BlackFlow 모드 30003에서는 준비 탐험에 사용하는 분대입니다. (기계 번역)  
+BlackFlow 모드 30003에서는 준비 탐험에 사용하는 분대입니다.  
 :::  
 ::: field start_with_seed  
 @type string  
@@ -1113,7 +1113,7 @@ Sarkaz 테마, Investment 모드, "연금술 분대" 또는 "지원 분대"일 �
 @optional  
 블랙 플로우 테마의 전략. 비워 두면 `mode`와 `investment_enabled` 값으로부터 추론됩니다.
 <br>
-`baby_animal` - 1층에서 일반 상점을 확인한 뒤, 2·3층을 탐색하여 秘境行商(신비한 상인)에서 씨앗을 육성합니다. `blackflow_cultivation_target`와 함께 사용해야 합니다
+`baby_animal` - 1층에서 일반 상점을 확인한 뒤, 2·3층을 탐색하여 비경 상인에서 씨앗을 재배합니다. `blackflow_cultivation_target`와 함께 사용해야 합니다
 <br>
 `investment` - 1층에서 전투 횟수가 가장 적고 예상 시간이 가장 짧은 경로로 고정 일반 상점에 도달합니다
 <br>
@@ -1129,48 +1129,48 @@ Sarkaz 테마, Investment 모드, "연금술 분대" 또는 "지원 분대"일 �
 <br>
 이 값들은 레벨 파밍 모드(mode 0)에서만 사용되며, 엔딩 개방 여부는 게임 내 기준을 따릅니다. 엔딩을 지정하면 시작 시 오퍼레이터를 평소와 같이 모집합니다.
 <br>
-모드 30003에서는 이 항목을 읽지 않습니다. 동물 요구가 있으면 준비 탐험은 `baby_animal` 경로로 육성하고, 없으면 최대한 빨리 3층에 도달하며 `investment_enabled`가 true이면 먼저 1층에서 투자합니다. 준비 탐험의 시작 오퍼레이터가 메커니스트이고 `collectible_mode_squad`가 特勤分队(특근 분대) 또는 堡垒战术分队(방어 전술 분대), 준비 탐험의 직업 그룹이 稳扎稳打(차근차근) 또는 坚不可摧(파괴 불가)이면 재능을 모두 해금한 메커니스트 시작으로 간주하며 구조적 원리를 지참합니다. 준비 탐험은 메커니스트를 모집한 뒤 나머지 시작 모집을 포기하고 필요할 때 구조적 원리로 이동하며, 동물 요구가 없으면 2층에서 이를 사용해 출구로 바로 비행합니다. (기계 번역)  
+모드 30003에서는 이 항목을 읽지 않습니다. 동물 요구가 있으면 준비 탐험은 `baby_animal` 경로로 재배하고, 없으면 최대한 빨리 3층에 도달하며 `investment_enabled`가 true이면 먼저 1층에서 투자합니다. 준비 탐험의 시작 오퍼레이터가 메커니스트이고 `collectible_mode_squad`가 特勤分队(특근 분대) 또는 堡垒战术分队(방어 전술 분대), 준비 탐험의 직업 그룹이 稳扎稳打(차근차근) 또는 坚不可摧(파괴 불가)이면 재능을 모두 해금한 메커니스트 시작으로 간주하며 구조적 원리를 지참합니다. 준비 탐험은 메커니스트를 모집한 뒤 나머지 시작 모집을 포기하고 필요할 때 구조적 원리로 이동하며, 동물 요구가 없으면 2층에서 이를 사용해 출구로 바로 비행합니다.  
 :::  
 ::: field blackflow_cultivation_target  
 @type string  
 @default swaddled_cat  
 @optional  
-포대기 동물 파밍 모드의 목표. 선택 가능한 값: `swaddled_cat`(포대기의 고양이) | `swaddled_feathered_serpent`(포대기의 깃털 뱀) | `swaddled_dog`(포대기의 개) | `swaddled_cerberus`(포대기의 케르베로스). `blackflow_strategy`가 `baby_animal`일 때만 사용됩니다.  
+강보 동물 파밍 모드의 목표. 선택 가능한 값: `swaddled_cat`(강보 속 고양이) | `swaddled_feathered_serpent`(강보 쿠쿨칸) | `swaddled_dog`(강보 속 개) | `swaddled_cerberus`(강보 케르베로스). `blackflow_strategy`가 `baby_animal`일 때만 사용됩니다.  
 :::  
 ::: field blackflow_start_animals  
 @type array<string>  
 @optional  
-모드 30003 준비 탐험에서 육성할 포대기 동물. 0~~2개 항목, 중복 가능, 깃털 뱀은 최대 1개. 선택 가능한 값: `swaddled_cat` | `swaddled_dog` | `swaddled_cerberus` | `swaddled_feathered_serpent`. 각 항목은 수량까지 동시에 충족해야 하며, 예를 들어 `swaddled_cat` 2개는 고양이가 최소 2마리 필요하고 다른 동물이 더 있어도 상관없습니다. 육성이 끝났는데도 다 모이지 않으면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 빈 배열이면 준비 탐험은 3층에 진입하기만 하면 됩니다. 모드 30003에서는 필수. (기계 번역)  
+모드 30003 준비 탐험에서 재배할 강보 동물. 0~2개 항목, 중복 가능, 쿠쿨칸은 최대 1개. 선택 가능한 값: `swaddled_cat` | `swaddled_dog` | `swaddled_cerberus` | `swaddled_feathered_serpent`. 각 항목은 수량까지 동시에 충족해야 하며, 예를 들어 `swaddled_cat` 2개는 고양이가 최소 2마리 필요하고 다른 동물이 더 있어도 상관없습니다. 재배가 끝났는데도 다 모이지 않으면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 빈 배열이면 준비 탐험은 3층에 진입하기만 하면 됩니다. 모드 30003에서는 필수.  
 :::  
 ::: field blackflow_start_rewards  
 @type number  
 @optional  
-모드 30003 목표 탐험에서 원하는 시작 보상. 비트마스크이며 범위는 0~~4095. 모드 30003에서는 필수. (기계 번역)
+모드 30003 목표 탐험에서 원하는 시작 보상. 비트마스크이며 범위는 0~4095. 모드 30003에서는 필수.
 <br>
-`1` 未编号物; `2` 调查预付款; `4` 空间租赁; `8` 退行补偿; `16` 林间代步; `32` 巢寄生; `64` 襁褓天马; `128` 襁褓骏鹰; `256` 襁褓巨龙; `512` 襁褓九头蛇; `1024` 襁褓白泽; `2048` 襁褓金乌 (한국어명 미정). 뒤의 6개는 깃털 뱀이 가져오는 파란색 보상으로, `blackflow_start_animals`에 깃털 뱀이 포함될 때만 적용되며 그렇지 않으면 무시됩니다.
+`1` 미분류 물건(未编号物); `2` 조사 선급금(调查预付款); `4` 공간 대여(空间租赁); `8` 퇴행 보상(退行补偿); `16` 숲속의 탈것(林间代步); `32` 둥지 기생(巢寄生); `64` 강보 페가수스(襁褓天马); `128` 강보 히포그리프(襁褓骏鹰); `256` 강보 드래곤(襁褓巨龙); `512` 강보 히드라(襁褓九头蛇); `1024` 강보 백택(襁褓白泽); `2048` 강보 삼족오(襁褓金乌). 뒤의 6개는 쿠쿨칸이 가져오는 파란색 보상으로, `blackflow_start_animals`에 쿠쿨칸이 포함될 때만 적용되며 그렇지 않으면 무시됩니다.
 <br>
-목표 탐험은 지원 선택 화면의 보상을 모두 인식한 뒤 판단합니다. 하나라도 일치하면 완료합니다. 보상은 인식했지만 원하는 것이 없으면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 하나도 인식하지 못했거나 깃털 뱀 보상을 요구했는데 파란색 보상을 읽지 못하면 지원 선택 화면에 머문 채 작업을 중지하고 스크린샷을 `debug/roguelike`에 저장합니다. 0이고 `blackflow_start_utopia`가 꺼져 있으면 지원 선택 화면에 들어가는 즉시 완료합니다. 진행 상황은 `SubTaskExtraInfo`의 `BlackFlowStartRun` 콜백으로 전달됩니다. [콜백 스키마](./callback-schema.md)를 참고하세요.  
+목표 탐험은 지원 선택 화면의 보상을 모두 인식한 뒤 판단합니다. 하나라도 일치하면 완료합니다. 보상은 인식했지만 원하는 것이 없으면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 하나도 인식하지 못했거나 쿠쿨칸 보상을 요구했는데 파란색 보상을 읽지 못하면 지원 선택 화면에 머문 채 작업을 중지하고 스크린샷을 `debug/roguelike`에 저장합니다. 0이고 `blackflow_start_utopia`가 꺼져 있으면 지원 선택 화면에 들어가는 즉시 완료합니다. 진행 상황은 `SubTaskExtraInfo`의 `BlackFlowStartRun` 콜백으로 전달됩니다. [콜백 스키마](./callback-schema.md)를 참고하세요.  
 :::  
 ::: field collectible_mode_roles  
 @type string  
 @optional  
-모드 30003 준비 탐험의 직업 그룹. 지정하지 않으면 준비 탐험은 `roles`를 사용합니다. (기계 번역)  
+모드 30003 준비 탐험의 직업 그룹. 지정하지 않으면 준비 탐험은 `roles`를 사용합니다.  
 :::  
 ::: field collectible_mode_core_char_list  
 @type array<object>  
 @optional  
-모드 30003 준비 탐험의 시작 오퍼레이터 순위. 형식은 `core_char_list`와 같으며, 지정하지 않으면 준비 탐험은 `core_char_list`를 사용합니다. (기계 번역)  
+모드 30003 준비 탐험의 시작 오퍼레이터 순위. 형식은 `core_char_list`와 같으며, 지정하지 않으면 준비 탐험은 `core_char_list`를 사용합니다.  
 :::  
 ::: field blackflow_start_utopia  
 @type boolean  
 @default false  
 @optional  
-모드 30003 목표 탐험에서 1층 实托邦(1층 종류)을 노립니다. true이면 목표 탐험의 지원 선택 화면에 `blackflow_start_rewards`의 항목이 나온 뒤(0이면 조건 없음) `blackflow_start_reward_priority` 순서로 보상을 고르고, 포대기의 케르베로스로 두 번 고를 수 있으면 한 장 더 고릅니다. 그 뒤 `roles`와 시작 오퍼레이터로 시작해 1층에 들어가며, 1층이 实托邦이면 테마 화면으로 나가 해당 탐험을 유지한 채 작업을 종료하고, 아니면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 实托邦은 1층 층 이름의 위치로 판단하며 난이도 6 이상에서만 나타납니다. `difficulty`는 호출하는 쪽에서 고릅니다. (기계 번역)  
+모드 30003 목표 탐험에서 1층 프랙토피아를 노립니다. true이면 목표 탐험의 지원 선택 화면에 `blackflow_start_rewards`의 항목이 나온 뒤(0이면 조건 없음) `blackflow_start_reward_priority` 순서로 보상을 고르고, 강보 케르베로스로 두 번 고를 수 있으면 한 장 더 고릅니다. 그 뒤 `roles`와 시작 오퍼레이터로 시작해 1층에 들어가며, 1층이 프랙토피아면 테마 화면으로 나가 해당 탐험을 유지한 채 작업을 종료하고, 아니면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 프랙토피아는 1층 층 이름의 위치로 판단하며 난이도 6 이상에서만 나타납니다. `difficulty`는 호출하는 쪽에서 고릅니다.  
 :::  
 ::: field blackflow_start_reward_priority  
 @type array<string>  
 @optional  
-모드 30003에서 1층 实托邦을 노릴 때 목표 탐험에서 보상을 고르는 순서. `blackflow_start_utopia`가 true이면 필수이며 비어 있거나 중복될 수 없습니다. 선택 가능한 값: `unnumbered_item` 未编号物; `survey_advance` 调查预付款; `space_lease` 空间租赁; `regression_compensation` 退行补偿; `forest_ride` 林间代步; `nest_parasitism` 巢寄生; `pegasus` 襁褓天马; `hippogriff` 襁褓骏鹰; `dragon` 襁褓巨龙; `hydra` 襁褓九头蛇; `bai_ze` 襁褓白泽; `golden_crow` 襁褓金乌 (한국어명 미정). 实托邦을 노리지 않으면 목표 탐험은 조건을 만족하면 지원 선택 화면에서 탐험을 유지한 채 끝나고 보상을 고르지 않으므로 이 항목을 읽지 않습니다. 노리면 목표 탐험은 1층에 들어가야 하므로 지원 선택 화면에서 카드를 골라야 합니다. `blackflow_start_rewards`를 만족한 뒤 화면에 있는 보상 중 이 순서에서 가장 앞선 것을 고르고, 포대기의 케르베로스로 두 번 고를 수 있으면 한 장 더 고릅니다. 이때 뒤의 6개 깃털 뱀 보상도 `blackflow_start_animals`에 깃털 뱀이 포함되는지와 관계없이 순서에 들어갑니다. 준비 탐험에서 깃털 뱀을 지정하지 않아도 데려갈 수 있고, 그러면 목표 탐험에도 파란 보상이 나오기 때문입니다. 이는 `blackflow_start_rewards`와 다르며, 그쪽의 뒤 6개는 조건이고 깃털 뱀을 지정했을 때만 적용됩니다. 나열한 보상이 화면에 하나도 없으면 전략의 기본 순서로 일반 보상을 하나 고릅니다. (기계 번역)  
+모드 30003에서 1층 프랙토피아를 노릴 때 목표 탐험에서 보상을 고르는 순서. `blackflow_start_utopia`가 true이면 필수이며 비어 있거나 중복될 수 없습니다. 선택 가능한 값: `unnumbered_item` 미분류 물건(未编号物); `survey_advance` 조사 선급금(调查预付款); `space_lease` 공간 대여(空间租赁); `regression_compensation` 퇴행 보상(退行补偿); `forest_ride` 숲속의 탈것(林间代步); `nest_parasitism` 둥지 기생(巢寄生); `pegasus` 강보 페가수스(襁褓天马); `hippogriff` 강보 히포그리프(襁褓骏鹰); `dragon` 강보 드래곤(襁褓巨龙); `hydra` 강보 히드라(襁褓九头蛇); `bai_ze` 강보 백택(襁褓白泽); `golden_crow` 강보 삼족오(襁褓金乌). 프랙토피아를 노리지 않으면 목표 탐험은 조건을 만족하면 지원 선택 화면에서 탐험을 유지한 채 끝나고 보상을 고르지 않으므로 이 항목을 읽지 않습니다. 노리면 목표 탐험은 1층에 들어가야 하므로 지원 선택 화면에서 카드를 골라야 합니다. `blackflow_start_rewards`를 만족한 뒤 화면에 있는 보상 중 이 순서에서 가장 앞선 것을 고르고, 강보 케르베로스로 두 번 고를 수 있으면 한 장 더 고릅니다. 이때 뒤의 6개 쿠쿨칸 보상도 `blackflow_start_animals`에 쿠쿨칸이 포함되는지와 관계없이 순서에 들어갑니다. 준비 탐험에서 쿠쿨칸을 지정하지 않아도 데려갈 수 있고, 그러면 목표 탐험에도 파란 보상이 나오기 때문입니다. 이는 `blackflow_start_rewards`와 다르며, 그쪽의 뒤 6개는 조건이고 쿠쿨칸을 지정했을 때만 적용됩니다. 나열한 보상이 화면에 하나도 없으면 전략의 기본 순서로 일반 보상을 하나 고릅니다.  
 :::  
 ::: field find_playTime_target  
 @type number  

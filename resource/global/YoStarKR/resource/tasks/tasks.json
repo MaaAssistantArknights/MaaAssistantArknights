@@ -419,6 +419,12 @@
     "BattleStartSimulationForTwo": {
         "text": ["시작", "시뮬레이션"]
     },
+    "BattleOperName": {
+        "roi": [5, 177, 280, 37]
+    },
+    "SSSBattleOperName": {
+        "roi": [0, 105, 300, 31]
+    },
     "StageDrops-TimesCheck": {
         "text": ["연속", "대리", "지휘"]
     },
