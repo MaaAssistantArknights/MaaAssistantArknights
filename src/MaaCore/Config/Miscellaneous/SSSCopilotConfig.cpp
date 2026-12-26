@@ -254,7 +254,15 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
         CombatData stage_data;
         stage_data.info = CopilotConfig::parse_basic_info(stage);
         stage_data.draw_as_possible = stage.at("draw_as_possible").as_boolean();
-        stage_data.ranged_on_ground = stage.get("ranged_on_ground", false);
+        if (auto ranged_opt = stage.find("ranged_on_ground")) {
+            if (ranged_opt->is_boolean()) {
+                stage_data.ranged_on_ground = ranged_opt->as_boolean();
+            }
+            else {
+                LogWarn << __FUNCTION__ << "| Invalid ranged_on_ground value in stage" << stage_data.info.stage_name
+                        << ", treat as unspecified";
+            }
+        }
 
         if (auto actions = CopilotConfig::parse_actions(stage)) {
             stage_data.actions = std::move(*actions);

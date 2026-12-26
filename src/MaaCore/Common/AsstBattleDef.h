@@ -670,7 +670,7 @@ struct CombatData : public copilot::CombatData
 {
     std::vector</*const*/ Strategy> strategies; // 按顺序存储的 strategies
     bool draw_as_possible = false;
-    bool ranged_on_ground = false;              // 地图机制允许高台干员部署在地面
+    std::optional<bool> ranged_on_ground;       // 地图机制是否允许高台干员部署在地面；未指定时按旧作业兼容处理
     int retry_times = 0;
     std::vector<std::string> order_of_drops;
 };
