@@ -1556,16 +1556,16 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     <system:String x:Key="Roguelike.BlackFlow.FastFlight">3층으로 신속 비행</system:String>
     <system:String x:Key="Roguelike.BlackFlow.FastFlight.Lock.Tip">｢{key=Roguelike.BlackFlow.FastFlight}｣ 을 선택한 동안에는 변경할 수 없으며, 선택을 해제하면 수정할 수 있습니다</system:String>
     <system:String x:Key="Roguelike.BlackFlow.Flight.Tip" xml:space="preserve">항상 특근 분대, 차근차근, 본인의 메커니스트로 시작하며 메커니스트만 모집하고, 2층에서 기본 지참한 구조적 원리로 3층까지 바로 비행한 뒤 도착하면 재시작합니다.&#10;체크하는 동안 일반 설정의 분대, 직업 그룹, 시작 오퍼레이터는 변경할 수 없으며 체크를 해제하면 다시 수정할 수 있습니다. 체크하지 않으면 목표 엔딩을 향해 진행하며, 시작 구성이 이 조합이어도 비행하지 않습니다.&#10;메커니스트의 재능을 모두 해금하지 않으면 비행할 수 없으니 체크하지 마세요.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.FlightRequirement">모든 재능 개방 메커니스트 필요</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.FlightRequirement">모든 재능 해금 메커니스트 필요</system:String>
     <system:String x:Key="Roguelike.BlackFlow.PrepFlight.Tip" xml:space="preserve">준비 탐험은 항상 특근 분대, 차근차근, 본인의 메커니스트로 시작하며 메커니스트만 모집하고, 2층에서 기본 지참한 구조적 원리로 3층까지 바로 비행합니다.&#10;체크하면 ｢{key=Roguelike.CollectibleMode.Squad}｣ 가 특근 분대로 표시되며 변경할 수 없고, 체크를 해제하면 원래 설정으로 돌아갑니다. 일반 설정의 직업 그룹과 시작 오퍼레이터는 영향을 받지 않습니다.&#10;메커니스트의 재능을 모두 해금하지 않으면 비행할 수 없으니 체크하지 마세요.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardBaiZe">강보 백택</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardBaiZe.Tip">임시 모집 오퍼레이터의 등장 확률이 증가합니다.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardBaiZe.Tip">임시 모집 오퍼레이터의 출현 확률이 상승합니다.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardDragon">강보 드래곤</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardDragon.Tip">처음 2개 층의 모든 적의 최대 HP -50%.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardForestRide">숲속의 탈것</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardForestRide.Tip">가공품 1개를 획득합니다.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardGoldenCrow">강보 삼족오</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardGoldenCrow.Tip">3층 ｢핏빛의 공맥｣ 진입 시 무작위 소장품 3개를 획득합니다.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardGoldenCrow.Tip">3층 ｢핏빛의 공맥｣ 진입 시 랜덤 소장품 3개를 획득합니다.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardHippogriff">강보 히포그리프</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardHippogriff.Tip">시작 시 희망 1을 추가로 획득하고, 처음 2개 층은 시작부터 시야가 모두 공개됩니다.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardHydra">강보 히드라</system:String>
@@ -1575,7 +1575,7 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     <system:String x:Key="Roguelike.BlackFlow.RewardPegasus">강보 페가수스</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardPegasus.Tip">층마다 행동력 1을 추가로 획득합니다.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardRegressionCompensation">퇴행 보상</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardRegressionCompensation.Tip">최대 목표 생명력 2를 소모하고 무작위 소장품 1개를 획득합니다.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardRegressionCompensation.Tip">최대 목표 HP 2를 소모하고 랜덤 소장품 1개를 획득합니다.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardSpaceLease">공간 대여</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardSpaceLease.Tip">오리지늄각뿔 6개를 소모하고 부품 상자 용량 +2.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardSurveyAdvance">조사 선급금</system:String>
@@ -1728,8 +1728,8 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
     또한 첫 클리어 전에는 일부 이벤트의 선택지가 달라 만나면 멈출 수 있습니다. 난이도 1을 한 번 클리어하면 정예화와 이벤트 선택지의 전제 조건을 동시에 충족할 수 있습니다 (비교적 쉽습니다)
 2. 숙달 ｢모집 II｣의 ｢효과상승 II｣를 해금해야 시작 시 ｢구조적 원리｣ 부품(맵 전역으로 3회 비행)을 지참합니다.
     해금은 정말 쉬워서 정예화 후 부품을 누적 10개 판매하면 됩니다
-3. 레벨 우선에서는 ｢{key=Roguelike.BlackFlow.FastFlight}｣ 를 체크했을 때만 비행하며, 체크하면 분대, 직업 그룹, 시작 오퍼레이터가 자동으로 위 구성으로 바뀝니다.
-    체크하지 않으면 목표 엔딩을 향해 진행하며, 위 구성으로 시작해도 비행하지 않습니다. 시작 보상 반복에서는 준비 탐험도 ｢{key=Roguelike.BlackFlow.FastFlight}｣ 를 체크할 수 있습니다
+3. 레벨 우선에서는 ｢{key=Roguelike.BlackFlow.FastFlight}｣ 을 체크했을 때만 비행하며, 체크하면 분대, 직업 그룹, 시작 오퍼레이터가 자동으로 위 구성으로 바뀝니다.
+    체크하지 않으면 목표 엔딩을 향해 진행하며, 위 구성으로 시작해도 비행하지 않습니다. 시작 보상 반복에서는 준비 탐험도 ｢{key=Roguelike.BlackFlow.FastFlight}｣ 을 체크할 수 있습니다
 4. 재능을 모두 해금한 2차 정예화 메커니스트가 없어도 평소처럼 오리지늄각뿔을 파밍할 수 있지만 전투에서 패배할 확률이 높습니다
 5. 레벨 우선에서 ｢{key=Roguelike.BlackFlow.FastFlight}｣ 체크 + ｢{key=Roguelike.InvestmentEnabled}｣ 체크 해제 시 상점을 건너뜁니다</system:String>
     <system:String x:Key="Roguelike.Theme.JieGarden">쉐이</system:String>
