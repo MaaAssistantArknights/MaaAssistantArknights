@@ -102,6 +102,9 @@ private:
     // 每局对局状态，结算后重置
     struct BoardState
     {
+        int shop_level = 1;
+        std::optional<ShopCard> reserved_card;
+        int frozen_round = -1;
         int round_done = -1;                        // 已处理完的回合号
         bool pending_deploy = false;                // 备战席上还有干员待部署
         bool squad_picked = false;                  // 名牌已处理，再次进入编队页时只补点确认
