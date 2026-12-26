@@ -50,6 +50,7 @@ public:
     void restore_window_position();
 #endif
     bool inited() noexcept;
+    bool uses_win32() const noexcept;
     void set_touch_mode(const TouchMode& mode) noexcept;
     void set_swipe_with_pause(bool enable) noexcept;
     void set_adb_lite_enabled(bool enable) noexcept;
@@ -70,6 +71,7 @@ public:
     cv::Mat get_image(bool raw = false);
     cv::Mat get_image_cache() const;
     cv::Mat get_preview_image_cache() const;
+    void clear_image_cache();
     bool screencap(bool allow_reconnect = false);
     bool screencap_for_preview(bool allow_reconnect = false);
 
