@@ -270,6 +270,7 @@ bool asst::InfrastAbstractTask::on_run_fails()
 {
     LogTraceFunction;
 
+    reset_current_room_opers();
     discard_pending_selection();
 
     ProcessTask return_task(*this, { "InfrastBegin" });
@@ -305,6 +306,7 @@ bool asst::InfrastAbstractTask::enter_facility(int index, bool save_on_failure)
     }
     ctrler()->click(rect);
     m_cur_facility_index = index;
+    reset_current_room_opers();
 
     callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("EnterFacility"));
     sleep(Task.get("InfrastEnterFacility")->post_delay);
@@ -405,6 +407,10 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     }
     m_working_excluded_candidates.clear();
     m_low_mood_excluded_candidates.clear();
+    m_selected_current_room_opers.clear();
+    if (m_current_room_opers_facility_index != m_cur_facility_index) {
+        reset_current_room_opers();
+    }
 
     auto& room_config = current_room_config();
     auto origin_room_config = room_config;
@@ -421,6 +427,14 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     }
     else {
         ProcessTask(*this, { "InfrastOperListTabMoodDoubleClickWhenUnclicked" }).run();
+    }
+
+    // 候补模式在清空前采样一次本设施现任干员名，重试轮复用已采结果不重采；
+    // 采样失败时不进入清空，避免列表未渲染完成即清空丢失现任名单
+    if (!is_dorm_order && !room_config.candidates.empty() && !m_current_room_opers_sampled) {
+        if (!sample_current_room_opers()) {
+            return false;
+        }
     }
 
     if (max_num_of_opers() > 1) {
@@ -530,12 +544,15 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
         }
         return false;
     }
-    if (!room_config.names.empty() || (!is_dorm_order && !select_opers_review(origin_room_config))) {
+    // 训练室协助者 0 人命中时未做任何点击，保持现任协助者不变是设计行为，跳过复核避免被本房现任的在班标记拦下
+    const bool skip_review = is_dorm_order || (is_assistant_select && room_config.selected == 0);
+    if (!room_config.names.empty() || (!skip_review && !select_opers_review(origin_room_config))) {
         // 复核失败，说明current_room_config与OCR识别是不符的，current_room_config是无效信息，还原到用户原来的配置，重选
         current_room_config() = std::move(origin_room_config);
         return false;
     }
 
+    reset_current_room_opers();
     return true;
 }
 
@@ -603,8 +620,8 @@ bool asst::InfrastAbstractTask::select_opers_review(
             Log.info(name, "is in \"operators\"，and is selected");
             room_config.names.erase(iter);
         }
-        else { // 备选干员或自动选择，只要不选工作中的干员即可
-            if (oper.doing == infrast::Doing::Working) {
+        else { // 备选干员或自动选择，仅豁免本轮选中的本设施现任，其余在班干员一律拦截
+            if (oper.doing == infrast::Doing::Working && !m_selected_current_room_opers.contains(name)) {
                 Log.warn("selected operators at work:", name);
                 Log.warn("select opers review fail: non-custom configuration, but an operator at work is selected");
                 return false;
@@ -712,9 +729,11 @@ bool asst::InfrastAbstractTask::select_custom_opers(std::vector<std::string>& pa
             // names中的数量，比剩余的空位多，就可以选备选的
             if (auto candd_iter = std::ranges::find(room_config.candidates, name);
                 candd_iter != room_config.candidates.end()) {
-                // 候补在选人阶段即排除工作中的干员：点选后要等复核才发现并整体失败，重试也不会顺延到下一个候选。
+                const bool is_current_room_oper = m_current_room_opers.contains(name);
+                // 候补在选人阶段即排除正在其他设施工作中的干员：点选后要等复核才发现并整体失败，
+                // 重试也不会顺延到下一个候选；本设施现任豁免在班拦截，交由下方心情门禁决定留任或换下。
                 // 跳过不删名，翻页与回滑重扫会再次识别到，收名单前查重避免同一干员重复计入
-                if (oper.doing == infrast::Doing::Working) {
+                if (oper.doing == infrast::Doing::Working && !is_current_room_oper) {
                     if (std::ranges::find(m_working_excluded_candidates, name) == m_working_excluded_candidates.end()) {
                         m_working_excluded_candidates.emplace_back(name);
                     }
@@ -733,6 +752,9 @@ bool asst::InfrastAbstractTask::select_custom_opers(std::vector<std::string>& pa
                     continue;
                 }
                 room_config.candidates.erase(candd_iter);
+                if (is_current_room_oper) {
+                    m_selected_current_room_opers.emplace(name);
+                }
             }
             else {
                 continue;
@@ -749,6 +771,63 @@ bool asst::InfrastAbstractTask::select_custom_opers(std::vector<std::string>& pa
         }
     }
     return true;
+}
+
+bool asst::InfrastAbstractTask::sample_current_room_opers()
+{
+    LogTraceFunction;
+    m_current_room_opers.clear();
+
+    constexpr int SampleRetryTimes = 3;
+    constexpr int SampleRetryDelayMs = 300;
+    const auto& ocr_replace = Task.get<OcrTaskInfo>("CharsNameOcrReplace");
+
+    for (int attempt = 0; attempt < SampleRetryTimes; ++attempt) {
+        if (need_exit()) {
+            return false;
+        }
+        InfrastOperImageAnalyzer analyzer(ctrler()->get_image());
+        analyzer.set_to_be_calced(InfrastOperImageAnalyzer::ToBeCalced::Selected);
+        if (!analyzer.analyze()) {
+            LogWarn << __FUNCTION__ << "no oper detected on first page, attempt:" << attempt;
+            if (attempt + 1 < SampleRetryTimes) {
+                sleep(SampleRetryDelayMs);
+            }
+            continue;
+        }
+        analyzer.sort_by_loc();
+        // 已进驻本设施的干员置顶在首页最前面（单房上限 5 人远小于首页容量），
+        // 遍历整页跳过未选中项，零额外 OCR 且能兜住单卡选中态偶发漏检
+        for (const auto& oper : analyzer.get_result()) {
+            if (!oper.selected) {
+                continue;
+            }
+            RegionOCRer name_analyzer;
+            name_analyzer.set_replace(ocr_replace->replace_map, ocr_replace->replace_full);
+            name_analyzer.set_image(oper.name_img);
+            name_analyzer.set_bin_expansion(0);
+            if (!name_analyzer.analyze()) {
+                continue;
+            }
+            m_current_room_opers.emplace(name_analyzer.get_result().text);
+        }
+        m_current_room_opers_sampled = true;
+        m_current_room_opers_facility_index = m_cur_facility_index;
+        LogInfo << __FUNCTION__ << "current room operators:" << m_current_room_opers << facility_name()
+                << m_cur_facility_index;
+        return true;
+    }
+
+    LogWarn << __FUNCTION__ << "failed to sample current room operators";
+    return false;
+}
+
+void asst::InfrastAbstractTask::reset_current_room_opers() noexcept
+{
+    m_current_room_opers.clear();
+    m_current_room_opers_sampled = false;
+    m_current_room_opers_facility_index = -1;
+    m_selected_current_room_opers.clear();
 }
 
 bool asst::InfrastAbstractTask::select_custom_opers_by_role(bool is_dorm_order)
@@ -1019,6 +1098,7 @@ void asst::InfrastAbstractTask::close_quick_formation_expand_role() const
 void asst::InfrastAbstractTask::click_return_button()
 {
     LogTraceFunction;
+    reset_current_room_opers();
     ProcessTask(*this, { "Infrast@ReturnButton" }).run();
 }
 
@@ -1148,13 +1228,21 @@ std::string asst::InfrastAbstractTask::read_facility_number(const infrast::Oper&
 
 bool asst::InfrastAbstractTask::stationed_in_production_facility(const infrast::Oper& oper) const
 {
+    // 未采到本设施编号时无需豁免现任，工作中的干员可直接短路排除，省去编号 OCR
+    if (oper.doing == infrast::Doing::Working && m_current_facility_number.empty()) {
+        return true;
+    }
+
     // 空白驻扎栏的 OCR 噪声剔除后通常为空，按未进驻处理不排除；恰好凑成四位
     // 编号的噪声会误杀单个候选，属可接受的低概率边角
     const std::string facility_name = read_facility_number(oper);
+    if (!m_current_facility_number.empty() && facility_name == m_current_facility_number) {
+        return false;
+    }
 
     const bool is_dorm =
         facility_name == "B104" || facility_name == "B204" || facility_name == "B304" || facility_name == "B401";
-    const bool stationed = !facility_name.empty() && !is_dorm && facility_name != m_current_facility_number;
+    const bool stationed = (!facility_name.empty() && !is_dorm) || oper.doing == infrast::Doing::Working;
     if (stationed) {
         LogTrace << "operator stationed in" << facility_name;
     }
@@ -1165,6 +1253,7 @@ bool asst::InfrastAbstractTask::click_confirm_button()
 {
     LogTraceFunction;
 
+    reset_current_room_opers();
     ProcessTask task(*this, { "InfrastDormConfirmButton" });
     bool ret = task.run();
     if (ret) {

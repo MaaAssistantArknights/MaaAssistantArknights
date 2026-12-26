@@ -114,7 +114,8 @@ Please note that JSON files do not support comments. The comments in this docume
                         "candidates": [
                             // Backup operators, optional. Uses whoever's available until positions filled;
                             // operators currently working in other facilities are never selected (excluded at selection time);
-                            // those below the base shift-change morale threshold are skipped; dormitories are the
+                            // operators currently working in this facility remain selectable while their morale meets the threshold,
+                            // and those below the base shift-change morale threshold are skipped; dormitories are the
                             // opposite: operators with full morale are skipped to free the rest slot, and those
                             // not yet full (including ones resting in this very dormitory) stay selectable
                             // Incompatible with autofill=true, i.e., autofill must be false when this array not empty
@@ -144,8 +145,9 @@ Please note that JSON files do not support comments. The comments in this docume
                         // assistant slot has no eligibility restriction like the trainee slot, so any
                         // operator can be staffed there; consistent with the generic candidates field,
                         // candidates currently working in other facilities are never selected (excluded
-                        // at selection time); candidates below the base shift-change morale threshold are
-                        // likewise skipped at selection time with the same semantics as production
+                        // at selection time), while the current assistant working in this facility remains
+                        // selectable as long as their morale meets the threshold; candidates below the base
+                        // shift-change morale threshold are likewise skipped at selection time with the same semantics as production
                         // facilities; if no candidate remains, the assistant is kept unchanged; this
                         // also covers skills of operators working
                         // in other facilities that need ｢an operator of the same faction staffed in the
