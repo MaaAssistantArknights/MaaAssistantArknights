@@ -32,6 +32,8 @@ public class AsstInfrastTask : AsstBaseTask
     /// </summary>
     public InfrastMode Mode { get; set; }
 
+    public bool RotateByFacility { get; set; }
+
     /// <summary>
     /// Gets or sets 要换班的设施（有序）
     /// </summary>
@@ -142,6 +144,11 @@ public class AsstInfrastTask : AsstBaseTask
             ["use_abyssal_hunter"] = UseAbyssalHunter,
             ["mode"] = (int)Mode,
         };
+
+        if (Mode == InfrastMode.Rotation && RotateByFacility)
+        {
+            taskParams["rotation_style"] = "facility";
+        }
 
         if (Mode == InfrastMode.Custom)
         {

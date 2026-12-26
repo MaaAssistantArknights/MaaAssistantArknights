@@ -1964,6 +1964,12 @@ public class AsstProxy
                     break;
                 }
 
+            case "InfrastFacilityRotationTask":
+                Instances.TaskQueueViewModel.AddLog(
+                    LocalizationHelper.GetString("Asst.Infrast.FacilityRotationFailed"),
+                    UiLogColor.Warning);
+                break;
+
             case "ProcessTask":
                 {
                     if (details["what"]?.ToString() != "UnknownTask")
@@ -2526,6 +2532,17 @@ public class AsstProxy
 
                     break;
                 }
+
+            case "InfrastFacilityRotated":
+                if (subTaskDetails?["facility"]?.ToString() is { Length: > 0 } facility)
+                {
+                    var name = LocalizationHelper.GetString(FacilityLocalizationKey(facility));
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat("Asst.Infrast.FacilityRotated", name),
+                        splitMode: TaskQueueViewModel.LogCardSplitMode.Before);
+                }
+
+                break;
 
             case "EnterFacility":
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Infrast.ThisFacility") +

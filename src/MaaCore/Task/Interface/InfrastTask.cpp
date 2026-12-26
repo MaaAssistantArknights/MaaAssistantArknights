@@ -7,6 +7,7 @@
 #include "Task/Infrast/InfrastAssistantChangeTask.h"
 #include "Task/Infrast/InfrastControlTask.h"
 #include "Task/Infrast/InfrastDormTask.h"
+#include "Task/Infrast/InfrastFacilityRotationTaskPlugin.h"
 #include "Task/Infrast/InfrastInfoTask.h"
 #include "Task/Infrast/InfrastMfgTask.h"
 #include "Task/Infrast/InfrastOfficeTask.h"
@@ -45,7 +46,9 @@ asst::InfrastTask::InfrastTask(const AsstCallback& callback, Assistant* inst) :
     m_infrast_begin_task_ptr->set_tasks({ "InfrastBegin" }).set_ignore_error(false);
     m_infrast_begin_task_ptr->register_plugin<ScreenshotTaskPlugin>();
     m_infrast_begin_task_ptr->register_plugin<InfrastRewardRecycleProductTaskPlugin>();
-    m_queue_rotation_task->set_tasks({ "InfrastEnterRotation" }).set_ignore_error(true);
+    m_queue_rotation_task->set_ignore_error(true);
+    m_facility_rotation_plugin = m_queue_rotation_task->register_plugin<InfrastFacilityRotationTaskPlugin>();
+    m_facility_rotation_plugin->set_retry_times(0);
     m_replenish_task_ptr = m_mfg_task_ptr->register_plugin<ReplenishOriginiumShardTaskPlugin>();
     m_info_task_ptr->set_ignore_error(true);
     // InfrastInfoTask 内部按布局完整性最多尝试三轮，避免框架重试再次放大次数。
@@ -132,12 +135,6 @@ bool asst::InfrastTask::set_params(const json::value& params)
         m_subtasks.clear();
         append_infrast_begin();
 
-        if (mode == Mode::Rotation) {
-            m_subtasks.emplace_back(m_queue_rotation_task);
-        }
-
-        m_subtasks.emplace_back(m_info_task_ptr);
-
         auto add_facility = [&](const std::shared_ptr<InfrastAbstractTask>& task) {
             m_subtasks.emplace_back(task);
             append_infrast_begin();
@@ -196,6 +193,23 @@ bool asst::InfrastTask::set_params(const json::value& params)
             append_infrast_begin();
             return false;
         }
+        m_facility_rotation_plugin->set_enable(false);
+        if (mode == Mode::Rotation) {
+            if (!params.contains("rotation_style") || params.at("rotation_style") == "all") {
+                m_queue_rotation_task->set_tasks({ "InfrastEnterRotation" });
+            }
+            else if (params.at("rotation_style") == "facility") {
+                m_queue_rotation_task->set_tasks({ "InfrastEnterFacilityRotation" });
+                m_facility_rotation_plugin->set_facilities(facilities);
+                m_facility_rotation_plugin->set_enable(true);
+            }
+            else {
+                LogError << __FUNCTION__ << "invalid rotation_style";
+                return false;
+            }
+            m_subtasks.emplace_back(m_queue_rotation_task);
+        }
+        m_subtasks.emplace_back(m_info_task_ptr);
         for (const auto step : *plan) {
             if (step == infrast::FacilityStep::DormPrepare && mode == Mode::Default && !fiammetta_recovery_enabled) {
                 continue;

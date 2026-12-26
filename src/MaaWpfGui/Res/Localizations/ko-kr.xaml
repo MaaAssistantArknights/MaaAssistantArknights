@@ -450,6 +450,8 @@
     <system:String x:Key="Asst.Infrast.ClueExchangeUnlocked">단서 공유 개방</system:String>
     <system:String x:Key="Asst.Infrast.DormDoubleConfirmed">다른 시설에서 근무 중인 {key=Game.Operator}가 있어 이차 확인을 자동으로 진행했습니다</system:String>
     <system:String x:Key="Asst.Infrast.FacilityKeptUnchanged">은(는) 스케줄에서 방이 미구성되어 시설 전체를 그대로 유지합니다</system:String>
+    <system:String x:Key="Asst.Infrast.FacilityRotated">{0} 교대 완료</system:String>
+    <system:String x:Key="Asst.Infrast.FacilityRotationFailed">시설 교대 중 오류가 발생했습니다. 각 시설의 교대가 완료되었는지 확인해 주세요.</system:String>
     <system:String x:Key="Asst.Infrast.ProductChangeFail">생산품 전환 실패</system:String>
     <system:String x:Key="Asst.Infrast.ProductChanged">생산품이 변경됨</system:String>
     <system:String x:Key="Asst.Infrast.ProductIncorrect">생산품이 구성과 맞지 않습니다.</system:String>
@@ -1407,10 +1409,12 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="Infrast.Mode.Custom">커스텀 기반시설</system:String>
     <system:String x:Key="Infrast.Mode.Normal">표준 모드</system:String>
     <system:String x:Key="Infrast.Mode.Rotation">일괄 교대</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.ByFacility">선택한 시설별로 교대</system:String>
     <system:String x:Key="Infrast.Mode.Rotation.Requirement">일괄 교대 사용 전에 게임 내에서 {key=Game.Operator} 대열을 수동으로 설정해 주세요</system:String>
-    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve">｢{key=Infrast.Mode.Rotation}｣의 교대 로직은 게임 내 기반시설 우하단의 ｢{key=Infrast.Mode.Rotation}｣ 와 완전히 동일합니다.
-현재 근무조에 있는 오퍼레이터 중 한 명이라도 컨디션 수치가 0이 되면, 전체 조가 다음 근무조로 교체됩니다.
-교대 일정을 직접 설정하려면 ｢{key=Infrast.Mode.Custom}｣을 사용하세요.</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve">기본적으로 현재 근무조에서 한 명이라도 컨디션이 0이 되면 게임 내 일괄 교대로 조 전체를 교체합니다.
+｢{key=Infrast.Mode.Rotation.ByFacility}｣를 켜면 컨디션과 관계없이 선택한 유형의 모든 시설에서 개별 교대 버튼을 누릅니다.
+두 방식 모두 오퍼레이터를 휴식시킵니다.
+｢{key=Infrast.Room.Processing}｣와 ｢{key=Infrast.Room.Training}｣에서는 교대할 수 없습니다.</system:String>
     <system:String x:Key="Infrast.OriginiumShardAutoReplenishment">오리지늄 조각 자동 보충</system:String>
     <system:String x:Key="Infrast.Preset.153Time3">153 1일 3회 교체</system:String>
     <system:String x:Key="Infrast.Preset.153Time4">153 1일 4회 교체</system:String>

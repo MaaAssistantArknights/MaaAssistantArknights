@@ -473,7 +473,13 @@ Shift mode. Editing in run-time is not supported.
 <br>
 `10000` - `Custom`: Custom shift mode, reads user configuration, see [Base Scheduling Schema](./base-scheduling-schema.md).
 <br>
-`20000` - `Rotation`: One-key rotation mode, skips control center, power station, dormitory, office and recycling station, other facilities do not change shifts but retain basic operations (such as using drones, reception room logic).  
+`20000` - `Rotation`: Queue rotation. Drone and clue tasks still run after rotation.  
+:::  
+::: field rotation_style  
+@type string  
+@default all  
+@optional  
+Only applies to `mode = 20000`. The default `all` uses the in-game one-click rotation. With `facility`, MAA follows the overview order and rotates every room of the types listed in `facility` that has its own rotation button. With either setting, MAA rotates operators in the dormitories.  
 :::  
 ::: field facility  
 @type array<string>  

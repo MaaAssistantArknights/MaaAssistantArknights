@@ -21,19 +21,11 @@
         <!--  常规设置  -->
         <StackPanel Visibility="{c:Binding !EnableAdvancedSettings}">
             <StackPanel Margin="0,4">
-                <StackPanel Margin="0,0,0,5" Orientation="Horizontal">
-                    <controls:TextBlock
-                        Margin="8,0,0,0"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Center"
-                        Text="{DynamicResource Infrast.Mode}" />
-                    <controls:TooltipBlock
-                        VerticalAlignment="Center"
-                        d:Visibility="Visible"
-                        TooltipText="{DynamicResource Infrast.Mode.Rotation.Tip}"
-                        Visibility="{c:Binding 'InfrastMode == taskQueue_vms:InfrastMode.Rotation',
-                                               Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}" />
-                </StackPanel>
+                <controls:TextBlock
+                    Margin="8,0,0,5"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Text="{DynamicResource Infrast.Mode}" />
                 <ComboBox
                     VerticalContentAlignment="Center"
                     DisplayMemberPath="Display"
@@ -111,14 +103,22 @@
                 ItemsSource="{Binding UsesOfDronesList}"
                 SelectedValue="{Binding UsesOfDrones}"
                 SelectedValuePath="Value" />
-            <controls:TextBlock
-                Width="220"
+            <StackPanel
                 Margin="0,4"
                 d:Visibility="Visible"
-                Text="{DynamicResource Infrast.Mode.Rotation.Requirement}"
-                TextWrapping="Wrap"
                 Visibility="{c:Binding 'InfrastMode == taskQueue_vms:InfrastMode.Rotation',
-                                       Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}" />
+                                       Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}">
+                <controls:TextBlock
+                    Width="220"
+                    Text="{DynamicResource Infrast.Mode.Rotation.Requirement}"
+                    TextWrapping="Wrap" />
+                <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
+                    <CheckBox MaxWidth="{c:Binding '220 - ActualWidth', ElementName=InfrastRotationTooltipBlock}" IsChecked="{Binding RotateByFacility}">
+                        <controls:TextBlock Text="{DynamicResource Infrast.Mode.Rotation.ByFacility}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <controls:TooltipBlock x:Name="InfrastRotationTooltipBlock" TooltipText="{DynamicResource Infrast.Mode.Rotation.Tip}" />
+                </StackPanel>
+            </StackPanel>
             <StackPanel
                 Margin="0"
                 d:Visibility="Visible"
