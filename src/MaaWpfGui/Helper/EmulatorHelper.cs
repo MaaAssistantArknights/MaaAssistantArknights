@@ -16,6 +16,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MaaWpfGui.Configuration.Factory;
@@ -34,6 +35,19 @@ public class EmulatorHelper
 
     [DllImport("User32.dll", CharSet = CharSet.Auto)]
     private static extern int GetWindowThreadProcessId(IntPtr hwnd, out int id);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint processAccess, bool inheritHandle, int processId);
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool QueryFullProcessImageName(IntPtr hProcess, uint processNameFlags, [Out] StringBuilder exeName, ref uint exeNameSize);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+
+    private const uint ProcessNameWin32 = 0;
 
     private static readonly ILogger _logger = Log.ForContext<EmulatorHelper>();
 
@@ -165,21 +179,11 @@ public class EmulatorHelper
             return false;
         }
 
-        ProcessModule? processModule;
-        try
-        {
-            processModule = processes[0].MainModule;
-        }
-        catch (Exception e)
-        {
-            _logger.Error(e, "Failed to get the main module of the emulator process");
-            return false;
-        }
-
-        string? emulatorExePath = processModule?.FileName;
+        string? emulatorExePath = GetProcessImageFileName(processes[0]);
         if (emulatorExePath == null)
         {
-            return false;
+            _logger.Warning("Failed to get the executable path of the emulator process, try to kill the emulator by window.");
+            return KillEmulatorByWindow();
         }
 
         // 从 exe 路径回推安装目录
@@ -252,27 +256,11 @@ public class EmulatorHelper
             return false;
         }
 
-        ProcessModule? processModule;
-        try
-        {
-            processModule = processes[0].MainModule;
-        }
-        catch (Exception e)
-        {
-            _logger.Error(e, "Failed to get the main module of the emulator process");
-            return false;
-        }
-
-        if (processModule == null)
-        {
-            return false;
-        }
-
-        string? emuLocation = processModule.FileName;
-        emuLocation = Path.GetDirectoryName(emuLocation);
+        string? emuLocation = GetProcessImageDirectory(processes[0]);
         if (emuLocation == null)
         {
-            return false;
+            _logger.Warning("Failed to get the executable directory of the emulator process, try to kill the emulator by window.");
+            return KillEmulatorByWindow();
         }
 
         string consolePath = Path.Combine(emuLocation, "ldconsole.exe");
@@ -324,27 +312,11 @@ public class EmulatorHelper
             return false;
         }
 
-        ProcessModule? processModule;
-        try
-        {
-            processModule = processes[0].MainModule;
-        }
-        catch (Exception e)
-        {
-            _logger.Error(e, "Failed to get the main module of the emulator process");
-            return false;
-        }
-
-        if (processModule == null)
-        {
-            return false;
-        }
-
-        string? emuLocation = processModule.FileName;
-        emuLocation = Path.GetDirectoryName(emuLocation);
+        string? emuLocation = GetProcessImageDirectory(processes[0]);
         if (emuLocation == null)
         {
-            return false;
+            _logger.Warning("Failed to get the executable directory of the emulator process, try to kill the emulator by window.");
+            return KillEmulatorByWindow();
         }
 
         string consolePath = Path.Combine(emuLocation, "NoxConsole.exe");
@@ -388,27 +360,11 @@ public class EmulatorHelper
             return false;
         }
 
-        ProcessModule? processModule;
-        try
-        {
-            processModule = processes[0].MainModule;
-        }
-        catch (Exception e)
-        {
-            _logger.Error(e, "Failed to get the main module of the emulator process");
-            return false;
-        }
-
-        if (processModule == null)
-        {
-            return false;
-        }
-
-        string? emuLocation = processModule.FileName;
-        emuLocation = Path.GetDirectoryName(emuLocation);
+        string? emuLocation = GetProcessImageDirectory(processes[0]);
         if (emuLocation == null)
         {
-            return false;
+            _logger.Warning("Failed to get the executable directory of the emulator process, try to kill the emulator by window.");
+            return KillEmulatorByWindow();
         }
 
         string consolePath = Path.Combine(emuLocation, "memuc.exe");
@@ -572,6 +528,65 @@ public class EmulatorHelper
         }
 
         return KillEmulator();
+    }
+
+    /// <summary>
+    /// 获取进程可执行文件的完整路径。
+    /// 先读取 MainModule.FileName；当目标进程以更高权限运行（例如以管理员启动的模拟器，参见 #19535）
+    /// 导致 MainModule 抛出访问被拒绝异常时，降级为 OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)
+    /// 与 QueryFullProcessImageNameW 查询，后者对同用户的提权进程仍然可用。
+    /// </summary>
+    /// <param name="process">目标进程。</param>
+    /// <returns>可执行文件完整路径；两种方式都无法获取时返回 null。</returns>
+    private static string? GetProcessImageFileName(Process process)
+    {
+        try
+        {
+            string? exePath = process.MainModule?.FileName;
+            if (!string.IsNullOrEmpty(exePath))
+            {
+                return exePath;
+            }
+        }
+        catch (Exception e)
+        {
+            _logger.Warning(e, "Failed to get the main module of process {ProcessId}, trying QueryFullProcessImageNameW", process.Id);
+        }
+
+        IntPtr hProcess = OpenProcess(ProcessQueryLimitedInformation, false, process.Id);
+        if (hProcess == IntPtr.Zero)
+        {
+            _logger.Warning("Failed to open process {ProcessId} with PROCESS_QUERY_LIMITED_INFORMATION, error {Win32Error}", process.Id, Marshal.GetLastWin32Error());
+            return null;
+        }
+
+        try
+        {
+            var exeName = new StringBuilder(1024);
+            uint size = (uint)exeName.Capacity;
+            if (QueryFullProcessImageName(hProcess, ProcessNameWin32, exeName, ref size))
+            {
+                return exeName.ToString();
+            }
+
+            _logger.Warning("QueryFullProcessImageNameW failed for process {ProcessId}, error {Win32Error}", process.Id, Marshal.GetLastWin32Error());
+            return null;
+        }
+        finally
+        {
+            CloseHandle(hProcess);
+        }
+    }
+
+    /// <summary>
+    /// 获取进程可执行文件所在目录，用于定位模拟器自带的控制台程序。
+    /// </summary>
+    /// <param name="process">目标进程。</param>
+    /// <returns>可执行文件所在目录；取不到可执行文件路径或目录时返回 null。</returns>
+    private static string? GetProcessImageDirectory(Process process)
+    {
+        string? exePath = GetProcessImageFileName(process);
+        return exePath == null ? null : Path.GetDirectoryName(exePath);
     }
 
     /// <summary>
