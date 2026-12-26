@@ -1,4 +1,12 @@
 {
+    "WorkshopSynthesis@EnterProcessingByOcr": {
+        "doc": "基建主界面模板匹配未命中时，通过 OCR 识别「加工站」进入加工站",
+        "algorithm": "OcrDetect",
+        "text": ["加工站"],
+        "roi": [378, 94, 900, 586],
+        "action": "ClickSelf",
+        "postDelay": 1800
+    },
     "WorkshopSynthesis@OpenRecipeList": {
         "doc": "加工站主界面点击打开配方选择列表（优先识别文字按钮）",
         "algorithm": "OcrDetect",

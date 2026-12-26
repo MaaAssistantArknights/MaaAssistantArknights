@@ -94,12 +94,26 @@ bool asst::InfrastProcessingTask::enter_workshop_with_operator(const std::string
     set_custom_config(std::move(cfg));
 
     swipe_to_the_left_of_main_ui();
-    if (!enter_facility(0, false)) {
+    bool entered = enter_facility(0, false);
+    if (!entered) {
         swipe_to_right_of_main_ui();
-        if (!enter_facility()) {
-            Log.error("WorkshopSynthesis | failed to enter processing room");
-            return false;
+        entered = enter_facility(0, false);
+    }
+    if (!entered) {
+        // 模板匹配阈值为 0.95，基建背景水印透出或缩放差异可能导致未命中，回退 OCR 识别「加工站」
+        if (ProcessTask(*this, { "WorkshopSynthesis@EnterProcessingByOcr" }).set_retry_times(1).run()) {
+            Log.info("WorkshopSynthesis | entered processing room via OCR fallback");
+            m_cur_facility_index = 0;
+            json::value cb_info = basic_info_with_what("EnterFacility");
+            cb_info["details"]["facility"] = facility_name();
+            cb_info["details"]["index"] = 0;
+            callback(AsstMsg::SubTaskExtraInfo, cb_info);
+            entered = true;
         }
+    }
+    if (!entered) {
+        Log.error("WorkshopSynthesis | failed to enter processing room");
+        return false;
     }
 
     click_bottom_left_tab();
