@@ -25,11 +25,24 @@ Matcher::ResultOpt Matcher::analyze() const
             continue;
         }
 
-        double min_val = 0.0, max_val = 0.0;
-        cv::Point min_loc, max_loc;
-        cv::Mat valid_mask;
-        cv::inRange(matched, 0.0f, 1.0f + 1e-5f, valid_mask);
-        cv::minMaxLoc(matched, &min_val, &max_val, &min_loc, &max_loc, valid_mask);
+        double max_val = 0.0;
+        cv::Point max_loc(-1, -1);
+        bool found_valid = false;
+        constexpr float kMaxValid = 1.0f + 1e-5f;
+        for (int y = 0; y < matched.rows; ++y) {
+            const float* row = matched.ptr<float>(y);
+            for (int x = 0; x < matched.cols; ++x) {
+                const float v = row[x];
+                if (v >= 0.0f && v <= kMaxValid) {
+                    const double dv = static_cast<double>(v);
+                    if (!found_valid || dv > max_val) {
+                        max_val = dv;
+                        max_loc = cv::Point(x, y);
+                        found_valid = true;
+                    }
+                }
+            }
+        }
 
         Rect rect(max_loc.x + m_roi.x, max_loc.y + m_roi.y, templ.cols, templ.rows);
 
@@ -98,12 +111,17 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
 {
     std::vector<Matcher::RawResult> results;
 
-    // Image-side color conversions: compute once, reuse across all templates
-    cv::Mat image_match;
-    cv::cvtColor(image, image_match, cv::COLOR_BGR2RGB);
+    // Image-side color conversions: compute lazily on demand, reuse across all templates
+    auto ranges_need_gray = [](const MatchTaskInfo::Ranges& ranges) {
+        return std::any_of(ranges.begin(), ranges.end(), [](const auto& r) {
+            return std::holds_alternative<MatchTaskInfo::GrayRange>(r);
+        });
+    };
+    const bool need_gray = ranges_need_gray(params.mask_ranges) || ranges_need_gray(params.color_scales);
 
+    cv::Mat image_match;
     cv::Mat image_gray;
-    if (!params.mask_ranges.empty() || !params.color_scales.empty()) {
+    if (need_gray) {
         cv::cvtColor(image, image_gray, cv::COLOR_BGR2GRAY);
     }
 
@@ -163,10 +181,18 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
             return {};
         }
 
+        const bool is_color_count = (method == MatchMethod::RGBCount || method == MatchMethod::HSVCount);
+        const bool skip_template_match = is_color_count && params.pure_color;
+
         cv::Mat matched;
         auto match_path = MatchPath::OpenCV;
         cv::Mat templ_match, templ_count, templ_gray;
-        cv::cvtColor(templ, templ_match, cv::COLOR_BGR2RGB);
+        if (!skip_template_match || method == MatchMethod::RGBCount) {
+            if (image_match.empty()) {
+                cv::cvtColor(image, image_match, cv::COLOR_BGR2RGB);
+            }
+            cv::cvtColor(templ, templ_match, cv::COLOR_BGR2RGB);
+        }
         if (!image_gray.empty()) {
             cv::cvtColor(templ, templ_gray, cv::COLOR_BGR2GRAY);
         }
@@ -189,26 +215,34 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
 
         auto calc_mask = [&templ_name](
                              const MatchTaskInfo::Ranges& mask_ranges,
-                             const cv::Mat& templ,
-                             const cv::Mat& templ_gray,
+                             const cv::Mat& src,
+                             const cv::Mat& src_gray,
                              bool with_close) -> std::optional<cv::Mat> {
             // Union all masks, not intersection
-            cv::Mat mask = cv::Mat::zeros(templ_gray.size(), CV_8UC1);
+            cv::Mat mask;
             for (const auto& range : mask_ranges) {
                 cv::Mat current_mask;
                 if (std::holds_alternative<MatchTaskInfo::GrayRange>(range)) {
                     const auto& gray_range = std::get<MatchTaskInfo::GrayRange>(range);
-                    cv::inRange(templ_gray, gray_range.first, gray_range.second, current_mask);
+                    cv::inRange(src_gray, gray_range.first, gray_range.second, current_mask);
                 }
                 else if (std::holds_alternative<MatchTaskInfo::ColorRange>(range)) {
                     const auto& color_range = std::get<MatchTaskInfo::ColorRange>(range);
-                    cv::inRange(templ, color_range.first, color_range.second, current_mask);
+                    cv::inRange(src, color_range.first, color_range.second, current_mask);
                 }
                 else {
                     Log.error("The task with template", templ_name, "holds invalid mask range");
                     return std::nullopt;
                 }
-                cv::bitwise_or(mask, current_mask, mask);
+                if (mask.empty()) {
+                    mask = std::move(current_mask);
+                }
+                else {
+                    cv::bitwise_or(mask, current_mask, mask);
+                }
+            }
+            if (mask.empty()) {
+                mask = cv::Mat::zeros(src.size(), CV_8UC1);
             }
 
             if (with_close) {
@@ -218,7 +252,10 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
             return mask;
         };
 
-        if (params.mask_ranges.empty()) {
+        if (skip_template_match) {
+            // pure_color 模式下模板匹配结果会被忽略，直接跳到下面的数色阶段
+        }
+        else if (params.mask_ranges.empty()) {
             cv::matchTemplate(image_match, templ_match, matched, match_algorithm);
         }
         else {
@@ -285,7 +322,7 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
             }
         }
 
-        if (method == MatchMethod::RGBCount || method == MatchMethod::HSVCount) {
+        if (is_color_count) {
             auto templ_active_opt = calc_mask(params.color_scales, templ_count, templ_gray, params.color_close);
             auto image_active_opt = calc_mask(params.color_scales, image_count, image_gray, params.color_close);
             if (!image_active_opt || !templ_active_opt) [[unlikely]] {
@@ -298,29 +335,30 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
             cv::threshold(image_active, image_active, 1, 1, cv::THRESH_BINARY);
             // tp = image_active 与 templ_active 的共激活像素数（TM_CCORR 当 count 用）
             cv::Mat tp;
-            int tp_fn = cv::countNonZero(templ_active);
+            const int tp_fn = cv::countNonZero(templ_active);
             cv::matchTemplate(image_active, templ_active, tp, cv::TM_CCORR);
-            tp.convertTo(tp, CV_32S);
-            // sum_active = 每个窗口内 image_active 的总激活数
-            // 由于 tp + fp = sum_active，用积分图代替第二次 matchTemplate
-            cv::Mat image_active_f;
-            image_active.convertTo(image_active_f, CV_32F);
+            // sum_active = 每个窗口内 image_active 的总激活数；直接对 CV_8UC1 求 CV_32S 积分图，
+            // 并单遍融合 F1 计算与 matched 点积，省去 7 份中间矩阵分配
             cv::Mat integ;
-            cv::integral(image_active_f, integ, CV_32F);
+            cv::integral(image_active, integ, CV_32S);
             const int kh = templ_active.rows, kw = templ_active.cols;
-            // sum_active[y,x] = integ[y+kh,x+kw] - integ[y,x+kw] - integ[y+kh,x] + integ[y,x]
-            cv::Mat sum_active = integ(cv::Rect(kw, kh, tp.cols, tp.rows)) - integ(cv::Rect(0, kh, tp.cols, tp.rows)) -
-                                 integ(cv::Rect(kw, 0, tp.cols, tp.rows)) + integ(cv::Rect(0, 0, tp.cols, tp.rows));
-            cv::Mat sum_active_i;
-            sum_active.convertTo(sum_active_i, CV_32S);
-            cv::Mat count_result;
-            cv::divide(2 * tp, sum_active_i + tp_fn, count_result, 1, CV_32F); // 数色结果为 f1_score
-
-            if (params.pure_color) {
-                matched = 1.0f;
+            if (skip_template_match) {
+                matched.create(tp.rows, tp.cols, CV_32F);
             }
-
-            cv::multiply(matched, count_result, matched); // 最终结果是数色和模板匹配的点积
+            for (int y = 0; y < tp.rows; ++y) {
+                const float* tp_p = tp.ptr<float>(y);
+                const int32_t* top_p = integ.ptr<int32_t>(y);
+                const int32_t* bot_p = integ.ptr<int32_t>(y + kh);
+                float* dst_p = matched.ptr<float>(y);
+                for (int x = 0; x < tp.cols; ++x) {
+                    const int32_t sum_active = bot_p[x + kw] - bot_p[x] - top_p[x + kw] + top_p[x];
+                    const int32_t denom = sum_active + tp_fn;
+                    const float f1 =
+                        denom != 0 ? static_cast<float>(2 * cv::saturate_cast<int>(tp_p[x])) / static_cast<float>(denom)
+                                   : 0.0f;
+                    dst_p[x] = skip_template_match ? f1 : (dst_p[x] * f1);
+                }
+            }
         }
         results.emplace_back(
             RawResult { .matched = matched, .templ = templ, .templ_name = templ_name, .path = match_path });
