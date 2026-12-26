@@ -149,6 +149,7 @@ protected:
         int level = 0;
         bool selected = false;
         battle::LocationType location = battle::LocationType::Invalid;
+        std::string sub_profession_id;
     };
 
     struct SssPlannedOper
