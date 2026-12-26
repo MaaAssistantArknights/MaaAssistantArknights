@@ -12,45 +12,76 @@
 using namespace asst::battle;
 using namespace asst::battle::sss;
 
-static std::unordered_map<Role, ToolMenCount> parse_sss_tool_men(const json::value& value)
+static std::optional<int> parse_non_negative_int(const json::value& value)
 {
-    std::unordered_map<Role, ToolMenCount> result;
+    if (!value.is<int>()) {
+        return std::nullopt;
+    }
+    const int number = value.as_integer();
+    if (number < 0) {
+        return std::nullopt;
+    }
+    return number;
+}
+
+static std::optional<std::unordered_map<Role, ToolMenCount>> parse_sss_tool_men(const json::value& value)
+{
     if (!value.is_object()) {
         LogError << __FUNCTION__ << "| tool_men is not an object";
-        return result;
+        return std::nullopt;
     }
+
+    std::unordered_map<Role, ToolMenCount> result;
     for (const auto& [role_name, count_json] : value.as_object()) {
         const Role role = get_role_type(role_name);
-        if (role == Role::Unknown) {
-            LogError << __FUNCTION__ << "| Unknown role name in tool_men:" << role_name;
-            continue;
+        if (role == Role::Unknown || role == Role::Drone) {
+            LogError << __FUNCTION__ << "| Unknown or unsupported role name in tool_men:" << role_name;
+            return std::nullopt;
         }
         ToolMenCount count;
         if (count_json.is_number()) {
-            const int number = std::max(0, count_json.as_integer());
+            const auto number = parse_non_negative_int(count_json);
+            if (!number) {
+                LogError << __FUNCTION__ << "| Invalid tool_men count for role:" << role_name;
+                return std::nullopt;
+            }
             if (get_role_usual_location(role) == LocationType::Ranged) {
-                count.high = number;
+                count.high = *number;
             }
             else {
-                count.ground = number;
+                count.ground = *number;
             }
         }
         else if (count_json.is_object()) {
-            auto read_count = [&count_json](std::initializer_list<const char*> keys) -> int {
-                for (const char* key : keys) {
-                    if (auto opt = count_json.find<int>(key)) {
-                        return std::max(0, *opt);
-                    }
-                }
-                return 0;
+            auto match_key = [](const std::string& key, std::initializer_list<const char*> names) {
+                return std::ranges::any_of(names, [&key](const char* name) { return key == name; });
             };
-            count.ground = read_count({ "ground", "Ground", "GROUND", "地面" });
-            count.high = read_count({ "high", "High", "HIGH", "高台" });
-            count.any = read_count({ "any", "Any", "ANY", "任意" });
+            for (const auto& [slot_key, slot_val] : count_json.as_object()) {
+                const auto number = parse_non_negative_int(slot_val);
+                if (!number) {
+                    LogError << __FUNCTION__ << "| Invalid tool_men slot value for role:" << role_name
+                             << "key:" << slot_key;
+                    return std::nullopt;
+                }
+                if (match_key(slot_key, { "ground", "Ground", "GROUND", "地面" })) {
+                    count.ground = *number;
+                }
+                else if (match_key(slot_key, { "high", "High", "HIGH", "高台" })) {
+                    count.high = *number;
+                }
+                else if (match_key(slot_key, { "any", "Any", "ANY", "任意" })) {
+                    count.any = *number;
+                }
+                else {
+                    LogError << __FUNCTION__ << "| Unknown tool_men slot key for role:" << role_name
+                             << "key:" << slot_key;
+                    return std::nullopt;
+                }
+            }
         }
         else {
             LogError << __FUNCTION__ << "| Invalid tool_men value for role:" << role_name;
-            continue;
+            return std::nullopt;
         }
         if (count.total() <= 0) {
             continue;
@@ -81,7 +112,16 @@ bool asst::SSSCopilotConfig::parse(const json::value& json)
 
     m_data.buff = json.get("buff", std::string());
     m_data.strategy = json.get("strategy", std::string());
-    m_data.tool_men = parse_sss_tool_men(json.at("tool_men"));
+    const auto tool_men_opt = json.find("tool_men");
+    if (!tool_men_opt) {
+        LogError << __FUNCTION__ << "| tool_men is missing";
+        return false;
+    }
+    auto parsed_tool_men = parse_sss_tool_men(*tool_men_opt);
+    if (!parsed_tool_men) {
+        return false;
+    }
+    m_data.tool_men = std::move(*parsed_tool_men);
 
     if (auto priority_opt = json.find<json::object>("tool_men_priority")) {
         auto parse_priority_opers = [](const json::value& value) {
@@ -246,7 +286,11 @@ bool asst::SSSCopilotConfig::is_blacklisted(battle::Role role, const std::string
         return true;
     }
 
-    const auto props = BattleData.find_opers(role, name);
+    auto props = BattleData.find_opers(role, name);
+    if (role == Role::Unknown) {
+        // 装置/召唤物可能与干员同名，按未知职业查黑名单时排除 Drone 条目以免误匹配
+        std::erase_if(props, [](const auto& prop) { return prop == nullptr || prop->role == Role::Drone; });
+    }
     if (props.empty()) {
         return false;
     }

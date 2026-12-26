@@ -25,12 +25,20 @@ bool asst::SSSEquipmentTaskPlugin::verify(AsstMsg msg, const json::value& detail
     return task == "SSSEquipmentConfirm";
 }
 
-bool asst::SSSEquipmentTaskPlugin::fail()
+bool asst::SSSEquipmentTaskPlugin::fail(const std::string& why, json::object details)
 {
     m_failed = true;
     // 停用父 ProcessTask，避免失败后仍点击 ｢装备确认｣ 并继续后续流程
     if (m_task_ptr != nullptr) {
         m_task_ptr->set_enable(false);
+    }
+    if (!need_exit()) {
+        json::value info = basic_info();
+        info["why"] = why;
+        if (!details.empty()) {
+            info["details"] = std::move(details);
+        }
+        callback(AsstMsg::SubTaskError, info);
     }
     return false;
 }
@@ -104,6 +112,20 @@ bool asst::SSSEquipmentTaskPlugin::switch_strategy(StrategyType target)
 
     constexpr int MaxAttempts = 3;
     for (int attempt = 0; attempt < MaxAttempts && !need_exit(); ++attempt) {
+        // 若弹窗因前一次关闭失败而残留，先关闭弹窗再识别当前策略
+        {
+            OCRer popup_analyzer(ctrler()->get_image());
+            popup_analyzer.set_task_info("SSSStrategyPopupTitleOCR");
+            if (popup_analyzer.analyze()) {
+                LogWarn << __FUNCTION__ << "| Residual strategy popup detected, closing before retry";
+                ProcessTask(*this, { "SSSCloseStrategyPopup" }).set_retry_times(0).run();
+                sleep(500);
+            }
+        }
+        if (need_exit()) {
+            return false;
+        }
+
         const StrategyType current = recognize_current_strategy();
         if (current == StrategyType::Unknown) {
             LogWarn << __FUNCTION__ << "| Cannot recognize current strategy, retry";
@@ -176,8 +198,11 @@ bool asst::SSSEquipmentTaskPlugin::_run()
             LogWarn << __FUNCTION__ << "| Unknown strategy:" << data.strategy << ", skip";
         }
         else if (!switch_strategy(target)) {
+            if (need_exit()) {
+                return false;
+            }
             LogError << __FUNCTION__ << "| Failed to switch strategy to" << data.strategy;
-            return fail();
+            return fail("SSSEquipmentStrategySwitchFailed", json::object { { "strategy", data.strategy } });
         }
     }
 
@@ -224,12 +249,20 @@ bool asst::SSSEquipmentTaskPlugin::_run()
             sleep(300);
             selected = is_option_selected(ctrler()->get_image(), static_cast<int>(i), option_a);
         }
+        if (need_exit()) {
+            return false;
+        }
         if (!selected) {
             LogError << __FUNCTION__ << "| Equipment" << i << "not selected after" << MaxSelectAttempts << "attempts";
-            return fail();
+            return fail(
+                "SSSEquipmentSelectFailed",
+                json::object { { "index", static_cast<int>(i) }, { "option", option_name } });
         }
     }
 
+    if (need_exit()) {
+        return false;
+    }
     sleep(300);
     return true;
 }
