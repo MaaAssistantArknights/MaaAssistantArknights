@@ -68,7 +68,7 @@
         ]
     },
     "BlackFlow@Roguelike@InventoryCleanupDiscard": {
-        "Doc": "Placeholder: discard button text"
+        "text": ["Discard"]
     },
     "BlackFlow@Roguelike@InventoryCleanupItems": {
         "ocrReplace": [
@@ -273,6 +273,9 @@
             ["Waveflower", "浪花"],
             ["Withered Mossball", "枯苔藓球"]
         ]
+    },
+    "BlackFlow@Roguelike@SelectTheme": {
+        "text": ["Stream Stack"]
     },
     "BlackFlow@Roguelike@StageEncounterOcr": {
         "roi": [126, 405, 310, 150],
