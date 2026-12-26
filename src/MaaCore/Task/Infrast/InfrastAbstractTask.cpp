@@ -452,11 +452,13 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
 
     while (true) {
         if (need_exit()) {
+            current_room_config() = std::move(origin_room_config);
             return false;
         }
         std::vector<std::string> partial_result;
         // 选择自定义干员，同时输出每一页的干员列表；宿舍候补的心情过滤方向与其余设施相反
         if (!select_custom_opers(partial_result, is_dorm_order)) {
+            current_room_config() = std::move(origin_room_config);
             return false;
         }
         // 选完人 / 名单已空
@@ -495,6 +497,7 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
 
     // 阶段二：剩余目标按职业分桶定位。结束时已切回 ALL 第一页
     if (!select_custom_opers_by_role(is_dorm_order)) {
+        current_room_config() = std::move(origin_room_config);
         return false;
     }
 
@@ -973,6 +976,10 @@ bool asst::InfrastAbstractTask::select_custom_opers_by_role(bool is_dorm_order)
     const auto scan_bucket =
         [&](battle::Role role, const std::vector<std::string>& targets, bool immediate_retry, bool& stalled) -> bool {
         stalled = false;
+        // 桶内目标可能已在前序扫描中顺带选齐或被排除，提前跳过避免多余页签切换及空名单调用选人失败
+        if (targets_done(targets)) {
+            return true;
+        }
         switch_role_tab(role);
         std::vector<std::string> pre_partial_result;
         bool pre_result_no_changes = false;
