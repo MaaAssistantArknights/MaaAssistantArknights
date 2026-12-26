@@ -62,8 +62,12 @@ bool asst::BattleFormationTask::_run()
 
     auto img = ctrler()->get_image();
     if (m_data_resource == DataResource::SSSCopilot) {
-        if (!is_sss_formation_ready(img)) {
+        const auto screen = wait_sss_formation_screen(img);
+        if (screen == SssFormationScreen::InDeployment) {
             return true;
+        }
+        if (screen != SssFormationScreen::Ready) {
+            return false;
         }
     }
     else if (!is_formation_valid(img)) {
@@ -177,7 +181,9 @@ bool asst::BattleFormationTask::_run()
         return false;
     }
 
+    std::unordered_map<battle::OperNameTag, std::string> sss_core_formation;
     if (m_data_resource == DataResource::SSSCopilot) {
+        sss_core_formation = *m_opers_in_formation;
         if (!add_sss_tool_men() || need_exit()) {
             return false;
         }
@@ -224,6 +230,8 @@ bool asst::BattleFormationTask::_run()
         if (!confirmed || need_exit()) {
             return false;
         }
+        // 恢复工具人编入前的核心编组映射，避免工具人条目参与战斗内编组解析或与同名编组冲突
+        *m_opers_in_formation = std::move(sss_core_formation);
         m_sss_formed = true;
         return true;
     }
@@ -958,7 +966,7 @@ bool asst::BattleFormationTask::add_sss_tool_men()
                     }
                 }
                 if (filled < combo.count) {
-                    // 预装各职业已扫到的可用 optional 成员后再检查未确定成员，与早停判据保持闭合
+                    // 先计入各职业已扫到的可用 optional 成员，仅在仍存在空槽需要跨职业候选时继续等待
                     auto opt_check_quotas = trial_quotas;
                     std::unordered_set<std::string> opt_check_names = combo_names;
                     for (const auto& member : combo.optional) {
@@ -1545,21 +1553,45 @@ void asst::BattleFormationTask::scan_sss_tool_men_role(
 
     std::string last_page_sig;
     constexpr int MaxScanPages = 50;
+    constexpr int MaxTotalIterations = 120;
+    constexpr int MaxEmptyRetries = 2;
+    constexpr int MaxSamePageRetries = 2;
+    int empty_retries = 0;
+    int same_page_retries = 0;
+    int scanned_pages = 0;
     bool reached_end = false;
-    for (int page = 0; page < MaxScanPages && !need_exit(); ++page) {
+    for (int iter = 0; iter < MaxTotalIterations && scanned_pages < MaxScanPages && !need_exit(); ++iter) {
         cv::Mat image = ctrler()->get_image();
         auto opers_result = analyzer_opers(image);
         if (opers_result.empty()) {
+            if (empty_retries < MaxEmptyRetries) {
+                ++empty_retries;
+                LogWarn << __FUNCTION__ << "| No oper found when scanning role" << enum_to_string(role) << ", retry"
+                        << empty_retries << "/" << MaxEmptyRetries;
+                sleep(300);
+                continue;
+            }
             LogInfo << __FUNCTION__ << "| No oper found when scanning role" << enum_to_string(role);
             reached_end = true;
             break;
         }
+        empty_retries = 0;
+
         const std::string page_sig = sss_formation_detail::build_page_signature(opers_result);
         if (page_sig == last_page_sig) {
+            if (same_page_retries < MaxSamePageRetries) {
+                ++same_page_retries;
+                LogWarn << __FUNCTION__ << "| Page unchanged after swipe for role" << enum_to_string(role)
+                        << ", retry swipe" << same_page_retries << "/" << MaxSamePageRetries;
+                swipe_page();
+                continue;
+            }
             reached_end = true;
             break;
         }
+        same_page_retries = 0;
         last_page_sig = page_sig;
+        const int page = scanned_pages++;
 
         bool stopped_by_cutoff = false;
         for (const auto& res : opers_result) {
@@ -1610,6 +1642,7 @@ void asst::BattleFormationTask::scan_sss_tool_men_role(
                 continue;
             }
             state.consecutive_ineligible = 0;
+            state.first_ineligible.reset();
             state.scanned.emplace_back(std::move(oper));
         }
         if (stopped_by_cutoff) {
@@ -1645,18 +1678,43 @@ bool asst::BattleFormationTask::direct_select_sss_tool_men_role(
     const int delay = Task.get("BattleQuickFormationOCR")->post_delay;
     std::string last_page_sig;
     constexpr int MaxScanPages = 50;
-    for (int page = 0; page < MaxScanPages && !need_exit() && !quota.is_full(); ++page) {
+    constexpr int MaxTotalIterations = 120;
+    constexpr int MaxEmptyRetries = 2;
+    constexpr int MaxSamePageRetries = 2;
+    int empty_retries = 0;
+    int same_page_retries = 0;
+    int scanned_pages = 0;
+    for (int iter = 0; iter < MaxTotalIterations && scanned_pages < MaxScanPages && !need_exit() && !quota.is_full();
+         ++iter) {
         cv::Mat image = ctrler()->get_image();
         auto opers_result = analyzer_opers(image);
         if (opers_result.empty()) {
+            if (empty_retries < MaxEmptyRetries) {
+                ++empty_retries;
+                LogWarn << __FUNCTION__ << "| No oper found when direct selecting role" << enum_to_string(role)
+                        << ", retry" << empty_retries << "/" << MaxEmptyRetries;
+                sleep(300);
+                continue;
+            }
             LogInfo << __FUNCTION__ << "| No oper found when direct selecting role" << enum_to_string(role);
             break;
         }
+        empty_retries = 0;
+
         const std::string page_sig = sss_formation_detail::build_page_signature(opers_result);
         if (page_sig == last_page_sig) {
+            if (same_page_retries < MaxSamePageRetries) {
+                ++same_page_retries;
+                LogWarn << __FUNCTION__ << "| Page unchanged after swipe when direct selecting role"
+                        << enum_to_string(role) << ", retry swipe" << same_page_retries << "/" << MaxSamePageRetries;
+                swipe_page();
+                continue;
+            }
             break;
         }
+        same_page_retries = 0;
         last_page_sig = page_sig;
+        ++scanned_pages;
 
         bool stopped_by_cutoff = false;
         for (const auto& res : opers_result) {
@@ -1702,6 +1760,7 @@ bool asst::BattleFormationTask::direct_select_sss_tool_men_role(
                 continue;
             }
             state.consecutive_ineligible = 0;
+            state.first_ineligible.reset();
 
             if (SSSCopilot.is_blacklisted(role, oper.name) || !quota.can_add(oper.location)) {
                 state.scanned.emplace_back(std::move(oper));
@@ -2310,7 +2369,7 @@ bool asst::BattleFormationTask::enter_selection_page(const cv::Mat& img)
             return false;
         }
     }
-    return true;
+    return !need_exit();
 }
 
 bool asst::BattleFormationTask::select_opers_in_cur_page(const std::vector<OperGroup*>& groups)
@@ -2551,7 +2610,9 @@ void asst::BattleFormationTask::swipe_to_the_left(int times)
 
 bool asst::BattleFormationTask::confirm_selection()
 {
-    return ProcessTask(*this, { "BattleQuickFormationConfirm" }).run();
+    return ProcessTask(*this, { "BattleQuickFormationConfirm" })
+        .set_retry_times(m_retry_times > 3 ? m_retry_times : 3)
+        .run();
 }
 
 bool asst::BattleFormationTask::click_role_table(battle::Role role)
@@ -2726,19 +2787,19 @@ bool asst::BattleFormationTask::is_formation_valid(cv::Mat& img) const
     return false;
 }
 
-bool asst::BattleFormationTask::is_sss_formation_ready(cv::Mat& img) const
+asst::BattleFormationTask::SssFormationScreen asst::BattleFormationTask::wait_sss_formation_screen(cv::Mat& img) const
 {
     LogTraceFunction;
 
     static const TaskList confirm_tasks { "SSSTeamConfirm" };
-    static const TaskList deployment_tasks { "SSSStartFighting", "SSSStartFighting2" };
+    static const TaskList deployment_tasks { "SSSStartFighting" };
     constexpr int MaxRetries = 20;
     for (int retry = 0; retry <= MaxRetries && !need_exit(); ++retry) {
         {
             PipelineAnalyzer analyzer(img);
             analyzer.set_tasks(confirm_tasks);
             if (analyzer.analyze()) {
-                return true;
+                return SssFormationScreen::Ready;
             }
         }
         {
@@ -2746,7 +2807,7 @@ bool asst::BattleFormationTask::is_sss_formation_ready(cv::Mat& img) const
             analyzer.set_tasks(deployment_tasks);
             if (analyzer.analyze()) {
                 LogInfo << __FUNCTION__ << "| Deployment screen detected, skip auto formation";
-                return false;
+                return SssFormationScreen::InDeployment;
             }
         }
         if (retry < MaxRetries) {
@@ -2754,8 +2815,10 @@ bool asst::BattleFormationTask::is_sss_formation_ready(cv::Mat& img) const
             img = ctrler()->get_image();
         }
     }
-    LogWarn << __FUNCTION__ << "| Team confirm screen not detected, skip auto formation";
-    return false;
+    if (!need_exit()) {
+        LogError << __FUNCTION__ << "| Timed out waiting for SSS team confirm screen";
+    }
+    return SssFormationScreen::Timeout;
 }
 
 std::optional<asst::battle::OperNameTag> asst::BattleFormationTask::add_support_unit(
