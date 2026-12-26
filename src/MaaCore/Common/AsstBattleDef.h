@@ -272,6 +272,96 @@ inline static LocationType get_role_usual_location(const Role& role)
     }
 }
 
+// 按子职业分支推导实际可部署位置（如推击手、钩索师可部署地面与高台）；未覆盖的子职业返回 Invalid 供调用方回退
+inline static LocationType get_subrole_deploy_location(SubRole sub_role) noexcept
+{
+    switch (sub_role) {
+    case SubRole::Special_Pusher:
+    case SubRole::Special_HookMaster:
+        return LocationType::All;
+
+    case SubRole::Pioneer_Pioneer:
+    case SubRole::Pioneer_Charger:
+    case SubRole::Pioneer_Bearer:
+    case SubRole::Pioneer_Agent:
+    case SubRole::Pioneer_Counsellor:
+    case SubRole::Warrior_Centurion:
+    case SubRole::Warrior_Fighter:
+    case SubRole::Warrior_ArtsFighter:
+    case SubRole::Warrior_Instructor:
+    case SubRole::Warrior_Lord:
+    case SubRole::Warrior_Sword:
+    case SubRole::Warrior_Musha:
+    case SubRole::Warrior_Fearless:
+    case SubRole::Warrior_Reaper:
+    case SubRole::Warrior_Liberator:
+    case SubRole::Warrior_Crusher:
+    case SubRole::Warrior_Hammer:
+    case SubRole::Warrior_Primguard:
+    case SubRole::Warrior_Mercenary:
+    case SubRole::Tank_Protector:
+    case SubRole::Tank_Guardian:
+    case SubRole::Tank_Unyield:
+    case SubRole::Tank_ArtsProtector:
+    case SubRole::Tank_Duelist:
+    case SubRole::Tank_Fortress:
+    case SubRole::Tank_ShotProtector:
+    case SubRole::Tank_PrimProtector:
+    case SubRole::Support_Craftsman:
+    case SubRole::Special_Executor:
+    case SubRole::Special_Stalker:
+    case SubRole::Special_Merchant:
+    case SubRole::Special_DollKeeper:
+    case SubRole::Special_SkyWalker:
+    case SubRole::Special_Dispatcher:
+        return LocationType::Melee;
+
+    case SubRole::Pioneer_Tactician:
+    case SubRole::Sniper_FastShot:
+    case SubRole::Sniper_CloseRange:
+    case SubRole::Sniper_AoeSniper:
+    case SubRole::Sniper_LongRange:
+    case SubRole::Sniper_ReaperRange:
+    case SubRole::Sniper_SiegeSniper:
+    case SubRole::Sniper_Bombarder:
+    case SubRole::Sniper_Hunter:
+    case SubRole::Sniper_LoopShooter:
+    case SubRole::Sniper_SkyBreaker:
+    case SubRole::Sniper_MechRifleman:
+    case SubRole::Caster_CoreCaster:
+    case SubRole::Caster_SplashCaster:
+    case SubRole::Caster_Funnel:
+    case SubRole::Caster_Phalanx:
+    case SubRole::Caster_Mystic:
+    case SubRole::Caster_Chain:
+    case SubRole::Caster_BlastCaster:
+    case SubRole::Caster_PrimCaster:
+    case SubRole::Caster_SoulCaster:
+    case SubRole::Medic_Physician:
+    case SubRole::Medic_RingHealer:
+    case SubRole::Medic_Healer:
+    case SubRole::Medic_WanderMedic:
+    case SubRole::Medic_IncantationMedic:
+    case SubRole::Medic_ChainHealer:
+    case SubRole::Medic_Watchman:
+    case SubRole::Support_Slower:
+    case SubRole::Support_Underminer:
+    case SubRole::Support_Bard:
+    case SubRole::Support_Blessing:
+    case SubRole::Support_Summoner:
+    case SubRole::Support_Ritualist:
+    case SubRole::Support_SupportiveRanger:
+    case SubRole::Special_Geek:
+    case SubRole::Special_Traper:
+    case SubRole::Special_Alchemist:
+        return LocationType::Ranged;
+
+    case SubRole::Unknown:
+    default:
+        return LocationType::Invalid;
+    }
+}
+
 // ————————————————————————————————————————————————————————————————
 // 招募相关
 // ————————————————————————————————————————————————————————————————

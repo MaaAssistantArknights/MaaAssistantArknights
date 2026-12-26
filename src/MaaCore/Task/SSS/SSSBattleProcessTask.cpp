@@ -1,6 +1,7 @@
 #include "SSSBattleProcessTask.h"
 
 #include "Config/GeneralConfig.h"
+#include "Config/Miscellaneous/BattleDataConfig.h"
 #include "Config/Miscellaneous/SSSCopilotConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
@@ -211,7 +212,10 @@ bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
             tile_it->second.buildable == LocationType::None) {
             return oper.is_usual_location;
         }
-        LocationType oper_location = oper.location_type;
+        LocationType oper_location = BattleData.get_deploy_location_type(oper.role, oper.name);
+        if (oper_location == LocationType::Invalid || oper_location == LocationType::None) {
+            oper_location = oper.location_type;
+        }
         if (oper_location == LocationType::Invalid || oper_location == LocationType::None) {
             oper_location = get_role_usual_location(oper.role);
         }
