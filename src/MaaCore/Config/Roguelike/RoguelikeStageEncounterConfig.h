@@ -31,23 +31,38 @@ public:
     enum class ComparisonType
     {
         GreaterThan,
+        GreaterOrEqual,
         LessThan,
+        LessOrEqual,
         Equal,
-        None,        // 没有配置
-        Unsupported, // 配置错误或其他
+        NotEqual,
+        Unsupported,
     };
 
-    struct Vision
+    enum class RequirementType
     {
+        Vision,
+        OriginiumIngot,
+        Idea,
+        LivePoint,
+        Relic,
+        Unsupported,
+    };
+
+    struct Requirement
+    {
+        RequirementType type = RequirementType::Unsupported;
+        ComparisonType comparison = ComparisonType::Unsupported;
         std::string value;
-        ComparisonType type = ComparisonType::None;
     };
 
     struct ChoiceRequire
     {
         std::string name;
         int choose = -1;
-        Vision vision; // 现在只有Vision解析，之后要改成requirements且支持多个条件判断同一个选择
+        size_t option_num = 0;
+        std::vector<Requirement> requirements;
+        std::vector<std::string> granted_relics;
     };
 
     struct RoguelikeEvent

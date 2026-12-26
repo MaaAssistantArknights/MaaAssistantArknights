@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <ranges>
 
 #include "Config/Roguelike/RoguelikeStageEncounterConfig.h"
 #include "Config/TaskData.h"
@@ -15,6 +16,7 @@
 #include "Utils/Logger.hpp"
 #include "Vision/Matcher.h"
 #include "Vision/RegionOCRer.h"
+#include "Vision/Roguelike/RoguelikeParameterAnalyzer.h"
 
 namespace
 {
@@ -132,24 +134,57 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
 
     cv::Mat image = ctrler()->get_image();
 
-    int special_val = 0;
-    // 水月的不好识别，先试试萨米能不能用
-    if (m_config->get_theme() == RoguelikeTheme::Sami) {
-        OCRer analyzer(image);
-        analyzer.set_task_info(m_config->get_theme() + "@Roguelike@SpecialValRecognition");
-        analyzer.set_replace(Task.get<OcrTaskInfo>("NumberOcrReplace")->replace_map);
-        analyzer.set_use_char_model(true);
-        if (!analyzer.analyze()) {
-            // return std::nullopt;
-            Log.error("Failed to recognize special value for event:", event.name);
+    const auto needs_requirement = [&](Config::RequirementType type) {
+        return std::ranges::any_of(event.choice_require, [type](const Config::ChoiceRequire& rule) {
+            return rule.choose >= 0 &&
+                   std::ranges::find(rule.requirements, type, &Config::Requirement::type) != rule.requirements.end();
+        });
+    };
+    const auto read_requirement = [&](Config::RequirementType type, std::string_view task) -> std::optional<int> {
+        if (!needs_requirement(type)) {
+            return std::nullopt;
         }
-        else {
-            utils::chars_to_number(analyzer.get_result().front().text, special_val);
+        const auto task_name = theme + std::string(task);
+        const auto value = RoguelikeParameterAnalyzer::read_number(image, task_name);
+        if (!value) {
+            LogWarn << "Failed to read event requirement" << task_name << event.name;
+        }
+        return value;
+    };
+
+    const auto read_live_points = [&]() -> std::optional<int> {
+        if (!needs_requirement(Config::RequirementType::LivePoint)) {
+            return std::nullopt;
+        }
+        const auto value = RoguelikeParameterAnalyzer::read_live_points(image);
+        if (!value) {
+            LogWarn << "Failed to read event requirement" << "Roguelike@HpRecognition" << event.name;
+        }
+        return value;
+    };
+
+    const ConditionValues values {
+        .vision = theme == RoguelikeTheme::Sami
+                      ? read_requirement(Config::RequirementType::Vision, "@Roguelike@SpecialValRecognition")
+                      : std::nullopt,
+        .ingots = read_requirement(Config::RequirementType::OriginiumIngot, "@Roguelike@EncounterIngots"),
+        .ideas = theme == RoguelikeTheme::Sarkaz
+                     ? read_requirement(Config::RequirementType::Idea, "@Roguelike@SpecialValRecognition")
+                     : std::nullopt,
+        .live_points = read_live_points(),
+    };
+    std::vector<const Config::ChoiceRequire*> matching_choices;
+    for (const auto& rule : event.choice_require) {
+        if (rule.choose >= 0 && !rule.requirements.empty() &&
+            std::ranges::all_of(rule.requirements, [&](const Config::Requirement& requirement) {
+                return satisfies_condition(requirement, values);
+            })) {
+            matching_choices.emplace_back(&rule);
         }
     }
-
-    size_t choose_option = process_task(event, special_val);
-    Log.info("Event:", event.name, "special_val", special_val, "choose option", choose_option);
+    LogInfo << __FUNCTION__ << "Event" << event.name << "vision" << values.vision.value_or(-1) << "ingots"
+            << values.ingots.value_or(-1) << "ideas" << values.ideas.value_or(-1) << "live points"
+            << values.live_points.value_or(-1);
 
     // 连续单选项事件会按页重复进入本函数，同一事件只向界面报告一次。
     if (m_reported_event_name != event.name) {
@@ -157,7 +192,6 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         auto info = basic_info_with_what("RoguelikeEvent");
         info["details"]["name"] = event.name;
         info["details"]["default_choose"] = event.default_choose;
-        info["details"]["choose_option"] = choose_option;
         callback(AsstMsg::SubTaskExtraInfo, info);
     }
 
@@ -203,14 +237,16 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
     }
 
     if (theme == RoguelikeTheme::BlackFlow) {
-        return select_blackflow_option(event, choose_option);
+        return select_blackflow_option(event, matching_choices);
     }
 
     // 界园只操作本次识别的选项，失败后结束当前事件处理。
     if (theme == RoguelikeTheme::JieGarden) {
         reset_option_list_and_view_data();
         if (update_option_list()) {
-            if (const auto selected = select_event_option(plan_from_event(event, choose_option), event.name)) {
+            const auto plan = plan_from_event(event, matching_choices);
+            if (const auto selected = select_event_option(plan, event.name)) {
+                record_option_relics(event, m_option_list.size(), selected->index + 1);
                 report_selected_option(event, *selected, nullptr);
                 return next_event(event);
             }
@@ -218,6 +254,8 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         return std::nullopt;
     }
 
+    const size_t choose_option =
+        matching_choices.empty() ? event.default_choose : static_cast<size_t>(matching_choices.front()->choose);
     const auto click_option_task_name = [&](size_t item, size_t total) {
         if (item > total) {
             Log.warn("Event:", event.name, "Total:", total, "Choice", item, "out of range, switch to choice", total);
@@ -290,54 +328,98 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
 }
 
 bool asst::RoguelikeStageEncounterTaskPlugin::satisfies_condition(
-    const Config::ChoiceRequire& requirement,
-    const int special_val)
+    const Config::Requirement& requirement,
+    const ConditionValues& values) const
 {
-    int value = 0;
-    bool ret = utils::chars_to_number(requirement.vision.value, value);
-    Log.trace("special_val: ", special_val, "value: ", value);
-    switch (requirement.vision.type) {
-    case Config::ComparisonType::GreaterThan:
-        ret &= special_val > value;
-        Log.trace("special_val > value: ", special_val > value ? "true" : "false");
+    std::optional<int> current;
+    switch (requirement.type) {
+    case Config::RequirementType::Vision:
+        current = values.vision;
         break;
-    case Config::ComparisonType::LessThan:
-        ret &= special_val < value;
-        Log.trace("special_val < value: ", special_val < value ? "true" : "false");
+    case Config::RequirementType::OriginiumIngot:
+        current = values.ingots;
         break;
-    case Config::ComparisonType::Equal:
-        ret &= special_val == value;
-        Log.trace("special_val == value: ", special_val == value ? "true" : "false");
+    case Config::RequirementType::Idea:
+        current = values.ideas;
         break;
-    case Config::ComparisonType::None:
-        Log.warn("no vision type");
+    case Config::RequirementType::LivePoint:
+        current = values.live_points;
         break;
-    case Config::ComparisonType::Unsupported:
-        Log.warn("unsupported vision type");
+    case Config::RequirementType::Relic: {
+        const auto& collections = m_config->status().collections;
+        return std::ranges::find(collections, requirement.value) != collections.end();
+    }
+    case Config::RequirementType::Unsupported:
         return false;
     }
-    /*
-    switch (requirement.hp.type) {
-        // ...
-    }
-    */
-    if (!ret) {
+
+    if (!current) {
         return false;
     }
-    return true;
+    if (requirement.comparison == Config::ComparisonType::Unsupported) {
+        LogWarn << __FUNCTION__ << "Unsupported numeric comparison" << requirement.value;
+        return false;
+    }
+
+    const auto compare = [comparison = requirement.comparison, current = *current](int value) {
+        switch (comparison) {
+        case Config::ComparisonType::GreaterThan:
+            return std::pair { ">", current > value };
+        case Config::ComparisonType::GreaterOrEqual:
+            return std::pair { ">=", current >= value };
+        case Config::ComparisonType::LessThan:
+            return std::pair { "<", current < value };
+        case Config::ComparisonType::LessOrEqual:
+            return std::pair { "<=", current <= value };
+        case Config::ComparisonType::Equal:
+            return std::pair { "=", current == value };
+        case Config::ComparisonType::NotEqual:
+            return std::pair { "!=", current != value };
+        case Config::ComparisonType::Unsupported:
+            return std::pair { "", false };
+        }
+        return std::pair { "", false };
+    };
+
+    bool matched = false;
+    for (auto part : std::string_view(requirement.value) | std::views::split(std::string_view("||"))) {
+        std::string_view operand = utils::make_string_view(part);
+        const auto first = operand.find_first_not_of(" \t\r\n");
+        if (first == std::string_view::npos) {
+            LogWarn << __FUNCTION__ << "Missing operand in numeric condition" << requirement.value;
+            return false;
+        }
+        operand = operand.substr(first, operand.find_last_not_of(" \t\r\n") - first + 1);
+        int value = 0;
+        if (!utils::chars_to_number<int, true>(operand, value)) {
+            LogWarn << __FUNCTION__ << "Invalid operand in numeric condition" << operand << requirement.value;
+            return false;
+        }
+        const auto [op, operand_matches] = compare(value);
+        LogTrace << __FUNCTION__ << "current value" << *current << op << value << "matched" << operand_matches;
+        matched |= operand_matches;
+    }
+    LogTrace << __FUNCTION__ << "expression" << requirement.value << "matched" << matched;
+    return matched;
 }
 
-size_t asst::RoguelikeStageEncounterTaskPlugin::process_task(const Config::RoguelikeEvent& event, const int special_val)
+void asst::RoguelikeStageEncounterTaskPlugin::record_option_relics(
+    const Config::RoguelikeEvent& event,
+    size_t option_num,
+    size_t choose)
 {
-    for (const auto& requirement : event.choice_require) {
-        if (requirement.choose == -1) {
+    auto& collections = m_config->status().collections;
+    for (const auto& choice : event.choice_require) {
+        if (choice.option_num != option_num || choice.choose != static_cast<int>(choose)) {
             continue;
         }
-        if (satisfies_condition(requirement, special_val)) {
-            return requirement.choose;
+        for (const auto& relic : choice.granted_relics) {
+            if (std::ranges::find(collections, relic) == collections.end()) {
+                collections.emplace_back(relic);
+                LogInfo << __FUNCTION__ << "Acquired relic" << relic << "from" << event.name;
+            }
         }
     }
-    return event.default_choose;
 }
 
 int asst::RoguelikeStageEncounterTaskPlugin::hp(const cv::Mat& image) const
@@ -415,17 +497,36 @@ bool asst::RoguelikeStageEncounterTaskPlugin::update_option_list()
     return update_view(image);
 }
 
-asst::RoguelikeStageEncounterTaskPlugin::SelectionPlan
-    asst::RoguelikeStageEncounterTaskPlugin::plan_from_event(const Config::RoguelikeEvent& event, size_t choose_option)
+asst::RoguelikeStageEncounterTaskPlugin::SelectionPlan asst::RoguelikeStageEncounterTaskPlugin::plan_from_event(
+    const Config::RoguelikeEvent& event,
+    const std::vector<const Config::ChoiceRequire*>& matching_choices) const
 {
-    return SelectionPlan {
+    SelectionPlan plan {
         .option_text = event.option_text,
         .option_num = event.option_num,
-        .choose = choose_option,
+        .choose = event.default_choose,
         .fallback_choices = event.fallback_choices,
         .allow_fallback = true,
         .continue_single_option = event.continue_single_option,
     };
+    if (!plan.option_text.empty()) {
+        return plan;
+    }
+
+    const size_t option_num = m_option_list.size();
+    for (const auto* rule : matching_choices) {
+        if (rule->option_num != option_num) {
+            continue;
+        }
+        const size_t choose = static_cast<size_t>(rule->choose);
+        if (choose == 0 || choose > option_num || !m_option_list[choose - 1].enabled) {
+            continue;
+        }
+        plan.option_num = rule->option_num;
+        plan.choose = choose;
+        break;
+    }
+    return plan;
 }
 
 asst::RoguelikeStageEncounterTaskPlugin::SelectionPlan
@@ -450,6 +551,9 @@ void asst::RoguelikeStageEncounterTaskPlugin::report_selected_option(
     const SelectedOption& selected,
     const blackflow::EncounterRule* rule)
 {
+    LogInfo << __FUNCTION__ << "Event" << event.name << "selected option" << selected.index + 1 << "of"
+            << m_option_list.size() << m_option_list[selected.index].text << "fallback" << selected.used_fallback;
+
     auto info = basic_info_with_what("RoguelikeEventSelected");
     info["details"] = json::object {
         { "name", event.name },
@@ -465,7 +569,7 @@ void asst::RoguelikeStageEncounterTaskPlugin::report_selected_option(
 
 std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_blackflow_option(
     const Config::RoguelikeEvent& event,
-    size_t choose_option)
+    const std::vector<const Config::ChoiceRequire*>& matching_choices)
 {
     reset_option_list_and_view_data();
     if (!update_option_list()) {
@@ -497,7 +601,7 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_black
         return std::nullopt;
     }
     const blackflow::EncounterRule* rule = context->rule.has_value() ? &*context->rule : nullptr;
-    SelectionPlan plan = rule != nullptr ? plan_from_rule(*rule) : plan_from_event(event, choose_option);
+    SelectionPlan plan = rule != nullptr ? plan_from_rule(*rule) : plan_from_event(event, matching_choices);
     plan.continue_single_option = event.continue_single_option;
 
     const auto selected = select_event_option(plan, event.name);
