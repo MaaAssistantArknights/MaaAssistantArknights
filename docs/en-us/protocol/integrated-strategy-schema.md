@@ -755,7 +755,7 @@ Each successful selection still reports the actual option separately, and page c
         {
             "name": "Miss.Christine摸摸券",                     // ("Miss.Christine摸摸券" = "Miss.Christine Touch coupon")
             "promotion": 2,                                   // When not 0, purchased only if there are operators awaiting promotion in the team; default is 0, no requirement
-            "promotion_rarity": 6,                            // Upper limit of the rarity of operators awaiting promotion to count; only operators with a rarity lower than this value are counted; optional, default is 6 (i.e., no limit)
+            "promotion_rarity": 6,                            // Upper limit of the rarity of operators awaiting promotion to count; only operators with a rarity of this value or lower are counted; optional, default is 6 (i.e., no limit)
             "effect": "立即进阶两个干员（不消耗希望）",           // ("Immediate promote two operators (Does not consume Hope)")
             "No": 15
         },
