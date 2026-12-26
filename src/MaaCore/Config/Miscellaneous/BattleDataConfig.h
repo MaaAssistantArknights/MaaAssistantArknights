@@ -118,6 +118,43 @@ public:
         return battle::LocationType::Invalid;
     }
 
+    // 优先按子职业推导实际可部署位置，未覆盖或非干员条目回退到 battle_data.json 中的 position
+    battle::LocationType get_deploy_location_type(battle::Role role, const std::string& name) const
+    {
+        if (const auto& props = find_first_oper(role, name, true); props != nullptr) {
+            if (const auto sub_loc = battle::get_subrole_deploy_location(props->sub_role);
+                sub_loc != battle::LocationType::Invalid) {
+                return sub_loc;
+            }
+            return props->location_type;
+        }
+        return battle::LocationType::Invalid;
+    }
+
+    // 动态判定某职业在已加载干员数据中是否存在可部署于指定地形（Melee/Ranged）的干员；数据未加载时保守返回 true
+    bool role_supports_deploy_location(battle::Role role, battle::LocationType tile_type) const
+    {
+        if (m_chars.empty() || role == battle::Role::Unknown || role == battle::Role::Drone) {
+            return true;
+        }
+        if (tile_type != battle::LocationType::Melee && tile_type != battle::LocationType::Ranged) {
+            return true;
+        }
+        for (const auto& [id, props] : m_chars) {
+            if (!props || props->role != role) {
+                continue;
+            }
+            battle::LocationType loc = battle::get_subrole_deploy_location(props->sub_role);
+            if (loc == battle::LocationType::Invalid || loc == battle::LocationType::None) {
+                loc = props->location_type;
+            }
+            if (loc == battle::LocationType::All || loc == tile_type) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static inline const battle::AttackRange& EmptyRange { { 0, 0 } };
 
     const battle::AttackRange& get_range(battle::Role role, const std::string& name, size_t index) const
@@ -173,12 +210,17 @@ public:
 
     const std::unordered_set<std::string>& get_drones_confusing() const noexcept { return m_drones_confusing; }
 
+    // 按 subProfessionId（英文，大小写不敏感）或资源 battle_data.json 中 subProfessions 提供的各语言子职业名查询
+    // SubRole，找不到返回 Unknown
+    battle::SubRole get_subrole_type(const std::string& subrole_name) const;
+
+    // 解析子职业名称（subProfessionId 或 subProfessions 中的各语言名称）为标准 subProfessionId，找不到返回空串
+    std::string find_sub_profession_id(const std::string& name_or_id) const;
+
 protected:
     virtual bool parse(const json::value& json) override;
 
 private:
-    battle::SubRole get_subrole_type(const std::string& subrole_name);
-
     using OperList = std::vector<std::shared_ptr<battle::OperProps>>;
 
     const OperList& lookup_opers(battle::Role role, const std::string& name) const
@@ -198,6 +240,7 @@ private:
     std::unordered_map<std::string, battle::AttackRange> m_ranges;
     std::unordered_set<std::string> m_opers;
     std::unordered_set<std::string> m_drones_confusing; // confused summons: multiple summons of same oper
+    std::unordered_map<std::string, std::string> m_sub_profession_aliases; // 小写子职业名 -> subProfessionId
 
     // 子职业 id (battle_data.json subProfessionId) -> SubRole 枚举
     inline static const std::unordered_map<std::string, battle::SubRole> SubRoleNameToSubRole = {

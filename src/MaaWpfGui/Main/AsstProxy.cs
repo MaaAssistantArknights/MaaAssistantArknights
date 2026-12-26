@@ -2053,6 +2053,25 @@ public class AsstProxy
                             AchievementTrackerHelper.Instance.Unlock(AchievementIds.Irreplaceable);
                         }
                     }
+                    else if (why == "SSSToolMenInsufficient")
+                    {
+                        var role = details["details"]?["role"]?.ToString() ?? string.Empty;
+                        var roleName = Enum.TryParse<OperatorRole>(role, true, out var roleEnum)
+                            ? LocalizationHelper.GetString(roleEnum.LocalizationKey())
+                            : role;
+                        var location = details["details"]?["location"]?.ToString() ?? string.Empty;
+                        var locationName = location switch {
+                            "high" => LocalizationHelper.GetString("Copilot.ToolMenHigh"),
+                            "any" => LocalizationHelper.GetString("Copilot.ToolMenAny"),
+                            _ => LocalizationHelper.GetString("Copilot.ToolMenGround"),
+                        };
+                        var required = details["details"]?["required"]?.ToObject<int>() ?? 0;
+                        var found = details["details"]?["found"]?.ToObject<int>() ?? 0;
+                        Instances.CopilotViewModel.AddLog(
+                            LocalizationHelper.GetStringFormat("Asst.Copilot.SSSToolMenInsufficient", roleName, locationName, required, found),
+                            UiLogColor.Error,
+                            showTime: false);
+                    }
                     break;
                 }
             case "CopilotTask":
@@ -2072,6 +2091,15 @@ public class AsstProxy
                         var stageName = details["details"]?["stage_name"]?.ToString();
                         Instances.CopilotViewModel.AddLog(LocalizationHelper.GetStringFormat("Asst.Copilot.UnsupportedStages", stageName ?? string.Empty), UiLogColor.Error, showTime: false);
                     }
+                    if (what == "OperboxDataParseFailed")
+                    {
+                        Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Asst.Copilot.OperboxDataParseFailed"), UiLogColor.Error, showTime: false);
+                    }
+                    break;
+                }
+            case "SSSCopilotTask":
+                {
+                    var what = details["what"]?.ToString() ?? string.Empty;
                     if (what == "OperboxDataParseFailed")
                     {
                         Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Asst.Copilot.OperboxDataParseFailed"), UiLogColor.Error, showTime: false);

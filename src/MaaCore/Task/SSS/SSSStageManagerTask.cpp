@@ -9,6 +9,12 @@
 #include "Vision/OCRer.h"
 #include "Vision/RegionOCRer.h"
 
+void asst::SSSStageManagerTask::set_formation_task_ptr(
+    std::shared_ptr<std::unordered_map<battle::OperNameTag, std::string>> value)
+{
+    m_formation_ptr = std::move(value);
+}
+
 bool asst::SSSStageManagerTask::_run()
 {
     LogTraceFunction;
@@ -52,6 +58,7 @@ bool asst::SSSStageManagerTask::_run()
         click_start_button();
 
         SSSBattleProcessTask battle_task(m_callback, m_inst, m_task_chain);
+        battle_task.set_formation_task_ptr(m_formation_ptr);
         battle_task.set_stage_name(stage_name);
         battle_task.run();
 

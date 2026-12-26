@@ -14,6 +14,31 @@ bool asst::BattleDataConfig::parse(const json::value& json)
     m_ranges.clear();
     m_opers.clear();
     m_drones_confusing.clear();
+    m_sub_profession_aliases.clear();
+
+    const auto normalize_ascii_lower = [](std::string str) {
+        for (char& ch : str) {
+            if (ch >= 'A' && ch <= 'Z') {
+                ch = static_cast<char>(ch - 'A' + 'a');
+            }
+        }
+        return str;
+    };
+    if (auto sub_profs_opt = json.find<json::object>("subProfessions")) {
+        static constexpr const char* NameKeys[] = {
+            "name", "name_en", "name_jp", "name_kr", "name_tw",
+        };
+        for (const auto& [id, names_json] : *sub_profs_opt) {
+            m_sub_profession_aliases.emplace(normalize_ascii_lower(id), id);
+            for (const char* key : NameKeys) {
+                std::string localized = names_json.get(key, std::string());
+                if (!localized.empty()) {
+                    m_sub_profession_aliases.emplace(normalize_ascii_lower(std::move(localized)), id);
+                }
+            }
+        }
+    }
+
     for (const auto& [id, char_data_json] : json.at("chars").as_object()) {
         std::shared_ptr<battle::OperProps> data_ptr = std::make_shared<battle::OperProps>();
         data_ptr->id = id;
@@ -41,9 +66,10 @@ bool asst::BattleDataConfig::parse(const json::value& json)
             m_opers.emplace(name); // 所有干员名
         };
 
-        data_ptr->sub_role = get_subrole_type(char_data_json.get("subProfessionId", ""));
+        data_ptr->sub_profession_id = char_data_json.get("subProfessionId", "");
+        data_ptr->sub_role = get_subrole_type(data_ptr->sub_profession_id);
         if (data_ptr->role != battle::Role::Drone && data_ptr->sub_role == battle::SubRole::Unknown) {
-            LogError << "Unknown subProfessionId:" << char_data_json.get("subProfessionId", "") << "for oper:" << name;
+            LogError << "Unknown subProfessionId:" << data_ptr->sub_profession_id << "for oper:" << name;
         }
         const auto& ranges_json = char_data_json.at("rangeId").as_array();
         for (size_t i = 0; i != data_ptr->ranges.size(); ++i) {
@@ -134,9 +160,33 @@ std::vector<std::string> asst::BattleDataConfig::get_related_tokens(battle::Role
     return result;
 }
 
-asst::battle::SubRole asst::BattleDataConfig::get_subrole_type(const std::string& subrole_name)
+std::string asst::BattleDataConfig::find_sub_profession_id(const std::string& name_or_id) const
 {
-    if (const auto iter = SubRoleNameToSubRole.find(subrole_name); iter != SubRoleNameToSubRole.end()) {
+    if (name_or_id.empty()) {
+        return {};
+    }
+    std::string normalized = name_or_id;
+    for (char& ch : normalized) {
+        if (ch >= 'A' && ch <= 'Z') {
+            ch = static_cast<char>(ch - 'A' + 'a');
+        }
+    }
+    if (const auto iter = m_sub_profession_aliases.find(normalized); iter != m_sub_profession_aliases.end()) {
+        return iter->second;
+    }
+    if (SubRoleNameToSubRole.contains(normalized)) {
+        return normalized;
+    }
+    return {};
+}
+
+asst::battle::SubRole asst::BattleDataConfig::get_subrole_type(const std::string& subrole_name) const
+{
+    const std::string id = find_sub_profession_id(subrole_name);
+    if (id.empty()) {
+        return battle::SubRole::Unknown;
+    }
+    if (const auto iter = SubRoleNameToSubRole.find(id); iter != SubRoleNameToSubRole.end()) {
         return iter->second;
     }
     return battle::SubRole::Unknown;

@@ -143,6 +143,7 @@ public class CopilotModel : CopilotBase
         /// Gets or sets 职业名，可选
         /// </summary>
         [JsonProperty("role")]
+        [JsonConverter(typeof(OperatorRoleConverter))]
         public OperatorRole? Role { get; set; }
 
         /// <summary>
@@ -251,6 +252,7 @@ public class CopilotModel : CopilotBase
         /// Gets or sets 职业名，可选
         /// </summary>
         [JsonProperty("role")]
+        [JsonConverter(typeof(OperatorRoleConverter))]
         public OperatorRole? Role { get; set; }
 
         /// <summary>

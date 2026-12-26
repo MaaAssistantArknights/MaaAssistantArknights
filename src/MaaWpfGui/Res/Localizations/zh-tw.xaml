@@ -408,6 +408,7 @@
     <system:String x:Key="Asst.Copilot.OperboxDataParseFailed">{key=OperBox.Title}資料解析失敗</system:String>
     <system:String x:Key="Asst.Copilot.OperboxMatched">預匹配的{key=Game.Operator}（組）：</system:String>
     <system:String x:Key="Asst.Copilot.SSSGamePass">保全通關啦！</system:String>
+    <system:String x:Key="Asst.Copilot.SSSToolMenInsufficient">保全派駐工具人不足：{0}{1}位需要 {2} 名，僅找到 {3} 名，請培養更多符合條件的{key=Game.Operator}、調整作業的 tool_men 要求或補充編隊後重試</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">不支援的關卡，請檢查關卡名稱或前往 ｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ 嘗試更新資源版本！</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">不支援的關卡 {0}，如果是新活動的關卡，請等待地圖資源更新後再使用自動戰鬥</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">追加自訂{key=Game.Operator}名稱無效：{0}，請檢查拼寫</system:String>
@@ -1073,13 +1074,16 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Copilot.TasksWithEmptyName">存在關卡名稱為空的作業</system:String>
     <system:String x:Key="Copilot.ThanksForLikeWebJson">感謝評價！\n網頁已經開放評論區，歡迎前往留下您的評論！</system:String>
     <system:String x:Key="Copilot.Title">自動戰鬥</system:String>
+    <system:String x:Key="Copilot.ToolMenAny">不限</system:String>
+    <system:String x:Key="Copilot.ToolMenGround">地面</system:String>
+    <system:String x:Key="Copilot.ToolMenHigh">高台</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">共 {0} 名{key=Game.Operator}</system:String>
     <system:String x:Key="Copilot.UnsupportedSkill">{0} 不支援技能 {1}, 不再選擇技能</system:String>
     <system:String x:Key="Copilot.Usage.Tip">
         小提示：\n\n
         1. 使用前請確認作業與所選擇的關卡類型一致。\n\n
         2. {key=Copilot.MainStage}、{key=Copilot.StoryCollection}、{key=Copilot.SideStory}：請在關卡介面右下角顯示 ｢開始行動｣ 按鈕的畫面啟動。\n\n
-        3. {key=Copilot.SSS}：resource/copilot 資料夾內建多份作業。請先手動編隊，在右下角顯示 ｢開始部署｣ 按鈕的介面啟動，可配合 ｢{key=Copilot.LoopTimes}｣。\n\n
+        3. {key=Copilot.SSS}：resource/copilot 資料夾內建多份作業。可在戰前任意介面啟動，勾選 ｢{key=Copilot.AutoSquad}｣ 可自動編隊並設定策略與戰術裝備，可配合 ｢{key=Copilot.LoopTimes}｣。\n\n
         4. {key=Copilot.ParadoxSimulation}：選好技能後，在技能選擇介面顯示 ｢開始模擬｣ 按鈕的畫面啟動；1/2★ {key=Game.Operator}（無技能）在右下角顯示 ｢開始模擬｣ 按鈕的介面啟動。若使用 ｢{key=Copilot.UseList}｣，請從{key=Game.Operator}列表的 ｢等級 / 稀有度｣ 標籤頁啟動。\n\n
         5. {key=Game.Operator}若被標記為 ｢特別關注｣，可能影響 ｢{key=Copilot.AutoSquad}｣ 的辨識與選擇。建議使用 ｢{key=Copilot.AutoSquad}｣ 時移除特別關注，或在出錯後關閉 ｢{key=Copilot.AutoSquad}｣，並依據提示手動補充缺少的{key=Game.Operator}。\n\n
         6. ZOOT 作業站的神秘代碼可透過輸入框右側的貼上按鈕貼上，自動辨識格式：\n

@@ -148,6 +148,29 @@ bool asst::BattleProcessTask::to_group()
         }
     }
 
+    // 仅对作业编组映射加载技能用法，避免未编组的待部署区干员（如保全工具人）触发无意义报错
+    for (const auto& [group_tag, oper_tag] : m_oper_in_group) {
+        const auto& group_it = std::ranges::find_if(get_combat_data().groups, [&](const OperUsageGroup& pair) {
+            return pair.name == group_tag.name;
+        });
+        if (group_it == get_combat_data().groups.end()) {
+            LogError << __FUNCTION__ << "Group not found in combat data: " << group_tag.name;
+            continue;
+        }
+        const auto& this_group = group_it->opers;
+        // there is a build error on macOS
+        // https://github.com/MaaAssistantArknights/MaaAssistantArknights/actions/runs/3779762713/jobs/6425284487
+        // const std::string& oper_name_for_lambda = oper_tag;
+        auto iter = std::ranges::find_if(this_group, [&](const auto& oper) {
+            return (oper.role == battle::Role::Unknown || oper.role == oper_tag.role) && oper.name == oper_tag.name;
+        });
+        if (iter == this_group.end()) {
+            continue;
+        }
+        m_skill_usage.emplace(oper_tag, iter->skill_usage);
+        m_skill_times.emplace(oper_tag, iter->skill_times);
+    }
+
     std::unordered_map<battle::OperNameTag, battle::OperNameTag> ungrouped;
     const auto& grouped_view = m_oper_in_group | std::views::values;
     for (const auto& tag : char_set) {
@@ -185,29 +208,6 @@ bool asst::BattleProcessTask::to_group()
 
         battle::OperNameTag tag { role, action_name };
         m_oper_in_group.emplace(tag, tag);
-    }
-
-    // 对于实际编入战斗的干员, 从作业中读取技能用法并存入m_skill_usage和m_skill_times
-    for (const auto& [group_tag, oper_tag] : m_oper_in_group) {
-        const auto& group_it = std::ranges::find_if(get_combat_data().groups, [&](const OperUsageGroup& pair) {
-            return pair.name == group_tag.name;
-        });
-        if (group_it == get_combat_data().groups.end()) {
-            LogError << __FUNCTION__ << "Group not found in combat data: " << group_tag.name;
-            continue;
-        }
-        const auto& this_group = group_it->opers;
-        // there is a build error on macOS
-        // https://github.com/MaaAssistantArknights/MaaAssistantArknights/actions/runs/3779762713/jobs/6425284487
-        // const std::string& oper_name_for_lambda = oper_tag;
-        auto iter = std::ranges::find_if(this_group, [&](const auto& oper) {
-            return (oper.role == battle::Role::Unknown || oper.role == oper_tag.role) && oper.name == oper_tag.name;
-        });
-        if (iter == this_group.end()) {
-            continue;
-        }
-        m_skill_usage.emplace(oper_tag, iter->skill_usage);
-        m_skill_times.emplace(oper_tag, iter->skill_times);
     }
 
     return true;

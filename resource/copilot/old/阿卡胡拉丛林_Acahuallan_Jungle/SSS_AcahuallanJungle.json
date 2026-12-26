@@ -10,7 +10,7 @@
     },
     "buff": "丛林用示踪信标",
     "equipment": ["A", "A", "A", "A", "A", "A", "A", "A"],
-    "strategy": "Main Strategy",
+    "strategy": "优选策略",
     "opers": [
         {
             "name": "Mudrock",

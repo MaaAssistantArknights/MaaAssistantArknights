@@ -226,7 +226,7 @@
                                 <StackPanel
                                     Margin="0,5"
                                     Orientation="Horizontal"
-                                    Visibility="{c:Binding 'CopilotTabIndex == 0 or CopilotTabIndex == 3'}">
+                                    Visibility="{c:Binding 'CopilotTabIndex == 0 or CopilotTabIndex == 1 or CopilotTabIndex == 3'}">
                                     <CheckBox
                                         Height="20"
                                         Content="{DynamicResource Copilot.AutoSquad}"
@@ -255,7 +255,7 @@
                                 <StackPanel
                                     Margin="0,5"
                                     Orientation="Horizontal"
-                                    Visibility="{c:Binding 'Form and (CopilotTabIndex == 0 or CopilotTabIndex == 3)'}">
+                                    Visibility="{c:Binding 'Form and (CopilotTabIndex == 0 or CopilotTabIndex == 1 or CopilotTabIndex == 3)'}">
                                     <CheckBox MaxWidth="163" IsChecked="{Binding IgnoreRequirements}">
                                         <TextBlock Text="{DynamicResource Copilot.IgnoreRequirements}" TextWrapping="Wrap" />
                                     </CheckBox>
@@ -452,7 +452,7 @@
                                 </StackPanel>
 
                                 <!--  UseOperBoxAssist  -->
-                                <StackPanel Visibility="{c:Binding 'Form and (CopilotTabIndex == 0 or CopilotTabIndex == 3)'}">
+                                <StackPanel Visibility="{c:Binding 'Form and (CopilotTabIndex == 0 or CopilotTabIndex == 1 or CopilotTabIndex == 3)'}">
                                     <StackPanel Orientation="Horizontal">
                                         <CheckBox
                                             x:Name="EnableOperBoxAssistCheckBox"

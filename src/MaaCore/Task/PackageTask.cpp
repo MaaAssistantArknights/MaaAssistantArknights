@@ -14,7 +14,7 @@ bool asst::PackageTask::run()
     const int task_delay = Config.get_options().task_delay;
 
     for (size_t i = 0; i != m_subtasks.size(); ++i) {
-        if (need_exit()) {
+        if (need_exit() || should_stop()) {
             return false;
         }
 
@@ -27,6 +27,9 @@ bool asst::PackageTask::run()
         task_ptr->set_task_id(m_task_id);
 
         if (!task_ptr->run() && !task_ptr->get_ignore_error()) {
+            return false;
+        }
+        if (should_stop()) {
             return false;
         }
 

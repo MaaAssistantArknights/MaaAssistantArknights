@@ -408,6 +408,7 @@
     <system:String x:Key="Asst.Copilot.OperboxDataParseFailed">{key=OperBox.Title}データ解析失敗</system:String>
     <system:String x:Key="Asst.Copilot.OperboxMatched">事前マッチした{key=Game.Operator}（グループ）：</system:String>
     <system:String x:Key="Asst.Copilot.SSSGamePass">ゲームクリア、おめでとうございます！</system:String>
+    <system:String x:Key="Asst.Copilot.SSSToolMenInsufficient">保全駐在のツール{key=Game.Operator}が不足しています：{0}{1}枠は {2} 名必要ですが、{3} 名しか見つかりません。条件を満たす{key=Game.Operator}を育成するか、作業の tool_men 要件を調整するか、編成を補充してから再試行してください</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">サポートされていないステージです。ステージ名を確認するか、｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ に移動してリソースバージョンを更新してみてください！</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">未サポートステージ {0}。新イベントのステージの場合は、マップリソースの更新を待ってから自動戦闘を使用してください</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">追加のカスタム{key=Game.Operator}名が無効です: {0}、スペルを確認してください</system:String>
@@ -1076,13 +1077,16 @@ C:\Program Files\Netease\MuMuPlayer を入力してください。
     <system:String x:Key="Copilot.TasksWithEmptyName">ステージ名が空の作業があります</system:String>
     <system:String x:Key="Copilot.ThanksForLikeWebJson">感謝と評価！\nウェブページには既にコメント欄が開放されており、あなたのコメントを心待ちにしています！</system:String>
     <system:String x:Key="Copilot.Title">自動戦闘</system:String>
+    <system:String x:Key="Copilot.ToolMenAny">不問</system:String>
+    <system:String x:Key="Copilot.ToolMenGround">地上</system:String>
+    <system:String x:Key="Copilot.ToolMenHigh">高台</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">合計 {0} 名の{key=Game.Operator}</system:String>
     <system:String x:Key="Copilot.UnsupportedSkill">{0} のスキル {1} はサポートされないので、スキルを選択されなくなります。</system:String>
     <system:String x:Key="Copilot.Usage.Tip">
         ヒント: \n\n
         1. この機能を使用前に、攻略ファイルと選択したステージタイプが一致していることを確認してください。\n\n
         2. {key=Copilot.MainStage}、{key=Copilot.StoryCollection}、{key=Copilot.SideStory}: 右下の ｢行動開始｣ ボタン画面で開始してください。\n\n
-        3. {key=Copilot.SSS}: resource/copilot フォルダー内に複数の課題があります。まず手動で編成を行い、右下の ｢配置開始｣ ボタン画面で開始してください。｢{key=Copilot.LoopTimes}｣ と連携することもできます。\n\n
+        3. {key=Copilot.SSS}: resource/copilot フォルダー内に複数の課題があります。戦前の任意の画面から開始できます。｢{key=Copilot.AutoSquad}｣ を有効にすると自動編成と戦略・戦術装備の設定も行われます。｢{key=Copilot.LoopTimes}｣ と連携することもできます。\n\n
         4. {key=Copilot.ParadoxSimulation}: スキルを選択した後、スキル選択画面に ｢演算開始｣ ボタンが表示され、1/2 星{key=Game.Operator}（スキルなし）が右下に ｢演算開始｣ ボタンを表示されて開始します。｢{key=Copilot.UseList}｣ を使用する場合、{key=Game.Operator}リストの ｢レベル/レアリティ｣ タブから開始してください。\n\n
         5.  ｢戦術要員｣ 機能を有効にすると、｢{key=Copilot.AutoSquad}｣ の{key=Game.Operator}選択に影響を与える可能性があります。｢{key=Copilot.AutoSquad}｣ を 使用する際は ｢戦術要員｣ をオフにするか、不足している{key=Game.Operator}を手動で補充して編成を完成させることをお勧めします。\n\n
         6. ZOOT 作業ステーションでは、入力欄の右側にある貼り付けボタンをクリックして、コードを貼り付けることができます。形式は自動的に識別されます：\n

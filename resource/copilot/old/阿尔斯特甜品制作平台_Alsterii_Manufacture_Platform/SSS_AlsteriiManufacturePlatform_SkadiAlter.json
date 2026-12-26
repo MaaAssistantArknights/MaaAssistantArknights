@@ -10,7 +10,7 @@
     },
     "buff": "溢能回收转化器",
     "equipment": ["A", "A", "B", "A", "A", "A", "A", "A"],
-    "strategy": "Core",
+    "strategy": "优选策略",
     "opers": [
         {
             "name": "泥岩",

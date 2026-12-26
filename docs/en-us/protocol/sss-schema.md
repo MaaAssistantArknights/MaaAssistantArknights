@@ -24,7 +24,6 @@ Please note that JSON files do not support comments. The comments in this docume
     "buff": "自适应补给元件", // Starting navigation element selection, optional ("自适应补给元件" = "Adaptive Supply Component")
     "equipment": [
         // Starting equipment selection, read horizontally, optional
-        // Not implemented in current version, only displayed in interface
         "A",
         "A",
         "A",
@@ -35,9 +34,8 @@ Please note that JSON files do not support comments. The comments in this docume
         "B"
     ],
     "strategy": "优选策略", // Or "自由策略" ("Free strategy"), optional
-    // Not implemented in current version, only displayed in interface
     "opers": [
-        // Specified operators, optional
+        // Specified core operators; requirements are checked during auto-formation, optional
         {
             "name": "棘刺", // ("棘刺" = "Thorns")
             "skill": 3,
@@ -61,11 +59,84 @@ Please note that JSON files do not support comments. The comments in this docume
         }
     ],
     "tool_men": {
-        // Remaining required operators by profession, picked by cost, required
-        // Not implemented in current version, only displayed in interface
+        // Remaining required tool operators by profession, selected automatically by profession, required
+        // Picks operators at Elite 1 Level 55+ or any Elite 2 operator in default list order (level descending);
+        // stops selecting that profession upon encountering Elite 1 below Level 55 or Elite 0
+        // When given an integer, uses the profession's default position: Pioneer/Warrior/Tank/Special select ground only by default, Sniper/Caster/Medic/Support select high ground only by default
         "Pioneer": 13,
         "近卫": 2, // Both Chinese and English supported ("近卫" = "Guard")
-        "Medic": 2
+        "Medic": 2,
+        // You can also nest an object under a profession to specify ground, high-ground, and position-agnostic counts separately (ground/high/any; Chinese 地面/高台/任意 also accepted)
+        // any does not distinguish ground from high ground; it is useful on maps where ranged operators can be deployed on the ground (ranged_on_ground is true)
+        // When picking operators, ground/high quotas matching the operator's position are consumed first; any is used only after those are exhausted. Specifying a position that no operator of that profession supports (e.g. ground for Sniper) fails config parsing
+        "Special": {
+            "ground": 1,
+            "high": 2,
+            "any": 1
+        }
+    },
+    "tool_men_priority": {
+        // Tool operator priority, optional
+        // Specifies preferred tool operators and their skills by profession (1/2/3; omitted means the game default skill);
+        // tool operator modules always use the default
+        // Sub-professions can also be written below the specified operators (e.g. { "name": "执旗手" }), to set the priority for selecting tool operators other than the specified ones
+        // Sub-profession entries cannot specify a skill and always use the game default skill
+        // Priority operators and sub-professions are also subject to the blacklist: if an operator name, profession name, or sub-profession name in the blacklist overlaps with tool_men_priority, the blacklist takes precedence and blacklisted operators will not be selected as tool operators
+        // For example, if the blacklist contains 桃金娘 and the priority contains sub-profession 执旗手, other 执旗手 operators excluding 桃金娘 will be preferred
+        // If a priority operator is missing, under-leveled, or cannot use the specified skill, skip it and fall back to other eligible non-blacklisted operators; formation fails only if there are still not enough eligible tool operators
+        "Pioneer": [
+            {
+                "name": "桃金娘",
+                "skill": 1
+            },
+            {
+                "name": "执旗手"
+            }
+        ],
+        // Operator combo priority, optional, evaluated before per-profession priorities
+        // Each combo has name, count, ordered (optional, default false), required, optional: all required operators must be available
+        // When ordered is false (default), optional order is not enforced: core members are counted first and remaining slots are filled by descending investment until count members are reached; when ordered is true, optional operators are strictly picked in top-to-bottom order
+        // Combo members can come from tool operator candidates or operators already in the core formation (core operators count toward the combo directly without consuming tool operator quota)
+        // Combo members selected as tool operators are also subject to the blacklist; the whole combo must fit within tool_men profession quotas and tool operator level requirements, otherwise the combo is skipped and normal selection continues
+        "combos": [
+            {
+                "name": "天有四时",
+                "count": 4,
+                "ordered": false, // Optional, default false; set to true to strictly follow the optional list order
+                "required": [
+                    {
+                        "name": "黍",
+                        "skill": 1
+                    }
+                ],
+                "optional": [
+                    {
+                        "name": "年",
+                        "skill": 2
+                    },
+                    {
+                        "name": "夕",
+                        "skill": 2
+                    },
+                    {
+                        "name": "令",
+                        "skill": 2
+                    },
+                    {
+                        "name": "重岳",
+                        "skill": 2
+                    },
+                    {
+                        "name": "余",
+                        "skill": 2
+                    },
+                    {
+                        "name": "望",
+                        "skill": 2
+                    }
+                ]
+            }
+        ]
     },
     "drops": [
         // Recruitment priority for operators and equipment at battle start and during battle
@@ -80,10 +151,13 @@ Please note that JSON files do not support comments. The comments in this docume
         "改派发讯器" // ("改派发讯器" = "Modified Device Signal")
     ],
     "blacklist": [
-        // Blacklist, optional. These won't be selected in drops.
-        // In future versions with squad formation, these won't be selected as tool operators either
+        // Blacklist, optional. These won't be selected in drops or as tool operators during formation.
+        // Supports operator names, profession names (e.g., Pioneer / 先锋 / Special / 特种), and sub-profession branch names (localized names such as 处决者 / Executor / 執行者, or English subProfessionId such as executor / stalker / lord / bearer)
+        // If operator names, profession names, or sub-profession names in the blacklist overlap with tool_men_priority, the blacklist takes precedence; this can be used to exclude specific operators from a sub-profession priority (e.g., blacklisting 桃金娘 excludes 桃金娘 from sub-profession 执旗手)
         "夜半", // ("夜半" = "Nightingale")
-        "梅尔" // ("梅尔" = "Mayer")
+        "梅尔", // ("梅尔" = "Mayer")
+        "处决者",
+        "狙击"
     ],
     "stages": [
         {
@@ -145,6 +219,7 @@ Please note that JSON files do not support comments. The comments in this docume
                 }
             ],
             "draw_as_possible": true, // "Deploy Operator" button, whether to use when ready, required
+            "ranged_on_ground": false, // Map mechanic allows ranged operators to be deployed on ground tiles, optional; explicit false strictly blocks, omitted falls back with a warning to usual-location operators when no strict match exists and the profession does not split quota for the target tile type
             "actions": [
                 // Optional
                 // Reuses copywriting logic, refer to protocol/copilot-schema.md
