@@ -1,0 +1,93 @@
+{
+    "WorkshopSynthesis@OpenRecipeList": {
+        "doc": "加工站主界面点击打开配方选择列表（优先识别文字按钮）",
+        "algorithm": "OcrDetect",
+        "text": ["其他配方", "选择配方", "切换配方", "更改配方"],
+        "roi": [200, 60, 1080, 560],
+        "action": "ClickSelf",
+        "postDelay": 900
+    },
+    "WorkshopSynthesis@OpenRecipeListFallback": {
+        "doc": "加工站未选配方时点击中央配方位打开配方列表",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [534, 408, 140, 140],
+        "postDelay": 900
+    },
+    "WorkshopSynthesis@EliteMaterialTab": {
+        "doc": "加工站配方列表切换至精英材料分类",
+        "algorithm": "OcrDetect",
+        "text": ["精英材料"],
+        "roi": [0, 40, 1280, 200],
+        "action": "ClickSelf",
+        "postDelay": 800
+    },
+    "WorkshopSynthesis@SelectMaterialByOcr": {
+        "doc": "在加工站配方网格中按材料名称 OCR 定位并点击目标材料",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [100, 140, 1160, 560],
+        "action": "ClickSelf",
+        "postDelay": 1000
+    },
+    "WorkshopSynthesis@RecipeGridMatch": {
+        "doc": "在加工站配方网格中按材料图标模板匹配（备用）",
+        "template": "empty.png",
+        "roi": [100, 140, 1160, 560],
+        "templThreshold": 0.72,
+        "maskRange": [1, 255]
+    },
+    "WorkshopSynthesis@ScrollRecipeTop": {
+        "doc": "向下拖动加工站配方列表以回到顶部",
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [640, 220, 80, 10],
+        "rectMove": [640, 620, 80, 10],
+        "specialParams": [260],
+        "postDelay": 500
+    },
+    "WorkshopSynthesis@ScrollRecipeDown": {
+        "doc": "向上拖动加工站配方列表以浏览下一页",
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [640, 560, 80, 10],
+        "rectMove": [640, 220, 80, 10],
+        "specialParams": [300],
+        "postDelay": 700
+    },
+    "WorkshopSynthesis@CloseRecipeList": {
+        "baseTask": "Return",
+        "template": "Return.png",
+        "postDelay": 800
+    },
+    "WorkshopSynthesis@Ingredient1MissingAvail": {
+        "template": "ProcessingAvailable.png",
+        "roi": [609, 241, 182, 128],
+        "action": "DoNothing"
+    },
+    "WorkshopSynthesis@Ingredient1MissingUnavail": {
+        "template": "ProcessingUnavailable.png",
+        "roi": [609, 241, 182, 128],
+        "action": "DoNothing"
+    },
+    "WorkshopSynthesis@Ingredient2MissingAvail": {
+        "template": "ProcessingAvailable.png",
+        "roi": [433, 554, 181, 127],
+        "action": "DoNothing"
+    },
+    "WorkshopSynthesis@Ingredient2MissingUnavail": {
+        "template": "ProcessingUnavailable.png",
+        "roi": [433, 554, 181, 127],
+        "action": "DoNothing"
+    },
+    "WorkshopSynthesis@Ingredient3MissingAvail": {
+        "template": "ProcessingAvailable.png",
+        "roi": [794, 553, 181, 127],
+        "action": "DoNothing"
+    },
+    "WorkshopSynthesis@Ingredient3MissingUnavail": {
+        "template": "ProcessingUnavailable.png",
+        "roi": [794, 553, 181, 127],
+        "action": "DoNothing"
+    }
+}

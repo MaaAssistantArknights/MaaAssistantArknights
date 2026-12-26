@@ -16,6 +16,9 @@ public:
     // 材料合成使用独立实例调用此入口，不读写常规基建排班配置和缓存。
     bool select_operator(const std::string& material_id, int material_rarity, bool& operator_changed);
 
+    // 从基建主界面进入加工站，将指定干员（如「年」）进驻加工站，并停留在加工站合成主界面。
+    bool enter_workshop_with_operator(const std::string& operator_name);
+
 protected:
     virtual bool _run() override;
 

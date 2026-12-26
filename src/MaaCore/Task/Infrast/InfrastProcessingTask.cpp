@@ -81,6 +81,63 @@ bool asst::InfrastProcessingTask::_run()
     return true;
 }
 
+bool asst::InfrastProcessingTask::enter_workshop_with_operator(const std::string& operator_name)
+{
+    LogTraceFunction;
+
+    m_all_available_opers.clear();
+    set_product("Placeholder");
+    set_suppress_unconfigured_notice(true);
+
+    infrast::CustomFacilityConfig cfg(1);
+    cfg.front().names = { operator_name };
+    set_custom_config(std::move(cfg));
+
+    swipe_to_the_left_of_main_ui();
+    if (!enter_facility(0, false)) {
+        swipe_to_right_of_main_ui();
+        if (!enter_facility()) {
+            Log.error("WorkshopSynthesis | failed to enter processing room");
+            return false;
+        }
+    }
+
+    click_bottom_left_tab();
+
+    if (!ProcessTask(*this, { "InfrastProcessingEnterOperList" }).run()) {
+        Log.error("WorkshopSynthesis | failed to open operator list in processing room");
+        return false;
+    }
+
+    close_quick_formation_expand_role();
+
+    bool selected = false;
+    for (int i = 0; i <= OperSelectRetryTimes; ++i) {
+        if (need_exit()) {
+            return false;
+        }
+        bool room_kept_unchanged = false;
+        if (swipe_and_select_custom_opers(false, false, &room_kept_unchanged)) {
+            selected = true;
+            break;
+        }
+        if (room_kept_unchanged) {
+            // 干员已在加工站且无需更换，选人函数已退出至加工站主页面
+            return true;
+        }
+        swipe_to_the_left_of_operlist();
+    }
+
+    if (!selected) {
+        Log.error("WorkshopSynthesis | failed to select operator:", operator_name);
+        click_return_button();
+        return false;
+    }
+
+    click_confirm_button();
+    return true;
+}
+
 bool asst::InfrastProcessingTask::select_operator(
     const std::string& material_id,
     int material_rarity,
