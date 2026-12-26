@@ -19,6 +19,9 @@ bool asst::SSSBattleProcessTask::set_stage_name(const std::string& stage_name)
         Log.error("SSS SSSBattleProcessTask: unknown name", stage_name);
         return false;
     }
+    m_warned_deploy_compat.clear();
+    m_all_cores.clear();
+    m_all_action_opers.clear();
     m_sss_combat_data = SSSCopilot.get_data(stage_name);
     std::ranges::transform(
         m_sss_combat_data.strategies |
@@ -190,13 +193,34 @@ bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
         return false;
     }
 
+    // 判断待部署区干员是否属于 actions 中指定的干员或编组，避免被当作工具人消耗
+    auto is_action_oper = [&](const DeploymentOper& oper) -> bool {
+        if (m_all_action_opers.contains(oper.name)) {
+            return true;
+        }
+        if (m_formation_ptr != nullptr && !m_formation_ptr->empty()) {
+            return std::ranges::any_of(m_oper_in_group, [&](const auto& pair) {
+                return m_all_action_opers.contains(pair.first.name) && pair.second.name == oper.name &&
+                       (pair.second.role == Role::Unknown || pair.second.role == oper.role);
+            });
+        }
+        return std::ranges::any_of(m_sss_combat_data.groups, [&](const auto& group) {
+            if (!m_all_action_opers.contains(group.name)) {
+                return false;
+            }
+            return std::ranges::any_of(group.opers, [&](const auto& usage) {
+                return usage.name == oper.name && (usage.role == Role::Unknown || usage.role == oper.role);
+            });
+        });
+    };
+
     std::unordered_map<std::string, DeploymentOper> exist_core; // 在待部署区的 core
     std::vector<DeploymentOper> tool_men;
     for (const auto& oper : m_cur_deployment_opers) {
         if (m_all_cores.contains(oper.name)) {
             exist_core.emplace(oper.name, oper);
         }
-        else if (!m_all_action_opers.contains(oper.name)) {
+        else if (!is_action_oper(oper)) {
             tool_men.emplace_back(oper);
         }
     }
@@ -205,13 +229,7 @@ bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
         return std::ranges::all_of(tool_men | std::views::values, [](int counts) { return counts <= 0; });
     };
 
-    // 判断干员能否部署在策略指定的格子上
-    auto can_deploy_at = [&](const DeploymentOper& oper, const Point& loc) -> bool {
-        auto tile_it = m_normal_tile_info.find(loc);
-        if (tile_it == m_normal_tile_info.end() || tile_it->second.buildable == LocationType::Invalid ||
-            tile_it->second.buildable == LocationType::None) {
-            return oper.is_usual_location;
-        }
+    auto get_oper_deploy_location = [&](const DeploymentOper& oper) -> LocationType {
         LocationType oper_location = BattleData.get_deploy_location_type(oper.role, oper.name);
         if (oper_location == LocationType::Invalid || oper_location == LocationType::None) {
             oper_location = oper.location_type;
@@ -219,10 +237,20 @@ bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
         if (oper_location == LocationType::Invalid || oper_location == LocationType::None) {
             oper_location = get_role_usual_location(oper.role);
         }
+        return oper_location;
+    };
+
+    // 第一层：严格匹配静态格子（含显式开启 ranged_on_ground）
+    auto can_strictly_deploy_at = [&](const DeploymentOper& oper, const Point& loc) -> bool {
+        auto tile_it = m_normal_tile_info.find(loc);
+        if (tile_it == m_normal_tile_info.end() || tile_it->second.buildable == LocationType::Invalid ||
+            tile_it->second.buildable == LocationType::None) {
+            return oper.is_usual_location;
+        }
+        const LocationType oper_location = get_oper_deploy_location(oper);
         const LocationType buildable = tile_it->second.buildable;
-        // 地图机制允许高台干员部署在地面格子上
-        if (m_sss_combat_data.ranged_on_ground && buildable == LocationType::Melee &&
-            oper_location == LocationType::Ranged) {
+        if (buildable == LocationType::Melee && oper_location == LocationType::Ranged &&
+            m_sss_combat_data.ranged_on_ground.value_or(false)) {
             return true;
         }
         switch (buildable) {
@@ -236,6 +264,37 @@ bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
         default:
             return false;
         }
+    };
+
+    // 第二层：无严格匹配候选时，对常规部署位干员放行跨地形部署以兼容导能元件、特殊地形与旧作业；
+    // 非常规部署位干员始终严格拦截，显式禁用或作业已为该职业配置目标地形配额时同样拦截
+    auto can_compat_deploy_at = [&](const DeploymentOper& oper, const Point& loc) -> bool {
+        auto tile_it = m_normal_tile_info.find(loc);
+        if (tile_it == m_normal_tile_info.end()) {
+            return false;
+        }
+        const LocationType buildable = tile_it->second.buildable;
+        if (buildable != LocationType::Melee && buildable != LocationType::Ranged) {
+            return false;
+        }
+        const LocationType oper_location = get_oper_deploy_location(oper);
+        if (oper_location != get_role_usual_location(oper.role)) {
+            return false;
+        }
+        if (buildable == LocationType::Melee && oper_location == LocationType::Ranged &&
+            m_sss_combat_data.ranged_on_ground.has_value() && !*m_sss_combat_data.ranged_on_ground) {
+            return false;
+        }
+        const auto& total_tool_men = SSSCopilot.get_data().tool_men;
+        if (auto role_it = total_tool_men.find(oper.role); role_it != total_tool_men.end()) {
+            if (buildable == LocationType::Melee && role_it->second.ground > 0) {
+                return false;
+            }
+            if (buildable == LocationType::Ranged && role_it->second.high > 0) {
+                return false;
+            }
+        }
+        return true;
     };
 
     /* 不再检查干员是否暴毙
@@ -309,45 +368,76 @@ bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
                                    std::views::keys;
         auto required_roles = std::unordered_set(required_roles_view.begin(), required_roles_view.end());
 
-        // 如果有费用转好的干员，直接使用
-        if (auto available_iter = std::ranges::find_if(
-                tool_men,
-                [&](const DeploymentOper& oper) {
-                    return required_roles.contains(oper.role) &&   // 职业匹配
-                           oper.available &&                       // 干员费用已经转好
-                           !m_all_cores.contains(oper.name) &&     // 避免把 core 当作工具人部署
-                           can_deploy_at(oper, strategy.location); // 部署位匹配
-                });
-            available_iter != tool_men.end()) {
-            --strategy.tool_men[available_iter->role];
+        auto is_role_candidate = [&](const DeploymentOper& oper) {
+            return required_roles.contains(oper.role) && !m_all_cores.contains(oper.name);
+        };
+
+        auto deploy_tool_man = [&](const DeploymentOper& oper) {
+            --strategy.tool_men[oper.role];
 
             if (!strategy.core.has_value() && tool_men_done(strategy.tool_men)) {
                 // 如果没有 core，且所有工具人都用完了，就直接算执行完毕
                 strategy.all_deployed = true;
             }
-            Log.info(__FUNCTION__, "| Deploy tool_man", available_iter->name, "at", strategy.location);
+            LogInfo << __FUNCTION__ << "| Deploy tool_man" << oper.name << "at" << strategy.location;
             // 工具人的技能一概好了就用
-            auto skill_it = m_skill_usage.find({ available_iter->role, available_iter->name });
+            auto skill_it = m_skill_usage.find({ oper.role, oper.name });
             if (skill_it == m_skill_usage.end()) {
-                skill_it = m_skill_usage.find({ battle::Role::Unknown, available_iter->name });
+                skill_it = m_skill_usage.find({ battle::Role::Unknown, oper.name });
             }
             if (skill_it != m_skill_usage.end()) {
                 skill_it->second = SkillUsage::Possibly;
             }
             else {
-                m_skill_usage.try_emplace({ available_iter->role, available_iter->name }, SkillUsage::Possibly);
+                m_skill_usage.try_emplace({ oper.role, oper.name }, SkillUsage::Possibly);
             }
 
             // 部署完，画面会发生变化，所以直接返回，后续逻辑交给下次循环处理
-            return deploy_oper(available_iter->role, available_iter->name, strategy.location, strategy.direction) &&
-                   update_deployment();
+            return deploy_oper(oper.role, oper.name, strategy.location, strategy.direction) && update_deployment();
+        };
+
+        // 优先部署严格匹配静态格子的可用工具人
+        if (auto available_iter = std::ranges::find_if(
+                tool_men,
+                [&](const DeploymentOper& oper) {
+                    return is_role_candidate(oper) && oper.available && can_strictly_deploy_at(oper, strategy.location);
+                });
+            available_iter != tool_men.end()) {
+            return deploy_tool_man(*available_iter);
         }
 
         if (std::ranges::any_of(tool_men, [&](const auto& oper) {
-                return required_roles.contains(oper.role) && !m_all_cores.contains(oper.name) &&
-                       can_deploy_at(oper, strategy.location);
+                return is_role_candidate(oper) && can_strictly_deploy_at(oper, strategy.location);
             })) {
-            // 如果待部署区有符合要求的干员，但是费用还没转好，就等待
+            // 如果待部署区有严格匹配格子的干员，但是费用还没转好，就等待
+            return false;
+        }
+
+        // 无严格匹配候选时，按兼容规则放行常规部署位干员并打去重告警
+        if (auto compat_iter = std::ranges::find_if(
+                tool_men,
+                [&](const DeploymentOper& oper) {
+                    return is_role_candidate(oper) && oper.available && can_compat_deploy_at(oper, strategy.location);
+                });
+            compat_iter != tool_men.end()) {
+            const auto warn_key =
+                std::make_tuple(strategy.location.x, strategy.location.y, static_cast<int>(compat_iter->role));
+            if (m_warned_deploy_compat.emplace(warn_key).second) {
+                const auto tile_it = m_normal_tile_info.find(strategy.location);
+                const LocationType buildable =
+                    tile_it != m_normal_tile_info.end() ? tile_it->second.buildable : LocationType::Invalid;
+                LogWarn << __FUNCTION__ << "| Stage" << m_sss_combat_data.info.stage_name
+                        << "allowing usual-location role" << enum_to_string(compat_iter->role) << "("
+                        << compat_iter->name << ") on tile" << strategy.location
+                        << "with buildable=" << static_cast<int>(buildable) << "for compatibility";
+            }
+            return deploy_tool_man(*compat_iter);
+        }
+
+        if (std::ranges::any_of(tool_men, [&](const auto& oper) {
+                return is_role_candidate(oper) && can_compat_deploy_at(oper, strategy.location);
+            })) {
+            // 如果待部署区有兼容放行的干员，但是费用还没转好，就等待
             return false;
         }
 
