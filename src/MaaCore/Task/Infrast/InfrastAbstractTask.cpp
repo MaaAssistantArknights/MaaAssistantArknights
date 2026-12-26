@@ -1249,9 +1249,12 @@ void asst::InfrastAbstractTask::detect_current_facility_number()
         if (!oper.selected) {
             continue;
         }
-        // 置顶机制下首个选中者即本设施现任；编号读取失败同样留空，不阻塞选人
-        m_current_facility_number = read_facility_number(oper);
-        LogTrace << "current facility number:" << m_current_facility_number;
+        // 置顶机制下首个选中者即本设施现任；仅保留满 4 位的有效编号，读残或读取失败留空，避免误撞号豁免
+        const std::string number = read_facility_number(oper);
+        if (number.size() == ActiveFacilityNumberLength) {
+            m_current_facility_number = number;
+        }
+        LogTrace << "current facility number:" << m_current_facility_number << "raw:" << number;
         break;
     }
 }
@@ -1286,7 +1289,7 @@ bool asst::InfrastAbstractTask::stationed_in_production_facility(const infrast::
         facility_name == "B104" || facility_name == "B204" || facility_name == "B304" || facility_name == "B401";
     const bool stationed = (!facility_name.empty() && !is_dorm) || oper.doing == infrast::Doing::Working;
     if (stationed) {
-        LogTrace << "operator stationed in" << facility_name;
+        LogTrace << "operator stationed in" << (facility_name.empty() ? "<working>" : facility_name);
     }
     return stationed;
 }

@@ -161,14 +161,14 @@ protected:
     /// 调用，声明本流程需要看到包括在班干员在内的完整列表
     bool ensure_notstationed_filter_off();
     /// @brief 采样当前设施的驻扎编号：游戏会把已进驻本设施的干员置顶且选中，
-    /// 识别列表页首个选中态干员的驻扎编号存入 m_current_facility_number，供
-    /// 编号排除判定豁免本设施现任（设施编号随用户基建布局而变，不可写死）；
-    /// 无选中干员（本设施无驻员）时编号为空，本来也没有需要豁免的人
+    /// 识别列表页首个选中态干员的驻扎编号（仅保留满 4 位的有效编号，如 B105/B405）存入
+    /// m_current_facility_number，供编号排除判定豁免本设施现任（设施编号随用户基建布局而变，不可写死）；
+    /// 无选中干员或编号读残时留空，按未采到处理，避免与他设施残缺编号撞号误豁免
     void detect_current_facility_number();
     /// @brief 干员驻扎栏是否为其他生产设施：未采到本设施编号时对 Doing::Working 直接短路排除；
     /// 否则读驻扎栏并剔除非 B/F/数字字符，匹配本设施编号时豁免（现任连任候选，见
     /// detect_current_facility_number），其余非宿舍编号或编号漏读但带 Doing::Working 时为 true；
-    /// 未进驻与宿舍编号（B104/B204/B304/B401）为 false，宿舍中回满心情的干员保持可选。
+    /// 未进驻与宿舍编号（B104/B204/B304/B401）且未带 Doing::Working 时为 false，宿舍中回满心情的干员保持可选。
     /// 与宿舍信赖补位的 ｢长度 < ActiveFacilityNumberLength｣ 判定不同：信赖补位连
     /// 宿舍编号也按已进驻处理（不拉其他宿舍休息中的干员），此处需保留宿舍候选
     bool stationed_in_production_facility(const infrast::Oper& oper) const;
@@ -210,6 +210,8 @@ protected:
     std::unordered_set<std::string> m_selected_current_room_opers;
     // 当前设施驻扎编号（detect_current_facility_number 采样），空 = 无现任或未采样
     std::string m_current_facility_number;
+    // 基建有效驻扎编号长度（如 B105/B405 均为 4 位），过滤短残缺 OCR 噪声
+    static constexpr size_t ActiveFacilityNumberLength = 4;
     // 筛选选中态探测的帧数与帧间隔：连续多帧无选中态才判定为“全部”，吸收刚进列表页的过场画面
     static constexpr int FilterProbeRetryTimes = 3;
     static constexpr int FilterProbeRetryDelayMs = 200;
