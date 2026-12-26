@@ -112,11 +112,12 @@ Please note that JSON files do not support comments. The comments in this docume
                     {
                         "operators": ["多萝西"], // ("多萝西" = "Dorothy")
                         "candidates": [
-                            // Backup operators, optional. Uses whoever's available until positions filled;
-                            // operators currently working in other facilities are never selected (excluded at selection time);
-                            // those below the base shift-change morale threshold are skipped; dormitories are the
-                            // opposite: operators with full morale are skipped to free the rest slot, and those
-                            // not yet full (including ones resting in this very dormitory) stay selectable
+                            // Optional backup operators fill the remaining slots.
+                            // Operators marked as working are skipped even if they work in this room.
+                            // To assign a specific operator to this room, list them in operators.
+                            // Operators below the base shift-change morale threshold are skipped.
+                            // Dormitories skip operators with full morale to free up beds. Operators
+                            // with less than full morale can still be selected, even if resting here.
                             // Incompatible with autofill=true, i.e., autofill must be false when this array not empty
                             "星源", // ("星源" = "Astgenne")
                             "白面鸮", // ("白面鸮" = "Ptilopsis")
@@ -140,15 +141,13 @@ Please note that JSON files do not support comments. The comments in this docume
                 ],
                 "training": [ // Training Room, configures the trainee slot and the assistant slot
                     {
-                        // Assistant candidates, optional; no assistant is selected when omitted. The
-                        // assistant slot has no eligibility restriction like the trainee slot, so any
-                        // operator can be staffed there; consistent with the generic candidates field,
-                        // candidates currently working in other facilities are never selected (excluded
-                        // at selection time); candidates below the base shift-change morale threshold are
-                        // likewise skipped at selection time with the same semantics as production
-                        // facilities; if no candidate remains, the assistant is kept unchanged; this
-                        // also covers skills of operators working
-                        // in other facilities that need ｢an operator of the same faction staffed in the
+                        // Optional assistant candidates. Omit this field to select no assistant.
+                        // The eligibility requirements for trainees do not apply to assistants.
+                        // As with candidates, operators marked as working are skipped even if
+                        // they work in this training room. The same morale threshold applies as
+                        // in production facilities. If no candidate qualifies, the current assistant
+                        // stays in place. You can use this slot to activate skills in other
+                        // facilities that require ｢an operator of the same faction staffed in the
                         // base for higher efficiency｣ (put one matching-faction operator in operatorsA).
                         // Naming requirements as in operators (on non-CN clients the simplified Chinese
                         // name must be used; recognized names are normalized to simplified Chinese
