@@ -24,6 +24,7 @@ std::optional<std::unordered_map<std::string, std::string>>
 // user_data 指向 make_webgpu_provider_options 的返回值，生命周期需覆盖会话创建。
 bool configure_webgpu_session(OrtSessionOptions* session_options, void* user_data);
 
-// 检查已创建的 WebGPU Dawn 设备是否已丢失或被系统移除；失效时抛出 GpuDeviceRemovedException。
+// 检查已创建的 WebGPU Dawn 设备是否已丢失或被系统移除；selector 为空时检查全部已创建上下文，失效时抛出
+// GpuDeviceRemovedException。
 void throw_if_webgpu_device_lost(const GpuDeviceSelector* selector = nullptr);
 } // namespace asst

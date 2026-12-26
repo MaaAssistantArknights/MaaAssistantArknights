@@ -550,7 +550,10 @@ public abstract class GpuOption
 
             if (option is SpecificGpuOption specific)
             {
-                return FindMatchingSpecificGpu(options, specific.InstancePath, specific.GpuInfo.Description) ?? option;
+                var fallbackDescription = string.IsNullOrEmpty(specific.InstancePath)
+                    ? specific.GpuInfo.Description
+                    : null;
+                return FindMatchingSpecificGpu(options, specific.InstancePath, fallbackDescription) ?? option;
             }
         }
         catch (Exception ex)

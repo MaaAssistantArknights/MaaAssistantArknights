@@ -69,7 +69,7 @@ struct DawnContext
 
     dawn::native::Instance instance;
     WGPUDevice device = nullptr;
-    DawnLossState* loss_state = nullptr;
+    std::shared_ptr<DawnLossState> loss_state;
 #ifdef _WIN32
     Microsoft::WRL::ComPtr<ID3D12Device> d3d12_device;
 #endif
@@ -84,13 +84,14 @@ std::unordered_map<std::string, std::shared_ptr<DawnContext>>& context_map()
     return *contexts;
 }
 
-DawnLossState* allocate_loss_state()
+std::shared_ptr<DawnLossState> allocate_loss_state()
 {
     static std::mutex states_mutex;
-    static auto* states = new std::vector<std::unique_ptr<DawnLossState>>();
+    static auto* states = new std::vector<std::shared_ptr<DawnLossState>>();
     std::lock_guard lock(states_mutex);
-    states->emplace_back(std::make_unique<DawnLossState>());
-    return states->back().get();
+    auto state = std::make_shared<DawnLossState>();
+    states->emplace_back(state);
+    return state;
 }
 
 std::string_view to_string_view(WGPUStringView view) noexcept
@@ -147,12 +148,12 @@ void on_webgpu_device_lost(
     }
 }
 
-WGPUDeviceLostCallbackInfo make_device_lost_callback_info(DawnLossState* loss_state) noexcept
+WGPUDeviceLostCallbackInfo make_device_lost_callback_info(const std::shared_ptr<DawnLossState>& loss_state) noexcept
 {
     WGPUDeviceLostCallbackInfo info = WGPU_DEVICE_LOST_CALLBACK_INFO_INIT;
     info.mode = WGPUCallbackMode_AllowSpontaneous;
     info.callback = &on_webgpu_device_lost;
-    info.userdata1 = loss_state;
+    info.userdata1 = loss_state.get();
     return info;
 }
 
@@ -249,7 +250,7 @@ std::shared_ptr<DawnContext> create_context(const GpuDeviceSelector& selector, i
         required_limits.maxComputeWorkgroupSizeZ = adapter_limits.maxComputeWorkgroupSizeZ;
     }
 
-    DawnLossState* loss_state = allocate_loss_state();
+    auto loss_state = allocate_loss_state();
     WGPUDeviceDescriptor device_descriptor = WGPU_DEVICE_DESCRIPTOR_INIT;
     device_descriptor.requiredFeatureCount = features.size();
     device_descriptor.requiredFeatures = features.data();
@@ -271,7 +272,7 @@ std::shared_ptr<DawnContext> create_context(const GpuDeviceSelector& selector, i
         return nullptr;
     }
 
-    context->loss_state = loss_state;
+    context->loss_state = std::move(loss_state);
 #ifdef _WIN32
     // dawn::native::d3d12::GetD3D12Device 内部无运行时后端类型检查，仅对 D3D12 适配器调用。
     if (has_adapter_info && adapter_info.backendType == wgpu::BackendType::D3D12) {
@@ -327,8 +328,8 @@ std::vector<std::shared_ptr<DawnContext>> snapshot_contexts(const GpuDeviceSelec
         const auto key = context_key(*selector, selector->device_id());
         if (auto iter = contexts.find(key); iter != contexts.end()) {
             result.emplace_back(iter->second);
-            return result;
         }
+        return result;
     }
 
     result.reserve(contexts.size());
