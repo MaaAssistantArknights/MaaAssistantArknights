@@ -35,6 +35,8 @@ bool asst::OnnxSessions::load(const std::filesystem::path& path)
         }
         else {
             m_sessions.erase(name);
+            m_webgpu_sessions.erase(name);
+            m_webgpu_active.store(!m_webgpu_sessions.empty(), std::memory_order_release);
         }
     }
 
@@ -79,7 +81,11 @@ void asst::OnnxSessions::warmup_locked(const std::string& name)
     };
 
     try {
-        run(get_or_create(name));
+        auto& session = get_or_create(name);
+        if (m_webgpu_sessions.contains(name)) {
+            throw_if_webgpu_device_lost(m_gpu_selector ? &*m_gpu_selector : nullptr);
+        }
+        run(session);
         Log.info(__FUNCTION__, "| warmed up", name);
         return;
     }
@@ -95,10 +101,14 @@ void asst::OnnxSessions::warmup_locked(const std::string& name)
 
     Log.error(__FUNCTION__, "WebGPU warmup failed for", name, "; falling back to CPU mode");
     m_sessions.erase(name);
+    m_webgpu_sessions.erase(name);
     reset_session_options();
     m_gpu_selector = std::nullopt;
     gpu_enabled = false;
     gpu_options_initialized = false;
+    m_options_use_webgpu = false;
+    // 若先前已有其他模型在 WebGPU 上建好会话，保留检测标志使这些会话仍受失效保护。
+    m_webgpu_active.store(!m_webgpu_sessions.empty(), std::memory_order_release);
 
     try {
         const auto created = m_sessions.emplace(name, Ort::Session(m_env, m_model_paths.at(name).c_str(), m_options));
@@ -129,6 +139,10 @@ Ort::Session& asst::OnnxSessions::get_or_create(const std::string& name)
     Log.info(__FUNCTION__, "lazy load", name);
     try {
         m_sessions.emplace(name, Ort::Session(m_env, m_model_paths.at(name).c_str(), m_options));
+        if (m_options_use_webgpu) {
+            m_webgpu_sessions.insert(name);
+            m_webgpu_active.store(true, std::memory_order_release);
+        }
     }
     catch (const Ort::Exception& ex) {
         // GPU 后端的初始化错误（例如 WebGPU EP）可能到建 session 时才暴露，退回 CPU 重试一次
@@ -142,20 +156,41 @@ Ort::Session& asst::OnnxSessions::get_or_create(const std::string& name)
         m_gpu_selector = std::nullopt;
         gpu_enabled = false;
         gpu_options_initialized = false;
+        m_options_use_webgpu = false;
+        m_webgpu_active.store(!m_webgpu_sessions.empty(), std::memory_order_release);
         m_sessions.emplace(name, Ort::Session(m_env, m_model_paths.at(name).c_str(), m_options));
     }
 
     return m_sessions.at(name);
 }
 
+void asst::OnnxSessions::check_device_ready(const std::string& name) const
+{
+    if (!m_webgpu_active.load(std::memory_order_acquire)) {
+        return;
+    }
+
+    std::optional<GpuDeviceSelector> selector;
+    {
+        std::lock_guard lock(m_mutex);
+        if (name.empty() ? m_webgpu_sessions.empty() : !m_webgpu_sessions.contains(name)) {
+            return;
+        }
+        selector = m_gpu_selector;
+    }
+    throw_if_webgpu_device_lost(selector ? &*selector : nullptr);
+}
+
 Ort::Session& asst::OnnxSessions::get(const std::string& name)
 {
+    check_device_ready(name);
     std::lock_guard lock(m_mutex);
     return get_or_create(name);
 }
 
 Ort::Session& asst::OnnxSessions::acquire(const std::string& name)
 {
+    check_device_ready(name);
     std::lock_guard lock(m_mutex);
     Ort::Session& session = get_or_create(name);
     ++m_session_users[name];
@@ -175,6 +210,8 @@ void asst::OnnxSessions::release(const std::string& name)
         if (m_pending_reload.erase(name) > 0) {
             // 持有期间模型路径变化过，最后一个引用释放后销毁旧会话，下次 acquire 按新路径重建
             m_sessions.erase(name);
+            m_webgpu_sessions.erase(name);
+            m_webgpu_active.store(!m_webgpu_sessions.empty(), std::memory_order_release);
             Log.info(__FUNCTION__, "stale session destroyed after last release", name);
         }
         Log.info(__FUNCTION__, "released", name);
@@ -225,6 +262,9 @@ bool asst::OnnxSessions::use_cpu_locked()
     m_gpu_selector = std::nullopt;
     gpu_enabled = false;
     gpu_options_initialized = false;
+    m_options_use_webgpu = false;
+    m_webgpu_sessions.clear();
+    m_webgpu_active.store(false, std::memory_order_release);
     return true;
 }
 
@@ -253,6 +293,9 @@ bool asst::OnnxSessions::use_gpu_locked(GpuDeviceSelector selector)
     m_gpu_selector = std::move(selector);
     gpu_enabled = true;
     gpu_options_initialized = false;
+    m_options_use_webgpu = false;
+    m_webgpu_sessions.clear();
+    m_webgpu_active.store(false, std::memory_order_release);
     return true;
 }
 
@@ -377,6 +420,7 @@ bool asst::OnnxSessions::initialize_gpu_options()
     }
 
     gpu_options_initialized = true;
+    m_options_use_webgpu = backend == InferenceBackend::WebGPU;
     return true;
 }
 

@@ -187,26 +187,26 @@ bool asst::RoguelikeTask::run()
         m_run_started = false;
     };
 
-    if (use_blackflow_map) {
-        std::string error;
-        if (!m_blackflow_map_source_ptr->prepare(&error)) {
-            Log.error("BlackFlow map perception preparation failed:", error);
-            if (m_blackflow_session_ptr != nullptr) {
-                m_blackflow_session_ptr->fail(
-                    "perception_port_missing",
-                    error.empty() ? "BlackFlow map recognition component failed to initialize" : error,
-                    blackflow::FailureDisposition::StopTask);
-                if (m_blackflow_session_ptr->claim_result_report()) {
-                    auto info = basic_info_with_what("BlackFlowStrategyResult");
-                    info["details"] = m_blackflow_session_ptr->result()->to_json();
-                    callback(AsstMsg::SubTaskExtraInfo, info);
-                }
-            }
-            finish_run();
-            return false;
-        }
-    }
     try {
+        if (use_blackflow_map) {
+            std::string error;
+            if (!m_blackflow_map_source_ptr->prepare(&error)) {
+                Log.error("BlackFlow map perception preparation failed:", error);
+                if (m_blackflow_session_ptr != nullptr) {
+                    m_blackflow_session_ptr->fail(
+                        "perception_port_missing",
+                        error.empty() ? "BlackFlow map recognition component failed to initialize" : error,
+                        blackflow::FailureDisposition::StopTask);
+                    if (m_blackflow_session_ptr->claim_result_report()) {
+                        auto info = basic_info_with_what("BlackFlowStrategyResult");
+                        info["details"] = m_blackflow_session_ptr->result()->to_json();
+                        callback(AsstMsg::SubTaskExtraInfo, info);
+                    }
+                }
+                finish_run();
+                return false;
+            }
+        }
         const bool result = InterfaceTask::run();
         finish_run();
         return result;
