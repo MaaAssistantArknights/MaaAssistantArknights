@@ -41,6 +41,7 @@ public static class LocalizationKeyExtensions
         InfrastRoomType.Dorm => "Infrast.Room.Dorm",
         InfrastRoomType.Processing => "Infrast.Room.Processing",
         InfrastRoomType.Training => "Infrast.Room.Training",
+        InfrastRoomType.Activity => "Infrast.Room.Activity",
         InfrastRoomType.AssistantChange => "Infrast.Room.AssistantChange",
         _ => roomType.ToString(),
     };
