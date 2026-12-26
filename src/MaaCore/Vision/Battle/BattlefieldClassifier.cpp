@@ -49,6 +49,10 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
     Rect roi = Rect(m_base_point.x, m_base_point.y, 0, 0).move(skill_roi_move);
 
     cv::Mat image = make_roi(m_image, correct_rect(roi, m_image));
+    if (image.empty()) {
+        LogError << __FUNCTION__ << "empty skill_ready roi:" << roi;
+        return SkillReadyResult { .rect = roi, .base_point = m_base_point };
+    }
 
     // 1. 图像大小调整(推理慢可不做)
     cv::Mat resized_image;
@@ -76,6 +80,22 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
         }
     }
 
+    SkillReadyResult::Raw raw_results {};
+#ifdef __ANDROID__
+    auto ncnn_out = OnnxSessions::get_instance().run(
+        "skill_ready_cls",
+        {
+            .chw_data = input.data(),
+            .channels = cropped_image.channels(),
+            .width = cropped_image.cols,
+            .height = cropped_image.rows,
+        });
+    if (!ncnn_out || ncnn_out->data.size() < raw_results.size()) {
+        LogError << __FUNCTION__ << "skill_ready_cls ncnn inference failed";
+        return SkillReadyResult { .rect = roi, .base_point = m_base_point };
+    }
+    std::copy_n(ncnn_out->data.begin(), raw_results.size(), raw_results.begin());
+#else
     auto memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
     constexpr int64_t batch_size = 1;
 
@@ -90,7 +110,6 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
         input_shape.data(),
         input_shape.size());
 
-    SkillReadyResult::Raw raw_results;
     std::array<int64_t, 2> output_shape { batch_size, SkillReadyResult::ClsSize };
     Ort::Value output_tensor = Ort::Value::CreateTensor<float>(
         memory_info,
@@ -111,6 +130,7 @@ BattlefieldClassifier::SkillReadyResult BattlefieldClassifier::skill_ready_analy
         OnnxSessions::get_instance().check_device_ready("skill_ready_cls");
         throw;
     }
+#endif
     Log.info(__FUNCTION__, "raw results:", raw_results);
 
     SkillReadyResult::Prob prob = softmax(raw_results);
@@ -232,8 +252,42 @@ BattlefieldClassifier::DeployDirectionResult BattlefieldClassifier::deploy_direc
     Rect roi = Rect(m_base_point.x, m_base_point.y, 0, 0).move(roi_move);
 
     cv::Mat image = make_roi(m_image, correct_rect(roi, m_image));
+    if (image.empty()) {
+        LogError << __FUNCTION__ << "empty deploy_direction roi:" << roi;
+        return DeployDirectionResult {
+            .direction = battle::DeployDirection::None,
+            .rect = roi,
+            .base_point = m_base_point,
+        };
+    }
+#ifdef __ANDROID__
+    constexpr int kDeployInputSize = 96;
+    if (image.cols != kDeployInputSize || image.rows != kDeployInputSize) {
+        cv::resize(image, image, cv::Size(kDeployInputSize, kDeployInputSize), 0.0, 0.0, cv::INTER_LINEAR);
+    }
+#endif
     std::vector<float> input = image_to_tensor(image);
 
+    DeployDirectionResult::Raw raw_results {};
+#ifdef __ANDROID__
+    auto ncnn_out = OnnxSessions::get_instance().run(
+        "deploy_direction_cls",
+        {
+            .chw_data = input.data(),
+            .channels = image.channels(),
+            .width = image.cols,
+            .height = image.rows,
+        });
+    if (!ncnn_out || ncnn_out->data.size() < raw_results.size()) {
+        LogError << __FUNCTION__ << "deploy_direction_cls ncnn inference failed";
+        return DeployDirectionResult {
+            .direction = battle::DeployDirection::None,
+            .rect = roi,
+            .base_point = m_base_point,
+        };
+    }
+    std::copy_n(ncnn_out->data.begin(), raw_results.size(), raw_results.begin());
+#else
     auto memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
     constexpr int64_t batch_size = 1;
     std::array<int64_t, 4> input_shape { batch_size, image.channels(), image.cols, image.rows };
@@ -245,7 +299,6 @@ BattlefieldClassifier::DeployDirectionResult BattlefieldClassifier::deploy_direc
         input_shape.data(),
         input_shape.size());
 
-    DeployDirectionResult::Raw raw_results;
     std::array<int64_t, 2> output_shape { batch_size, DeployDirectionResult::ClsSize };
     Ort::Value output_tensor = Ort::Value::CreateTensor<float>(
         memory_info,
@@ -267,6 +320,7 @@ BattlefieldClassifier::DeployDirectionResult BattlefieldClassifier::deploy_direc
         OnnxSessions::get_instance().check_device_ready("deploy_direction_cls");
         throw;
     }
+#endif
     Log.info(__FUNCTION__, "raw result:", raw_results);
 
     DeployDirectionResult::Prob prob = softmax(raw_results);

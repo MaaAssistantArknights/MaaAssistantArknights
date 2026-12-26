@@ -20,6 +20,11 @@ if(INSTALL_FLATTEN)
     set(MaaCore_install_flatten_args RUNTIME DESTINATION . LIBRARY DESTINATION . PUBLIC_HEADER DESTINATION .)
 endif()
 
+# Android 端统一使用 ncnn 推理，MaaDeps 的 Android 包不含 fastdeploy 与 onnxruntime
+if(ANDROID)
+    set(MAAUTILS_FIND_ORT OFF)
+endif()
+
 include(src/MaaUtils/MaaUtils.cmake)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/modules")
 include(${PROJECT_SOURCE_DIR}/cmake/config.cmake)
@@ -64,8 +69,8 @@ endif()
 
 if(INSTALL_RESOURCE)
     if(ANDROID)
-        # Android OCR 用 ncnn，以 resource_android/ 替换 PP-OCR 的 onnx
-        install(DIRECTORY resource DESTINATION . REGEX "/(det|rec)/inference\\.onnx$" EXCLUDE)
+        # Android 推理统一用 ncnn，以 resource_android/ 替换全部 onnx 模型
+        install(DIRECTORY resource DESTINATION . REGEX "/((det|rec)/inference|onnx/[^/]+)\\.onnx$" EXCLUDE)
         install(DIRECTORY resource_android/ DESTINATION resource)
     else()
         install(DIRECTORY resource DESTINATION .)
