@@ -118,6 +118,19 @@ public:
         return battle::LocationType::Invalid;
     }
 
+    // 优先按子职业推导实际可部署位置，未覆盖或非干员条目回退到 battle_data.json 中的 position
+    battle::LocationType get_deploy_location_type(battle::Role role, const std::string& name) const
+    {
+        if (const auto& props = find_first_oper(role, name, true); props != nullptr) {
+            if (const auto sub_loc = battle::get_subrole_deploy_location(props->sub_role);
+                sub_loc != battle::LocationType::Invalid) {
+                return sub_loc;
+            }
+            return props->location_type;
+        }
+        return battle::LocationType::Invalid;
+    }
+
     static inline const battle::AttackRange& EmptyRange { { 0, 0 } };
 
     const battle::AttackRange& get_range(battle::Role role, const std::string& name, size_t index) const
