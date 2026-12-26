@@ -101,10 +101,20 @@
                     IsReadOnly="{Binding IsCustomInfrastFileReadOnly}"
                     Text="{Binding CustomInfrastFile}" />
             </StackPanel>
+            <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
+                <controls:TextBlock
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="{DynamicResource Infrast.DroneUsage}" />
+                <controls:TooltipBlock
+                    VerticalAlignment="Center"
+                    TooltipText="{DynamicResource Infrast.Drones.Auto.Tip}"
+                    Visibility="{c:Binding 'UsesOfDrones == &quot;Auto&quot; and InfrastMode != taskQueue_vms:InfrastMode.Custom',
+                                           Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}" />
+            </StackPanel>
             <ComboBox
                 Margin="0,5"
                 d:IsEnabled="True"
-                hc:InfoElement.Title="{DynamicResource Infrast.DroneUsage}"
                 DisplayMemberPath="Display"
                 IsEnabled="{c:Binding 'InfrastMode != taskQueue_vms:InfrastMode.Custom',
                                       Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}"
@@ -168,7 +178,10 @@
                                            Source={x:Static taskQueue_vms:InfrastTaskUserControlModel.Instance}}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsEnabled}" />
+                            <CheckBox
+                                Content="{Binding Name}"
+                                IsChecked="{Binding IsEnabled}"
+                                IsEnabled="{Binding CanToggle}" />
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
@@ -189,7 +202,10 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
-                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsEnabled}" />
+                                <CheckBox
+                                    Content="{Binding Name}"
+                                    IsChecked="{Binding IsEnabled}"
+                                    IsEnabled="{Binding CanToggle}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

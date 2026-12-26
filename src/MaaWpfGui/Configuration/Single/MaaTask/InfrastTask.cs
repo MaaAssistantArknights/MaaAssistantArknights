@@ -143,6 +143,31 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
     public List<RoomInfo> RoomList { get; set; } =
        [.. typeof(InfrastRoomType).GetEnumValues().OfType<InfrastRoomType>().Select<InfrastRoomType, RoomInfo>(i => new(i, true))];
 
+    internal bool RequiresDroneRoom(InfrastRoomType room) =>
+        Mode != InfrastMode.Custom && UsesOfDrones == "Auto" && room is InfrastRoomType.Mfg or InfrastRoomType.Trade;
+
+    internal void EnsureDroneRooms()
+    {
+        if (Mode == InfrastMode.Custom || UsesOfDrones != "Auto")
+        {
+            return;
+        }
+
+        var rooms = RoomList.Select(i => RequiresDroneRoom(i.Room) ? i with { IsEnabled = true } : i).ToList();
+        foreach (var room in new[] { InfrastRoomType.Trade, InfrastRoomType.Mfg })
+        {
+            if (!rooms.Any(i => i.Room == room))
+            {
+                rooms.Add(new RoomInfo(room));
+            }
+        }
+
+        if (!RoomList.SequenceEqual(rooms))
+        {
+            RoomList = rooms;
+        }
+    }
+
     public void OnDeserialized()
     {
         WeeklySchedule ??= Enum.GetValues<DayOfWeek>().ToDictionary(i => i, _ => true);
@@ -154,6 +179,7 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
             RoomList = [.. RoomList.GroupBy(i => i.Room).Select(g => g.First())];
         }
 
+        EnsureDroneRooms();
         if (Mode != InfrastMode.Custom || string.IsNullOrWhiteSpace(Filename) || !File.Exists(Filename))
         {
             return;

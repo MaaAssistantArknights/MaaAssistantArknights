@@ -480,7 +480,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @required  
 要换班的设施。不支持运行中设置。
 <br>
-`mode = 0` 时该数组为启用集合，顺序与重复项不参与调度（换班顺序由算法统一安排）；`mode = 10000` / `20000` 时按数组顺序执行。
+`mode = 0` 时该数组为启用集合，顺序与重复项不参与调度（换班顺序由算法统一安排）；`mode = 10000` / `20000` 时按数组顺序执行。智能分配时两站的执行顺序见 `drones`。
 <br>
 设施名：`Mfg` | `Trade` | `Power` | `Control` | `Reception` | `Office` | `Recycle` | `Dorm` | `Processing` | `Training` | `AssistantChange`  
 :::  
@@ -490,7 +490,13 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @optional  
 无人机用途。`mode = 10000` 时该字段无效。
 <br>
-选项：`_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
+选项：`_NotUse` | `Auto` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`
+<br>
+`Auto` 优先加速龙门币订单，再用剩余无人机加速赤金生产。
+<br>
+`facility` 中只列出一站时仅加速该站，两站都未列出时不使用无人机。常规模式下仅列出 `Trade` 时，仍会巡检制造站以供评分。运行中不能切入或切出 `Auto`，也不能在 `Auto` 下切换模式。
+<br>
+同时启用两站时，`mode = 0` 和 `mode = 20000` 均先处理 `Mfg`，再处理 `Trade`。`mode = 20000` 只取两站各自首次出现的位置，必要时交换位置。首次处理 `Mfg` 时不使用无人机。处理完 `Trade` 后，按顺序回访已识别的赤金生产线，确认产物后尝试加速。若无法确认产物或加速失败，则尝试下一间，成功后停止。  
 :::  
 ::: field threshold  
 @type number  

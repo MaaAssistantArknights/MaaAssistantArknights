@@ -27,6 +27,7 @@ enum class FacilityStep
                    // （自定义基建的菲亚梅塔由 plan 解析时插入的独立临时任务处理，不经过任何 step）
     DormRearrange, // 宿舍重排轮：清空全部宿舍后按心情升序安置低心情干员，剩余位置信赖补位
     MfgInspect,
+    MfgDrones,
     Mfg,
     Trade,
     Power,
@@ -40,7 +41,7 @@ enum class FacilityStep
 };
 
 inline std::optional<std::vector<FacilityStep>>
-    build_facility_plan(FacilityPlanMode mode, const std::vector<std::string>& facilities)
+    build_facility_plan(FacilityPlanMode mode, const std::vector<std::string>& facilities, bool auto_drones = false)
 {
     const auto to_step = [](const std::string& facility) -> std::optional<FacilityStep> {
         if (facility == "Dorm") {
@@ -93,7 +94,23 @@ inline std::optional<std::vector<FacilityStep>>
             if (mode == FacilityPlanMode::Rotation && rotation_skips.contains(facility)) {
                 continue;
             }
-            result.emplace_back(*to_step(facility));
+            const auto step = *to_step(facility);
+            if (mode == FacilityPlanMode::Rotation && auto_drones &&
+                (step == FacilityStep::Mfg || step == FacilityStep::Trade) &&
+                std::ranges::find(result, step) != result.end()) {
+                continue;
+            }
+            result.emplace_back(step);
+        }
+        if (mode == FacilityPlanMode::Rotation && auto_drones) {
+            const auto mfg = std::ranges::find(result, FacilityStep::Mfg);
+            const auto trade = std::ranges::find(result, FacilityStep::Trade);
+            if (mfg != result.end() && trade != result.end()) {
+                if (trade < mfg) {
+                    std::iter_swap(mfg, trade);
+                }
+                result.insert(std::max(mfg, trade) + 1, FacilityStep::MfgDrones);
+            }
         }
         return result;
     }
@@ -121,6 +138,9 @@ inline std::optional<std::vector<FacilityStep>>
     }
     if (enabled.contains("Trade")) {
         result.emplace_back(FacilityStep::Trade);
+        if (auto_drones && enabled.contains("Mfg")) {
+            result.emplace_back(FacilityStep::MfgDrones);
+        }
     }
     if (enabled.contains("Reception")) {
         result.emplace_back(FacilityStep::Reception);
