@@ -70,6 +70,9 @@ jobs:
       - name: Check localization key order
         run: python3 tools/SortLocalizationKeys.py --check
 
+      - name: Check KillAdbOnExit startup regression
+        run: python3 tools/tests/test_kill_adb_on_exit_startup.py
+
       - name: Set tag
         id: set_tag
         run: |
