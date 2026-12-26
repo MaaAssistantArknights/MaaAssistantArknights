@@ -147,7 +147,8 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
 현재 내비게이션을 지원하는 스테이지는 다음과 같음:
 
 - 모든 메인 스토리 스테이지. 스테이지명 끝에 `-NORMAL` 또는 `-HARD`를 추가해 난이도 전환 가능 (10-14장은 표준/재앙, 15장 이후는 일반/험지)
-- 모든 일반 물자 비축 스테이지(용문폐 `CE-1`~`CE-6`, 작전기록 `LS-1`~`LS-6`, 스킬개론 `CA-1`~`CA-5`, 구매증명서 `AP-1`~`AP-5`, 카본 `SK-1`~`SK-5`). 구체적인 번호(예: `CE-5`, `AP-4`)를 입력하면 해당 스테이지만 정확히 실행하며, 접두사만(`CE`, `LS`, `CA`, `AP`, `SK`) 입력하면 개방되어 있고 대리 지휘가 가능한 최고 스테이지를 자동으로 찾음
+- 용문폐, 작전기록 5/6 스테이지. 단, 반드시 `CE-6` / `LS-6`으로 입력해야 함. 6 스테이지를 대리 지휘할 수 없는 경우 MAA가 자동으로 5 스테이지로 전환함
+- 스킬개론, 구매증명서, 카본 제5 스테이지. 반드시 `CA-5` / `AP-5` / `SK-5`로 입력해야 함
 - 모든 칩 스테이지. 반드시 `PR-A-1`과 같이 전체 스테이지 번호를 입력해야 함
 - 섬멸 모드는 다음 입력값을 지원하며, 반드시 대응하는 Value를 사용해야 함:
   - 이번 섬멸 작전: Annihilation
@@ -155,8 +156,8 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
   - 용문 외곽: LungmenOutskirts@Annihilation
   - 용문 시내: LungmenDowntown@Annihilation
 - SideStory의 OF-1 / OF-F3
-- 현재 진행 중인 SS 이벤트의 모든 일반 스테이지(1차 스테이지). 진행 중인 이벤트와 추천 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 클라이언트에 아직 포함되지 않은 신규 이벤트는 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json)의 이벤트 진입 내비게이션을 추가로 로드해야 함
-- 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 해당 이벤트의 모든 일반 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
+- 현재 진행 중인 SS 이벤트의 마지막 3개 스테이지. 지원되는 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 이벤트 스테이지 내비게이션을 위해 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 파일을 추가로 로드해야 함
+- 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 XX-1 ~ XX-9 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
 
 :::  
 ::: field medicine  
@@ -901,7 +902,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 <br>
 `5` - 붕괴 패러다임 파밍; Sami 테마 전용; 전투 중 적을 흘려 붕괴치를 빠르게 누적, 첫 붕괴 패러다임이 `expected_collapsal_paradigms` 목록에 있으면 정지, 아니면 재시작
 <br>
-`6` - 월간 스쿼드 보상 파밍. 현재 스쿼드의 임무에 맞춰 조정하며, `DeployOperator`·`DeployOperatorSummon` 임무는 해당 전투의 배치를 마치면 전투를 포기하고, `ReachThirdFloor` 임무는 3층에 진입하면 탐험을 종료하며(`monthly_squad_check_comms`가 true이고 통신이 모두 해금되지 않은 경우에는 탐험을 계속합니다), Sarkaz 테마에서는 구상으로 전투 노드를 새로고침하지 않습니다. 그 외에는 모드 0과 동일. 월간 스쿼드의 시작 직군과 오퍼레이터는 게임에서 정하므로 `roles`, `core_char_list` 및 이전 형식의 `core_char` 매개변수는 무시됩니다.
+`6` - 월간 스쿼드 보상 파밍. 현재 스쿼드의 임무에 맞춰 조정하며, `DeployOperator`·`DeployOperatorSummon` 임무는 해당 전투의 배치를 마치면 전투를 포기하고, `ReachThirdFloor` 임무는 3층에 진입하면 탐험을 종료하며, Sarkaz 테마에서는 구상으로 전투 노드를 새로고침하지 않습니다. 그 외에는 모드 0과 동일. 월간 스쿼드의 시작 직군과 오퍼레이터는 게임에서 정하므로 `roles`, `core_char_list` 및 이전 형식의 `core_char` 매개변수는 무시됩니다.
 <br>
 `7` - 심층 조사 보상 파밍, 모드 적응 외엔 모드 0과 동일
 <br>
@@ -1842,7 +1843,12 @@ CPU로 OCR 수행. 값은 파싱에 사용되지 않음. 리소스 로드 후 �
 ::: field GpuOCR  
 @type string  
 @optional  
-GPU로 OCR 수행. 값은 GPU 장치 번호(정수)로, Windows에서는 DirectML을 사용하고 다른 플랫폼에서는 CPU로 폴백합니다. 백엔드를 명시적으로 지정할 수도 있습니다: `webgpu:<장치 번호>`(실험적, Windows / macOS / Linux), `directml:<장치 번호>`(Windows 전용). Windows에서는 DirectML에 `luid:<16진수 LUID>`도 사용할 수 있습니다. 리소스 로드 후 전환 불가. 열거값: 2  
+GPU/NPU로 OCR을 수행하며 ONNX 추론 세션에도 사용합니다. 값은 GPU 장치 번호(정수)로, Windows에서는 DirectML을 사용하고 다른 플랫폼에서는 CPU로 폴백합니다. 백엔드를 명시적으로 지정할 수도 있습니다: `webgpu:<장치 번호>`(실험적, Windows / macOS / Linux), `directml:<장치 번호>`(Windows 전용), `openvino:cpu` / `openvino:npu` / `openvino:hybrid`（실험적, Intel CPU / NPU. hybrid는 OCR을 OpenVINO CPU에서, ONNX 세션을 NPU에서 실행하며 NPU가 전체 파이프라인을 가속하지는 않습니다）. Windows에서는 DirectML에 `luid:<16진수 LUID>`도 사용할 수 있습니다. 리소스 로드 후 전환 불가. 열거값: 2 OpenVINO NPU와 Hybrid는 Windows x64에서만 지원하며 Linux x64는 현재 CPU만 지원합니다.  
+:::  
+::: field OpenVINOProbe  
+@type string  
+@optional  
+OpenVINO 장치 사용 가능 여부를 조회합니다. 값은 `cpu`, `npu`, `extension`이며, `extension`은 확장 프로그램 설치 여부만 확인합니다. 조회만 수행하고 현재 추론 백엔드는 변경하지 않습니다. 열거값: 3  
 :::  
 ::::
 
@@ -1901,7 +1907,7 @@ Value
 @type string  
 @default minitouch  
 @optional  
-터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MaaFw를 선택할 경우 `AsstSetConnectionExtras`를 반드시 호출해야 하며, MumuExtras 또는 ModAvdExtras에서 향상된 터치를 활성화하려면 `AsstSetConnectionExtras`를 호출해야 하고 미설정 또는 사용 불가 시 각각 `minitouch` / `maatouch`로 폴백됩니다. 기본값 minitouch. 열거값: 2  
+터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras. 기본값 minitouch. 열거값: 2  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1924,117 +1930,3 @@ AdbLite 사용 여부. 옵션: "0" 끄기, "1" 켜기. 열거값: 4
 클라이언트 종류(게임 채널). 대부분의 연결 설정에서는 필요하지 않습니다. `AsstConnect` / `AsstAsyncConnect` 에 전달하는 `config` 가 연결 단계에서 실행되는 명령에 `[PackageName]` 을 사용할 때만, 연결 전에 `AsstSetInstanceOption(..., ClientType, ...)` 를 호출해 설정해야 합니다. 현재 내장 설정 중에서는 `Androws` 와 `WSA` 의 `displayId` 조회만 이 값에 의존합니다. 이 옵션은 StartUp / CloseDown 등의 작업 파라미터 `client_type` 를 대체하지 않습니다. 열거값: 6  
 :::  
 ::::
-
-### `AsstSetConnectionExtras`
-
-#### 인터페이스 원형
-
-```cpp
-void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
-```
-
-#### 인터페이스 설명
-
-추가 연결 파라미터 설정 (프로세스 레벨)
-
-#### 반환 값
-
-- `void`
-
-#### 파라미터 설명
-
-:::: field-group  
-::: field name  
-@type const char*  
-@required  
-Key  
-:::  
-::: field extras  
-@type const char*  
-@required  
-JSON 값  
-:::  
-::::
-
-##### 키-값 목록
-
-- `MuMuEmulator12`  
-  MuMu 스크린샷 향상 및 터치 향상 파라미터
-
-  [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs) 참고
-
-- `LDPlayer`  
-  LD 스크린샷 향상 파라미터
-
-  [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) 참고
-
-- `ModAVD`  
-  ModAVD 스크린샷 향상 및 터치 파라미터
-
-  [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) 참고
-
-- `ARPS`  
-  ARPS 스크린샷 파라미터
-
-  [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs) 참고
-
-- `MaaFw`  
-  MaaFw 터치 모드 파라미터
-
-  :::: field-group  
-  ::: field control_unit  
-  @type string  
-  @required  
-  제어 유닛 동적 라이브러리명. 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`  
-  :::  
-  ::: field target_is_pc  
-  @type boolean  
-  @default false  
-  @optional  
-  PC 최적화 활성화 (스크린샷 전 마우스를 인식에 영향이 없는 위치로 이동)  
-  :::  
-  ::::
-
-  - `control_unit = MaaAndroidNativeControlUnit`일 때만 유효:
-
-    :::: field-group  
-    ::: field ...  
-    @type object  
-    @required  
-    Android Native 컨트롤러 설정 JSON, [MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate) 참고  
-    :::  
-    ::::
-
-  - `control_unit = MaaLinuxControlUnit`일 때만 유효:
-
-    :::: field-group  
-    ::: field ...  
-    @type object  
-    @required  
-    Linux 컨트롤러 설정 JSON, [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) 참고  
-    :::  
-    ::::
-
-::: info MaaFw 터치 모드와 `AsstConnect`  
-MaaFw 터치 모드의 모든 제어 유닛은 `AsstConnect`에 전달된 파라미터를 무시합니다.  
-:::
-
-<details>
-<summary>Example</summary>
-
-- `MaaLinuxControlUnit`
-
-```cpp
-AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
-AsstSetConnectionExtras("MaaFw",
-    R"({
-        "control_unit": "MaaLinuxControlUnit",
-        "target_is_pc": true,
-        "screencap_method": 1,
-        "input_method": 1,
-        "wlr_socket_path": "/run/user/1000/wayland-1"
-    })");
-AsstConnect(handle, "N/A", "N/A", "N/A");
-```
-
-</details>
