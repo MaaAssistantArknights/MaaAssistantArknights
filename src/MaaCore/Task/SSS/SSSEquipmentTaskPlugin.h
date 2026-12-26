@@ -26,7 +26,7 @@ private:
         Free,
     };
 
-    bool fail();
+    bool fail(const std::string& why, json::object details = {});
     bool is_option_selected(const cv::Mat& image, int index, bool option_a);
     StrategyType recognize_current_strategy();
     StrategyType parse_target_strategy(const std::string& strategy) const;
