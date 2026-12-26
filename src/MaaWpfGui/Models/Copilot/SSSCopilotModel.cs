@@ -101,26 +101,9 @@ public class SSSCopilotModel : CopilotBase
     [JsonProperty("stages")]
     public List<Stage>? Stages { get; set; }
 
-    private static readonly Dictionary<OperatorRole, string[]> _typeAliases = new()
-    {
-        { OperatorRole.Warrior, ["Warrior", "Guard", "近卫"] },
-        { OperatorRole.Pioneer, ["Pioneer", "Vanguard", "先锋"] },
-        { OperatorRole.Medic, ["Medic", "医疗"] },
-        { OperatorRole.Tank, ["Tank", "Defender", "重装", "坦克"] },
-        { OperatorRole.Sniper, ["Sniper", "狙击"] },
-        { OperatorRole.Caster, ["Caster", "术师", "术士", "法师"] },
-        { OperatorRole.Support, ["Support", "Supporter", "辅助", "支援"] },
-        { OperatorRole.Special, ["Special", "Specialist", "特种"] },
-        { OperatorRole.Drone, ["Drone", "Summon", "无人机", "召唤物"] },
-    };
-
-    private static readonly Dictionary<string, OperatorRole> _nameToOperType =
-        _typeAliases.SelectMany(kv => kv.Value.Select(v => new { v, kv.Key }))
-            .ToDictionary(x => x.v, x => x.Key, StringComparer.OrdinalIgnoreCase);
-
     private static string GetLocalizedToolmenName(string key)
     {
-        return _nameToOperType.TryGetValue(key, out var operType)
+        return OperatorRoleConverter.TryParse(key, out var operType) && operType != OperatorRole.Unknown && operType != OperatorRole.Trap
             ? LocalizationHelper.GetString(operType.LocalizationKey())
             : key;
     }
@@ -215,6 +198,7 @@ public class SSSCopilotModel : CopilotBase
     public class Oper
     {
         [JsonProperty("role")]
+        [JsonConverter(typeof(OperatorRoleConverter))]
         public OperatorRole? Role { get; set; }
 
         [JsonProperty("name")]
@@ -250,6 +234,9 @@ public class SSSCopilotModel : CopilotBase
 
         [JsonProperty("count")]
         public int Count { get; set; }
+
+        [JsonProperty("ordered")]
+        public bool? Ordered { get; set; }
 
         [JsonProperty("required")]
         public List<ToolMenPriorityOper>? Required { get; set; }
@@ -400,7 +387,7 @@ public class SSSCopilotModel : CopilotBase
             {
                 if (property.Value.Type == JTokenType.Integer)
                 {
-                    result[property.Name] = new ToolMenCount { Count = property.Value.Value<int>() };
+                    result[property.Name] = new ToolMenCount { Count = Math.Max(0, property.Value.Value<int>()) };
                 }
                 else if (property.Value is JObject countObj)
                 {
@@ -424,9 +411,9 @@ public class SSSCopilotModel : CopilotBase
             foreach (var name in names)
             {
                 var property = obj.Property(name, StringComparison.OrdinalIgnoreCase);
-                if (property?.Type == JTokenType.Integer)
+                if (property?.Value.Type == JTokenType.Integer)
                 {
-                    return property.Value.Value<int>();
+                    return Math.Max(0, property.Value.Value<int>());
                 }
             }
 
