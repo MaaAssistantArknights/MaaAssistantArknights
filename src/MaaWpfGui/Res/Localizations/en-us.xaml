@@ -1417,6 +1417,28 @@ To customize rotation schedules, please use ｢{key=Infrast.Mode.Custom}｣.</sy
     <system:String x:Key="Infrast.Preset.243Time4">243 4 times a day</system:String>
     <system:String x:Key="Infrast.Preset.333Time3">333 3 times a day</system:String>
     <system:String x:Key="Infrast.Preset.UserDefined">User defined</system:String>
+    <system:String x:Key="Infrast.PresetImport.CancelledSummary">Import cancelled · Verified {0}/{1}. Applied changes are retained.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Checked">Precheck passed · {0} queues</system:String>
+    <system:String x:Key="Infrast.PresetImport.Completed">Import complete · {0} queues verified</system:String>
+    <system:String x:Key="Infrast.PresetImport.Deleted">Deleted {0}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Failed">Import failed {0} · Verified {1}/{2}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Invalid">Could not start import. Check the connection, JSON format and fixed operator lists.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Queue">Queue {0}: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.delete">Could not confirm removal of the extra queue. Check the queues in game.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.missing" xml:space="preserve">Some operators were not selected.&#10;File: {0}&#10;Not selected: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.navigation" xml:space="preserve">Could not open or return to the target screen. Check for in-game dialogs.&#10;On screen: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.order" xml:space="preserve">Selection numbers were unclear or the order differed.&#10;File: {0}&#10;Detected: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.product_mismatch" xml:space="preserve">Product or order differs from the file.&#10;File: {0}&#10;Detected: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.product_unknown" xml:space="preserve">Could not verify the product or order.&#10;File: {0}&#10;Detected: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.queue_count">Could not read the number of saved queues in the room.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.queue_gap">An earlier skipped queue has not been created.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.room" xml:space="preserve">Target room not found or not verified.&#10;File: {0}&#10;Detected: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.save">Could not save or reopen the queue. Check the roster in the game.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.verify" xml:space="preserve">Operator roster verification failed.&#10;File: {0}&#10;Detected: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Tip">Import up to three plans in order, overwriting existing queues, creating missing ones and deleting extra trailing queues.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Title">Import preset queues</system:String>
+    <system:String x:Key="Infrast.PresetImport.Warning.dynamic_room">Rooms using candidates, autofill or operator groups were skipped.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Warning.extra_plans">Only the first 3 plans are imported. Additional plans were ignored.</system:String>
     <system:String x:Key="Infrast.Reception.ClueExchange">Conduct Clue Exchange</system:String>
     <system:String x:Key="Infrast.Reception.ClueExchange.Tip" xml:space="preserve">If Clue Exchange cannot be started, all clues on the clue board will be taken off during shift change; otherwise, one-click placement will be used.&#10;The personal clue limit is 10 (including clues already placed in the Reception Room), and placed clues do not count toward duplicate detection.&#10;Pre-placing too many clues may fill the limit while they can neither be one-click sent nor replaced with new ones — only friends picking them up can help.</system:String>
     <system:String x:Key="Infrast.Reception.MessageBoardReceive">Credit collection from message board in Reception Room</system:String>

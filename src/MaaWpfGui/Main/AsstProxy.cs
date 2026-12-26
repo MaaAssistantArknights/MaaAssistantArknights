@@ -67,6 +67,7 @@ using AsstInstanceOptionKey = System.Int32;
 using AsstTaskId = System.Int32;
 
 using FightSetting = MaaWpfGui.ViewModels.UserControl.TaskQueue.FightTaskUserControlModel;
+using LogSplit = MaaWpfGui.ViewModels.UI.TaskQueueViewModel.LogCardSplitMode;
 using ToastNotification = MaaWpfGui.Helper.ToastNotification;
 
 namespace MaaWpfGui.Main;
@@ -1508,6 +1509,8 @@ public class AsstProxy
                 }
         }
 
+        var importTitle = taskChain == "Infrast" && _runningState.Owner == RunOwner.InfrastPresetImport
+            ? LocalizationHelper.GetString("Infrast.PresetImport.Title") : null;
         bool isCopilotTaskChain = taskChain is "Copilot" or "SSSCopilot";
 
         switch (msg)
@@ -1532,7 +1535,7 @@ public class AsstProxy
                     // details.details.error 为 Core 侧 TaskExceptionKind 名，普通识别错误无此字段
                     var exceptionKind = details["details"]?["error"]?.ToString();
                     var task = FindQueueTask(taskId);
-                    var taskName = task?.NameOrTaskType ?? LocalizationHelper.GetString(TaskChainLocalizationKey(taskChain));
+                    var taskName = importTitle ?? task?.NameOrTaskType ?? LocalizationHelper.GetString(TaskChainLocalizationKey(taskChain));
                     taskName += GetMultiChainTaskNameSuffix(task, taskChain, taskId);
                     if (exceptionKind == "GpuDeviceRemoved")
                     {
@@ -1568,7 +1571,7 @@ public class AsstProxy
                 {
                     _taskChainStartTimes[taskId] = Stopwatch.GetTimestamp();
                     var task = FindQueueTask(taskId);
-                    var taskName = task?.NameOrTaskType ?? $"({LocalizationHelper.GetString(TaskChainLocalizationKey(taskChain))})";
+                    var taskName = importTitle ?? task?.NameOrTaskType ?? $"({LocalizationHelper.GetString(TaskChainLocalizationKey(taskChain))})";
                     taskName += GetMultiChainTaskNameSuffix(task, taskChain, taskId);
                     Instances.TaskQueueViewModel.AddLogSection(LocalizationHelper.GetString("Asst.TaskQueue.StartTask") + taskName, decoratePlainText: false);
                     _logger.Information("Start Task Chain: {TaskChain}, Task ID: {TaskId}", taskChain, taskId);
@@ -1595,7 +1598,7 @@ public class AsstProxy
                     {
                         case "Infrast":
                             {
-                                if (task is InfrastTask infrastTask)
+                                if (_runningState.Owner == RunOwner.TaskQueue && task is InfrastTask infrastTask)
                                 {
                                     InfrastTaskUserControlModel.IncreaseCustomInfrastPlanIndex(infrastTask);
                                 }
@@ -1603,7 +1606,7 @@ public class AsstProxy
                             }
                     }
 
-                    var taskName = task?.NameOrTaskType ?? $"({LocalizationHelper.GetString(TaskChainLocalizationKey(taskChain))})";
+                    var taskName = importTitle ?? task?.NameOrTaskType ?? $"({LocalizationHelper.GetString(TaskChainLocalizationKey(taskChain))})";
                     taskName += GetMultiChainTaskNameSuffix(task, taskChain, taskId);
                     completionLog += taskName + taskTimeLog;
                     if (taskChain == "Fight" && FightSetting.SanityReport is not null)
@@ -2884,6 +2887,63 @@ public class AsstProxy
                 }
 
                 break;
+
+            case "InfrastPresetImport" when subTaskDetails is { } preset:
+                {
+                    static string Format(string key, params object?[] values) => LocalizationHelper.GetStringFormat("Infrast.PresetImport." + key, values);
+                    var status = preset["status"]?.ToString();
+                    var reason = preset["reason"]?.ToString();
+                    var facilityKey = preset["facility"]?.ToString();
+                    var roomName = string.IsNullOrEmpty(facilityKey) ? string.Empty : LocalizationHelper.GetString(FacilityLocalizationKey(facilityKey));
+                    var number = (int?)preset["index"] + 1 ?? 0;
+                    var slot = (int?)preset["slot"] ?? 0;
+                    var done = (int?)preset["completed"] ?? 0;
+                    var names = (preset["names"] as JArray)?.Select(n => DataHelper.GetLocalizedCharacterName(n.ToString()) ?? n.ToString());
+                    var target = roomName + (facilityKey is "Mfg" or "Trade" or "Power" ? $" {number}" : string.Empty);
+                    var roomLabel = LocalizationHelper.GetString("Asst.Infrast.ThisFacility") + target;
+                    var location = target + (slot > 0 ? $" · {Format("Queue", slot, string.Empty).TrimEnd(' ', ':', '：')}" : string.Empty);
+                    var queue = Instances.TaskQueueViewModel;
+                    if (status == "checked" && preset["layout"] is JArray layout)
+                    {
+                        queue.AddLog(Format("Checked", preset["total"]), UiLogColor.Info, splitMode: LogSplit.Before);
+                        foreach (var group in layout.GroupBy(r => r[0]?.ToString() switch { "Control" or "Reception" => 0, "Mfg" or "Trade" => 1, _ => 2 }))
+                        {
+                            var lines = group.GroupBy(r => r[0]!.ToString()).SelectMany(g => {
+                                var title = LocalizationHelper.GetString(FacilityLocalizationKey(g.Key));
+                                return group.Key == 1 ? g.Select(r => $"{title} {r[1]} · {r[2]}") : new[] { g.Count() > 1 ? $"{title} ×{g.Count()}" : title };
+                            });
+                            queue.AddLog(string.Join(group.Key == 1 ? "\n" : " · ", lines), UiLogColor.Trace);
+                        }
+                        break;
+                    }
+                    var expected = reason switch {
+                        "room" => target,
+                        "product_mismatch" or "product_unknown" => preset["product"]?.ToString() switch {
+                            "Orundum" => LocalizationHelper.GetString("Infrast.Drones.SyntheticJade") + " (Orundum)",
+                            "LMD" => LocalizationHelper.GetString("Infrast.Drones.Money") + " (LMD)",
+                            var productName => productName,
+                        },
+                        _ => string.Join(", ", names ?? []),
+                    };
+                    var observed = preset["observed"] is JArray { Count: > 0 } seen ? string.Join(", ", seen.Values<string>()) : "—";
+                    var (message, color, split) = status switch {
+                        "warning" => (Format("Warning." + reason), UiLogColor.Warning, LogSplit.None),
+                        "room" => (roomLabel, UiLogColor.Trace, LogSplit.Before),
+                        "deleted" => (Format("Deleted", location), UiLogColor.Warning, LogSplit.None),
+                        "completed" => (Format("Completed", done), UiLogColor.Trace, LogSplit.Both),
+                        "saved" => (Format("Queue", slot, string.Join(", ", names ?? [])), UiLogColor.Trace, LogSplit.None),
+                        "failed" => (Format("Failed", location, done, preset["total"]) + "\n" + Format("Reason." + reason, expected, observed), UiLogColor.Error, LogSplit.None),
+                        "cancelled" => (Format("CancelledSummary", done, preset["total"]) + "\n" + location, UiLogColor.Trace, LogSplit.None),
+                        _ => (string.Empty, UiLogColor.Trace, LogSplit.None),
+                    };
+                    if (message.Length == 0)
+                    {
+                        RunningState.Instance.NotifyOutputActivity();
+                        break;
+                    }
+                    queue.AddLog(message, color, splitMode: split);
+                    break;
+                }
 
             case "CustomInfrastRoomOperators":
                 string nameStr = (subTaskDetails!["names"] ?? new JArray())

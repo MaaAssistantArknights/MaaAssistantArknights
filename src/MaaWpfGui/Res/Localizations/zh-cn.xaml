@@ -1417,6 +1417,28 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Infrast.Preset.243Time4">243 一天 4 换</system:String>
     <system:String x:Key="Infrast.Preset.333Time3">333 一天 3 换</system:String>
     <system:String x:Key="Infrast.Preset.UserDefined">自定义</system:String>
+    <system:String x:Key="Infrast.PresetImport.CancelledSummary">导入已取消 · 已复核 {0}/{1} 条，已生效的改动不会撤销。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Checked">预检通过 · 共 {0} 条队列</system:String>
+    <system:String x:Key="Infrast.PresetImport.Completed">导入完成 · 已复核 {0} 条队列</system:String>
+    <system:String x:Key="Infrast.PresetImport.Deleted">已删除 {0}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Failed">导入失败 {0} · 已复核 {1}/{2} 条</system:String>
+    <system:String x:Key="Infrast.PresetImport.Invalid">导入启动失败：请检查连接、JSON 格式及固定干员名单。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Queue">队列 {0}：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.delete">未能确认多余队列已删除，请检查游戏中的队列。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.missing" xml:space="preserve">未能选齐干员。&#10;文件要求：{0}&#10;未选到：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.navigation" xml:space="preserve">未能进入或返回目标页面，请检查游戏弹窗。&#10;画面文字：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.order" xml:space="preserve">干员选择序号无法确认或顺序不符。&#10;文件要求：{0}&#10;实际识别：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.product_mismatch" xml:space="preserve">产物或订单与配置不符。&#10;文件要求：{0}&#10;实际识别：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.product_unknown" xml:space="preserve">未能确认产物或订单。&#10;文件要求：{0}&#10;实际识别：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.queue_count">无法识别房间内已保存的队列数量。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.queue_gap">目标队列之前存在尚未创建的空槽。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.room" xml:space="preserve">未找到或未能确认目标房间。&#10;文件要求：{0}&#10;实际识别：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.save">保存或重新打开队列失败，请核对游戏中的名单。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.verify" xml:space="preserve">干员名单未通过复核。&#10;文件要求：{0}&#10;实际识别：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Tip">按顺序导入最多 3 个计划，覆盖或补建对应队列，并删除多余的末尾队列。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Title">导入预设队列</system:String>
+    <system:String x:Key="Infrast.PresetImport.Warning.dynamic_room">已跳过含备选干员、自动填充或干员编组的房间。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Warning.extra_plans">仅导入前 3 个计划，后续计划已忽略。</system:String>
     <system:String x:Key="Infrast.Reception.ClueExchange">进行线索交流</system:String>
     <system:String x:Key="Infrast.Reception.ClueExchange.Tip" xml:space="preserve">若无法开启线索交流，换班时会把线索板上的所有线索都取下来；若能开启，则会使用一键放置。&#10;个人线索上限为 10 张（含已放入会客室的线索），且已放入会客室的线索不计入重复判断。&#10;提前放入过多线索可能导致到达上限却无法一键赠送或获取新线索，只能靠好友捞起来。</system:String>
     <system:String x:Key="Infrast.Reception.MessageBoardReceive">会客室信息板收取信用</system:String>

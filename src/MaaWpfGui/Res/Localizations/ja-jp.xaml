@@ -1420,6 +1420,28 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Infrast.Preset.243Time4">243 4周/日</system:String>
     <system:String x:Key="Infrast.Preset.333Time3">333 3周/日</system:String>
     <system:String x:Key="Infrast.Preset.UserDefined">ユーザー定義</system:String>
+    <system:String x:Key="Infrast.PresetImport.CancelledSummary">取り込みをキャンセルしました · 確認済み {0}/{1} 件。適用済みの変更は元に戻りません。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Checked">事前確認完了 · 隊列数 {0}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Completed">取り込み完了 · 確認済み {0} 件</system:String>
+    <system:String x:Key="Infrast.PresetImport.Deleted">削除済み {0}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Failed">取り込み失敗 {0} · 確認済み {1}/{2} 件</system:String>
+    <system:String x:Key="Infrast.PresetImport.Invalid">インポートを開始できません。接続、JSON 形式、固定オペレーター一覧を確認してください。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Queue">隊列 {0}：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.delete">余分なキューの削除を確認できませんでした。ゲーム内のキューを確認してください。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.missing" xml:space="preserve">一部のオペレーターを選択できません。&#10;ファイル：{0}&#10;未選択：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.navigation" xml:space="preserve">画面遷移に失敗しました。ゲーム内のダイアログを確認してください。&#10;画面の文字：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.order" xml:space="preserve">選択番号を読み取れないか、順番が一致しません。&#10;ファイル：{0}&#10;認識結果：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.product_mismatch" xml:space="preserve">製品または受注内容が設定と異なります。&#10;ファイル：{0}&#10;認識結果：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.product_unknown" xml:space="preserve">製品または受注内容を確認できません。&#10;ファイル：{0}&#10;認識結果：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.queue_count">部屋に保存済みのキュー数を認識できませんでした。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.queue_gap">前のスキップした隊列が未作成です。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.room" xml:space="preserve">対象の部屋を特定できません。&#10;ファイル：{0}&#10;認識結果：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.save">隊列の保存または再表示に失敗しました。ゲーム内で確認してください。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.verify" xml:space="preserve">オペレーターの照合に失敗しました。&#10;ファイル：{0}&#10;認識結果：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Tip">先頭の 3 プランまでを順に取り込み、既存の隊列を上書きし、不足分を追加して末尾の余分な隊列を削除します。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Title">プリセットをインポート</system:String>
+    <system:String x:Key="Infrast.PresetImport.Warning.dynamic_room">候補、自動補充、オペレーターグループを使用する部屋はスキップしました。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Warning.extra_plans">最初の 3 プランのみインポートします。以降のプランは無視しました。</system:String>
     <system:String x:Key="Infrast.Reception.ClueExchange">手がかり交換を実施</system:String>
     <system:String x:Key="Infrast.Reception.ClueExchange.Tip" xml:space="preserve">手がかり交換を開始できない場合、シフト交代時に手がかりボード上のすべての手がかりを取り下げます。開始できる場合は一括配置を使用します。&#10;個人の手がかり所持上限は10枚（応接室に配置済みのものを含む）で、配置済みの手がかりは重複判定に含まれません。&#10;事前に多くを配置しすぎると、上限に達したのに一括送信も新しい手がかりの獲得もできなくなります。</system:String>
     <system:String x:Key="Infrast.Reception.MessageBoardReceive">受付室の掲示板からのクレジット収集</system:String>

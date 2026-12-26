@@ -1418,6 +1418,28 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="Infrast.Preset.243Time4">243 1일 4회 교체</system:String>
     <system:String x:Key="Infrast.Preset.333Time3">333 1일 3회 교체</system:String>
     <system:String x:Key="Infrast.Preset.UserDefined">사용자 설정</system:String>
+    <system:String x:Key="Infrast.PresetImport.CancelledSummary">가져오기 취소 · {0}/{1}개 확인 완료. 이미 적용된 변경 사항은 유지됩니다.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Checked">사전 확인 완료 · 대기열 {0}개</system:String>
+    <system:String x:Key="Infrast.PresetImport.Completed">가져오기 완료 · 대기열 {0}개 확인</system:String>
+    <system:String x:Key="Infrast.PresetImport.Deleted">삭제 완료 {0}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Failed">가져오기 실패 {0} · {1}/{2}개 확인 완료</system:String>
+    <system:String x:Key="Infrast.PresetImport.Invalid">가져오기를 시작하지 못했습니다. 연결, JSON 형식 및 고정 오퍼레이터 목록을 확인하세요.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Queue">대기열 {0}: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.delete">초과 대기열 삭제를 확인하지 못했습니다. 게임 내 대기열을 확인하세요.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.missing" xml:space="preserve">일부 오퍼레이터를 선택하지 못했습니다.&#10;파일: {0}&#10;미선택: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.navigation" xml:space="preserve">화면 전환에 실패했습니다. 게임 내 팝업을 확인하세요.&#10;화면 텍스트: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.order" xml:space="preserve">선택 번호를 인식하지 못했거나 순서가 다릅니다.&#10;파일: {0}&#10;인식 결과: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.product_mismatch" xml:space="preserve">생산품 또는 주문이 설정과 다릅니다.&#10;파일: {0}&#10;인식 결과: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.product_unknown" xml:space="preserve">생산품 또는 주문을 확인할 수 없습니다.&#10;파일: {0}&#10;인식 결과: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.queue_count">방에 저장된 대기열 수를 인식할 수 없습니다.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.queue_gap">앞의 건너뛴 대기열이 아직 생성되지 않았습니다.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.room" xml:space="preserve">대상 시설을 찾거나 확인하지 못했습니다.&#10;파일: {0}&#10;인식 결과: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.save">대기열 저장 또는 다시 열기에 실패했습니다. 게임에서 명단을 확인하세요.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.verify" xml:space="preserve">오퍼레이터 명단 확인에 실패했습니다.&#10;파일: {0}&#10;인식 결과: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Tip">최대 3개 계획을 순서대로 가져와 기존 대기열을 덮어쓰고 부족한 대기열을 추가하며 끝에 남는 대기열을 삭제합니다.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Title">프리셋 가져오기</system:String>
+    <system:String x:Key="Infrast.PresetImport.Warning.dynamic_room">후보, 자동 채우기 또는 오퍼레이터 그룹을 사용하는 방은 건너뛰었습니다.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Warning.extra_plans">처음 3개 계획만 가져옵니다. 이후 계획은 무시했습니다.</system:String>
     <system:String x:Key="Infrast.Reception.ClueExchange">단서 공유 진행</system:String>
     <system:String x:Key="Infrast.Reception.ClueExchange.Tip" xml:space="preserve">단서 공유를 개방할 수 없는 경우 교대 시 단서 판의 모든 단서를 회수하며, 개방할 수 있는 경우 일괄 배치를 사용합니다.&#10;개인 단서 보유 한도는 10장(응접실에 배치된 단서 포함)이며, 배치된 단서는 중복 판정에 포함되지 않습니다.&#10;미리 지나치게 많이 배치하면 한도에 도달했는데도 일괄 전달도 새 단서 획득도 할 수 없습니다.</system:String>
     <system:String x:Key="Infrast.Reception.MessageBoardReceive">응접실 게시판에서 크레딧 수집</system:String>
