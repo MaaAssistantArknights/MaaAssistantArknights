@@ -437,8 +437,8 @@ bool asst::InfrastTrainingTask::select_assistant()
     room_config.candidates = origin_config.assistant_names;
     room_config.selected = 0;
     const bool selected = swipe_and_select_custom_opers(false, true);
-    // 全员未命中（拼写错误、未拥有等）时复核对空名单直接放行，选出 0 人仍走空选确认，
-    // 发 CustomInfrastAssistantNotFound 回调与日志便于排查配置，保持现任协助者是设计行为
+    // 全员未命中（拼写错误、未拥有、在其他设施工作或心情低于阈值）时选人阶段未改动界面并直接放行，
+    // 选出 0 人仍走空选确认，发 CustomInfrastAssistantNotFound 回调与日志便于排查配置，保持现任协助者是设计行为
     const bool no_candidate_matched = selected && room_config.selected == 0;
     room_config = origin_config;
 

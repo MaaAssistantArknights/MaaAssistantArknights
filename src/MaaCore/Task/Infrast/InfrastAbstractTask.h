@@ -1,5 +1,6 @@
 #pragma once
 #include <set>
+#include <unordered_set>
 
 #include "Common/AsstInfrastDef.h"
 #include "Common/AsstTypes.h"
@@ -126,6 +127,10 @@ protected:
         bool is_assistant_select = false,
         bool* room_kept_unchanged = nullptr);
     bool select_custom_opers(std::vector<std::string>& partial_result, bool is_dorm_order = false);
+    // 在清空与改动选择之前，扫描列表页已选中的本设施现任干员名存入 m_current_room_opers；
+    // 列表页尚未渲染出任何干员卡时返回 false 且不锁定采样状态，避免未采样先清空丢失现任名单
+    bool sample_current_room_opers();
+    void reset_current_room_opers() noexcept;
     /// 阶段二选人：ALL 列表前几页未收尾的剩余目标按职业分桶定位。必选层桶内找齐即切下一桶，
     /// 连续两页识别不变时回切页签重置滚动重试一轮；备选层在必选层之后按空位补人，补满即停，
     /// 第一遍扫完全部桶仍有空位时，对到底未命中的备选桶统一重扫一轮兜住偶发漏识别；
@@ -156,14 +161,14 @@ protected:
     /// 调用，声明本流程需要看到包括在班干员在内的完整列表
     bool ensure_notstationed_filter_off();
     /// @brief 采样当前设施的驻扎编号：游戏会把已进驻本设施的干员置顶且选中，
-    /// 识别列表页首个选中态干员的驻扎编号存入 m_current_facility_number，供
-    /// 编号排除判定豁免本设施现任（设施编号随用户基建布局而变，不可写死）；
-    /// 无选中干员（本设施无驻员）时编号为空，本来也没有需要豁免的人
+    /// 识别列表页首个选中态干员的驻扎编号（仅保留满 4 位的有效编号，如 B105/B405）存入
+    /// m_current_facility_number，供编号排除判定豁免本设施现任（设施编号随用户基建布局而变，不可写死）；
+    /// 无选中干员或编号读残时留空，按未采到处理，避免与他设施残缺编号撞号误豁免
     void detect_current_facility_number();
-    /// @brief 干员驻扎栏是否为生产设施编号：OCR 驻扎栏并剔除非 B/F/数字字符后，
-    /// 剩余编号非空、不属于宿舍编号（B104/B204/B304/B401）、且不等于本设施编号
-    /// （现任连任候选，见 detect_current_facility_number）时为 true，选人时应跳过；
-    /// 识别不出（未进驻）与宿舍编号为 false，宿舍中回满心情的干员保持可选。
+    /// @brief 干员驻扎栏是否为其他生产设施：未采到本设施编号时对 Doing::Working 直接短路排除；
+    /// 否则读驻扎栏并剔除非 B/F/数字字符，匹配本设施编号时豁免（现任连任候选，见
+    /// detect_current_facility_number），其余非宿舍编号或编号漏读但带 Doing::Working 时为 true；
+    /// 未进驻与宿舍编号（B104/B204/B304/B401）且未带 Doing::Working 时为 false，宿舍中回满心情的干员保持可选。
     /// 与宿舍信赖补位的 ｢长度 < ActiveFacilityNumberLength｣ 判定不同：信赖补位连
     /// 宿舍编号也按已进驻处理（不拉其他宿舍休息中的干员），此处需保留宿舍候选
     bool stationed_in_production_facility(const infrast::Oper& oper) const;
@@ -191,11 +196,28 @@ protected:
     // 最近一轮选人中因心情不满足设施要求而被跳过的候补名（生产类低于阈值、宿舍不低于阈值），
     // 生命周期同上，供保持原样回调区分 ｢心情不足｣ 与其他不可用原因
     std::vector<std::string> m_low_mood_excluded_candidates;
+    // 当前房间进房首次采样到的本设施现任干员名，供自定义候补选人豁免本设施现任的在班标记；
+    // m_current_room_opers_sampled 区分 ｢空房已采得空集｣ 与 ｢尚未采样｣，首次采样成功后锁定供重试轮复用，
+    // 离开房间或房间序号变化时由 reset_current_room_opers 清空
+    std::unordered_set<std::string> m_current_room_opers;
+    bool m_current_room_opers_sampled = false;
+    int m_current_room_opers_facility_index = -1;
+    // 本轮自定义选人中实际选中的干员名，每轮清空；用于避免重复配置或编组与候补交集导致重复计数，
+    // 以及 sort 重排时仅按配置顺序点选本轮实际选中的干员
+    std::unordered_set<std::string> m_selected_custom_opers;
+    // 本轮自定义候补选人实际选中的本设施现任干员名，每轮清空；复核只豁免本集合，
+    // 防止单人设施不清空时点击替换失效导致原现任静默通过复核
+    std::unordered_set<std::string> m_selected_current_room_opers;
     // 当前设施驻扎编号（detect_current_facility_number 采样），空 = 无现任或未采样
     std::string m_current_facility_number;
+    // 基建有效驻扎编号长度（如 B105/B405 均为 4 位），过滤短残缺 OCR 噪声
+    static constexpr size_t ActiveFacilityNumberLength = 4;
     // 筛选选中态探测的帧数与帧间隔：连续多帧无选中态才判定为“全部”，吸收刚进列表页的过场画面
     static constexpr int FilterProbeRetryTimes = 3;
     static constexpr int FilterProbeRetryDelayMs = 200;
+    // 进房现任采样的重试次数与间隔，吸收刚进入干员列表页时的短暂过场动画
+    static constexpr int CurrentRoomSampleRetryTimes = 3;
+    static constexpr int CurrentRoomSampleRetryDelayMs = 300;
     // 阶段一（ALL 列表）最多扫描的页数（含首屏页，滑动次数比其少一），超出后剩余目标交给
     // select_custom_opers_by_role 按职业分桶定位；头部高效率点名干员聚集在前两页，扫过仍未命中的
     // 目标走职业分桶定位不慢于继续翻页，无技能沉底的名单（体系干员、宿舍挂件）则免于整段无效翻页
