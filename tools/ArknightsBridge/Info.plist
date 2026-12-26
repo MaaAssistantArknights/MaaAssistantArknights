@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.arknights.MaaBridge</string>
+    <key>CFBundleName</key><string>方舟直连</string>
+    <key>CFBundleDisplayName</key><string>方舟直连</string>
+    <key>CFBundleExecutable</key><string>ArknightsBridge</string>
+    <key>CFBundleIconFile</key><string>Bridge.icns</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSScreenCaptureUsageDescription</key><string>读取国服《明日方舟》窗口，供你预览和本机 MAA 识别游戏画面。</string>
+</dict>
+</plist>
