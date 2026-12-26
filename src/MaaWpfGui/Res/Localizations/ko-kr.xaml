@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
 
     <system:String x:Key="About.Github">소스 코드: GitHub</system:String>
     <system:String x:Key="About.QqChannel">QQ 채널</system:String>
@@ -2435,6 +2435,7 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Task.SwitchTheme">테마 변경</system:String>
     <system:String x:Key="TaskQueue.Task.UserDataUpdate">사용자 데이터 업데이트</system:String>
     <system:String x:Key="TaskQueue.Task.WakeUp">로그인</system:String>
+    <system:String x:Key="TaskQueue.Task.WorkshopMaintain">가공소 재고 유지</system:String>
     <system:String x:Key="TaskQueue.TaskAppend.Skip">{0}: {1} 작업 스킵</system:String>
     <system:String x:Key="TaskQueue.TaskCopied">작업 복사: {0}</system:String>
     <system:String x:Key="TaskQueue.TaskCopyFailed">작업 복사 실패</system:String>
@@ -2458,6 +2459,55 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.UserDataUpdate.Weekly">매주</system:String>
     <system:String x:Key="TaskQueue.WaitAndStop">대기 &amp; 중지</system:String>
     <system:String x:Key="TaskQueue.Waiting">전투가 끝나기를 기다리며……</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AddOperator">오퍼레이터 추가</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">추가</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AllEnough">모든 재료 재고가 목표에 도달하여 제작할 것이 없습니다</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AnyEliteMaterial">모든 엘리트 재료</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.BonusUpTo">최대 {0}%</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">비우기</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupAfterCraft">합성 후 처리</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupBehavior">작업 동작</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupOperator">사용 가능한 합성 오퍼레이터</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupPlans">가공 계획</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupReserve">재료 보존 수량</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">설정된 플랜이 없습니다</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorAuto">자동 (최적 오퍼레이터)</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorDragTip">드래그하여 순서 변경</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorHint">부산물 상승률 90% 이상 오퍼레이터만 선택 가능(고정): 호른(정2), 니엔(정0), 판틴(정1), 스테인리스(정2), 차비(정2), 머드락(정2), 아프리스(정2), 토디(정2), 브랜치(정2), 아오스타(정2). 판틴/스테인리스는 숙소별 조건 오퍼레이터 1명당 +5%, 4개 숙소 최대 100%.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorHint2">드래그로 순서 변경, 필요 없으면 삭제. 니엔/판틴/스테인리스는 품질 범위 선택 가능, 나머지는 스킬 문구의 재료로 제한.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorRejectedLog">{0}이(가) {1}에 {2}% 상승으로 요구치 {3}% 미달, 건너뜀</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorTip">합성에 사용할 오퍼레이터를 선택합니다. 모두 비우면 최적 오퍼레이터를 자동 선택합니다</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorWhitelist">사용 가능한 합성 오퍼레이터(효율 상위만)</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}: 작업 추가 실패</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed2">제작소 재고 유지 작업 추가 실패</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanDragTip">드래그로 제작 우선순위 변경</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}: {1} 충분 {2}/{3}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnoughMood">#{0}: {1} 재고가 이미 목표({2}/{3})이지만 오퍼레이터 기분이 소진될 때까지 계속 제작합니다</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}: {1} 부족 {2}/{3}, 합성 {4}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInvalid">#{0}: 재료 미선택 또는 목표 수량이 0</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Preset">프리셋</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetBlueRock">고원암 ×100</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold">금 재료 ×10</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold15">금 재료 ×15</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold20">금 재료 ×20</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple">보라 재료 ×20</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple30">보라 재료 ×30</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple40">보라 재료 ×40</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeBeforeVariable">판틴/스테인리스 사용 전 오퍼레이터 해제 및 숙소 재배치</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeBeforeVariable.Tip">판틴/스테인리스 차례가 되면 먼저 가공소 오퍼레이터를 해제하고 기지 교대의 숙소 라운드처럼 숙소를 재배치해 기분 높은 오퍼레이터를 숙소에 넣은 뒤 돌아와 다시 선택합니다(보너스는 숙소 인원에 비례).</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm">전부 완료 후 숙소 재배치</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm.Tip">모든 계획 완료 후 가공소 오퍼레이터 자리를 비우고 기지 교대의 숙소 라운드처럼 숙소를 재배치합니다(숙소를 비운 뒤 기분이 낮은 오퍼레이터를 채웁니다).</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveCount">재료 보존 수량</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveCount.Tip">합성 시 하위 재료가 이 수량 밑으로 줄지 않게 합니다(기본 100, 0은 보존 없음).</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity2">파랑 재료 보존</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity3">보라 재료 보존</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ScopeAll">모든 엘리트 재료</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ScopeGold">탁월(금)</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ScopePurple">걸출(보라)</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">보유하고 싶은 재료와 목표 수량을 선택합니다. 설정한 오퍼레이터의 기분이 소진될 때까지 계속 제작합니다(재료 보유량이 하위 재료를 다 먹어치우지 않도록 제동). 제작 전에 오퍼레이터 보너스를 확인합니다. 이 작업은 기지 교대 후에 배치하는 것을 권장합니다.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart">시작 전 재고 데이터 갱신</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip">시작 시 캐시된 재고 데이터로 플랜별 부족분을 판단하며, 부족한 재료만 합성합니다. 체크하면 합성 전에 창고 인식을 실행하여 캐시를 갱신합니다.</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateDepotFailed">재고 데이터 갱신에 실패했습니다.</system:String>
     <system:String x:Key="Toast.SystemNotification">중요 알림 팝업</system:String>
     <system:String x:Key="Toast.SystemNotification.Info" xml:space="preserve">MAA는 설치하지 않는 포터블 프로그램입니다. 알림 기능은 Microsoft.Toolkit.Uwp.Notifications 라이브러리를 사용하며, 이 라이브러리는 기본적으로 실행 파일 경로를 등록 식별자로 사용합니다.
 여러 위치에서 MAA를 실행하면 Windows는 각 경로마다 별도의 알림 아이콘(예: 작업 표시줄 알림)을 생성합니다. 이는 라이브러리의 기본 동작이며 MAA가 제어하거나 자동으로 정리할 수 없습니다.
@@ -2504,14 +2554,20 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.CraftLog">{0} × {1} 합성 중</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DemoVideo">데모 영상</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DoneLog">재료 합성 완료</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog">부산물 확률: {0}%+{1}% (스킬 상승 {2}%)</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.FailedLog">재료 합성 중지: {0}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientLog">{0}의 {1}번째 하위 재료 보충</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientUnavailableLog">{0}의 {1}번째 하위 재료 합성 불가</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.InsufficientResources">재료 부족 또는 처리 한도 도달</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.MaterialLog">현재 재료: {0}, {1}개 더 필요 ({2}단계)</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.NavigationFailed">화면 인식 또는 조작 실패</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorFallbackLog">지정 오퍼레이터는 이 재료에 보너스가 없어 최적 오퍼레이터로 전환했습니다</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorLog">{0} 합성용 가공소 오퍼레이터 선택</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorMoodExhaustedLog">{0}의 기분이 소진되었습니다({1} {2}배치 합성). 다음 오퍼레이터로</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorRejectedLog">오퍼레이터 {0}이(가) {1}에 {2}% 상승으로 요구치 {3}% 미달, 건너뜀</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorUnavailable">컨디션이 충분한 가공소 오퍼레이터 없음</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorsExhaustedLog">{0}에 사용할 수 있는 오퍼레이터의 기분이 모두 소진되었습니다(총 {1}배치). 제작소 재고 유지 종료</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.ReserveReachedLog">{0}의 재료가 보존 수량에 도달하여 합성을 중단합니다</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.ReturnLog">{0} 필요량 충족, 상위 제작법으로 복귀</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.StartLog">재료 자동 합성 시작</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.Tip" xml:space="preserve">육성 화면(정예화, 스킬 특훈, 모듈 업그레이드 등)의 부족 재료 팝업에서 가공소 합성 화면으로 직접 이동한 뒤 시작하세요.&#10;합성 가능한 하위 재료를 재귀적으로 합성하며, 재료가 부족하면 중지합니다.</system:String>

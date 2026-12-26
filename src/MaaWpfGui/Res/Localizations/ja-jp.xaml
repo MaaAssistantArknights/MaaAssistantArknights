@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
 
     <system:String x:Key="About.Github">ソースコード: GitHub</system:String>
     <system:String x:Key="About.QqChannel">QQチャンネル</system:String>
@@ -2436,6 +2436,7 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Task.SwitchTheme">テーマ変更</system:String>
     <system:String x:Key="TaskQueue.Task.UserDataUpdate">ユーザーデータ更新</system:String>
     <system:String x:Key="TaskQueue.Task.WakeUp">ウェイクアップ</system:String>
+    <system:String x:Key="TaskQueue.Task.WorkshopMaintain">加工所庫存維持</system:String>
     <system:String x:Key="TaskQueue.TaskAppend.Skip">{0}: {1} タスクをスキップしました</system:String>
     <system:String x:Key="TaskQueue.TaskCopied">タスクをコピーしました: {0}</system:String>
     <system:String x:Key="TaskQueue.TaskCopyFailed">タスクのコピーに失敗しました</system:String>
@@ -2459,6 +2460,55 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.UserDataUpdate.Weekly">毎週</system:String>
     <system:String x:Key="TaskQueue.WaitAndStop">待機 &amp; 停止</system:String>
     <system:String x:Key="TaskQueue.Waiting">ミッション終了を待っています……</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AddOperator">オペレーターを追加</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AddPlan">追加</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AllEnough">すべての素材が目標在庫に達しているため、合成は不要です</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.AnyEliteMaterial">任意のエリート素材</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.BonusUpTo">最大{0}%</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ClearPlans">クリア</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupAfterCraft">合成後の処理</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupBehavior">タスクの動作</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupOperator">使用可能な合成オペレーター</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupPlans">加工プラン</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.GroupReserve">素材の保留数</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.NoPlan">プランが設定されていません</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorAuto">自動（最適なオペレーター）</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorDragTip">ドラッグで並び替え</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorHint">副産物の上昇率が 90% 以上のオペレーターのみ選択可（固定）：ホルン(精二)、ニェン(精0)、ファンティン(精1)、ステンレス(精2)、ジャビ(精2)、マドロック(精2)、アフリス(精2)、トッディ(精2)、ブランチ(精2)、アオスタ(精2)。ファンティン/ステンレスは各寮の条件を満たすオペレーター 1 名ごとに +5%、4 寮で最大 100%。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorHint2">ドラッグで順序を変更、不要なら削除。ニェン/ファンティン/ステンレスは品質範囲を選択可、その他はスキル記載の素材に限定。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorRejectedLog">{0} の {1} への上昇率 {2}% が必要な {3}% に達しないためスキップ</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorTip">合成に使うオペレーターを選択。全ていなければ最適なオペレーターを自動選択</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.OperatorWhitelist">使用可能な合成オペレーター（高效率のみ）</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed">#{0}：タスク追加に失敗</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanAddTaskFailed2">加工所在庫維持タスクの追加に失敗しました</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanDragTip">ドラッグで合成の優先順位を変更</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnough">#{0}：{1} は十分 {2}/{3}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanEnoughMood">#{0}：{1} は既に目標在庫（{2}/{3}）ですが、オペレーターの心情が尽きるまで合成を続けます</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInsufficient">#{0}：{1} 不足 {2}/{3}、合成数 {4}</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PlanInvalid">#{0}：素材未選択または目標数が 0</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Preset">プリセット</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetBlueRock">固源岩組 ×100</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold">金素材 ×10</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold15">金素材 ×15</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetGold20">金素材 ×20</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple">紫素材 ×20</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple30">紫素材 ×30</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.PresetPurple40">紫素材 ×40</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeBeforeVariable">ファンティン/ステンレスを使う前にオペレーターを外して寮を再配置</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeBeforeVariable.Tip">ファンティン/ステンレスの番になったら、まず加工所のオペレーターを外し、基地シフトの寮ラウンドと同様に寮を再配置して高心情オペレーターを寮に入れてから戻って選人します（この二人のボーナスは寮の人数に依存）。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm">すべて完了後に寮を再配置</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.RearrangeDorm.Tip">全プラン完了後に加工所のオペレーター枠を空にし、基地シフトの寮ラウンドと同様に寮を再配置します（寮を空にしてから低心情オペレーターを入れます）。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveCount">素材の保留数</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveCount.Tip">合成時に下位素材をこの数より減らさない（既定 100、0 は保留なし）。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity2">青素材の保留数</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ReserveRarity3">紫素材の保留数</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ScopeAll">全エリート素材</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ScopeGold">卓越(金)</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.ScopePurple">傑出(紫)</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.Tip">在庫として保持したい素材と目標数を選択します。設定したオペレーターの心情が尽きるまで合成を続けます（素材の保留数が下位素材を食い尽くさないよう歯止めになります）。合成前にオペレーターのボーナスを確認します。このタスクは基地シフトの後に配置することを推奨します。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart">開始前に在庫データを更新</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateBeforeStart.Tip">開始時はキャッシュされた在庫データから不足分を判定し、不足している素材のみ合成します。チェックすると合成前に倉庫認識を実行してキャッシュを更新します。</system:String>
+    <system:String x:Key="TaskQueue.WorkshopMaintain.UpdateDepotFailed">在庫データの更新に失敗しました。</system:String>
     <system:String x:Key="Toast.SystemNotification">重要な通知をポップアップする</system:String>
     <system:String x:Key="Toast.SystemNotification.Info" xml:space="preserve">MAA は非インストール型のポータブルソフトウェアで、通知機能は Microsoft.Toolkit.Uwp.Notifications ライブラリを使用しています。このライブラリはデフォルトで実行ファイルのパスを登録識別子として使用します。
 複数の場所から MAA を起動すると、Windows は各パスごとに別々の通知アイコン（タスクバーのトーストなど）を作成します。これはライブラリのデフォルト動作であり、MAA は制御または自動削除できません。
@@ -2505,14 +2555,20 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.CraftLog">{0} × {1} を合成しています</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DemoVideo">デモ動画</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.DoneLog">素材合成が完了しました</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.EfficiencyLog">副産物排出確率：{0}%+{1}%（スキル上昇 {2}%）</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.FailedLog">素材合成を停止しました：{0}</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientLog">{0} の第 {1} 下位素材が不足しているため、補充します</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.IngredientUnavailableLog">{0} の第 {1} 下位素材は合成できません</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.InsufficientResources">素材不足、または処理上限に達しました</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.MaterialLog">現在の素材：{0}、残り {1} 個（第 {2} 階層）</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.NavigationFailed">画面認識または操作に失敗しました</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorFallbackLog">指定オペレーターはこの素材にボーナスがないため最適なオペレーターに切り替えました</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorLog">{0} の加工所オペレーターを選択しています</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorMoodExhaustedLog">{0} の心情が尽きました（{1} を {2} バッチ合成）。次のオペレーターへ</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorRejectedLog">オペレーター {0} の {1} への上昇率 {2}% が必要な {3}% 未満のためスキップ</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorUnavailable">体力が十分な加工所オペレーターがいません</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.OperatorsExhaustedLog">{0} に使えるオペレーターの心情がすべて尽きました（合計 {1} バッチ）。加工所在庫維持を終了</system:String>
+    <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.ReserveReachedLog">{0} の素材が保留数に達したため合成を停止</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.ReturnLog">{0} を満たしました。上位のレシピに戻ります</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.StartLog">素材の自動合成を開始します</system:String>
     <system:String x:Key="Toolbox.MiniGame.MaterialSynthesis.Tip" xml:space="preserve">育成画面（昇進、スキル特化、モジュールアップグレードなど）の不足素材ポップアップから加工所の合成画面へ手動で移動してから開始してください。&#10;合成可能な下位素材を再帰的に合成し、素材が不足すると停止します。</system:String>

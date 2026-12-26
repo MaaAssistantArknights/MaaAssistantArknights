@@ -341,6 +341,33 @@ void asst::InfrastOperImageAnalyzer::skill_analyze()
             if (oper.operator_ids.size() == 1) {
                 oper.operator_id = *oper.operator_ids.begin();
             }
+            else if (!oper.operator_ids.empty() && oper.operator_ids.contains(oper.operator_id) == false) {
+                // 交集里不止一个候选人：用技能集合精确区分到底是谁（熔泉和号角都带 ｢熔铸｣，
+                // 只有 ｢DIY·炽合金｣ 才是号角，不会同时出现），能唯一确定就补上 operator_id。
+                const auto& facility_skills = InfrastData.get_skills(m_facility);
+                for (const auto& id : oper.operator_ids) {
+                    std::unordered_set<std::string> owned;
+                    for (const auto& skill : facility_skills | std::views::values) {
+                        if (skill.operator_ids.contains(id)) {
+                            owned.insert(skill.id);
+                        }
+                    }
+                    if (owned.size() != oper.skills.size()) {
+                        continue;
+                    }
+                    bool same = true;
+                    for (const auto& skill : oper.skills) {
+                        if (!owned.contains(skill.id)) {
+                            same = false;
+                            break;
+                        }
+                    }
+                    if (same) {
+                        oper.operator_id = id;
+                        break;
+                    }
+                }
+            }
             ++m_num_of_opers_with_skills;
         }
         Log.trace(log_str, "]");

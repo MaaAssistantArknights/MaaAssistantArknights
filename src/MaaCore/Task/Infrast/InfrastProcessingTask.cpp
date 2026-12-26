@@ -11,12 +11,34 @@
 #include "Vision/Hasher.h"
 #include "Vision/Infrast/InfrastOperImageAnalyzer.h"
 #include "Vision/Matcher.h"
+#include "Vision/RegionOCRer.h"
+
+#include <charconv>
 
 namespace
 {
 constexpr int MaxMaterialSynthesisOperatorPages = 100;
 constexpr int MaxMaterialSynthesisCacheRebuilds = 1;
 constexpr double MaterialSynthesisMoodThreshold = 1.0;
+}
+
+bool asst::InfrastProcessingTask::enter_workshop()
+{
+    LogTraceFunction;
+    swipe_to_the_left_of_main_ui();
+    if (enter_facility(0, false)) {
+        return true;
+    }
+    swipe_to_right_of_main_ui();
+    if (enter_facility()) {
+        return true;
+    }
+    // 兜底：基建总览处于其它缩放状态（实测整页缩到约 0.7 倍）时两个模板都匹配不到，
+    // 退回用 OCR 找「加工站」房间文字直接点进去。
+    if (ProcessTask(*this, { "InfrastProcessingEnterByOcr" }).run()) {
+        return true;
+    }
+    return false;
 }
 
 bool asst::InfrastProcessingTask::_run()
@@ -36,12 +58,8 @@ bool asst::InfrastProcessingTask::_run()
     // 加工站，啥也造不了，随便写一个
     set_product("Placeholder");
 
-    swipe_to_the_left_of_main_ui();
-    if (!enter_facility(0, false)) {
-        swipe_to_right_of_main_ui();
-        if (!enter_facility()) {
-            return false;
-        }
+    if (!enter_workshop()) {
+        return false;
     }
 
     click_bottom_left_tab();
@@ -127,6 +145,16 @@ bool asst::InfrastProcessingTask::select_operator(
         const auto best_index = find_best_material_synthesis_operator(material_id, material_rarity);
         if (!best_index) {
             Log.warn("MaterialSynthesis | no cached operator is available", material_id, material_rarity);
+            // 缓存被用光（前面已选走的干员都被移出）：重建一次再找，
+            // 否则同一批计划里下一位干员会永远找不到。
+            if (attempt == 0) {
+                invalidate_material_synthesis_cache();
+                if (!is_material_synthesis_operator_list()) {
+                    return false;
+                }
+                swipe_to_the_left_of_operlist();
+                continue;
+            }
             return false;
         }
         const infrast::Oper target = m_material_synthesis_operator_cache.at(*best_index);
@@ -156,8 +184,15 @@ bool asst::InfrastProcessingTask::select_operator(
             continue;
         }
 
+        const auto chosen = m_material_synthesis_operator_cache.at(*best_index);
+        const bool is_configured = matches_operator_spec(chosen);
+        (void)is_configured;
+        // 一律移出缓存：被拒/心情用完的干员不会再被选中，配置里的干员如果需要复用，
+        // 调用方重新 select_operator 时会重建缓存（按未被排除的候选重新扫描）。
         m_material_synthesis_operator_cache.erase(m_material_synthesis_operator_cache.begin() + *best_index);
         operator_changed = selection_changed;
+        m_last_selected_operator_id = chosen.operator_id.empty() ? chosen.operator_ids.empty() ? std::string() : *chosen.operator_ids.begin() : chosen.operator_id;
+        m_last_selected_operator_face = chosen.face_hash;
         Log.info(
             "MaterialSynthesis | operator selected from cache",
             material_id,
@@ -245,29 +280,107 @@ std::optional<asst::InfrastProcessingTask::MaterialSynthesisScanResult>
             Log.warn("MaterialSynthesis | operator face hash is empty");
             return std::nullopt;
         }
+        if (!oper.operator_id.empty() && is_rejected_operator(oper.operator_id, m_rejected_operators)) {
+            continue;
+        }
+        if (!oper.face_hash.empty() &&
+            std::ranges::any_of(m_rejected_faces, [&](const std::string& rejected) {
+                return Hasher::hamming(rejected, oper.face_hash) < face_hash_threshold;
+            })) {
+            continue;
+        }
 
-        if (oper.mood_ratio < MaterialSynthesisMoodThreshold) {
+        // 技能交集无法唯一确定身份时，用干员名 OCR 确认（skill 图标会重合，名字不会）。
+        // 加工站卡片的名字在 oper.name_img 里，直接复用 InfrastProductionTask 的现成实现。
+        auto resolved = oper;
+        // 不论技能图标是否认出来，身份为空时都用姓名确认：号角的 DIY·炽合金 图标分数只有 0.85 上下，
+        // 偶尔整格认不出（skills 为空），只靠技能交集会漏掉这位干员。
+        if (resolved.operator_id.empty()) {
+            resolve_operator_identity(resolved);
+        }
+
+        // 被用户配置的干员放宽心情限制（心情不足时插件会按 LowMood 降低单批数量）
+        const bool is_configured = matches_operator_spec(resolved);
+        if (!is_configured && resolved.mood_ratio < MaterialSynthesisMoodThreshold) {
             continue;
         }
 
         const auto duplicate =
             std::ranges::find_if(m_material_synthesis_operator_cache, [&](const infrast::Oper& cached) {
-                return same_material_synthesis_operator(cached, oper, face_hash_threshold);
+                return same_material_synthesis_operator(cached, resolved, face_hash_threshold);
             });
         if (duplicate != m_material_synthesis_operator_cache.cend()) {
             continue;
         }
 
         // 驻扎生产设施（含训练室、回收站）的干员不选，避免拆散已进驻的设施；
-        // 宿舍编号与未进驻不排除，宿舍中回满心情的技能干员仍是候选
-        if (stationed_in_production_facility(oper)) {
+        // 宿舍编号与未进驻不排除，宿舍中回满心情的技能干员仍是候选。
+        // 用户明确指定的干员不受此限（明确要求优先使用）。
+        if (!is_configured && stationed_in_production_facility(resolved)) {
             continue;
         }
 
-        m_material_synthesis_operator_cache.emplace_back(oper);
+        m_material_synthesis_operator_cache.emplace_back(resolved);
         ++result.new_candidates;
     }
     return result;
+}
+
+void asst::InfrastProcessingTask::set_operator_specs(std::vector<OperatorSpec> specs) noexcept
+{
+    m_operator_specs = std::move(specs);
+}
+
+void asst::InfrastProcessingTask::reject_operator(std::string operator_id)
+{
+    if (!operator_id.empty() && !is_rejected_operator(operator_id, m_rejected_operators)) {
+        m_rejected_operators.emplace_back(std::move(operator_id));
+    }
+}
+
+void asst::InfrastProcessingTask::reject_face(const std::string& face_hash)
+{
+    if (!face_hash.empty() && std::ranges::find(m_rejected_faces, face_hash) == m_rejected_faces.end()) {
+        m_rejected_faces.emplace_back(face_hash);
+    }
+}
+
+bool asst::InfrastProcessingTask::is_rejected_operator(
+    const std::string& operator_id,
+    const std::vector<std::string>& ids) const noexcept
+{
+    return std::ranges::find(ids, operator_id) != ids.end();
+}
+
+bool asst::InfrastProcessingTask::operator_allowed_for(const std::string& operator_id, const std::string& material_id) const noexcept
+{
+    if (m_operator_specs.empty()) {
+        return false;
+    }
+    return std::ranges::any_of(m_operator_specs, [&](const OperatorSpec& spec) {
+        return spec.operator_id == operator_id && (spec.material_ids.empty() || std::ranges::find(spec.material_ids, material_id) != spec.material_ids.end());
+    });
+}
+
+bool asst::InfrastProcessingTask::spec_covers(const OperatorSpec& spec, const std::string& material_id, int material_rarity) noexcept
+{
+    const bool material_ok = spec.material_ids.empty() ||
+                             std::ranges::find(spec.material_ids, material_id) != spec.material_ids.end();
+    const bool rarity_ok = spec.rarities.empty() ||
+                           std::ranges::find(spec.rarities, material_rarity) != spec.rarities.end();
+    return material_ok && rarity_ok;
+}
+
+bool asst::InfrastProcessingTask::matches_operator_spec(const infrast::Oper& oper) const noexcept
+{
+    if (m_operator_specs.empty()) {
+        return false;
+    }
+    const auto matched = [&](const std::string& id) {
+        return is_rejected_operator(id, m_rejected_operators) == false &&
+               (oper.operator_id == id || oper.operator_ids.contains(id));
+    };
+    return std::ranges::any_of(m_operator_specs, [&](const OperatorSpec& spec) { return matched(spec.operator_id); });
 }
 
 std::optional<size_t> asst::InfrastProcessingTask::find_best_material_synthesis_operator(
@@ -275,6 +388,46 @@ std::optional<size_t> asst::InfrastProcessingTask::find_best_material_synthesis_
     int material_rarity) const
 {
     if (m_material_synthesis_operator_cache.empty()) {
+        return std::nullopt;
+    }
+
+    // 用户设定的合成干员：按配置顺序取第一个在缓存里、且对该材料有规格的。
+    // 这里找不到就直接不合成（不回落自动最优）：目的是省干员心情而不是抢产量。
+    if (!m_operator_specs.empty()) {
+        for (const auto& spec : m_operator_specs) {
+            if (!spec_covers(spec, material_id, material_rarity)) {
+                continue;
+            }
+            if (is_rejected_operator(spec.operator_id, m_rejected_operators)) {
+                continue;
+            }
+            // 优先按精确身份匹配。技能交集只有在身份未知（operator_id 为空）时才用：
+            // 熔泉和号角共用 ｢熔铸｣，交集里也有号角，按交集会点错人。
+            const auto face_rejected = [&](const infrast::Oper& oper) {
+                const int threshold = Task.get("InfrastOperFace")->special_params[0];
+                return !oper.face_hash.empty() &&
+                       std::ranges::any_of(m_rejected_faces, [&](const std::string& rejected) {
+                           return Hasher::hamming(rejected, oper.face_hash) < threshold;
+                       });
+            };
+            // 第一趟：精确身份（operator_id 一致）；第二趟：身份未知时按技能交集匹配。
+            // 被拒绝的干员（按 id 或按脸）直接跳过，避免认错人时反复点同一个。
+            for (const bool exact : { true, false }) {
+                for (size_t i = 0; i < m_material_synthesis_operator_cache.size(); ++i) {
+                    const auto& oper = m_material_synthesis_operator_cache.at(i);
+                    if (face_rejected(oper)) {
+                        continue;
+                    }
+                    const bool hit = exact ? oper.operator_id == spec.operator_id
+                                           : (oper.operator_id.empty() && oper.operator_ids.contains(spec.operator_id));
+                    if (hit) {
+                        LogInfo << "MaterialSynthesis | operator spec hit" << spec.operator_id << "exact" << exact;
+                        return i;
+                    }
+                }
+            }
+        }
+        LogInfo << "MaterialSynthesis | no configured operator available for material" << material_id;
         return std::nullopt;
     }
 
@@ -340,7 +493,9 @@ bool asst::InfrastProcessingTask::locate_and_select_material_synthesis_operator(
             if (!material_synthesis_avatar_matches(oper, target, face_hash_threshold)) {
                 continue;
             }
-            if (oper.mood_ratio < MaterialSynthesisMoodThreshold) {
+            // 指定干员放宽心情限制（心情不足时插件会按 LowMood 降低单批数量）
+            const bool target_is_configured = matches_operator_spec(target);
+            if (!target_is_configured && oper.mood_ratio < MaterialSynthesisMoodThreshold) {
                 return false;
             }
             Log.info("MaterialSynthesis | cached operator located", page);
@@ -466,6 +621,80 @@ bool asst::InfrastProcessingTask::material_synthesis_avatar_matches(
         return false;
     }
     return Hasher::hamming(lhs.face_hash, rhs.face_hash) < face_hash_threshold;
+}
+
+
+std::optional<std::pair<int, int>> asst::InfrastProcessingTask::read_output_bonus()
+{
+    LogTraceFunction;
+    const auto task_ptr = Task.get("MiniGame@MaterialSynthesis@OutputBonus");
+    if (!task_ptr) {
+        return std::nullopt;
+    }
+    RegionOCRer analyzer(ctrler()->get_image());
+    analyzer.set_task_info(task_ptr);
+    if (!analyzer.analyze()) {
+        return std::nullopt;
+    }
+    const std::string& text = analyzer.get_result().text;
+    // 形如 ｢10%+10%｣：前一个为基础产出概率，后一个为干员技能带来的加点
+    const auto plus = text.find('+');
+    if (plus == std::string::npos) {
+        return std::nullopt;
+    }
+    int base = 0;
+    int bonus = 0;
+    const auto [ptr1, ec1] = std::from_chars(text.data(), text.data() + plus, base);
+    const char* rest = text.c_str() + plus + 1;
+    const auto [ptr2, ec2] = std::from_chars(rest, text.c_str() + text.size(), bonus);
+    if (ec1 != std::errc {} || ec2 != std::errc {}) {
+        return std::nullopt;
+    }
+    return std::pair { base, bonus };
+}
+
+bool asst::InfrastProcessingTask::release_operator()
+{
+    LogTraceFunction;
+    if (need_exit()) {
+        return false;
+    }
+    close_quick_formation_expand_role();
+    swipe_to_the_left_of_operlist();
+
+    // 加工站干员列表没有清空按钮：再点一次已选中的卡片即可取消选中
+    InfrastOperImageAnalyzer analyzer(ctrler()->get_image());
+    analyzer.set_to_be_calced(InfrastOperImageAnalyzer::ToBeCalced::Selected |
+                              InfrastOperImageAnalyzer::ToBeCalced::FaceHash);
+    if (!analyzer.analyze()) {
+        Log.warn("MaterialSynthesis | release operator: operator list analyze failed");
+        return false;
+    }
+    bool clicked = false;
+    for (const auto& oper : analyzer.get_result()) {
+        if (!oper.selected) {
+            continue;
+        }
+        LogInfo << "MaterialSynthesis | release operator: deselect" << oper.operator_id;
+        ctrler()->click(oper.rect);
+        clicked = true;
+        break;
+    }
+    if (!clicked) {
+        Log.warn("MaterialSynthesis | release operator: no selected operator found");
+    }
+
+    if (!ProcessTask(*this, { "InfrastDormConfirmButton" }).run() || need_exit()) {
+        Log.warn("MaterialSynthesis | release operator: confirm failed");
+        return false;
+    }
+    ProcessTask verify(*this, { "MiniGame@MaterialSynthesis@Workshop" });
+    verify.set_retry_times(2);
+    if (!verify.run()) {
+        Log.warn("MaterialSynthesis | release operator: not back at recipe page");
+        return false;
+    }
+    return true;
 }
 
 void asst::InfrastProcessingTask::invalidate_material_synthesis_cache()

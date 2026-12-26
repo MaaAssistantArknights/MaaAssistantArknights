@@ -23,6 +23,16 @@ bool asst::ItemConfig::parse(const json::value& json)
         if (auto rarity_opt = item_json.find<int>("rarity")) {
             m_item_rarity.emplace(id, *rarity_opt);
         }
+        if (auto sort_id_opt = item_json.find<int>("sortId")) {
+            m_item_sort_id.emplace(id, *sort_id_opt);
+        }
+        if (auto formula_opt = item_json.find<json::object>("formula"); formula_opt) {
+            std::unordered_map<std::string, int> formula;
+            for (const auto& [ingredient_id, amount] : *formula_opt) {
+                formula.emplace(ingredient_id, amount.as_integer());
+            }
+            m_item_formula.emplace(id, std::move(formula));
+        }
         if (item_json.at("classifyType").as_string() == "MATERIAL") {
             material_sortid.emplace(id, item_json.at("sortId").as_integer());
             // All dual-chip formulas in the current official data consume chip catalysts.
@@ -53,6 +63,8 @@ void asst::ItemConfig::clear()
 {
     m_item_name.clear();
     m_item_rarity.clear();
+    m_item_formula.clear();
+    m_item_sort_id.clear();
     m_all_item_id.clear();
     m_ordered_material_item_id.clear();
     m_ordered_non_chip_formula_item_id.clear();

@@ -3522,6 +3522,14 @@
         "postDelay": 1000,
         "next": ["InfrastEnterOperList"]
     },
+    "InfrastProcessingEnterByOcr": {
+        "doc": "基建总览处于非标准缩放（如整页缩到约0.7倍）时模板匹配不到加工站，退回用 OCR 找房间文字点击",
+        "algorithm": "OcrDetect",
+        "action": "ClickSelf",
+        "text": ["加工站"],
+        "roi": [0, 0, 1280, 720],
+        "postDelay": 1000
+    },
     "InfrastEnterOperList": {
         "algorithm": "OcrDetect",
         "action": "ClickSelf",
