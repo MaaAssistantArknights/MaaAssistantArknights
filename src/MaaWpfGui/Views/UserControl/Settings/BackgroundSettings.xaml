@@ -36,6 +36,7 @@
                     Grid.Column="0"
                     CornerRadius="4,0,0,4"
                     DropDownOpening="BackgroundImageTreeBox_DropDownOpening"
+                    IsReadOnly="{Binding IsInteractiveBackgroundActive}"
                     ItemsSource="{Binding BackgroundImageItems}"
                     PopupPlacementRectangle="0,30,0,0"
                     PopupPlacementTarget="{Binding ElementName=BackgroundPathRow}"

@@ -122,8 +122,7 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
 
         set
         {
-            if (TutorialChallengeShopItems.FindById(ActiveInteractiveBackgroundId) is { Kind: TutorialChallengeShopItemKind.InteractiveBackground } item
-                && string.Equals(value, LocalizationHelper.GetString(item.NameKey), StringComparison.Ordinal))
+            if (IsInteractiveBackgroundActive)
             {
                 return;
             }
