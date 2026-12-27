@@ -85,7 +85,7 @@
                     <controls:TextBlock
                         Margin="4,0,0,0"
                         VerticalAlignment="Center"
-                        Text="{Binding CoinCount, Mode=OneWay}" />
+                        Text="{Binding CoinCountText, Mode=OneWay}" />
                 </StackPanel>
                 <Button
                     Margin="8,0,0,0"
