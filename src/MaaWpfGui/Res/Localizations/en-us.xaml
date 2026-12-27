@@ -2752,7 +2752,18 @@ You can also drop update packages into the main MAA window to install updates. W
     <system:String x:Key="Toolbox.TutorialChallenge.NoSimulatedPanel">This task type has no simulated settings</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Reset">Reset</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.SelectTaskHint">Toggle a task's gear button to view its settings</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Placeholder">Nothing here yet; still deciding what to stock</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Apply">Apply</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Disable">Disable</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Hint">Apply right after redeeming, or switch anytime in ｢{key=Settings.Background}｣</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.InUse">In Use</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.InsufficientCoins">Insufficient {key=Toolbox.TutorialChallenge.Coin}</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Desc">Interactive background. A pair of giant eyes that follow your mouse wherever it goes.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">The Gaze</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">Interactive background. An abstract close-up of Pallas whose teal eyes follow your mouse.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">Pallas's Gaze</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">Owned</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">Redeemed ｢{0}｣</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Redeem">Redeem</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Title">{key=Toolbox.TutorialChallenge.Coin} Shop</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Title">Newbie</system:String>
     <system:String x:Key="Tray.Exit">Exit</system:String>

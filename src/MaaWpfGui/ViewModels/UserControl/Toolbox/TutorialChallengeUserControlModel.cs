@@ -309,7 +309,11 @@ public class TutorialChallengeUserControlModel : PropertyChangedBase
         {
             _shopWindow = new TutorialChallengeShopView { DataContext = new TutorialChallengeShopViewModel() };
             _shopWindow.Loaded += (_, _) => Helper.WindowManager.MoveWindowToRootCenter(_shopWindow);
-            _shopWindow.Closed += (_, _) => _shopWindow = null;
+            _shopWindow.Closed += (_, _) =>
+            {
+                (_shopWindow?.DataContext as TutorialChallengeShopViewModel)?.Detach();
+                _shopWindow = null;
+            };
         }
 
         Helper.WindowManager.ShowWindow(_shopWindow);
