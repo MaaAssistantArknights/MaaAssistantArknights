@@ -351,19 +351,30 @@ asst::IOHandlerPosix::~IOHandlerPosix()
         return;
     }
 
-    // 只发信号不 waitpid 会留下僵尸进程；子进程可能不响应 SIGTERM，超时后强制结束，避免析构卡住
+    // 只发信号不 waitpid 会留下僵尸进程；子进程可能不响应 SIGTERM，超时后强制结束。等待都有时限，避免析构卡住
     using namespace std::chrono_literals;
-    ::kill(m_process, SIGTERM);
-    const auto deadline = std::chrono::steady_clock::now() + 500ms;
-    while (::waitpid(m_process, nullptr, WNOHANG) == 0) {
-        if (std::chrono::steady_clock::now() >= deadline) {
-            LogWarn << __FUNCTION__ << "child did not exit after SIGTERM, killing pid:" << m_process;
-            ::kill(m_process, SIGKILL);
-            while (::waitpid(m_process, nullptr, 0) < 0 && errno == EINTR) {
+    const auto wait_for_exit = [this]() {
+        const auto deadline = std::chrono::steady_clock::now() + 500ms;
+        while (true) {
+            const pid_t ret = ::waitpid(m_process, nullptr, WNOHANG);
+            if (ret > 0 || (ret < 0 && errno != EINTR)) {
+                return true;
             }
-            break;
+            if (std::chrono::steady_clock::now() >= deadline) {
+                return false;
+            }
+            std::this_thread::sleep_for(10ms);
         }
-        std::this_thread::sleep_for(10ms);
+    };
+
+    ::kill(m_process, SIGTERM);
+    if (wait_for_exit()) {
+        return;
+    }
+    LogWarn << __FUNCTION__ << "child did not exit after SIGTERM, killing pid:" << m_process;
+    ::kill(m_process, SIGKILL);
+    if (!wait_for_exit()) {
+        LogWarn << __FUNCTION__ << "child not reaped after SIGKILL, pid:" << m_process;
     }
 }
 
