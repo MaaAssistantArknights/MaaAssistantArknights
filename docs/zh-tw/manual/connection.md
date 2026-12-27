@@ -203,6 +203,8 @@ MAA 可以透過目前**正在執行中的單一模擬器**，自動偵測並填
 
 ### ModAVD 截圖增強模式
 
+ModAVD 已棄用舊引擎。MAA 的自動偵測連線僅支援新引擎 `engine-next`。
+
 適用於 [ModAVD](https://github.com/ModAVD/ModAVD) 模擬器。MAA 透過 ModAVD 提供的 `modavd_extras` 函式庫直接讀取模擬器畫面，不經過 ADB；觸控可以選 `ModAVD 觸控`，同樣由這個函式庫從模擬器這邊直接點擊，也可以用 MaaTouch。
 
 1. `設定` - `連線設定` - `連線類型` 選擇 `ModAVD`，也可透過 `自動偵測連線` 識別正在執行的 ModAVD 執行個體。

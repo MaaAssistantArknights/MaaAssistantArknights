@@ -22,23 +22,22 @@ using Serilog;
 namespace MaaWpfGui.Helper;
 
 /// <summary>
-/// Finds a running ModAVD instance from its emulator process.
-/// Reads the instance's adb port from its command line, independently of which adb server it registers with.
+/// Detects running ModAVD instances from their process arguments.
 /// </summary>
 internal static class ModAvdConnection
 {
     private static readonly ILogger _logger = Log.ForContext(typeof(ModAvdConnection));
 
-    // The emulator process: <root>\sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64[-headless].exe
+    // The emulator process: <root>\sdk\emulator\engine-next\bin\qemu-system-x86_64[-headless].exe
     private const int RootLevelsAboveProcessDirectory = 4;
 
     private const string RootMarkerFile = "mas-avd.json";
 
     private static readonly string _adbRelativePath = Path.Combine("sdk", "platform-tools", "adb.exe");
 
-    // "-ports <console>,<adb>"; the arguments may be quoted.
-    private static readonly Regex _portsRegex = new(
-        "(?:^|[\\s\"])-ports\"?\\s+\"?(?<console>[0-9]+),(?<adb>[0-9]+)(?=$|[\\s\"])",
+    // Only read host_port from the ADB device, not from other QEMU devices.
+    private static readonly Regex _adbPortRegex = new(
+        @"(?:^|\s)""?-device""?\s+""?virtio-goldfish-adb,(?:[^,\s""]+,)*host_port=(?<adb>[0-9]+)(?=$|[,\s""])",
         RegexOptions.CultureInvariant,
         TimeSpan.FromSeconds(1));
 
@@ -77,7 +76,7 @@ internal static class ModAvdConnection
     /// Gets the adb address of the instance from the emulator command line.
     /// </summary>
     /// <param name="commandLine">The emulator process command line.</param>
-    /// <returns>127.0.0.1:&lt;adb port&gt;, or null when the command line has no valid -ports.</returns>
+    /// <returns>127.0.0.1:&lt;adb port&gt;, or null when the ADB device has no valid host_port.</returns>
     public static string? GetAddress(string? commandLine)
     {
         if (string.IsNullOrEmpty(commandLine))
@@ -87,7 +86,7 @@ internal static class ModAvdConnection
 
         try
         {
-            var match = _portsRegex.Match(commandLine);
+            var match = _adbPortRegex.Match(commandLine);
             if (!match.Success ||
                 !int.TryParse(match.Groups["adb"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var port) ||
                 port is <= 0 or > 65535)

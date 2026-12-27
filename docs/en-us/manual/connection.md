@@ -201,6 +201,8 @@ Requires official or international LDPlayer 9 V9.1.32 or newer. <!-- Official V9
 
 ### ModAVD Screenshot Enhanced Mode
 
+ModAVD has deprecated its legacy engine. MAA only detects instances running the new `engine-next` engine automatically.
+
 For the [ModAVD](https://github.com/ModAVD/ModAVD) emulator. MAA reads the emulator screen directly through the `modavd_extras` library that ModAVD provides, without going through ADB. For touch, choose `ModAVD Touch`, which uses the same library to touch from the emulator side, or MaaTouch.
 
 1. In `Settings` - `Connection` - `Connection Preset`, select `ModAVD`, or use `Auto detect connection` to detect a running ModAVD instance.

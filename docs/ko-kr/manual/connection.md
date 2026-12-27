@@ -211,6 +211,8 @@ MAA 폴더에 직접 압축을 푸는 것을 권장합니다. 그러면 ADB 경�
 
 ### ModAVD 스크린샷 향상 모드
 
+ModAVD는 기존 엔진 지원을 종료했습니다. MAA의 연결 자동 감지는 새 엔진인 `engine-next`만 지원합니다.
+
 [ModAVD](https://github.com/ModAVD/ModAVD) 에뮬레이터용입니다. MAA는 ModAVD가 제공하는 `modavd_extras` 라이브러리를 통해 ADB를 거치지 않고 에뮬레이터 화면을 직접 가져옵니다. 터치는 같은 라이브러리로 에뮬레이터 쪽에서 직접 조작하는 `ModAVD 터치`나 MaaTouch를 선택하세요.
 
 1. `설정` - `연결 설정` - `연결 프리셋`에서 `ModAVD`를 선택하거나 `연결 자동 감지`로 실행 중인 ModAVD 인스턴스를 감지합니다.

@@ -203,6 +203,8 @@ MAA 可以通过当前**正在运行的单个模拟器**自动检测并填充 AD
 
 ### ModAVD 截图增强模式
 
+ModAVD 已弃用旧引擎。MAA 的自动检测连接仅支持新引擎 `engine-next`。
+
 适用于 [ModAVD](https://github.com/ModAVD/ModAVD) 模拟器。MAA 通过 ModAVD 提供的 `modavd_extras` 库直接读取模拟器画面，不经过 ADB；触控可以选 `ModAVD 触控`，同样由这个库从模拟器这边直接点击，也可以用 MaaTouch。
 
 1. `设置` - `连接设置` - `连接配置` 选择 `ModAVD`，也可通过 `自动检测连接` 识别正在运行的 ModAVD 实例。
