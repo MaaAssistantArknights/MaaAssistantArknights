@@ -1,5 +1,7 @@
 #include "SSSCopilotTask.h"
 
+#include <algorithm>
+
 #include "Config/Miscellaneous/OperBoxDataConfig.h"
 #include "Config/Miscellaneous/SSSCopilotConfig.h"
 #include "Config/TaskData.h"
@@ -26,7 +28,6 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
             { prefix + "SSSBegin",
               prefix + "SSSBuffChoose",
               prefix + "SSSDebuffConfirm",
-              prefix + "SSSBuffChooseConfirm",
               prefix + "SSSEquipmentConfirm",
               "SSSTeamConfirm",
               "SSSStartFighting" })
@@ -36,22 +37,12 @@ asst::SSSCopilotTask::SSSCopilotTask(const AsstCallback& callback, Assistant* in
     m_equipment_plugin_ptr = m_begin_task_ptr->register_plugin<SSSEquipmentTaskPlugin>();
     m_equipment_plugin_ptr->set_retry_times(0);
     m_equipment_plugin_ptr->set_enable(false);
-    m_subtasks.emplace_back(m_begin_task_ptr);
 
     m_formation_task_ptr->set_data_resource(BattleFormationTask::DataResource::SSSCopilot);
     m_formation_task_ptr->set_retry_times(0);
-    m_subtasks.emplace_back(m_formation_task_ptr);
-
-    // 识别到阵容确认才点击，已在开始部署界面则限次 0 跳过，避免转场空档提前退出
-    auto start_2_tp = std::make_shared<ProcessTask>(callback, inst, TaskType);
-    start_2_tp->set_tasks({ prefix + "SSSTeamConfirm", "SSSStartFighting" })
-        .set_times_limit("SSSStartFighting", 0)
-        .set_ignore_error(false);
-    m_subtasks.emplace_back(start_2_tp);
 
     m_stage_task_ptr->set_formation_task_ptr(m_formation_task_ptr->get_opers_in_formation());
     m_stage_task_ptr->register_plugin<SSSDropRewardsTaskPlugin>();
-    m_subtasks.emplace_back(m_stage_task_ptr);
 }
 
 bool asst::SSSCopilotTask::run()
@@ -99,6 +90,41 @@ bool asst::SSSCopilotTask::set_params(const json::value& params)
     const std::string operbox_data_path = params.get("operbox_data_path", std::string());
     const bool use_operbox = with_formation && !operbox_data_path.empty();
 
+    constexpr int SssRequiredFormationCount = 20;
+    const size_t core_count = static_cast<size_t>(
+        std::ranges::count_if(sss_data.groups, [](const auto& group) { return !group.opers.empty(); }));
+    int tool_men_total = 0;
+    for (const auto& [role, count] : sss_data.tool_men) {
+        if (count.total() > 0) {
+            tool_men_total += count.total();
+        }
+    }
+    const int configured_total = static_cast<int>(core_count) + tool_men_total;
+    if (with_formation && configured_total < SssRequiredFormationCount) {
+        const int missing = SssRequiredFormationCount - configured_total;
+        LogError << __FUNCTION__ << "| SSS formation operator count insufficient:" << configured_total
+                 << "configured (core:" << core_count << ", tool_men:" << tool_men_total << "), requires"
+                 << SssRequiredFormationCount << ", missing" << missing;
+        json::value info = basic_info_with_what("SSSFormationCountInsufficient");
+        info["details"]["required"] = SssRequiredFormationCount;
+        info["details"]["configured"] = configured_total;
+        info["details"]["missing"] = missing;
+        callback(AsstMsg::SubTaskError, info);
+        return false;
+    }
+    if (with_formation && configured_total > SssRequiredFormationCount) {
+        const int excess = configured_total - SssRequiredFormationCount;
+        LogError << __FUNCTION__ << "| SSS formation operator count exceeded:" << configured_total
+                 << "configured (core:" << core_count << ", tool_men:" << tool_men_total << "), max"
+                 << SssRequiredFormationCount << ", excess" << excess;
+        json::value info = basic_info_with_what("SSSFormationCountExceeded");
+        info["details"]["required"] = SssRequiredFormationCount;
+        info["details"]["configured"] = configured_total;
+        info["details"]["excess"] = excess;
+        callback(AsstMsg::SubTaskError, info);
+        return false;
+    }
+
     // 自动设置装备/策略与自动编队均只在勾选自动编队后执行
     m_equipment_plugin_ptr->set_enable(with_formation);
 
@@ -123,24 +149,33 @@ bool asst::SSSCopilotTask::set_params(const json::value& params)
 
     m_formation_task_ptr->set_ignore_requirements(ignore_requirements);
     m_formation_task_ptr->set_use_operbox(use_operbox);
+    m_formation_task_ptr->set_enable(with_formation && (core_count > 0 || tool_men_total > 0));
 
-    bool has_tool_men = false;
-    for (const auto& [role, count] : sss_data.tool_men) {
-        if (count.total() > 0) {
-            has_tool_men = true;
-            break;
-        }
-    }
-    m_formation_task_ptr->set_enable(with_formation && (!sss_data.groups.empty() || has_tool_men));
+    // 按循环次数重建子任务链，使每轮确认阵容与进入部署界面各自持有独立的执行次数计数
+    const std::string prefix = inst_string() + "@";
+    const int raw_loop_times = params.get("loop_times", 1);
+    const size_t loop_times = raw_loop_times > 0 ? static_cast<size_t>(raw_loop_times) : 1;
+    m_subtasks.clear();
+    m_subtasks.reserve(loop_times * 5);
+    for (size_t i = 0; i < loop_times; ++i) {
+        m_subtasks.emplace_back(m_begin_task_ptr);
+        m_subtasks.emplace_back(m_formation_task_ptr);
 
-    size_t loop_times = params.get("loop_times", 1);
-    if (loop_times > 1) {
-        m_subtasks.reserve(m_subtasks.size() * loop_times);
-        auto raw_end = m_subtasks.end();
-        for (size_t i = 1; i < loop_times; ++i) {
-            // FIXME: 如果多次调用 set_params，这里复制的会有问题
-            m_subtasks.insert(m_subtasks.end(), m_subtasks.begin(), raw_end);
-        }
+        // 识别到阵容确认才点击，已在开始部署界面则限次 0 跳过，避免转场空档提前退出
+        auto confirm_tp = std::make_shared<ProcessTask>(m_callback, m_inst, TaskType);
+        confirm_tp->set_tasks({ prefix + "SSSTeamConfirm", "SSSStartFighting" })
+            .set_times_limit("SSSStartFighting", 0)
+            .set_ignore_error(false);
+        m_subtasks.emplace_back(std::move(confirm_tp));
+
+        // 核验确已进入开始部署界面，防止阵容确认达到点击上限后仍停留在确认页而误入关卡管理循环
+        auto wait_deploy_tp = std::make_shared<ProcessTask>(m_callback, m_inst, TaskType);
+        wait_deploy_tp->set_tasks({ "SSSStartFighting" })
+            .set_times_limit("SSSStartFighting", 0)
+            .set_ignore_error(false);
+        m_subtasks.emplace_back(std::move(wait_deploy_tp));
+
+        m_subtasks.emplace_back(m_stage_task_ptr);
     }
 
     return true;

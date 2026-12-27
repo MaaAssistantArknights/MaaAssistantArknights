@@ -407,8 +407,10 @@
     <system:String x:Key="Asst.Copilot.Operbox1Unmatched" xml:space="preserve">{key=Game.Operator}（グループ） {0} に一致する{key=Game.Operator}なし、サポートが必要です（事前マッチングでは{1}を想定、実際はサポート一覧から選択されます）</system:String>
     <system:String x:Key="Asst.Copilot.OperboxDataParseFailed">{key=OperBox.Title}データ解析失敗</system:String>
     <system:String x:Key="Asst.Copilot.OperboxMatched">事前マッチした{key=Game.Operator}（グループ）：</system:String>
+    <system:String x:Key="Asst.Copilot.SSSFormationCountExceeded">{key=Copilot.SSS}の自動編成の上限は {0} 名の{key=Game.Operator}ですが、現在の作業には {1} 名設定されています（{2} 名超過）。作業設定を調整するか、｢{key=Copilot.AutoSquad}｣ をオフにして再試行してください</system:String>
+    <system:String x:Key="Asst.Copilot.SSSFormationCountInsufficient">{key=Copilot.SSS}の自動編成には {0} 名の{key=Game.Operator}が必要ですが、現在の作業には {1} 名しか設定されていません（{2} 名不足）。作業設定を補完するか、｢{key=Copilot.AutoSquad}｣ をオフにして再試行してください</system:String>
     <system:String x:Key="Asst.Copilot.SSSGamePass">ゲームクリア、おめでとうございます！</system:String>
-    <system:String x:Key="Asst.Copilot.SSSToolMenInsufficient">保全駐在のツール{key=Game.Operator}が不足しています：{0}{1}枠は {2} 名必要ですが、{3} 名しか見つかりません。条件を満たす{key=Game.Operator}を育成するか、作業の tool_men 要件を調整するか、編成を補充してから再試行してください</system:String>
+    <system:String x:Key="Asst.Copilot.SSSToolMenInsufficient">{key=Copilot.SSS}のツール{key=Game.Operator}が不足しています：{0}{1}枠は {2} 名必要ですが、{3} 名しか見つかりません。条件を満たす{key=Game.Operator}を育成するか、作業のツール{key=Game.Operator}要件を調整するか、｢{key=Copilot.AutoSquad}｣ をオフにして手動で編成してから再試行してください</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">サポートされていないステージです。ステージ名を確認するか、｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ に移動してリソースバージョンを更新してみてください！</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">未サポートステージ {0}。新イベントのステージの場合は、マップリソースの更新を待ってから自動戦闘を使用してください</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">追加のカスタム{key=Game.Operator}名が無効です: {0}、スペルを確認してください</system:String>
