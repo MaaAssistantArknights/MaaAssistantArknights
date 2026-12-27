@@ -41,7 +41,7 @@
                     PopupPlacementTarget="{Binding ElementName=BackgroundPathRow}"
                     PopupWidth="{Binding ActualWidth, ElementName=BackgroundPathRow}"
                     SelectionChanged="BackgroundImageTreeBox_SelectionChanged"
-                    Text="{Binding BackgroundImagePath}">
+                    Text="{Binding BackgroundDisplayText}">
                     <controls:TreeComboBox.ItemTemplate>
                         <HierarchicalDataTemplate ItemsSource="{Binding Children}">
                             <StackPanel
@@ -75,7 +75,12 @@
                                             RenderOptions.BitmapScalingMode="HighQuality"
                                             Source="{Binding Thumbnail}"
                                             Stretch="UniformToFill"
-                                            Visibility="{c:Binding !IsFolder}" />
+                                            Visibility="{c:Binding IsImageFile}" />
+                                        <controls:GazeBackgroundControl
+                                            Margin="1"
+                                            IsTrackingEnabled="False"
+                                            StyleId="{Binding InteractiveBackgroundId}"
+                                            Visibility="{c:Binding IsInteractiveBackground}" />
                                     </Grid>
                                 </Border>
                                 <controls:TextBlock VerticalAlignment="Center" Text="{Binding Name}" />

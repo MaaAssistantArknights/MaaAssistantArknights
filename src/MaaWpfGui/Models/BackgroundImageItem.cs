@@ -43,12 +43,27 @@ public class BackgroundImageItem
 
     public string? RelativePath { get; set; }
 
+    /// <summary>
+    /// Gets or sets 交互式动态背景标识；非空表示该项为商城兑换的动态背景。
+    /// </summary>
+    public string? InteractiveBackgroundId { get; set; }
+
     public bool IsFolder { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether 该项是否为交互式动态背景。
+    /// </summary>
+    public bool IsInteractiveBackground => !string.IsNullOrEmpty(InteractiveBackgroundId);
+
+    /// <summary>
+    /// Gets a value indicating whether 该项是否为普通静态图片文件。
+    /// </summary>
+    public bool IsImageFile => !IsFolder && !IsInteractiveBackground;
 
     public ObservableCollection<BackgroundImageItem> Children { get; set; } = [];
 
     /// <summary>
-    /// 图片项的小预览图；文件夹或加载失败时为 null。懒加载，首次绑定时解码。
+    /// 图片项的小预览图；文件夹、动态背景或加载失败时为 null。懒加载，首次绑定时解码。
     /// </summary>
     public ImageSource? Thumbnail
     {
@@ -60,7 +75,7 @@ public class BackgroundImageItem
             }
 
             _thumbnailLoaded = true;
-            if (!IsFolder && !string.IsNullOrEmpty(FullPath))
+            if (IsImageFile && !string.IsNullOrEmpty(FullPath))
             {
                 _thumbnail = LoadThumbnail(FullPath);
             }
