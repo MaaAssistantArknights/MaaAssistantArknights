@@ -971,7 +971,8 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Connection.UnzipFailed.Message">无法解压文件，可能发生了意外错误。请检查日志获取更多信息。</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled">启用 WSA 窗口截图增强</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">直接通过 Windows Graphics Capture (FramePool) 抓取游戏窗口画面，不经过 ADB 截图，兼容 Android 11/12L/13/16 等各版本 WSA。
-支持多窗口同时运行不同服务器客户端，无需将游戏拉伸铺满整个虚拟屏。</system:String>
+支持多窗口同时运行不同服务器客户端，无需将游戏拉伸铺满整个虚拟屏。
+仅在触控模式选择 ｢WSA 增强触控｣ 时生效。</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled">启用 WSA 宿主 Win32 输入（实验功能）</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">勾选后在触控模式选择 ｢WSA 增强触控｣ 时直接向 WSA 窗口发送 Win32 消息。
 不勾选时默认使用 MaaTouch 并自动换算 WSA 自由窗口坐标，兼容所有后台操作。</system:String>

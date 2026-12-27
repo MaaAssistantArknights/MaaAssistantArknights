@@ -68,7 +68,7 @@ public static class TutorialChallengeLevels
             id: "TargetDrop",
             sandboxFactory: () => [new StartUpTask(), new FightTask { StagePlan = [Stage17], DropCount = 5 }],
             goalPredicate: (tasks, _) => tasks.OfType<FightTask>().Any(fight =>
-                fight.StagePlan is [var first, ..] && first == Stage17
+                fight.StagePlan is [var first, ..] && string.Equals(first, Stage17, StringComparison.OrdinalIgnoreCase)
                 && fight.EnableTargetDrop != false
                 && !fight.IsInventoryTarget
                 && fight.DropId == ItemRock
@@ -79,7 +79,7 @@ public static class TutorialChallengeLevels
             id: "InventoryTarget",
             sandboxFactory: () => [new StartUpTask(), new FightTask { StagePlan = [Stage17], DropCount = 50 }],
             goalPredicate: (tasks, _) => tasks.OfType<FightTask>().Any(fight =>
-                fight.StagePlan is [var first, ..] && first == Stage17
+                fight.StagePlan is [var first, ..] && string.Equals(first, Stage17, StringComparison.OrdinalIgnoreCase)
                 && fight.EnableTargetDrop != false
                 && fight.DropId == ItemRock
                 && fight.DropCount == 100
@@ -172,7 +172,7 @@ public static class TutorialChallengeLevels
     {
         var expected = ExpandChipPresets();
         return tasks.OfType<DepotMaintainTask>().Any(task => expected.All(expectedPlan
-            => task.PlanList.Any(plan => plan.Stage == expectedPlan.Stage
+            => task.PlanList.Any(plan => string.Equals(plan.Stage, expectedPlan.Stage, StringComparison.OrdinalIgnoreCase)
                 && plan.DropId == expectedPlan.DropId
                 && plan.DropCount == expectedPlan.DropCount)));
     }
@@ -181,18 +181,18 @@ public static class TutorialChallengeLevels
     {
         var targets = tasks.OfType<DepotMaintainTask>()
             .SelectMany(task => task.PlanList)
-            .Select(plan => (plan.Stage, plan.DropId, plan.DropCount))
+            .Select(plan => ((plan.Stage ?? string.Empty).ToUpperInvariant(), plan.DropId, plan.DropCount))
             .ToHashSet();
 
         foreach (var fight in tasks.OfType<FightTask>())
         {
             if (fight.EnableTargetDrop != false && fight.IsInventoryTarget && fight.StagePlan is [var stage, ..])
             {
-                targets.Add((stage, fight.DropId, fight.DropCount));
+                targets.Add(((stage ?? string.Empty).ToUpperInvariant(), fight.DropId, fight.DropCount));
             }
         }
 
-        return targets.IsSupersetOf(ExpandChipPresets());
+        return targets.IsSupersetOf(ExpandChipPresets().Select(p => (p.Stage.ToUpperInvariant(), p.DropId, p.DropCount)));
     }
 
     /// <summary>

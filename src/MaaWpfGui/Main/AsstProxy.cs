@@ -1313,9 +1313,7 @@ public class AsstProxy
                             break;
                     }
 
-                    // WsaExtras 既可在 WSA 预设下启用，也可在通用等其他 ConnectConfig 下生效，
-                    // 故按实际最快截图方式而非 ConnectConfig 判定：method == "WsaExtras" 且耗时 < 100ms 时着专属色。
-                    // 此判定仅影响颜色，不参与 needToStop，避免误停任务。
+                    // 按实际最快截图方式判定：WsaExtras 耗时 < 100ms 时着专属色，不参与 needToStop 以免误停任务。
                     if (costParsed && method == "WsaExtras" && timeCost < 100)
                     {
                         color = UiLogColor.WsaSpecialScreenshot;

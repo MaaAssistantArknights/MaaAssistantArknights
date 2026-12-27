@@ -974,7 +974,8 @@ C:\Program Files\Netease\MuMuPlayer を入力してください。
     <system:String x:Key="Connection.UnzipFailed.Message">ファイルの解凍に失敗しました。予期せぬエラーが発生しました。詳細な情報はログをご確認ください。</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled">WSA ウィンドウスクリーンショット強化を有効にする</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">ADB スクリーンショットを経由せず、Windows Graphics Capture (FramePool) でゲームウィンドウを直接取得します。Android 11/12L/13/16 の各 WSA に対応しています。
-複数サーバーのクライアントを別ウィンドウで同時起動でき、仮想画面全体へ引き伸ばす必要はありません。</system:String>
+複数サーバーのクライアントを別ウィンドウで同時起動でき、仮想画面全体へ引き伸ばす必要はありません。
+タッチモードで ｢WSA タッチ｣ を選択している場合にのみ有効です。</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled">WSA ホスト Win32 入力を有効にする (実験機能)</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">チェックを入れて ｢WSA タッチ｣ を選択すると、WSA ウィンドウへ直接 Win32 入力を送信します。
 オフの場合は MaaTouch を使用し、WSA フリーフォームウィンドウの座標へ自動変換します。</system:String>

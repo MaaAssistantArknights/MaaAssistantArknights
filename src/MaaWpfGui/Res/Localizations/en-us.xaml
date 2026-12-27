@@ -971,7 +971,8 @@ Note:
     <system:String x:Key="Connection.UnzipFailed.Message">Unable to unzip the file, an unexpected error occurred. Please check the logs for more information.</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled">Enable WSA Window Screencap Enhanced</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">Captures the WSA game window directly via Windows Graphics Capture (FramePool) without ADB screencap, compatible with Android 11/12L/13/16 WSA.
-Supports running multiple server clients in separate windows without stretching the game across the entire virtual display.</system:String>
+Supports running multiple server clients in separate windows without stretching the game across the entire virtual display.
+Takes effect only when Touch Mode is set to "WSA Touch".</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled">Enable WSA Win32 Host Input (Experimental)</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">When checked with "WSA Touch", sends Win32 input messages directly to the WSA window.
 When unchecked, uses MaaTouch with automatic WSA freeform window coordinate mapping.</system:String>

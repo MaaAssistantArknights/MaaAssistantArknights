@@ -58,17 +58,6 @@ internal static class WsaConnection
     }
 
     /// <summary>
-    /// Queries the listening TCP ports owned by WsaClient.exe and picks the most likely ADB bridge port.
-    /// Falls back to the historical default 58526 when no listening port is found.
-    /// </summary>
-    /// <param name="processId">The PID of WsaClient.exe.</param>
-    /// <returns>127.0.0.1:&lt;port&gt; for ADB connection.</returns>
-    public static string GetListeningAdbAddress(int processId)
-    {
-        return TryGetListeningAdbAddress(processId) ?? DefaultWsaAdbAddress;
-    }
-
-    /// <summary>
     /// Finds a usable adb executable. WSA has no bundled adb, so without this the auto-detected
     /// WSA entry would have an empty AdbPath and DetectAdbConfig would abort with "AdbException".
     /// </summary>
