@@ -461,7 +461,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   - `annihilation_weekly_process` (array, optional): 섬멸 모드의 이번 주 획득 진행도, 형식은 `[완료 수, 상한]` (섬멸 노드에서만 존재).
 
 - `CopilotAutoRestart`  
-  다중 작업 자동 전투의 자동 재시작 상태가 변경되었습니다. `details` 필드 구조는 다음과 같습니다:
+  자동 전투의 자동 재시작 상태가 변경되었습니다. `details` 필드 구조는 다음과 같습니다:
   - `state` (string, required): 현재 상태. 가능한 값:
     - `Enabled`: 자동 재시작이 활성화되었습니다.
     - `Restarting`: 현재 작업을 재시작하고 있습니다.
@@ -471,7 +471,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   - `max_times` (number, required): 현재 작업에 허용된 최대 재시작 횟수.
   - `reason` (string, required): 상태 변경 사유. `EnemyLeak`(적 통과), `BattleFailed`(전투 실패), 또는 특정 실패 사유가 없는 경우 `None`입니다.
   - `run_index` (number, required): 현재 작업의 실행 순번(`1`부터 시작).
-  - `run_count` (number, required): 이번 작업에 포함된 총 작업 실행 횟수.
+  - `run_count` (number, required): 이번 작업에 포함된 총 작업 실행 횟수. 다중 작업 모드에서는 작업 수, 단일 작업 모드에서는 반복 횟수입니다.
 
 - `RecruitTagsDetected`  
   공개모집 태그를 식별했습니다. `details` 필드 내용은 다음과 같습니다:

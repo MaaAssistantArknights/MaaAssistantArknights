@@ -115,7 +115,7 @@ bool asst::CopilotTask::set_params(const json::value& params)
         MinAutoRestartTimes,
         MaxAutoRestartTimes);                                                  // 将外部参数限制在界面允许的范围内
 
-    const bool auto_restart = params.get("auto_restart", false);               // 单作业取消战斗，多作业自动重开
+    m_auto_restart = params.get("auto_restart", false);                        // 漏怪或战斗失败时自动重开当前作业
     m_auto_restart_times = static_cast<size_t>(normalized_auto_restart_times); // 每个作业最大重开次数
 
     auto filename_opt = params.find<std::string>("filename");
@@ -127,8 +127,6 @@ bool asst::CopilotTask::set_params(const json::value& params)
 
     if (filename_opt) {
         m_multi_copilot_plugin_ptr->set_enable(false);
-        m_auto_restart = false;
-        m_battle_task_ptr->set_wait_until_end(auto_restart);
         auto copilot_opt = parse_copilot_filename(*filename_opt);
         if (!copilot_opt) {
             return false;
@@ -152,10 +150,16 @@ bool asst::CopilotTask::set_params(const json::value& params)
             callback(AsstMsg::SubTaskError, info);
             return false;
         }
+        const auto map_data = Tile.find(m_stage_name);
+        if (m_auto_restart && map_data && map_data->first.levelId.starts_with("obt/campaign/")) {
+            // 剿灭作战允许漏怪，也没有星级结算可供判断战果
+            LogWarn << __FUNCTION__ << "auto restart is not applicable to annihilation, ignored:" << m_stage_name;
+            m_auto_restart = false;
+        }
+        m_battle_task_ptr->set_wait_until_end(m_auto_restart);
     }
     else if (multi_tasks_opt) {
         m_multi_copilot_plugin_ptr->set_enable(true); // 启用多任务插件, 自动覆盖Copilot中的配置
-        m_auto_restart = auto_restart;
         m_battle_task_ptr->set_wait_until_end(true);
         auto configs = static_cast<std::vector<MultiCopilotConfig>>(*multi_tasks_opt);
         std::vector<MultiCopilotTaskPlugin::MultiCopilotConfig> configs_cvt;
@@ -258,10 +262,13 @@ bool asst::CopilotTask::set_params(const json::value& params)
     }
 
     m_battle_task_ptr->set_formation_task_ptr(m_formation_task_ptr->get_opers_in_formation());
-    m_battle_task_ptr->set_abort_on_leak(auto_restart);
+    m_battle_task_ptr->set_abort_on_leak(m_auto_restart);
 
     const size_t loop_times = static_cast<size_t>(std::max(params.get("loop_times", 1), 1));
     m_stop_task_ptr->set_enable(false); // 清除上一次 set_params 留下的结算任务启用状态
+    // 单作业只执行一次时没有后续操作，确认三星后即结束，停留在结算页，与不启用自动重开时一致
+    const bool stay_on_settlement = m_auto_restart && !m_multi_copilot_plugin_ptr->get_enable() && loop_times == 1;
+    m_stop_task_ptr->set_times_limit("Copilot@ClickCornerUntilStartButton", stay_on_settlement ? 0 : INT_MAX);
     if (m_auto_restart) {
         m_stop_task_ptr->set_tasks({ "Copilot@WaitUntilEndOfAction-AutoRestart" });
         m_stop_task_ptr->set_enable(true);
@@ -351,8 +358,9 @@ bool asst::CopilotTask::run_with_auto_restart()
                 return false;
             }
 
+            // 单作业已回到关卡页，直接进入下一轮 BattleStartPre。
             // 多作业每次加载配置时会先推进游标；重试前回退一次，确保仍加载并导航到当前作业。
-            if (!m_multi_copilot_plugin_ptr->retry_current_config()) {
+            if (m_multi_copilot_plugin_ptr->get_enable() && !m_multi_copilot_plugin_ptr->retry_current_config()) {
                 LogError << __FUNCTION__ << "Failed to rewind multi-copilot config for auto restart";
                 return false;
             }

@@ -376,7 +376,7 @@ Todo
   ```
 
 - `CopilotAutoRestart`  
-  The multi-job Copilot automatic restart state has changed. The `details` field contains:
+  The Copilot automatic restart state has changed. The `details` field contains:
   - `state` (string, required): Current state. Possible values:
     - `Enabled`: Automatic restart is enabled.
     - `Restarting`: The current job is being restarted.
@@ -386,7 +386,7 @@ Todo
   - `max_times` (number, required): Maximum number of restarts allowed for the current job.
   - `reason` (string, required): Reason for the state change: `EnemyLeak`, `BattleFailed`, or `None` when there is no specific failure reason.
   - `run_index` (number, required): One-based index of the current job execution.
-  - `run_count` (number, required): Total number of job executions in this task.
+  - `run_count` (number, required): Total number of job executions in this task: the number of jobs in multi-job mode, or the number of loops in single-job mode.
 
 - `RecruitTagsDetected`  
   Recruitment tags detected

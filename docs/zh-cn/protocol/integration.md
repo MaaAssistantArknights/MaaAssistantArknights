@@ -1276,13 +1276,13 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @type boolean  
 @default false  
 @optional  
-单一作业模式下，是否在战斗中检测到漏怪时于结算前取消战斗。多作业模式下，是否在检测到漏怪或战斗失败时自动重开当前作业；漏怪时会先主动退出战斗。  
+检测到漏怪或战斗失败时，是否自动重开当前作业；漏怪时会在结算前主动退出战斗。单一作业模式与多作业模式均有效，对剿灭作战不生效。  
 :::  
 ::: field auto_restart_times  
 @type number  
 @default 3  
 @optional  
-多作业模式下，每次作业执行允许自动重开的最大次数，取值范围为 1 至 999。仅在 `auto_restart` 为 `true` 时有效。  
+每次作业执行允许自动重开的最大次数，取值范围为 1 至 999；使用 `loop_times` 时每次循环分别计数。仅在 `auto_restart` 为 `true` 时有效。  
 :::  
 ::: field formation  
 @type boolean  

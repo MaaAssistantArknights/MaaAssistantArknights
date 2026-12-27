@@ -382,7 +382,7 @@ Todo
   ```
 
 - `CopilotAutoRestart`  
-  マルチジョブ自動戦闘の自動リトライ状態が変化したことを示します。`details` フィールドの構造は次のとおりです：
+  自動戦闘の自動リトライ状態が変化したことを示します。`details` フィールドの構造は次のとおりです：
   - `state` (string, required)：現在の状態。次の値があります：
     - `Enabled`：自動リトライが有効になりました。
     - `Restarting`：現在の作業をやり直しています。
@@ -392,7 +392,7 @@ Todo
   - `max_times` (number, required)：現在の作業で許可される最大リトライ回数。
   - `reason` (string, required)：状態変化の理由。`EnemyLeak`（敵の通過）、`BattleFailed`（戦闘失敗）、または特定の失敗理由がない場合の `None` のいずれかです。
   - `run_index` (number, required)：現在の作業の実行番号（`1` から開始）。
-  - `run_count` (number, required)：このタスクに含まれる作業の総実行回数。
+  - `run_count` (number, required)：このタスクに含まれる作業の総実行回数。マルチジョブモードでは作業数、単一作業モードではループ回数です。
 
 - `RecruitTagsDetected`  
   採用タグの検出

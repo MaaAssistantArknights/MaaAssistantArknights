@@ -40,7 +40,7 @@ public:
     std::string get_stage_name() const { return m_stage_name; }
 
 private:
-    // 自动重开以多作业列表项为单位维护状态。
+    // 自动重开以单次作业执行为单位维护状态：多作业为一个列表项，单作业为一次循环。
     enum class StageAttemptResult
     {
         Success,
