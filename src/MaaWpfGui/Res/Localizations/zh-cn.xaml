@@ -2751,7 +2751,18 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
     <system:String x:Key="Toolbox.TutorialChallenge.NoSimulatedPanel">该任务类型暂无模拟设置</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Reset">重置</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.SelectTaskHint">点亮任务的齿轮即可查看设置</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Placeholder">还没想好能放点什么</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Apply">启用</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Disable">停用</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.InUse">使用中</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.InsufficientCoins">{key=Toolbox.TutorialChallenge.Coin}不足</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Desc">动态背景。一对大眼珠会随时盯着你的鼠标方向转动。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">凝视</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">动态背景。抽象化的帕拉斯大脸，青绿眼珠会跟着你的鼠标转动。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">帕拉斯的凝视</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint">可在 ｢{key=Settings.Background}｣ 中随时切换</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">已拥有</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">已兑换 ｢{0}｣</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Redeem">兑换</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Title">{key=Toolbox.TutorialChallenge.Coin}商城</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Title">牛币</system:String>
     <system:String x:Key="Tray.Exit">退出</system:String>

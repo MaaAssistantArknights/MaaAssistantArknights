@@ -24,6 +24,11 @@ public partial class Background : NotifyPropertyChangedWithValue
 {
     public string ImagePath { get; set; } = "Res/Backgrounds/Wallpapers/background.png";
 
+    /// <summary>
+    /// Gets or sets 当前启用的交互式动态背景标识；为空时展示 <see cref="ImagePath"/> 对应的静态壁纸。
+    /// </summary>
+    public string? InteractiveBackgroundId { get; set; }
+
     public Stretch StretchMode { get; set; } = Stretch.Fill;
 
     public int Opacity { get; set; } = 50;

@@ -2,22 +2,201 @@
     x:Class="MaaWpfGui.Views.Dialogs.TutorialChallengeShopView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="clr-namespace:CalcBinding;assembly=CalcBinding"
     xmlns:controls="clr-namespace:MaaWpfGui.Styles.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dialogs_vms="clr-namespace:MaaWpfGui.ViewModels.Dialogs"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:s="https://github.com/canton7/Stylet"
     Title="{DynamicResource Toolbox.TutorialChallenge.Shop.Title}"
-    Width="480"
-    Height="360"
-    MinWidth="360"
-    MinHeight="240"
+    Width="600"
+    Height="440"
+    MinWidth="480"
+    MinHeight="340"
     d:DataContext="{d:DesignInstance {x:Type dialogs_vms:TutorialChallengeShopViewModel}}"
+    s:View.ActionTarget="{Binding}"
     Background="{DynamicResource RegionBrush}"
     mc:Ignorable="d">
-    <controls:TextBlock
-        HorizontalAlignment="Center"
-        VerticalAlignment="Center"
-        Foreground="{DynamicResource SecondaryTextBrush}"
-        Text="{DynamicResource Toolbox.TutorialChallenge.Shop.Placeholder}" />
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border
+            Grid.Row="0"
+            Margin="0,0,0,10"
+            Padding="10,4"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Background="{DynamicResource RegionBrushOpacity25}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="4"
+            ToolTip="{DynamicResource Toolbox.TutorialChallenge.Coin}">
+            <StackPanel Orientation="Horizontal">
+                <Path
+                    Width="16"
+                    Height="16"
+                    VerticalAlignment="Center"
+                    Data="{DynamicResource HangoverGeometry}"
+                    Fill="{DynamicResource AchievementBrush.FeatureExploration}"
+                    Stretch="Uniform" />
+                <controls:TextBlock
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource TextBlockDefaultBold}"
+                    Text="{Binding CoinBalanceText, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
+
+        <hc:ScrollViewer
+            Grid.Row="1"
+            IsInertiaEnabled="True"
+            PanningMode="Both">
+            <ItemsControl ItemsSource="{Binding ShopItems}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type dialogs_vms:TutorialChallengeShopItemViewModel}">
+                        <Border
+                            Margin="0,5"
+                            Padding="12"
+                            Background="{DynamicResource RegionBrushOpacity25}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <!--  商品实时动态预览  -->
+                                <Border
+                                    Grid.Column="0"
+                                    Width="156"
+                                    Height="104"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1"
+                                    ClipToBounds="True"
+                                    CornerRadius="4">
+                                    <controls:GazeBackgroundControl IsTrackingEnabled="True" StyleId="{Binding Item.Id}" />
+                                </Border>
+
+                                <!--  名称、状态徽章、简介与价格  -->
+                                <Grid Grid.Column="1" Margin="14,0">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                        <controls:TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="14"
+                                            Style="{StaticResource TextBlockDefaultBold}"
+                                            Text="{Binding Name, Mode=OneWay}" />
+                                        <Border
+                                            Margin="8,0,0,0"
+                                            Padding="6,1"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource PrimaryBrush}"
+                                            CornerRadius="3"
+                                            Visibility="{c:Binding IsActive}">
+                                            <controls:TextBlock
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextIconBrush}"
+                                                Text="{DynamicResource Toolbox.TutorialChallenge.Shop.InUse}" />
+                                        </Border>
+                                        <Border
+                                            Margin="8,0,0,0"
+                                            Padding="6,1"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource SecondaryRegionBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Visibility="{c:Binding ShowOwnedBadge}">
+                                            <controls:TextBlock
+                                                FontSize="11"
+                                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                                Text="{DynamicResource Toolbox.TutorialChallenge.Shop.Owned}" />
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="1" Margin="0,6,0,6">
+                                        <controls:TextBlock
+                                            HorizontalAlignment="Left"
+                                            Foreground="{DynamicResource SecondaryTextBrush}"
+                                            Text="{Binding Description, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <controls:TextBlock
+                                            Margin="0,3,0,0"
+                                            HorizontalAlignment="Left"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource SecondaryTextBrush}"
+                                            Opacity="0.75"
+                                            Text="{Binding KindHint, Mode=OneWay}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{c:Binding HasKindHint}" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Grid.Row="2"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        ToolTip="{DynamicResource Toolbox.TutorialChallenge.Coin}">
+                                        <Path
+                                            Width="14"
+                                            Height="14"
+                                            VerticalAlignment="Center"
+                                            Data="{DynamicResource HangoverGeometry}"
+                                            Fill="{DynamicResource AchievementBrush.FeatureExploration}"
+                                            Stretch="Uniform" />
+                                        <controls:TextBlock
+                                            Margin="5,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource TextBlockDefaultBold}"
+                                            Text="{Binding PriceText, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!--  右侧操作按钮  -->
+                                <StackPanel
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Orientation="Vertical">
+                                    <Button
+                                        MinWidth="76"
+                                        Command="{s:Action PurchaseItem}"
+                                        CommandParameter="{Binding}"
+                                        Content="{DynamicResource Toolbox.TutorialChallenge.Shop.Redeem}"
+                                        IsEnabled="{Binding CanPurchase}"
+                                        Style="{StaticResource ButtonPrimary}"
+                                        ToolTip="{Binding PurchaseToolTip}"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        Visibility="{c:Binding ShowPurchaseButton}" />
+                                    <Button
+                                        MinWidth="76"
+                                        Command="{s:Action ActivateItem}"
+                                        CommandParameter="{Binding}"
+                                        Content="{DynamicResource Toolbox.TutorialChallenge.Shop.Apply}"
+                                        Style="{StaticResource ButtonPrimary}"
+                                        Visibility="{c:Binding ShowActivateButton}" />
+                                    <Button
+                                        MinWidth="76"
+                                        Command="{s:Action DeactivateItem}"
+                                        CommandParameter="{Binding}"
+                                        Content="{DynamicResource Toolbox.TutorialChallenge.Shop.Disable}"
+                                        Visibility="{c:Binding ShowDeactivateButton}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </hc:ScrollViewer>
+    </Grid>
 </hc:Window>

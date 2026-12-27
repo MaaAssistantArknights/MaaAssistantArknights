@@ -67,9 +67,14 @@ public class TutorialChallengeUserControlModel : PropertyChangedBase
     public string ProgressText => $"{CompletedCount}/{TotalCount}";
 
     /// <summary>
-    /// Gets 牛牛币当前总数（已通关关卡的难度值之和）。
+    /// Gets 牛牛币当前可用余额。
     /// </summary>
-    public int CoinCount => TutorialChallengeProgress.CoinCount;
+    public decimal CoinCount => TutorialChallengeProgress.CoinCount;
+
+    /// <summary>
+    /// Gets 牛牛币当前余额展示文本。
+    /// </summary>
+    public string CoinCountText => TutorialChallengeProgress.FormatCoins(CoinCount);
 
     /// <summary>
     /// 通关状态筛选档位。
@@ -304,7 +309,11 @@ public class TutorialChallengeUserControlModel : PropertyChangedBase
         {
             _shopWindow = new TutorialChallengeShopView { DataContext = new TutorialChallengeShopViewModel() };
             _shopWindow.Loaded += (_, _) => Helper.WindowManager.MoveWindowToRootCenter(_shopWindow);
-            _shopWindow.Closed += (_, _) => _shopWindow = null;
+            _shopWindow.Closed += (_, _) =>
+            {
+                (_shopWindow?.DataContext as TutorialChallengeShopViewModel)?.Detach();
+                _shopWindow = null;
+            };
         }
 
         Helper.WindowManager.ShowWindow(_shopWindow);
@@ -324,6 +333,7 @@ public class TutorialChallengeUserControlModel : PropertyChangedBase
         NotifyOfPropertyChange(nameof(CompletedCount));
         NotifyOfPropertyChange(nameof(ProgressText));
         NotifyOfPropertyChange(nameof(CoinCount));
+        NotifyOfPropertyChange(nameof(CoinCountText));
     }
 
     private void OnLanguageChanged()

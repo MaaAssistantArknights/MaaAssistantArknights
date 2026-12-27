@@ -804,6 +804,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         // 必须在 ConvertConfig 之后执行，否则未迁移旧配置的转换结果会覆盖这里的设置
         ConfigFactory.CurrentConfig.Gui.RuntimeSettings.ClientType = MaaWpfGui.Constants.Enums.ClientType.Official;
         ConfigFactory.Root.Gui.Background.ImagePath = string.Empty;
+        ConfigFactory.Root.Gui.Background.InteractiveBackgroundId = null;
         ConfigFactory.Root.Gui.BackgroundMonetEnabled = false;
         ConfigFactory.Root.Gui.GuideStep = SettingsViewModel.GuideMaxStep;
     }

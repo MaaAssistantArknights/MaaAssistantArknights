@@ -29,6 +29,7 @@ using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Models;
+using MaaWpfGui.Models.TutorialChallenge;
 using MaaWpfGui.Utilities;
 using MaaWpfGui.Utilities.ValueType;
 using Microsoft.Win32;
@@ -62,16 +63,25 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     {
         BackgroundImageStretchModeList.RefreshLocalization();
         BackgroundMonetModeList.RefreshLocalization();
+        NotifyOfPropertyChange(nameof(BackgroundDisplayText));
     }
 
     public static BackgroundSettingsUserControlModel Instance { get; }
 
+    private string? _activeInteractiveBackgroundId = ResolveInitialInteractiveBackgroundId();
+
     public string BackgroundImagePath
     {
         get; set {
+            if (IsInteractiveBackgroundActive)
+            {
+                SetActiveInteractiveBackgroundIdInternal(null, updateMonet: false);
+            }
+
             SetAndNotify(ref field, value);
             ConfigFactory.Root.Gui.Background.ImagePath = value;
             BackgroundImage = RefreshBackgroundImage(value);
+            NotifyOfPropertyChange(nameof(BackgroundDisplayText));
 
             // 背景图变更后，若莫奈自动取色开启，重新提取主色
             UpdateMonet();
@@ -79,6 +89,105 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
             AchievementTrackerHelper.Instance.Unlock(AchievementIds.CustomizationMaster);
         }
     } = ConfigFactory.Root.Gui.Background.ImagePath;
+
+    /// <summary>
+    /// Gets or sets 当前启用的交互式动态背景标识；为空时显示静态壁纸。
+    /// </summary>
+    public string? ActiveInteractiveBackgroundId
+    {
+        get => _activeInteractiveBackgroundId;
+        set => SetActiveInteractiveBackgroundIdInternal(value, updateMonet: true);
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether 当前是否正在展示交互式动态背景。
+    /// </summary>
+    [PropertyDependsOn(nameof(ActiveInteractiveBackgroundId))]
+    public bool IsInteractiveBackgroundActive => !string.IsNullOrEmpty(ActiveInteractiveBackgroundId);
+
+    /// <summary>
+    /// Gets or sets 背景设置输入框显示文本：动态背景启用时展示其名称，否则展示静态壁纸路径。
+    /// </summary>
+    public string BackgroundDisplayText
+    {
+        get
+        {
+            if (TutorialChallengeShopItems.FindById(ActiveInteractiveBackgroundId) is { Kind: TutorialChallengeShopItemKind.InteractiveBackground } item)
+            {
+                return LocalizationHelper.GetString(item.NameKey);
+            }
+
+            return BackgroundImagePath;
+        }
+
+        set
+        {
+            if (IsInteractiveBackgroundActive)
+            {
+                return;
+            }
+
+            BackgroundImagePath = value;
+        }
+    }
+
+    /// <summary>
+    /// 启用指定已兑换的交互式动态背景。
+    /// </summary>
+    /// <param name="itemId">商品标识。</param>
+    public void ActivateInteractiveBackground(string itemId)
+    {
+        if (TutorialChallengeShopItems.FindById(itemId) is not { Kind: TutorialChallengeShopItemKind.InteractiveBackground }
+            || !TutorialChallengeProgress.IsPurchased(itemId))
+        {
+            return;
+        }
+
+        ActiveInteractiveBackgroundId = itemId;
+        AchievementTrackerHelper.Instance.Unlock(AchievementIds.CustomizationMaster);
+    }
+
+    /// <summary>
+    /// 停用当前交互式动态背景，恢复原有静态壁纸。
+    /// </summary>
+    public void DeactivateInteractiveBackground()
+    {
+        ActiveInteractiveBackgroundId = null;
+    }
+
+    private void SetActiveInteractiveBackgroundIdInternal(string? value, bool updateMonet)
+    {
+        var normalized = string.IsNullOrEmpty(value) ? null : value;
+        if (string.Equals(_activeInteractiveBackgroundId, normalized, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _activeInteractiveBackgroundId = normalized;
+        NotifyOfPropertyChange(nameof(ActiveInteractiveBackgroundId));
+        NotifyOfPropertyChange(nameof(IsInteractiveBackgroundActive));
+        NotifyOfPropertyChange(nameof(BackgroundDisplayText));
+        ConfigFactory.Root.Gui.Background.InteractiveBackgroundId = normalized;
+
+        if (updateMonet)
+        {
+            UpdateMonet();
+        }
+    }
+
+    private static string? ResolveInitialInteractiveBackgroundId()
+    {
+        var id = ConfigFactory.Root.Gui.Background.InteractiveBackgroundId;
+        if (string.IsNullOrEmpty(id))
+        {
+            return null;
+        }
+
+        return TutorialChallengeShopItems.FindById(id) is { Kind: TutorialChallengeShopItemKind.InteractiveBackground }
+            && TutorialChallengeProgress.IsPurchased(id)
+                ? id
+                : null;
+    }
 
     public void SelectImagePath()
     {
@@ -127,6 +236,20 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         try
         {
             BackgroundImageItems.Clear();
+
+            foreach (var shopItem in TutorialChallengeShopItems.All)
+            {
+                if (shopItem.Kind == TutorialChallengeShopItemKind.InteractiveBackground
+                    && TutorialChallengeProgress.IsPurchased(shopItem.Id))
+                {
+                    BackgroundImageItems.Add(new BackgroundImageItem
+                    {
+                        Name = LocalizationHelper.GetString(shopItem.NameKey),
+                        InteractiveBackgroundId = shopItem.Id,
+                        IsFolder = false,
+                    });
+                }
+            }
 
             if (!Directory.Exists(_backgroundsRoot))
             {
@@ -239,7 +362,18 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     [UsedImplicitly]
     public void OnBackgroundImageSelected(BackgroundImageItem? imageItem)
     {
-        if (imageItem == null || imageItem.IsFolder || string.IsNullOrEmpty(imageItem.FullPath))
+        if (imageItem == null || imageItem.IsFolder)
+        {
+            return;
+        }
+
+        if (imageItem.IsInteractiveBackground)
+        {
+            ActivateInteractiveBackground(imageItem.InteractiveBackgroundId!);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(imageItem.FullPath))
         {
             return;
         }
@@ -579,17 +713,25 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     /// <param name="cancellationToken">取消令牌。</param>
     private async Task UpdateMonetAutoAsync(CancellationToken cancellationToken)
     {
-        var image = BackgroundImage;
-        if (image == null)
+        Color rawColor;
+        if (TutorialChallengeShopItems.FindById(ActiveInteractiveBackgroundId) is { Kind: TutorialChallengeShopItemKind.InteractiveBackground } interactiveItem)
         {
-            // 没有背景图时，取色无意义，先回退
-            ThemeHelper.RevertMonetPalette();
-            NotifyOfPropertyChange(nameof(CurrentMonetColor));
-            return;
+            rawColor = interactiveItem.MonetSeedColor;
         }
+        else
+        {
+            var image = BackgroundImage;
+            if (image == null)
+            {
+                // 没有背景图时，取色无意义，先回退
+                ThemeHelper.RevertMonetPalette();
+                NotifyOfPropertyChange(nameof(CurrentMonetColor));
+                return;
+            }
 
-        var rawColor = await ColorExtractorHelper.ExtractDominantColorAsync(image).ConfigureAwait(true);
-        cancellationToken.ThrowIfCancellationRequested();
+            rawColor = await ColorExtractorHelper.ExtractDominantColorAsync(image).ConfigureAwait(true);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
 
         // 直接使用提取到的原始主色生成调色板
         _lastExtractedColor = rawColor;

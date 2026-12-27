@@ -64,7 +64,7 @@
                 Orientation="Horizontal">
                 <Border
                     Padding="8,2"
-                    Background="{DynamicResource RegionBrushOpacity75}"
+                    Background="{DynamicResource RegionBrushOpacity25}"
                     CornerRadius="4">
                     <controls:TextBlock Text="{Binding ProgressText, Mode=OneWay}" />
                 </Border>
@@ -85,7 +85,7 @@
                     <controls:TextBlock
                         Margin="4,0,0,0"
                         VerticalAlignment="Center"
-                        Text="{Binding CoinCount, Mode=OneWay}" />
+                        Text="{Binding CoinCountText, Mode=OneWay}" />
                 </StackPanel>
                 <Button
                     Margin="8,0,0,0"

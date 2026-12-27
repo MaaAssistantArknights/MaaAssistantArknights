@@ -34,6 +34,7 @@
             d:Width="200"
             hc:BorderElement.CornerRadius="{Binding CornerRadius, ElementName=Root}"
             hc:InfoElement.Placeholder="{Binding Placeholder, ElementName=Root}"
+            IsReadOnly="{Binding IsReadOnly, ElementName=Root}"
             Text="{Binding Text, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         <!--
             箭头按钮：叠在文本框右端内部，无背景只保留箭头图标
