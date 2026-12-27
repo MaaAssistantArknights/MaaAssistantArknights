@@ -223,7 +223,7 @@ For Windows Subsystem for Android (WSA), compatible with Android 11 / 12L / 13 /
 
 3. For `Touch Mode`, select `WSA Touch`: by default it uses `MaaTouch` (with automatic ADB fallback) and maps coordinates dynamically using the WSA freeform `Task bounds`, without stretching the game across the entire virtual display. Checking `Enable WSA Win32 Host Input` optionally sends Win32 input messages directly to the WSA window.
 
-`WSA Window Screencap Enhanced` takes effect only when `Touch Mode` is set to `WSA Touch`. During connection or input, if the game window is maximized, not in a 16:9 aspect ratio, or smaller than `1280x720`, MAA automatically restores it and resizes the content area to 16:9 (targeting `1280x720` by default, or scaling down proportionally if the work area is smaller). Windows that are already 16:9 and at least 720p keep their original size.
+`WSA Window Screencap Enhanced` takes effect only when `Touch Mode` is set to `WSA Touch`. During connection or input, if the game window is maximized, not in a 16:9 aspect ratio, or smaller than `1280x720`, MAA automatically restores it and resizes the content area to `1280x720` (skipping automatic resizing if the monitor work area cannot fit `1280x720`). Windows that are already 16:9 and at least 720p keep their original size.
 
 ### ARPS Screenshot Mode
 

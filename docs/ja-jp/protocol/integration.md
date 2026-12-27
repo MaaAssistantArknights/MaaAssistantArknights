@@ -1972,7 +1972,7 @@ JSON 値
   [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) を参照してください
 
 - `WSA`  
-  Windows 向け WSA ウィンドウスクリーンショット強化およびホスト入力パラメータ（`TouchMode` が `WsaExtras` の場合のみ有効）
+  Windows 向け WSA ウィンドウスクリーンショット強化およびホスト入力パラメータ（接続設定が `WSA` かつ `TouchMode` が `WsaExtras` の場合のみ有効）
 
   [WsaExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/WsaExtra.cs) を参照してください
 

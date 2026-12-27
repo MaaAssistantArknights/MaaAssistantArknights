@@ -1974,7 +1974,7 @@ JSON 값
   [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) 참고
 
 - `WSA`  
-  Windows용 WSA 창 스크린샷 향상 및 호스트 입력 파라미터(`TouchMode`가 `WsaExtras`일 때만 적용)
+  Windows용 WSA 창 스크린샷 향상 및 호스트 입력 파라미터(연결 설정이 `WSA`이고 `TouchMode`가 `WsaExtras`일 때만 적용)
 
   [WsaExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/WsaExtra.cs) 참고
 

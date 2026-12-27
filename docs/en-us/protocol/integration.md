@@ -1973,7 +1973,7 @@ JSON value
   Please refer to [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
 
 - `WSA`  
-  WSA window screenshot enhancement and host input parameters on Windows (effective only when `TouchMode` is `WsaExtras`)
+  WSA window screenshot enhancement and host input parameters on Windows (effective only when connection config is `WSA` and `TouchMode` is `WsaExtras`)
 
   Please refer to [WsaExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/WsaExtra.cs)
 

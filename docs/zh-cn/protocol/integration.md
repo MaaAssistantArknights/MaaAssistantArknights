@@ -1972,7 +1972,7 @@ JSON 值
   请参考 [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
 
 - `WSA`  
-  Windows 下 WSA 窗口截图增强和宿主输入参数（仅在触控模式为 `WsaExtras` 时生效）
+  Windows 下 WSA 窗口截图增强和宿主输入参数（仅在连接配置为 `WSA` 且触控模式为 `WsaExtras` 时生效）
 
   请参考 [WsaExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/WsaExtra.cs)
 
