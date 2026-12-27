@@ -1,6 +1,7 @@
 #include "CopilotTask.h"
 
 #include <algorithm>
+#include <format>
 
 #include "Arknights-Tile-Pos/TileCalc2.hpp"
 
@@ -259,7 +260,7 @@ bool asst::CopilotTask::set_params(const json::value& params)
     m_battle_task_ptr->set_formation_task_ptr(m_formation_task_ptr->get_opers_in_formation());
     m_battle_task_ptr->set_abort_on_leak(auto_restart);
 
-    const size_t loop_times = std::max<size_t>(params.get("loop_times", 1), 1);
+    const size_t loop_times = static_cast<size_t>(std::max(params.get("loop_times", 1), 1));
     m_stop_task_ptr->set_enable(false); // 清除上一次 set_params 留下的结算任务启用状态
     if (m_auto_restart) {
         m_stop_task_ptr->set_tasks({ "Copilot@WaitUntilEndOfAction-AutoRestart" });
@@ -313,6 +314,9 @@ bool asst::CopilotTask::run_with_auto_restart()
         bool skip_stage_navigation = false;
         while (!need_exit()) {
             const auto result = run_stage_attempt(run_index, skip_stage_navigation);
+            if (need_exit()) { // 手动停止时各子任务会提前返回，结果不可信
+                return false;
+            }
             if (result == StageAttemptResult::Success) {
                 if (restart_times > 0) {
                     notify_auto_restart(AutoRestartState::Recovered, run_index, restart_times);
@@ -371,8 +375,7 @@ asst::CopilotTask::StageAttemptResult asst::CopilotTask::run_stage_attempt(size_
     }
 
     const int task_delay = Config.get_options().task_delay;
-    // ProcessTask 会在多次尝试间复用并保留执行计数；每次尝试重置 AutoRestart 节点，
-    // 使等待自环仍受资源中的 maxTimes 保护，同时避免上一次尝试的计数干扰失败检测。
+    // ProcessTask 在多次尝试间复用并保留执行计数，每次尝试前重置，使资源中的 maxTimes 对单次尝试生效
     m_stop_task_ptr->reset_exec_times("Copilot@FightMissionFailed-AutoRestart")
         .reset_exec_times("Copilot@WaitUntilEndOfAction-AutoRestart");
 
@@ -391,10 +394,13 @@ asst::CopilotTask::StageAttemptResult asst::CopilotTask::run_stage_attempt(size_
         task_ptr->set_task_id(m_task_id);
 
         const bool succeeded = task_ptr->run();
-        // 即使流程图之后正常结束，也可能已经命中过失败节点，因此必须独立检查计数，不能只依赖返回值。
-        if (task_ptr == m_stop_task_ptr &&
-            m_stop_task_ptr->get_exec_times("Copilot@FightMissionFailed-AutoRestart") > 0) {
-            return StageAttemptResult::RetryAfterFailure;
+        if (task_ptr == m_stop_task_ptr) {
+            // 失败节点是流程的正常终点，run 同样返回 true，需要看流程停在了哪个节点
+            const std::string& last_task = m_stop_task_ptr->get_last_task_name();
+            if (last_task == "Copilot@FightMissionFailed-AutoRestart" ||
+                last_task == "Copilot@EndOfActionNoStar-AutoRestart") {
+                return StageAttemptResult::RetryAfterFailure;
+            }
         }
         if (!succeeded) {
             if (task_ptr == m_battle_task_ptr && m_battle_task_ptr->can_retry_after_leak()) {
@@ -435,13 +441,25 @@ void asst::CopilotTask::notify_auto_restart(
                                     : reason == StageAttemptResult::RetryAfterFailure ? "BattleFailed"
                                                                                       : "None";
 
-    // 核心状态保存在 debug/asst.log；同一状态还会通过回调由 WPF 写入 debug/gui.log，
-    // 便于从底层日志和用户可见日志两条路径审查每次状态变化。
-    const auto& log_level = state == AutoRestartState::LimitReached ? Logger::level::error
-                            : state == AutoRestartState::Restarting ? Logger::level::warn
-                                                                    : Logger::level::info;
-    Log << log_level << __FUNCTION__ << "Copilot auto-restart state" << state_name << "run" << run_index + 1 << "/"
-        << m_run_count << "restart" << restart_times << "/" << m_auto_restart_times << "reason" << reason_name;
+    const std::string message = std::format(
+        "state: {}, run: {}/{}, restart: {}/{}, reason: {}",
+        state_name,
+        run_index + 1,
+        m_run_count,
+        restart_times,
+        m_auto_restart_times,
+        reason_name);
+    switch (state) {
+    case AutoRestartState::LimitReached:
+        LogError << __FUNCTION__ << message;
+        break;
+    case AutoRestartState::Restarting:
+        LogWarn << __FUNCTION__ << message;
+        break;
+    default:
+        LogInfo << __FUNCTION__ << message;
+        break;
+    }
 
     auto info = basic_info_with_what("CopilotAutoRestart");
     info["details"] = json::object {

@@ -5562,9 +5562,10 @@
     },
     "Copilot@WaitUntilEndOfAction-AutoRestart": {
         "baseTask": "Copilot@WaitUntilEndOfAction",
+        "exceededNext": ["Copilot@EndOfAction-AutoRestart", "Copilot@ClickToEndOfAction-AutoRestart"],
         "next": [
             "Copilot@SkipThePreBattlePlot-AutoRestart",
-            "Copilot@EndOfAction",
+            "Copilot@EndOfAction-AutoRestart",
             "Copilot@EndOfAction-Sandbox",
             "Copilot@FightMissionFailed-AutoRestart",
             "Copilot@CheckLevelUp",
@@ -5600,6 +5601,22 @@
             "Copilot@ClickCornerUntilStartButton"
         ]
     },
+    "Copilot@EndOfAction-AutoRestart": {
+        "Doc": "三星与两星都未命中即为零星，说明战斗失败页在识别前已被点掉，同样按战斗失败处理",
+        "baseTask": "Copilot@EndOfAction",
+        "template": "EndOfAction.png",
+        "onErrorNext": ["Copilot@StageDrops-Stars-2", "Copilot@EndOfActionNoStar-AutoRestart"]
+    },
+    "Copilot@EndOfActionNoStar-AutoRestart": {
+        "baseTask": "Copilot@EndOfAction",
+        "template": "EndOfAction.png",
+        "next": []
+    },
+    "Copilot@ClickToEndOfAction-AutoRestart": {
+        "Doc": "等待次数用尽仍未识别到结算页，可能是该服战斗失败页的文字未适配，点击一次以进入结算页",
+        "baseTask": "ClickCornerUntilStartButton",
+        "next": ["Copilot@EndOfAction-AutoRestart"]
+    },
     "Copilot@FightMissionFailed": {
         "exceededNext": [],
         "onErrorNext": [],
@@ -5620,6 +5637,11 @@
         "Doc": "如果没有三星就终止",
         "template": "StageDrops-Stars-3.png",
         "next": ["Copilot@ClickCornerUntilStartButton"]
+    },
+    "Copilot@StageDrops-Stars-2": {
+        "Doc": "两星通关已消耗理智，不再重开，等不到三星后报错终止",
+        "template": "StageDrops-Stars-2.png",
+        "next": ["Copilot@StageDrops-Stars-3"]
     },
     "Copilot@StageDrops-Stars-Adverse": {
         "Doc": "如果没有三星就终止",
@@ -5642,15 +5664,26 @@
     "Copilot@AutoRestartRecovery": {
         "Doc": "重开前先确认编队或关卡页；每次推进结算后重新识别，避免在编队页盲点右上角",
         "algorithm": "JustReturn",
-        "maxTimes": 20,
+        "maxTimes": 60,
         "exceededNext": [],
         "next": [
             "BattleStartPre@BattleQuickFormation",
             "Copilot@BattleStartPreFlag",
             "Copilot@AutoRestartRecoveryLoading",
-            "Copilot@BattleStartPreFlag-Return",
+            "Copilot@AutoRestartRecoveryReturn",
             "Copilot@AutoRestartRecoveryClick"
         ]
+    },
+    "Copilot@AutoRestartRecoveryReturn": {
+        "Doc": "编队页和关卡页都有返回按钮，且可能先于其他元素出现，等画面稳定后再识别一次以区分",
+        "baseTask": "Copilot@BattleStartPreFlag-Return",
+        "template": "Return.png",
+        "next": [
+            "BattleStartPre@BattleQuickFormation",
+            "Copilot@BattleStartPreFlag",
+            "Copilot@BattleStartPreFlag-Return"
+        ],
+        "onErrorNext": ["Copilot@AutoRestartRecovery"]
     },
     "Copilot@AutoRestartRecoveryLoading": {
         "baseTask": "LoadingIcon",
