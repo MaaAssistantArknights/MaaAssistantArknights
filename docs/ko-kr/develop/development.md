@@ -14,7 +14,7 @@ icon: iconoir:developer
 :::
 
 ::: caution  
-Pull request 의 cover letter 또는 commit message 에 AI 가 생성한 것으로 명백히 드러나는 텍스트를 사용하면 해당 pull eequest 가 무시되거나 바로 닫힐 수 있습니다.
+Pull request 의 cover letter 또는 commit message 에 AI 가 생성한 것으로 명백히 드러나는 텍스트를 사용하면 해당 pull request 가 무시되거나 바로 닫힐 수 있습니다.
 
 저희는 중국어 또는 영어로 작성된 PR 만 접수하므로, AI 생성 특성의 예시는 중국어 또는 영어 문서를 참조해 주시기 바랍니다.
 :::
