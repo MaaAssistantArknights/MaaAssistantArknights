@@ -1339,42 +1339,9 @@ public partial class CopilotViewModel : Screen
         var list = copilot.Opers.Concat(copilot.Groups.SelectMany(g => g.Opers)).ToList();
         foreach (var oper in list)
         {
-            var character = DataHelper.GetCharacterByNameOrAlias(oper.Name);
-            int rarity = character?.Rarity ?? -1;
-            string id = character?.Id ?? string.Empty;
-            switch (oper.Skill)
+            if (NormalizeOperRequirements(oper.Name, oper.Skill, oper.Requirements, s => oper.Skill = s, r => oper.Requirements = r))
             {
-                case 3 when rarity < 6 && id != "char_002_amiya":
-                case 2 when rarity < 4:
-                case 1 when rarity < 3:
-                    AddLog(LocalizationHelper.GetStringFormat("Copilot.UnsupportedSkill", DataHelper.GetLocalizedCharacterName(oper.Name) ?? oper.Name, oper.Skill), UiLogColor.Warning, showTime: false);
-                    is_corrected = true;
-                    oper.Skill = 0;
-                    break;
-            }
-            int skillElite = oper.Skill - 1;
-            int skilLevelElite = oper.Requirements?.SkillLevel switch {
-                <= 4 => 0,
-                <= 7 => 1,
-                <= 10 => 2,
-                _ => 0,
-            };
-            int moduleElite = oper.Requirements?.Module > 0 ? 2 : 0;
-            int eliteReq = Math.Max(skillElite, Math.Max(skilLevelElite, moduleElite));
-            if (eliteReq > 0)
-            {
-                if (oper.Requirements is null)
-                {
-                    oper.Requirements ??= new();
-                    oper.Requirements.Elite = eliteReq;
-                    AddLog(LocalizationHelper.GetStringFormat("Copilot.EliteEmpty", DataHelper.GetLocalizedCharacterName(oper.Name) ?? oper.Name, eliteReq), UiLogColor.Info, showTime: false);
-                }
-                else if (oper.Requirements.Elite < eliteReq)
-                {
-                    AddLog(LocalizationHelper.GetStringFormat("Copilot.EliteAdjust", DataHelper.GetLocalizedCharacterName(oper.Name) ?? oper.Name, oper.Requirements.Elite, eliteReq), UiLogColor.Warning, showTime: false);
-                    oper.Requirements.Elite = eliteReq;
-                    is_corrected = true;
-                }
+                is_corrected = true;
             }
         }
         foreach (var action in copilot.Actions.Where(a => a.Type is "Skill" or "Retreat" or "BulletTime" or "SkillUsage"))
@@ -1493,6 +1460,16 @@ public partial class CopilotViewModel : Screen
             }
         }
 
+        foreach (var oper in copilot.Opers ?? [])
+        {
+            NormalizeOperRequirements(oper.Name, oper.Skill, oper.Requirements, s => oper.Skill = s, r => oper.Requirements = r);
+        }
+
+        foreach (var oper in (copilot.Groups ?? []).SelectMany(g => g.Opers ?? []))
+        {
+            NormalizeOperRequirements(oper.Name, oper.Skill, oper.Requirements, s => oper.Skill = s, r => oper.Requirements = r);
+        }
+
         foreach (var output in copilot.Output())
         {
             AddCopilotPreview(output);
@@ -1528,6 +1505,57 @@ public partial class CopilotViewModel : Screen
 
         // await AddSSSCopilotTaskToList(copilot, CopilotId); 保全作业浏览时不自动添加到列表
         return true;
+    }
+
+    private bool NormalizeOperRequirements(string operName, int skill, CopilotModel.Requirements? requirements, Action<int> setSkill, Action<CopilotModel.Requirements> setRequirements)
+    {
+        bool corrected = false;
+        if (!string.IsNullOrEmpty(operName))
+        {
+            var character = DataHelper.GetCharacterByNameOrAlias(operName);
+            if (character is not null)
+            {
+                int rarity = character.Rarity;
+                string id = character.Id ?? string.Empty;
+                switch (skill)
+                {
+                    case 3 when rarity < 6 && id != "char_002_amiya":
+                    case 2 when rarity < 4:
+                    case 1 when rarity < 3:
+                        AddLog(LocalizationHelper.GetStringFormat("Copilot.UnsupportedSkill", DataHelper.GetLocalizedCharacterName(operName) ?? operName, skill), UiLogColor.Warning, showTime: false);
+                        corrected = true;
+                        skill = 0;
+                        setSkill(0);
+                        break;
+                }
+            }
+        }
+
+        int skillElite = skill - 1;
+        int skillLevelElite = requirements?.SkillLevel switch {
+            <= 4 => 0,
+            <= 7 => 1,
+            <= 10 => 2,
+            _ => 0,
+        };
+        int moduleElite = requirements?.Module > 0 ? 2 : 0;
+        int eliteReq = Math.Max(skillElite, Math.Max(skillLevelElite, moduleElite));
+        if (eliteReq > 0)
+        {
+            if (requirements is null)
+            {
+                setRequirements(new CopilotModel.Requirements { Elite = eliteReq });
+                AddLog(LocalizationHelper.GetStringFormat("Copilot.EliteEmpty", DataHelper.GetLocalizedCharacterName(operName) ?? operName, eliteReq), UiLogColor.Info, showTime: false);
+            }
+            else if (requirements.Elite < eliteReq)
+            {
+                AddLog(LocalizationHelper.GetStringFormat("Copilot.EliteAdjust", DataHelper.GetLocalizedCharacterName(operName) ?? operName, requirements.Elite, eliteReq), UiLogColor.Warning, showTime: false);
+                requirements.Elite = eliteReq;
+                corrected = true;
+            }
+        }
+
+        return corrected;
     }
 
     #endregion 作业解析
