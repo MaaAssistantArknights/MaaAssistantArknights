@@ -50,6 +50,20 @@ public sealed class TutorialChallengeShopItemViewModel : PropertyChangedBase
     public string Description => LocalizationHelper.GetString(Item.DescriptionKey);
 
     /// <summary>
+    /// Gets 按商品类别提供的切换或使用位置说明；无需说明时返回 null。
+    /// </summary>
+    public string? KindHint => Item.Kind switch
+    {
+        TutorialChallengeShopItemKind.InteractiveBackground => LocalizationHelper.GetString("Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint"),
+        _ => null,
+    };
+
+    /// <summary>
+    /// Gets a value indicating whether 是否展示商品类别补充说明。
+    /// </summary>
+    public bool HasKindHint => !string.IsNullOrEmpty(KindHint);
+
+    /// <summary>
     /// Gets 价格展示文本。
     /// </summary>
     public string PriceText => TutorialChallengeProgress.FormatCoins(Item.Price);
@@ -121,6 +135,8 @@ public sealed class TutorialChallengeShopItemViewModel : PropertyChangedBase
     {
         NotifyOfPropertyChange(nameof(Name));
         NotifyOfPropertyChange(nameof(Description));
+        NotifyOfPropertyChange(nameof(KindHint));
+        NotifyOfPropertyChange(nameof(HasKindHint));
         NotifyOfPropertyChange(nameof(PurchaseToolTip));
     }
 }

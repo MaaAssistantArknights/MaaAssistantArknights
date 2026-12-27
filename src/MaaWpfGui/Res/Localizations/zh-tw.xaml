@@ -2770,13 +2770,13 @@ MAA 會從自選編隊中每階選 2 名六星幹員，優先順序如下：
     <system:String x:Key="Toolbox.TutorialChallenge.SelectTaskHint">點亮任務的齒輪即可查看設定</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Apply">啟用</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Disable">停用</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Hint">兌換後可立即啟用，也可在 ｢{key=Settings.Background}｣ 中隨時切換</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.InUse">使用中</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.InsufficientCoins">{key=Toolbox.TutorialChallenge.Coin}不足</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Desc">動態背景。一對大眼珠會隨時盯著你的滑鼠方向轉動。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">凝視</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">動態背景。抽象化的帕拉斯大臉，青綠眼珠會跟著你的滑鼠轉動。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">帕拉斯的凝視</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint">可在 ｢{key=Settings.Background}｣ 中隨時切換</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">已擁有</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">已兌換 ｢{0}｣</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Redeem">兌換</system:String>

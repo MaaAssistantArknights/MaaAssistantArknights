@@ -2755,13 +2755,13 @@ MAA のメインウィンドウにもパッケージをドロップして更新�
     <system:String x:Key="Toolbox.TutorialChallenge.SelectTaskHint">タスクの歯車ボタンをオンにすると設定を確認できます</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Apply">適用</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Disable">解除</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Hint">交換後すぐに適用でき、｢{key=Settings.Background}｣ からもいつでも切り替えられます</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.InUse">使用中</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.InsufficientCoins">{key=Toolbox.TutorialChallenge.Coin}が不足しています</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Desc">動く背景。大きな瞳がマウスの動きをじっと追いかけます。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">凝視</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">動く背景。抽象化されたパラスの大きな顔と青緑の瞳がマウスを追いかけます。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">パラスの凝視</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint">｢{key=Settings.Background}｣ からいつでも切り替えられます</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">所持済み</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">｢{0}｣ を交換しました</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Redeem">交換</system:String>

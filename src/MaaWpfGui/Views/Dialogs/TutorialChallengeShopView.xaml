@@ -24,44 +24,32 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <controls:TextBlock
-                Grid.Column="0"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                Foreground="{DynamicResource SecondaryTextBrush}"
-                Text="{DynamicResource Toolbox.TutorialChallenge.Shop.Hint}"
-                TextWrapping="Wrap" />
-            <Border
-                Grid.Column="1"
-                Margin="12,0,0,0"
-                Padding="10,4"
-                VerticalAlignment="Center"
-                Background="{DynamicResource RegionBrushOpacity25}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1"
-                CornerRadius="4"
-                ToolTip="{DynamicResource Toolbox.TutorialChallenge.Coin}">
-                <StackPanel Orientation="Horizontal">
-                    <Path
-                        Width="16"
-                        Height="16"
-                        VerticalAlignment="Center"
-                        Data="{DynamicResource HangoverGeometry}"
-                        Fill="{DynamicResource AchievementBrush.FeatureExploration}"
-                        Stretch="Uniform" />
-                    <controls:TextBlock
-                        Margin="6,0,0,0"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource TextBlockDefaultBold}"
-                        Text="{Binding CoinBalanceText, Mode=OneWay}" />
-                </StackPanel>
-            </Border>
-        </Grid>
+        <Border
+            Grid.Row="0"
+            Margin="0,0,0,10"
+            Padding="10,4"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Background="{DynamicResource RegionBrushOpacity25}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="4"
+            ToolTip="{DynamicResource Toolbox.TutorialChallenge.Coin}">
+            <StackPanel Orientation="Horizontal">
+                <Path
+                    Width="16"
+                    Height="16"
+                    VerticalAlignment="Center"
+                    Data="{DynamicResource HangoverGeometry}"
+                    Fill="{DynamicResource AchievementBrush.FeatureExploration}"
+                    Stretch="Uniform" />
+                <controls:TextBlock
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource TextBlockDefaultBold}"
+                    Text="{Binding CoinBalanceText, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
 
         <hc:ScrollViewer
             Grid.Row="1"
@@ -138,14 +126,22 @@
                                         </Border>
                                     </StackPanel>
 
-                                    <controls:TextBlock
-                                        Grid.Row="1"
-                                        Margin="0,6,0,6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Top"
-                                        Foreground="{DynamicResource SecondaryTextBrush}"
-                                        Text="{Binding Description, Mode=OneWay}"
-                                        TextWrapping="Wrap" />
+                                    <StackPanel Grid.Row="1" Margin="0,6,0,6">
+                                        <controls:TextBlock
+                                            HorizontalAlignment="Left"
+                                            Foreground="{DynamicResource SecondaryTextBrush}"
+                                            Text="{Binding Description, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <controls:TextBlock
+                                            Margin="0,3,0,0"
+                                            HorizontalAlignment="Left"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource SecondaryTextBrush}"
+                                            Opacity="0.75"
+                                            Text="{Binding KindHint, Mode=OneWay}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{c:Binding HasKindHint}" />
+                                    </StackPanel>
 
                                     <StackPanel
                                         Grid.Row="2"
