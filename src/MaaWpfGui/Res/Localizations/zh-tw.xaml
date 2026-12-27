@@ -2759,7 +2759,7 @@ MAA 會從自選編隊中每階選 2 名六星幹員，優先順序如下：
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Goal">設定項太多找不到？用搜尋框篩出所有含 ｢maa｣ 字樣的設定項，把目標全部勾選。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Title">設定搜尋</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.WrongPick">這個不是 MAA 相關設定，再找找看。</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">希望優先刷 AP-5，AP-5 沒開時刷 CE-6，兩者都沒開就刷 1-7。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">希望優先刷 ｢{key=TaskQueue.Stage.AP}｣，沒開時刷 ｢{key=TaskQueue.Stage.CE}｣，兩者都沒開就刷 1-7。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Title">備選關卡優先順序</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Goal">想要 10 個固源岩，準備去 1-7 刷 10 個回來。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Title">{key=TaskQueue.Fight.AssignedMaterial}</system:String>

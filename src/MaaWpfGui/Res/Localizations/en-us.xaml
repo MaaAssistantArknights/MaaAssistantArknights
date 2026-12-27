@@ -2743,7 +2743,7 @@ You can also drop update packages into the main MAA window to install updates. W
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Goal">Too many settings to find? Use the search box to filter every setting item containing "maa" and check them all.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Title">Settings Search</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.WrongPick">That's not an MAA-related setting. Keep looking.</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">I want to farm AP-5 first, then CE-6 when AP-5 is closed, and 1-7 when both are closed.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">I want to farm ｢{key=TaskQueue.Stage.AP}｣ first, then ｢{key=TaskQueue.Stage.CE}｣ when it is closed, and 1-7 when both are closed.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Title">Candidate Stage Priority</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Goal">Want 10 Orirock Cubes, so head to 1-7 to farm 10.</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Title">Specified Drops</system:String>

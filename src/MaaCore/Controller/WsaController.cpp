@@ -46,7 +46,7 @@ int dip_to_px(int dip, HWND hwnd, int client_h)
 
 // 取一个严格 16:9、宽为 16 的整数倍（因此高也一定是整数）、且不超过给定上限的目标内容区尺寸。
 // 首选精确 1920x1080（只要工作区扣掉边框/标题栏后放得下）；放不下时才等比下缩到
-// 「能放下的最大 16 倍数 16:9」，并尽量不低于 1280x720。
+// ｢能放下的最大 16 倍数 16:9｣，并尽量不低于 1280x720。
 std::pair<int, int> plan_content_16x9(int max_w, int max_h)
 {
     if (max_w >= kPreferredContentWidth && max_h >= kPreferredContentHeight) {
@@ -105,7 +105,7 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
         return false;
     }
 
-    // 连接时先把 WSA 窗口收敛到标准 16:9（并首选精确 1920x1080），再缓存「真实画面」尺寸：
+    // 连接时先把 WSA 窗口收敛到标准 16:9（并首选精确 1920x1080），再缓存 ｢真实画面｣ 尺寸：
     // ControlScaleProxy 是在 connect 之后立刻用 get_screen_res() 构造的，这一步必须发生在它之前。
     ensure_content_16x9("connect", /*enforce_preferred=*/true);
     update_wsa_metrics();
@@ -136,7 +136,7 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
         }
     }
     else {
-        // 目标 2：窗口还没弹出来时 Display 归属未知。这里只做「资源/path 探测」（push + chmod），
+        // 目标 2：窗口还没弹出来时 Display 归属未知。这里只做 ｢资源/path 探测｣（push + chmod），
         // 不启动任何后端 —— 否则会按 Display 0 起一个错屏的 minitouch，等首击才热切换，
         // 首击就白白吃掉一次 interactive_shell（最长 3s）+ 一次重启。
         // 真正的启动延迟到 screencap()/update_wsa_metrics()/refresh_after_resize() 首次解析出
@@ -169,7 +169,7 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
 int WsaController::measure_host_inset(int client_w, int client_h) const noexcept
 {
     // 真实宿主标题栏高度 = 客户区高 - Android Task 高。
-    // 旧实现用 client_h - client_w*9/16 反推，在「内容区本身不是 16:9」时会把差值全算成标题栏
+    // 旧实现用 client_h - client_w*9/16 反推，在 ｢内容区本身不是 16:9｣ 时会把差值全算成标题栏
     // （2019x1211 时误得 57px，比真实的 38px 多切掉 19px 底部画面，把 START 按钮裁没了）。
     if (!m_cached_task_bounds || client_w <= 0 || client_h <= 0) {
         return -1;
@@ -272,7 +272,7 @@ void WsaController::update_wsa_metrics()
         return;
     }
 
-    // 窗口比例由 ensure_content_16x9 负责；这里只把「真实画面」的尺寸算准。
+    // 窗口比例由 ensure_content_16x9 负责；这里只把 ｢真实画面｣ 的尺寸算准。
     const WsaRoi roi = compute_wsa_roi(client->first, client->second);
     if (roi.w <= 0 || roi.h <= 0) {
         LogWarn << "WsaController cannot resolve WSA game region, keep fallback resolution";
@@ -390,7 +390,7 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
         return false;
     }
     if (target_w == task_w && target_h == task_h && ratio_ok && one_to_one) {
-        // 已经是「放得下的最佳 16:9」：不折腾窗口
+        // 已经是 ｢放得下的最佳 16:9｣：不折腾窗口
         LogInfo << "auto16x9 already at the largest fitting 16:9 size" << VAR(reason) << VAR(target_w) << VAR(target_h);
         return true;
     }
@@ -447,7 +447,7 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
 
     bool ok = wait_for_bounds(target_w, target_h);
     if (!ok) {
-        // 允许最多 1 次二次校正：按「实测 Task 与目标的差值」补偿 DPI 取整/标题栏高度微变
+        // 允许最多 1 次二次校正：按 ｢实测 Task 与目标的差值｣ 补偿 DPI 取整/标题栏高度微变
         const auto cur = m_wsa_extras.window_metrics();
         if (cur && m_cached_task_bounds) {
             const int measured_w = m_cached_task_bounds->width();
@@ -512,7 +512,7 @@ void WsaController::maybe_auto_fix_aspect()
     }
     m_last_aspect_check = now;
 
-    // 只在「窗口外框变了 / 还没缓存 / 缓存超过 10s」时才跑 dumpsys：
+    // 只在 ｢窗口外框变了 / 还没缓存 / 缓存超过 10s｣ 时才跑 dumpsys：
     // 稳态下每帧一次 dumpsys 会给触控线程带来几十毫秒的无谓阻塞。
     const auto win_rect = m_wsa_extras.window_rect();
     const bool geometry_changed = !m_last_win32_rect || !win_rect || *win_rect != *m_last_win32_rect;
@@ -574,9 +574,9 @@ void WsaController::ensure_aspect_before_input(const char* reason)
     }
 
     // 极轻量快路径：只做一次 GetWindowRect。
-    // 「外框没变」+「缓存的内容区仍在 16:9 容差内」=> 直接返回。
+    // ｢外框没变｣ + ｢缓存的内容区仍在 16:9 容差内｣ => 直接返回。
     // 正常 16:9 下的点击/滑动因此只多一次 GetWindowRect（几十纳秒的 syscall），
-    // 绝不会因为「操作前检查」而拖慢战斗部署。
+    // 绝不会因为 ｢操作前检查｣ 而拖慢战斗部署。
     const auto win_rect = m_wsa_extras.window_rect();
     const bool rect_unchanged = win_rect && m_last_win32_rect && *win_rect == *m_last_win32_rect;
     if (rect_unchanged && m_cached_task_bounds && m_cached_task_bounds->height() > 0 &&
@@ -595,7 +595,7 @@ void WsaController::ensure_aspect_before_input(const char* reason)
         return;
     }
 
-    // 走到这里说明「外框变了」或「缓存的内容区比例不对」：花一次 dumpsys 拿真实几何
+    // 走到这里说明 ｢外框变了｣ 或 ｢缓存的内容区比例不对｣：花一次 dumpsys 拿真实几何
     const auto now = std::chrono::steady_clock::now();
     m_cached_task_bounds = query_task_bounds();
     m_task_bounds_stamp = now;
@@ -618,7 +618,7 @@ void WsaController::ensure_aspect_before_input(const char* reason)
     if (!client) {
         return;
     }
-    // 同一个客户区尺寸连续失败达到上限就放弃（避免「点一次试一次」的死循环）
+    // 同一个客户区尺寸连续失败达到上限就放弃（避免 ｢点一次试一次｣ 的死循环）
     if (*client == m_failed_aspect_target && m_failed_aspect_attempts >= kMaxAspectAttempts) {
         LogWarn << "auto16x9 pre-input give up for this size after repeated failures" << VAR(reason)
                 << VAR(client->first) << VAR(client->second) << VAR(ratio);
@@ -654,7 +654,7 @@ Point WsaController::rebase_input_point(const Point& p, const std::pair<int, int
         return p;
     }
 
-    // 窗口刚被「操作前强制回正」过：上层给的坐标属于回正前的画面坐标系
+    // 窗口刚被 ｢操作前强制回正｣ 过：上层给的坐标属于回正前的画面坐标系
     // （ControlScaleProxy 按上一次截图的分辨率算的倍率），必须按比例换算到新画面上，
     // 否则内容区从例如 2528x1422 变成 1920x1080 后同一个逻辑位置会整体偏移。
     const int x = static_cast<int>(std::llround(static_cast<double>(p.x) * dst_w / src_w));
@@ -694,7 +694,7 @@ void WsaController::try_promote_wsa_extras_screencap()
     LogInfo << "WsaController WSA window attached late, switch screencap back to WsaExtras" << VAR(probe->cols)
             << VAR(probe->rows);
 
-    // 窗口是「刚出现」的，几何/触控后端都还没按它校正过：立即补齐。
+    // 窗口是 ｢刚出现｣ 的，几何/触控后端都还没按它校正过：立即补齐。
     // 校正会重建 WGC 帧池，因此上面那一帧只用于判定，真正返回给上层的是本函数返回后的新帧。
     ensure_content_16x9("late_attach");
     update_wsa_metrics();
@@ -722,7 +722,7 @@ bool WsaController::screencap(cv::Mat& image_payload, bool allow_reconnect)
 
     if (!wsa_frame) {
         // 宿主窗口不参与抓帧时（WSA 客户端窗口被关闭 / 最小化到托盘），WsaExtras 拿不到画面。
-        // 此时按 freeform Task bounds 从整屏截图里裁出游戏窗口，等价于「窗口级」抓帧，
+        // 此时按 freeform Task bounds 从整屏截图里裁出游戏窗口，等价于 ｢窗口级｣ 抓帧，
         // 避免 MAA 把整个桌面当成游戏画面导致模板全部失配。
         if (auto bounds = task_bounds_with_ttl()) {
             const cv::Rect task_rect(bounds->left, bounds->top, bounds->width(), bounds->height());
@@ -754,10 +754,10 @@ bool WsaController::screencap(cv::Mat& image_payload, bool allow_reconnect)
     // 本帧的尺寸来源：只有 WsaExtras 抓帧或按 Task 裁剪过的整屏截图才与 m_wsa_frame_res 一致，
     // 否则（原始整屏 ADB 截图）get_screen_res() 必须回退到基类的 Android 分辨率。
     m_wsa_frame_cropped = cropped_to_task;
-    // 首帧与每次几何刷新都是「确认 Display 归属」的机会：如果冷连时后端被推迟，
+    // 首帧与每次几何刷新都是 ｢确认 Display 归属｣ 的机会：如果冷连时后端被推迟，
     // 这里立刻把新 MaaTouch/minitouch 起在该 Display 上，而不是等第一次点击。
     // 冷连时（窗口刚出现、m_task_display_id 还是 -1）先花一次 dumpsys 把归属定下来；
-    // 用 2s 时间闸兜住「游戏一直没起来」的情况，避免每帧都跑 dumpsys。
+    // 用 2s 时间闸兜住 ｢游戏一直没起来｣ 的情况，避免每帧都跑 dumpsys。
     if (m_task_display_id < 0 && m_minitouch_installed && m_wsa_extras.has_target_window() &&
         std::chrono::steady_clock::now() - m_task_bounds_stamp > std::chrono::seconds(2)) {
         m_cached_task_bounds = query_task_bounds();
@@ -769,7 +769,7 @@ bool WsaController::screencap(cv::Mat& image_payload, bool allow_reconnect)
 
 std::pair<int, int> WsaController::get_screen_res() const noexcept
 {
-    // 只有在「本帧确实是 WSA 窗口画面」时，上报 WSA 分辨率才与真实画面一致：
+    // 只有在 ｢本帧确实是 WSA 窗口画面｣ 时，上报 WSA 分辨率才与真实画面一致：
     //   1) 截图走 WsaExtras（窗口级抓帧）；
     //   2) 截图是整屏 ADB 帧，但已按 Task bounds 裁剪出游戏窗口。
     // 若两者都不成立（窗口未出现 / 最小化到托盘，当前是原始整屏 ADB 截图），必须回退基类的
@@ -797,7 +797,7 @@ std::pair<int, int> WsaController::get_screen_res() const noexcept
 bool WsaController::use_wsa_win32_input() const noexcept
 {
     // 仅当 minitouch 不可用时才启用宿主消息注入：WSA AOSP16 的 WsaClient 会忽略其中的多指消息，
-    // 若仍作为首选会导致双指缩放「调用成功但游戏毫无反应」。
+    // 若仍作为首选会导致双指缩放 ｢调用成功但游戏毫无反应｣。
     // 窗口可能在 connect() 之后才出现，因此这里每次动态判定，不做任何锁存。
     return !m_minitouch_available && m_wsa_extras.inited() && m_wsa_extras.input_available() &&
            m_wsa_extras.has_target_window();
@@ -805,7 +805,7 @@ bool WsaController::use_wsa_win32_input() const noexcept
 
 bool WsaController::use_touch_backend() const noexcept
 {
-    // 只有「后端活着 + 后端服务的 Display 与 Task 当前 Display 一致 + 能力校验通过」才能走流式触控。
+    // 只有 ｢后端活着 + 后端服务的 Display 与 Task 当前 Display 一致 + 能力校验通过｣ 才能走流式触控。
     // 任一条件不满足都退回 adb shell input -d <display>，绝不退到不带 -d 的 input（那会打到主屏）。
     if (!m_touch_backend_ok || !touch_backend_alive()) {
         return false;
@@ -900,9 +900,9 @@ bool WsaController::sync_touch_backend()
         return false;
     }
 
-    // 只有「Task 换了 Display」或「冷连首次解析出 Display」才重启后端；稳态下这里只是一次整数比较。
+    // 只有 ｢Task 换了 Display｣ 或 ｢冷连首次解析出 Display｣ 才重启后端；稳态下这里只是一次整数比较。
     LogInfo << "WsaController switching touch backend" << VAR(m_touch_backend_display) << VAR(display_id) << VAR(true);
-    // 先记下「这个 Display 已经尝试过」，失败也不清空 —— 否则每次点击都会重试一次
+    // 先记下 ｢这个 Display 已经尝试过｣，失败也不清空 —— 否则每次点击都会重试一次
     // interactive_shell（最长 3 s 超时），整台机器会变成一卡一顿。
     // 不把 m_minitouch_available 打成 false：避免把 WSA 的降级顺序改成 Win32 优先于 adb input -d。
     m_touch_backend_display = display_id;
@@ -913,7 +913,7 @@ void WsaController::maybe_init_touch_backend_after_display_resolved()
 {
     // 目标 2：冷连时窗口还没出现，connect() 只做了 push/chmod。
     // 一旦 screencap()/update_wsa_metrics()/refresh_after_resize() 首次解析出合法 Display，
-    // 这里立刻把带 displayId 的 MaaTouch 拉起来，彻底消除「第一次点击/滑动时才热切换」的卡顿。
+    // 这里立刻把带 displayId 的 MaaTouch 拉起来，彻底消除 ｢第一次点击/滑动时才热切换｣ 的卡顿。
     if (m_task_display_id < 0 || !m_minitouch_installed) {
         return;
     }
@@ -1046,7 +1046,7 @@ std::optional<WsaWindowRect> WsaController::task_bounds_with_ttl()
 bool WsaController::refresh_task_bounds_if_needed()
 {
     // 没有宿主窗口抓帧时（WsaExtras 不可用），坐标基准来自整屏截图里的 Task bounds，
-    // 只能按 TTL 主动刷新，不能依赖「窗口外框是否变化」。
+    // 只能按 TTL 主动刷新，不能依赖 ｢窗口外框是否变化｣。
     if (m_adb.screencap_method != AdbProperty::ScreencapMethod::WsaExtras) {
         return task_bounds_with_ttl().has_value();
     }
@@ -1182,7 +1182,7 @@ bool WsaController::click(const Point& p)
 
     if (need_display_scoped_input()) {
         // 关键：Task 在 Display #N 上时绝不能落到不带 -d 的 adb input —— 那种点击会静默打在主屏
-        // （Launcher）上，游戏毫无反应，正是之前「点了没反应」的成因。
+        // （Launcher）上，游戏毫无反应，正是之前 ｢点了没反应｣ 的成因。
         LogWarn << "WsaController drop click instead of touching display 0" << VAR(p_in.x) << VAR(p_in.y)
                 << VAR(m_task_display_id);
         return false;
@@ -1339,7 +1339,7 @@ bool WsaController::inject_input_event(const InputEvent& event)
     // Display #N 走带 displayId 的 MaaTouch —— 多指到底能不能用，由 MaaTouch 用
     // WAIT_FOR_RESULT 同步注入**实测**（见 Controller.injectTouch 的 multiTouchVerdict），
     // 被 InputDispatcher 拒收时它会原样返回 false，上层照旧退回静态识别。
-    // 这里不再按 pointerId != 0 一刀切拦掉：旧拦截让「捏合」在副屏上永远没有机会被验证。
+    // 这里不再按 pointerId != 0 一刀切拦掉：旧拦截让 ｢捏合｣ 在副屏上永远没有机会被验证。
     const bool gesture_start = event.type == InputEvent::Type::TOUCH_RESET ||
                                (event.type == InputEvent::Type::TOUCH_DOWN && event.pointerId == 0);
     std::pair<int, int> src_res { 0, 0 };
@@ -1455,7 +1455,7 @@ ControlFeat::Feat WsaController::support_features() const noexcept
 bool WsaController::on_screencap_size_changed(int width, int height)
 {
     // WSA 的截图尺寸 = 宿主窗口客户区尺寸，用户拖动窗口或我们的自动校正都会让它变化。
-    // 这不属于「模拟器分辨率被外部改坏」，不能像 ADB 那样把整条连接判死（那需要用户手动重连）；
+    // 这不属于 ｢模拟器分辨率被外部改坏｣，不能像 ADB 那样把整条连接判死（那需要用户手动重连）；
     // 记录新基准后交给下一帧的 maybe_auto_fix_aspect 把窗口回正。
     LogInfo << "WsaController screencap size changed, keep connection for auto 16:9 correction" << VAR(width)
             << VAR(height);

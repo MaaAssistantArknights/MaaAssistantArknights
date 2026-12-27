@@ -276,7 +276,7 @@ BOOL CALLBACK enum_wsa_windows_proc(HWND hwnd, LPARAM lparam)
 
 namespace
 {
-// WGC / GetClientRect 的结果与「调用线程的 DPI 感知上下文」强相关：
+// WGC / GetClientRect 的结果与 ｢调用线程的 DPI 感知上下文｣ 强相关：
 // 在不感知 DPI 的线程里（MaaCore 的工作线程就是），GetClientRect 返回 DIP 尺寸（1600x931），
 // 而 WGC 仍按物理像素（2401x1397）渲染画面，帧池于是只装得下左上角一块，画面被 1:1 裁掉三分之二，
 // 所有模板匹配必然失败。这里在真正访问窗口/截图时把线程临时提升为 PER_MONITOR_AWARE_V2。
@@ -578,7 +578,7 @@ bool WsaExtras::resize_client(int client_w, int client_h)
         return false;
     }
 
-    // 用「外框 = 目标客户区 + 非客户区」换算，避免 AdjustWindowRect 在 WsaClient 的自定义外框上算错；
+    // 用 ｢外框 = 目标客户区 + 非客户区｣ 换算，避免 AdjustWindowRect 在 WsaClient 的自定义外框上算错；
     // 非客户区必须来自同一 DPI 上下文下的实测值（见 window_metrics）。
     const auto metrics = window_metrics();
     if (!metrics) {
@@ -671,7 +671,7 @@ void* WsaExtras::find_wsa_window(const std::string& package_name, const std::str
 
     // WsaClient 会为同一个包名保留一个 100~200px 的占位/后台窗口（真实游戏窗口可能同时在）。
     // 直接按枚举顺序取第一个会绑到占位窗口上（表现为 181x19 的 "Low screen resolution"），
-    // 因此先按客户区面积从大到小排序，并优先在「面积足够大」的候选里匹配。
+    // 因此先按客户区面积从大到小排序，并优先在 ｢面积足够大｣ 的候选里匹配。
     constexpr long long MinUsableArea = 320LL * 200LL;
     std::vector<const wsa_detail::WsaWindowCandidate*> usable;
     std::vector<const wsa_detail::WsaWindowCandidate*> all;
@@ -775,9 +775,9 @@ bool WsaExtras::attach_hwnd(void* hwnd)
     const Win32InputMethod mouse_method = m_input_enabled ? Win32Input::PostMessage : Win32Input::None;
     const Win32InputMethod keyboard_method = m_input_enabled ? Win32Input::SendMessage : Win32Input::None;
 
-    // WsaClient 在高 DPI 显示器上运行时，MaaWin32ControlUnit 的 WGC FramePool 可能按「DIP 尺寸」
+    // WsaClient 在高 DPI 显示器上运行时，MaaWin32ControlUnit 的 WGC FramePool 可能按 ｢DIP 尺寸｣
     // 建帧池，于是只拿到客户区左上角的一小块（内容被 1:1 裁剪，画面只剩 2/3，模板全部失配）。
-    // 这里在绑定窗口时依次探测各种截图方式，优先选择「输出尺寸 == 客户区物理尺寸」的那一种。
+    // 这里在绑定窗口时依次探测各种截图方式，优先选择 ｢输出尺寸 == 客户区物理尺寸｣ 的那一种。
     const int client_w = [&] {
         RECT rc {};
         if (!GetClientRect(static_cast<HWND>(hwnd), &rc)) {
@@ -793,7 +793,7 @@ bool WsaExtras::attach_hwnd(void* hwnd)
         return static_cast<int>(rc.bottom - rc.top);
     }();
     // 同一份 GetClientRect 在不同线程 DPI 上下文下会返回 DIP 或物理像素，这里把两种可能都算出来，
-    // 只要截图尺寸命中其中一个就认为「整块客户区都抓到了」。
+    // 只要截图尺寸命中其中一个就认为 ｢整块客户区都抓到了｣。
     const UINT win_dpi = GetDpiForWindow(static_cast<HWND>(hwnd));
     const int ex_w = MulDiv(client_w, static_cast<int>(win_dpi == 0 ? 96 : win_dpi), 96);
     const int ex_h = MulDiv(client_h, static_cast<int>(win_dpi == 0 ? 96 : win_dpi), 96);

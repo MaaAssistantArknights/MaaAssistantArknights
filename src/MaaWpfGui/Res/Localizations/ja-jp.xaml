@@ -2744,7 +2744,7 @@ MAA のメインウィンドウにもパッケージをドロップして更新�
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Goal">設定項目が多すぎて見つからない？検索ボックスで ｢maa｣ を含む設定項目をすべて絞り込み、対象をすべてチェックしましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Title">設定検索</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.WrongPick">これは MAA 関連の設定ではありません。もう一度探してみましょう。</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">AP-5 を優先して周回したいです。AP-5 が未開放の時は CE-6、両方とも未開放なら 1-7 にしたいです。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">｢{key=TaskQueue.Stage.AP}｣ を優先して周回したいです。未開放の時は ｢{key=TaskQueue.Stage.CE}｣、両方とも未開放なら 1-7 にしたいです。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Title">代替ステージの優先度</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Goal">初級源岩が 10 個ほしいです。1-7 で 10 個集めましょう。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Title">{key=TaskQueue.Fight.AssignedMaterial}</system:String>

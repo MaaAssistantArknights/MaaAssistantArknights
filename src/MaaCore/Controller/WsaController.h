@@ -22,7 +22,7 @@ namespace asst
 //      virtual_touchscreen 绑定在主屏，绝不回退到 minitouch，也不回落到不带 -d 的 adb input。
 //   3) 多指捏合：补丁版 MaaTouch 会把每个 MotionEvent 的 action / pointerIndex / downTime /
 //      PointerProperties / PointerCoords / source / displayId / deviceId 全部填满，并对
-//      「状态切换」事件改用 WAIT_FOR_RESULT 同步注入 —— 注入是否真被该 Display 的
+//      ｢状态切换｣ 事件改用 WAIT_FOR_RESULT 同步注入 —— 注入是否真被该 Display 的
 //      InputDispatcher 接受，第一次 ACTION_POINTER_DOWN 就能测出来，不再靠外部硬判。
 // - 兜底顺序：MaaTouch → (仅 Display #0) minitouch → Win32 后台消息（单指）→ adb shell input -d N。
 //   Task 不在 Display 0 时**禁止**回落到不带 -d 的 adb input（那会把事件静默灌到主屏）。
@@ -98,11 +98,11 @@ private:
     // 一旦 screencap()/update_wsa_metrics()/refresh_after_resize() 首次解析出合法 Display，
     // 立即在这里把后端拉起（消除第一次点击/滑动时的热切换卡顿）
     void maybe_init_touch_backend_after_display_resolved();
-    // 记录「后端 + 其服务的 Display」并校验能力（MaaTouch 必须真的带上了 displayId）
+    // 记录 ｢后端 + 其服务的 Display｣ 并校验能力（MaaTouch 必须真的带上了 displayId）
     void adopt_touch_backend(int display_id);
     // 启动回显里是否出现 "inject display id N"：旧版 MaaTouch 不认参数，会静默把事件打到 Display 0
     bool maatouch_display_verified(int display_id) const noexcept;
-    // Task 不在 Display 0 时，必须走「带 display」的通道才能把事件送进游戏
+    // Task 不在 Display 0 时，必须走 ｢带 display｣ 的通道才能把事件送进游戏
     bool need_display_scoped_input() const noexcept;
     Point map_to_win32_client(const Point& p) const;
     // src_res = 传入坐标所属的画面分辨率（默认取当前画面）；窗口刚被回正时需要显式指定
@@ -111,16 +111,16 @@ private:
     bool adb_swipe_task_display(const Point& p1, const Point& p2, int duration);
     bool refresh_task_bounds_if_needed();
     std::optional<WsaWindowRect> query_task_bounds();
-    // 宿主窗口不存在（WsaExtras 不可用）时，为「整屏截图按 Task bounds 裁剪」提供带 TTL 的 bounds 缓存
+    // 宿主窗口不存在（WsaExtras 不可用）时，为 ｢整屏截图按 Task bounds 裁剪｣ 提供带 TTL 的 bounds 缓存
     std::optional<WsaWindowRect> task_bounds_with_ttl();
 
     // WsaClient 会在客户区顶部自绘一条宿主标题栏（约 24 DIP），WGC 抓帧会把它一起抓进去。
-    // 这里按「客户区尺寸 : Android Task bounds」的比例反推这条标题栏的高度，供截图裁剪与触控下移使用。
+    // 这里按 ｢客户区尺寸 : Android Task bounds｣ 的比例反推这条标题栏的高度，供截图裁剪与触控下移使用。
     int compute_host_inset(int client_w, int client_h) const noexcept;
     // 真实宿主标题栏高度 = 客户区高 - Android Task 高；带区间校验，取不到时返回 -1
     int measure_host_inset(int client_w, int client_h) const noexcept;
 
-    // 从客户区里取一块「严格 16:9」的画面区域（宽取 16 的整数倍，丢掉 WsaClient 的宿主标题栏/留白）
+    // 从客户区里取一块 ｢严格 16:9｣ 的画面区域（宽取 16 的整数倍，丢掉 WsaClient 的宿主标题栏/留白）
     struct WsaRoi
     {
         int x = 0;
@@ -142,7 +142,7 @@ private:
     // 已是 16:9 时只做一次 GetWindowRect 就返回（零额外开销）；非 16:9 时绕过 5s 冷却
     // 立即强制转换，并刷新 WGC 帧池 / ROI / Task bounds。
     void ensure_aspect_before_input(const char* reason);
-    // 窗口刚被回正后，把「回正前画面坐标系」里的点按比例换算到当前画面坐标系
+    // 窗口刚被回正后，把 ｢回正前画面坐标系｣ 里的点按比例换算到当前画面坐标系
     Point rebase_input_point(const Point& p, const std::pair<int, int>& src_res) const;
     // 运行期截图入口调用的防抖检查（≥5s 冷却、同一目标尺寸最多重试 2 次）
     void maybe_auto_fix_aspect();
@@ -154,7 +154,7 @@ private:
 
     bool m_adb_touch_fallback = false;
     std::pair<int, int> m_wsa_frame_res { 0, 0 };
-    // 本帧是否为「整屏 ADB 截图按 Task bounds 裁剪」的结果：只有它与 WsaExtras 截图之一成立时，
+    // 本帧是否为 ｢整屏 ADB 截图按 Task bounds 裁剪｣ 的结果：只有它与 WsaExtras 截图之一成立时，
     // m_wsa_frame_res 才与真实画面尺寸一致，get_screen_res() 才允许上报 WSA 分辨率。
     bool m_wsa_frame_cropped = false;
     int m_wsa_host_inset = 0;

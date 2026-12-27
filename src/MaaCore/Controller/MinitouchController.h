@@ -82,7 +82,7 @@ protected:
     bool use_swipe_with_pause() const noexcept;
 
     // 触控坐标空间上限（用于边界校验/起点 clamp），默认就是设备分辨率。
-    // 子类若注入的是「某个 Display 的绝对像素」（WSA 副屏 2560x1600 比主屏 2560x1440 更高），
+    // 子类若注入的是 ｢某个 Display 的绝对像素｣（WSA 副屏 2560x1600 比主屏 2560x1440 更高），
     // 必须覆盖它，否则底部干员卡（y 最大 1517）会被 clamp 到 1439 而拖错位置。
     virtual std::pair<int, int> touch_space_size() const { return { m_width, m_height }; }
 
@@ -93,7 +93,7 @@ protected:
     bool m_minitouch_installed = false;
     bool m_use_maa_touch = false;
     bool m_swipe_with_pause_enabled = false;
-    // 子类若已经把坐标换算成「设备/Display 绝对像素」（如 WsaController 按 Task bounds 换算），
+    // 子类若已经把坐标换算成 ｢设备/Display 绝对像素｣（如 WsaController 按 Task bounds 换算），
     // 置位后不再按截图分辨率二次缩放，MaaTouch/Minitouch 收到的坐标即最终注入坐标。
     bool m_use_raw_touch_coordinates = false;
 

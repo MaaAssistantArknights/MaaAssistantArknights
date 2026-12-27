@@ -26,7 +26,9 @@ namespace MaaWpfGui.Models.TutorialChallenge;
 public static class TutorialChallengeLevels
 {
     // 关卡用到的关卡 code 与物品 id（游戏侧固定事实）
+    private const string StageAp = "AP"; // 采购凭证（红票）自动最高关
     private const string StageAp5 = "AP-5"; // 龙门币外的采购凭证（红票）本
+    private const string StageCe = "CE"; // 龙门币自动最高关
     private const string StageCe6 = "CE-6"; // 龙门币本
     private const string Stage17 = "1-7"; // 固源岩产地
     private const string ItemRock = "30012"; // 固源岩
@@ -53,8 +55,8 @@ public static class TutorialChallengeLevels
             goalPredicate: (tasks, _) => tasks.OfType<FightTask>().Any(fight =>
                 fight.UseOptionalStage
                 && fight.StagePlan.Count >= 3
-                && fight.StagePlan[0] == StageAp5
-                && fight.StagePlan[1] == StageCe6
+                && fight.StagePlan[0] is StageAp or StageAp5
+                && fight.StagePlan[1] is StageCe or StageCe6
                 && fight.StagePlan[2] == Stage17),
             panelKinds: [TutorialChallengePanelKind.Fight],
             difficulty: TutorialChallengeDifficulty.Medium),

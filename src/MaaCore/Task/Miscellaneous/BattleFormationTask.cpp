@@ -955,13 +955,13 @@ bool asst::BattleFormationTask::is_formation_valid(cv::Mat& img) const
     static const std::string invalid_task = "BattleFormationInvalid";
     TaskList tasks { invalid_task, valid_task };
     std::ranges::copy(start_task->next, std::back_inserter(tasks));
-    // 「编成页是否已经出现」的判据：右上角 <快捷编队> 按钮。只有它命中时，画面才真的在编成页上。
+    // ｢编成页是否已经出现｣ 的判据：右上角 <快捷编队> 按钮。只有它命中时，画面才真的在编成页上。
     static const TaskList ready_tasks { valid_task };
 
     // 转场（关卡详情 -> 编成页）期间画面既不是编成页也不是开始按钮，BattleFormationInvalid 在这个阶段
-    // 会出现假阳性（实测 0.99）：它只是一个 DoNothing 的宽松模板，一旦先命中就会把「还没进编成页」
-    // 误判成「编队不可用」，于是自动编队被静默跳过、随后用错误阵容直接开战。
-    // 因此 invalid 必须叠加「编成页已就绪」才作数，否则继续重试等待画面稳定。
+    // 会出现假阳性（实测 0.99）：它只是一个 DoNothing 的宽松模板，一旦先命中就会把 ｢还没进编成页｣
+    // 误判成 ｢编队不可用｣，于是自动编队被静默跳过、随后用错误阵容直接开战。
+    // 因此 invalid 必须叠加 ｢编成页已就绪｣ 才作数，否则继续重试等待画面稳定。
     PipelineAnalyzer::ResultOpt result;
     {
         PipelineAnalyzer analyzer(img);
@@ -978,7 +978,7 @@ bool asst::BattleFormationTask::is_formation_valid(cv::Mat& img) const
             PipelineAnalyzer ready_analyzer(img);
             ready_analyzer.set_tasks(ready_tasks);
             if (ready_analyzer.analyze()) {
-                return false; // 编成页已就绪且确实「编队不可用」（如 TR 关卡）
+                return false; // 编成页已就绪且确实 ｢编队不可用｣（如 TR 关卡）
             }
             LogInfo << __FUNCTION__ << "| BattleFormationInvalid hit while squad page not ready, keep waiting";
         }

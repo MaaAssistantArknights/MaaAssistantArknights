@@ -92,7 +92,7 @@ bool asst::MinitouchController::call_and_hup_minitouch()
 
     if (m_use_raw_touch_coordinates) {
         // 坐标已由子类换算成设备/Display 绝对像素（WSA freeform Task bounds），
-        // 这里必须保持 1:1，否则会被「截图宽度 -> 触控上限」再乘一次缩放系数。
+        // 这里必须保持 1:1，否则会被 ｢截图宽度 -> 触控上限｣ 再乘一次缩放系数。
         m_minitouch_props.x_scaling = 1.0;
         m_minitouch_props.y_scaling = 1.0;
     }
@@ -133,7 +133,7 @@ bool asst::MinitouchController::restart_touch_backend()
     if (!ok) {
         m_use_maa_touch = false;
     }
-    // 注意：不动 m_minitouch_available。它表示「这台设备上有可用的流式触控程序」，
+    // 注意：不动 m_minitouch_available。它表示 ｢这台设备上有可用的流式触控程序｣，
     // 由 probe 决定；某一次重启失败不应该把 WSA 的兜底顺序打乱（否则会退到 Win32 消息注入）。
     return ok;
 }

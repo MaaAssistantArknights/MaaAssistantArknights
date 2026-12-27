@@ -2742,7 +2742,7 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Goal">设置项太多找不到？用搜索框筛出所有含 ｢maa｣ 字样的设置项，把目标全部勾选。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Title">设置搜索</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.WrongPick">这个不是 MAA 相关设置，再找找看。</system:String>
-    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">希望优先刷 AP-5，AP-5 没开时刷 CE-6，两者都没开就刷 1-7。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">希望优先刷 ｢{key=TaskQueue.Stage.AP}｣，没开时刷 ｢{key=TaskQueue.Stage.CE}｣，两者都没开就刷 1-7。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Title">备选关卡优先级</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Goal">想要 10 个固源岩，准备去 1-7 刷 10 个回来。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Title">{key=TaskQueue.Fight.AssignedMaterial}</system:String>
