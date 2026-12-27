@@ -117,12 +117,12 @@ void asst::Controller::clear_info() noexcept
 {
     m_uuid.clear();
     m_scale_size = { WindowWidthDefault, WindowHeightDefault };
+    std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
     // Reset the controller and proxy under the image lock, so the previous
     // controller is not destroyed while a screencap on another thread is
     // still running inside m_controller->screencap().
     m_controller = nullptr;
     m_scale_proxy = nullptr;
-    std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
     m_cache_image.release();
     m_preview_image.release();
 }
@@ -283,10 +283,14 @@ bool asst::Controller::connect(const std::string& adb_path, const std::string& a
     // attach_window 会将 m_controller_type 置为 Win32，连接前按 touch mode 重新派生
     set_touch_mode(m_touch_mode);
 
-    m_controller = create_controller(m_controller_type, m_platform_type);
-    if (!m_controller) {
+    auto controller = create_controller(m_controller_type, m_platform_type);
+    if (!controller) {
         Log.error("connect failed");
         return false;
+    }
+    {
+        std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
+        m_controller = std::move(controller);
     }
 
     sync_params();
@@ -328,20 +332,25 @@ bool asst::Controller::connect(const std::string& adb_path, const std::string& a
         callback(AsstMsg::ConnectionInfo, connection_info);
     };
 
+    std::shared_ptr<ControlScaleProxy> scale_proxy;
     try {
-        m_scale_proxy = std::make_shared<ControlScaleProxy>(m_controller, m_controller_type, proxy_callback);
+        scale_proxy = std::make_shared<ControlScaleProxy>(m_controller, m_controller_type, proxy_callback);
     }
     catch (const std::exception& e) {
         Log.error("Cannot create controller proxy: {}", e.what());
         return false;
     }
 
-    if (!m_scale_proxy) {
+    if (!scale_proxy) {
         Log.error("Cannot create controller proxy!");
         return false;
     }
 
-    m_scale_size = m_scale_proxy->get_scale_size();
+    m_scale_size = scale_proxy->get_scale_size();
+    {
+        std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
+        m_scale_proxy = std::move(scale_proxy);
+    }
 
     return true;
 }
@@ -363,7 +372,10 @@ bool asst::Controller::attach_window(
         return false;
     }
 
-    m_controller = win32_controller;
+    {
+        std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
+        m_controller = win32_controller;
+    }
     m_controller_type = ControllerType::Win32;
     m_uuid = m_controller->get_uuid();
 
@@ -387,20 +399,25 @@ bool asst::Controller::attach_window(
         callback(AsstMsg::ConnectionInfo, connection_info);
     };
 
+    std::shared_ptr<ControlScaleProxy> scale_proxy;
     try {
-        m_scale_proxy = std::make_shared<ControlScaleProxy>(m_controller, m_controller_type, proxy_callback);
+        scale_proxy = std::make_shared<ControlScaleProxy>(m_controller, m_controller_type, proxy_callback);
     }
     catch (const std::exception& e) {
         Log.error("Cannot create controller proxy: {}", e.what());
         return false;
     }
 
-    if (!m_scale_proxy) {
+    if (!scale_proxy) {
         Log.error("Cannot create controller proxy!");
         return false;
     }
 
-    m_scale_size = m_scale_proxy->get_scale_size();
+    m_scale_size = scale_proxy->get_scale_size();
+    {
+        std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
+        m_scale_proxy = std::move(scale_proxy);
+    }
 
     return true;
 }
