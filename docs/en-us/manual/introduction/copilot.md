@@ -33,6 +33,7 @@ Supports automatic combat for any `Squad Formation Stage` and `Stationary Securi
     Left-clicking `Add` adds a normal difficulty stage, and right-clicking it adds a challenge difficulty stage; left-clicking `Clear` clears all stages, and right-clicking it clears unchecked stages.
   - After importing an operation, the stage name will appear below the job list. Confirm it's correct before adding the stage. You can drag stages to reorder them and check/uncheck to control execution.
   - When using this feature, start automatic combat from the **map screen where the stages are located**. The automatic combat queue will stop if sanity is insufficient, combat fails, or you don't achieve three stars.
+  - For Main Theme, Intermezzi, and Side Story stages, `Auto Restart` is available once `Auto Squad` is checked. When an enemy leaks, the battle is abandoned before settlement and the current job restarts; it also restarts after a battle failure. The queue stops when the maximum number of restarts is reached or the stage is settled with two stars. Some jobs rely on deliberate leaking, so do not enable this option for them.
   - Ensure all stages in the list are in the same area (navigable by swiping the map screen left or right).
 - **Please remember to like high-quality operations to boost their ratings and encourage their creators.**  
   ![image](/images/zh-cn/copilot-click-like.png)

@@ -2441,7 +2441,6 @@ public class AsstProxy
         {
             case "CopilotAutoRestart":
                 {
-                    // AddLog 会同时在作业面板显示状态变化，并将其持久化到 debug/gui.log。
                     var state = subTaskDetails?["state"]?.ToString() ?? string.Empty;
                     var restartTimes = subTaskDetails?["times"]?.ToString() ?? "?";
                     var maxRestartTimes = subTaskDetails?["max_times"]?.ToString() ?? "?";

@@ -1276,7 +1276,7 @@ Whether to use sanity potions when sanity is insufficient.
 @type boolean  
 @default false  
 @optional  
-  In single-job mode, whether to abandon the battle before settlement after detecting an enemy leak. In multi-job mode, whether to restart the current job after an enemy leak or battle failure; a leaked battle is abandoned first.  
+In single-job mode, whether to abandon the battle before settlement after detecting an enemy leak. In multi-job mode, whether to restart the current job after an enemy leak or battle failure; a leaked battle is abandoned first.  
 :::  
 ::: field auto_restart_times  
 @type number  

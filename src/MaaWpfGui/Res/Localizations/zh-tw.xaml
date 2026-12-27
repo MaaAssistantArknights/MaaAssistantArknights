@@ -395,7 +395,7 @@
     <system:String x:Key="Asst.Copilot.AutoRestart.LimitReached">執行 {0}/{1}：因持續{2}達到自動重開上限（{3}/{4}），已停止目前任務</system:String>
     <system:String x:Key="Asst.Copilot.AutoRestart.Reason.BattleFailed">戰鬥失敗</system:String>
     <system:String x:Key="Asst.Copilot.AutoRestart.Reason.EnemyLeak">漏怪</system:String>
-    <system:String x:Key="Asst.Copilot.AutoRestart.Recovered">執行 {0}/{1}：自動重開成功，已恢復執行</system:String>
+    <system:String x:Key="Asst.Copilot.AutoRestart.Recovered">執行 {0}/{1}：自動重開後已成功完成作業</system:String>
     <system:String x:Key="Asst.Copilot.AutoRestart.Restarting">執行 {0}/{1}：偵測到{2}，正在自動重開目前關卡（{3}/{4}）</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormation">開始編隊</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationParseFailed">編隊解析失敗</system:String>

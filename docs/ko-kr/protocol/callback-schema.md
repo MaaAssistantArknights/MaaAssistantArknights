@@ -469,7 +469,7 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
     - `LimitReached`: 현재 작업의 재시작 횟수 상한에 도달했습니다.
   - `times` (number, required): 현재 작업에서 사용한 재시작 횟수. `Enabled` 상태에서는 `0`입니다.
   - `max_times` (number, required): 현재 작업에 허용된 최대 재시작 횟수.
-  - `reason` (string, required): 상태 변경 사유. `EnemyLeak`(적 누락), `BattleFailed`(전투 실패), 또는 특정 실패 사유가 없는 경우 `None`입니다.
+  - `reason` (string, required): 상태 변경 사유. `EnemyLeak`(적 통과), `BattleFailed`(전투 실패), 또는 특정 실패 사유가 없는 경우 `None`입니다.
   - `run_index` (number, required): 현재 작업의 실행 순번(`1`부터 시작).
   - `run_count` (number, required): 이번 작업에 포함된 총 작업 실행 횟수.
 
