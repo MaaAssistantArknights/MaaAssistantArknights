@@ -33,6 +33,10 @@ bool asst::RoguelikeControlTaskPlugin::verify(AsstMsg msg, const json::value& de
         m_need_exit_then_stop = true;
         return true;
     }
+    if (task_view == "RoguelikeControlTaskPlugin-Error") {
+        m_need_error = true;
+        return true;
+    }
 
     return false;
 }
@@ -51,6 +55,17 @@ bool asst::RoguelikeControlTaskPlugin::_run()
         exit_then_stop();
         m_need_exit_then_stop = false;
     }
+    if (m_need_error) {
+        m_need_error = false;
+        m_failed = true;
+    }
     m_task_ptr->set_enable(false);
     return true;
+}
+
+bool asst::RoguelikeControlTaskPlugin::take_failed() noexcept
+{
+    const bool failed = m_failed;
+    m_failed = false;
+    return failed;
 }
