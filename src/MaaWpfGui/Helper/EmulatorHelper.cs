@@ -562,7 +562,7 @@ public class EmulatorHelper
 
         try
         {
-            var exeName = new StringBuilder(1024);
+            var exeName = new StringBuilder(32768);
             uint size = (uint)exeName.Capacity;
             if (QueryFullProcessImageName(hProcess, ProcessNameWin32, exeName, ref size))
             {
