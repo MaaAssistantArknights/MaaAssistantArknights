@@ -113,7 +113,7 @@ bool asst::BattleProcessTask::detect_leak(const cv::Mat& image)
         return true;
     }
 
-    // 图标变红只有不到半秒，截图间隔较长时会错过；生命点数减少后不会复原，用来兜底。
+    // 图标变红只持续约半秒，截图间隔较长时会错过；生命点数减少后不会复原，用来兜底。
     // 误判会白白放弃一场战斗，因此同一数值连续出现多次才采信，期间读不出的画面忽略不计。
     // 初始数值在开局数秒内即可采信，早于敌人到达终点
     constexpr auto MinInterval = std::chrono::milliseconds(200);
