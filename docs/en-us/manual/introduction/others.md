@@ -13,9 +13,11 @@ Most features on this page are implemented by the UI layer. See [Getting Started
 
 Uses DirectML to call the GPU for recognition inference acceleration<sup>[PR](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9236)</sup>, reducing CPU usage significantly with minimal GPU usage. Recommended to enable.
 
-Testing has shown that some graphics cards may experience recognition issues when using this feature due to missing functionality or lower performance. MAA has built-in a blacklist for certain GPUs<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>. If you encounter recognition issues with GPUs not on the blacklist after enabling this feature, please submit an Issue. In the GPU drop-down list under `Settings` - `Performance`, GPUs marked "Compatibility issues" or "Unavailable" cannot be selected; for a new configuration, an unselectable system default GPU is skipped, preferring another available GPU and falling back to "Don’t use" if none is available; if an existing configuration still points to an unselectable system default GPU, GPU acceleration is not enabled.
+Testing has shown that some graphics cards may experience recognition issues when using this feature due to missing functionality or lower performance. MAA has built-in a blacklist for certain GPUs<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>. If you encounter recognition issues with GPUs not on the blacklist after enabling this feature, please submit an Issue.
 
 In `Settings` - `Performance`, the inference backend can be switched: `Auto` and `DirectML` use the DirectML implementation above (Windows only), while `WebGPU` is an experimental option available on Windows / macOS / Linux. If recognition issues appear after enabling WebGPU, switch back to `Auto` or `DirectML`.
+
+OpenVINO is an experimental optional backend. See [OpenVINO acceleration](../../develop/openvino-acceleration.md) for installation and device limits.
 
 ## One-Time Only
 
@@ -38,7 +40,7 @@ Some characters need to be escaped according to JSON conventions. Example: when 
 
 ## Start/End Scripts
 
-Since v4.13.0, MAA supports setting scripts to run before starting and after finishing tasks. In `Settings` - `Game Settings`, check `Starts with Script` or `Ends with Script` and enter the absolute or relative path to a batch file (`.bat`) in the corresponding input field; unchecking temporarily disables the script while keeping the path.
+Since v4.13.0, MAA supports setting scripts to run before starting and after finishing tasks. Enter the absolute or relative path to a batch file (`.bat`) in the input field.
 
 ## Configuration Migration
 
