@@ -386,7 +386,7 @@
     <system:String x:Key="Asst.Connection.ReconnectSuccess">Reconnection succeeded. Continuing the task</system:String>
     <system:String x:Key="Asst.Connection.ResolutionAcquisitionFailure">Failed to obtain emulator resolution. It is recommended to restart the emulator and ADB, or restart the computer, or consider switching to another emulator</system:String>
     <system:String x:Key="Asst.Connection.ResolutionChanged">Emulator resolution has changed, connection closed. Please restart the task to apply the new resolution</system:String>
-    <system:String x:Key="Asst.Connection.ResolutionNotSupported">Emulator resolution not supported, please set a resolution of at least 1280x720 with a 16:9 aspect ratio; 1280x720 or 1920x1080 is recommended</system:String>
+    <system:String x:Key="Asst.Connection.ResolutionNotSupported">Emulator resolution not supported, please set a resolution of at least 1280x720 with a 16:9 aspect ratio; 1920x1080 is the only YoStarEN maintained resolution</system:String>
     <system:String x:Key="Asst.Connection.ScreencapCost">Screencap Cost min/avg/max(ms): {0:#,#} / {1:#,#} / {2:#,#} ({3})</system:String>
     <system:String x:Key="Asst.Connection.ScreencapFailed">Screencap failed. If it happens repeatedly, try to restart or change the emulator!</system:String>
     <system:String x:Key="Asst.Connection.TouchModeNotAvailable">Touch mode is not available, please go to ｢{key=Settings.Title} - {key=Settings.Connection.Title}｣ to switch to a different touch mode.</system:String>
@@ -840,7 +840,7 @@ If you do need to use it, please ensure:
 3. For some screencap methods, the game window cannot be minimized
 4. Arknights Settings → Game → UI Scaling is set to 100%
 5. Lower the mouse pointer scale in Arknights settings to reduce obstruction of recognition areas
-6. Game resolution must be 16:9; recommended settings: 1280x720 or 1920x1080</system:String>
+6. Game resolution must be 16:9; resolution should be 1920x1080 for YoStarEN</system:String>
     <system:String x:Key="Connection.AttachWindow.WarningRecommendation" xml:space="preserve">7. We recommend using PostMsg-WindowPos as the mouse input method; it can greatly reduce recognition errors and freezing issues on the PC client</system:String>
     <system:String x:Key="Connection.AutoDetectConnection">Auto detect connection</system:String>
     <system:String x:Key="Connection.AutoDetectConnection.NotSupported">Automatic connection detection is not supported for this configuration, please try manually entering the port number</system:String>
@@ -2621,7 +2621,7 @@ Prerequisite:
 
 Open RA-4 on the map and start the task when &quot;Start &quot; appears at the bottom-right to loop automatically
 
-Note: 
+Note:
 1. Please dismantle the buildings in the base that cause starting with extra items, such as Supply Stations and Corrals...
 2. Keep both the game and the emulator at 60 FPS, otherwise swipes may misbehave and cause the task to fail.
 
