@@ -14,6 +14,7 @@ public:
         bool deployment = false;
         bool kills = false;
         bool costs = false;
+        bool hp = false;
         // bool in_detail = false;
         bool speed_button = false;
         bool oper_cost = false;
@@ -39,6 +40,7 @@ public:
         std::vector<battle::DeploymentOper> deployment;
         MatchResult<std::pair<int, int>> kills; // kills / total_kills
         MatchResult<int> costs;
+        MatchResult<int> hp;                    // 剩余生命点数
 
         // bool in_detail = false;
         bool speed_button = false;
@@ -56,7 +58,7 @@ public:
     void set_image_prev(const cv::Mat& image);
     ResultOpt analyze() const;
 
-    // 匹配敌人进入保护目标后出现的红色战场生命值标记（漏怪标记）。
+    // 识别漏怪时短暂变红的生命点数图标
     bool leak_flag_analyze() const;
 
 protected:
@@ -77,6 +79,7 @@ protected:
     MatchResult<int> costs_analyze() const; // 识别费用
     // 识别持有费用是否命中缓存
     bool hit_costs_cache() const;
+    MatchResult<int> hp_analyze() const;   // 识别剩余生命点数
     bool in_detail_analyze() const;        // 识别是否在详情页
     bool speed_button_analyze() const;     // 识别是否有加速按钮（在详情页就没有）
 

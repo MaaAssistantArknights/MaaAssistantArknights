@@ -54,6 +54,7 @@ void asst::BattleHelper::clear()
     m_in_battle = false;
     m_kills = 0;
     m_total_kills = 0;
+    m_cost = 0;
     m_stopwatch_enabled = false;
     m_cur_deployment_opers.clear();
     m_battlefield_opers.clear();
@@ -798,7 +799,7 @@ bool asst::BattleHelper::wait_until_end(bool weak, bool do_strategy)
 
     cv::Mat image = m_inst_helper.ctrler()->get_image();
     while (!m_inst_helper.need_exit() && check_in_battle(image, weak)) {
-        if (!on_wait_until_end(image)) {
+        if (!keep_waiting(image)) {
             return false;
         }
         if (do_strategy) {
@@ -1066,6 +1067,10 @@ bool asst::BattleHelper::click_skill(int timeout_ms)
                 break;
             }
         }
+        if (!keep_waiting(image)) {
+            cancel_oper_selection();
+            return false;
+        }
         m_inst_helper.sleep(Config.get_options().task_delay);
         ++retry;
     }
@@ -1160,8 +1165,8 @@ bool asst::BattleHelper::move_camera(const std::pair<double, double>& delta, boo
     // 为 true 时（同一波内移动镜头）：跳过等待与归零，击杀数保持连续
     if (!keep_kills) {
         // 还没转场的时候
-        if (m_kills != 0) {
-            wait_until_end(false);
+        if (m_kills != 0 && !wait_until_end(false)) {
+            return false;
         }
 
         m_kills = 0;

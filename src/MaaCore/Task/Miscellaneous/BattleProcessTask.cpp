@@ -61,7 +61,13 @@ bool asst::BattleProcessTask::_run()
         wait_until_end(true, need_strategy_during_wait());
     }
 
-    return !m_leak_detected;
+    if (!m_leak_detected) {
+        return true;
+    }
+
+    m_leak_abandoned = abandon_after_leak();
+    // 还没来得及放弃战斗就已经结束的，由后续结算流程判断战果
+    return !m_leak_abandoned && !m_in_battle;
 }
 
 void asst::BattleProcessTask::clear()
@@ -73,6 +79,7 @@ void asst::BattleProcessTask::clear()
     m_in_speedup = false;
     m_leak_detected = false;
     m_leak_abandoned = false;
+    m_hp = {};
 }
 
 bool asst::BattleProcessTask::check_in_battle(const cv::Mat& reusable, bool weak)
@@ -82,70 +89,97 @@ bool asst::BattleProcessTask::check_in_battle(const cv::Mat& reusable, bool weak
 
 bool asst::BattleProcessTask::do_strategic_action(const cv::Mat& reusable)
 {
-    // 等待作业时机或条件期间会反复执行策略动作，在此识别可避免因下一条脚本动作较晚而漏掉漏怪事件。
-    if (m_abort_on_leak && check_and_abandon_on_leak(reusable)) {
+    // 等待作业时机期间会反复执行策略动作，逐帧识别漏怪
+    const cv::Mat image = reusable.empty() ? ctrler()->get_image() : reusable;
+    if (detect_leak(image)) {
+        return false;
+    }
+    return BattleHelper::do_strategic_action(image);
+}
+
+bool asst::BattleProcessTask::keep_waiting(const cv::Mat& image)
+{
+    return !detect_leak(image);
+}
+
+bool asst::BattleProcessTask::detect_leak(const cv::Mat& image)
+{
+    if (!m_abort_on_leak || m_leak_detected) {
+        return m_leak_detected;
+    }
+
+    BattlefieldMatcher analyzer(image);
+    if (analyzer.leak_flag_analyze()) {
+        LogWarn << __FUNCTION__ << "leak flag detected";
+        m_leak_detected = true;
         return true;
     }
-    return BattleHelper::do_strategic_action(reusable);
+
+    // 图标变红只有不到半秒，截图间隔较长时会错过；生命点数减少后不会复原，用来兜底。
+    // 误判会白白放弃一场战斗，因此同一数值连续出现多次才采信，期间读不出的画面忽略不计
+    constexpr auto MinInterval = std::chrono::milliseconds(200);
+    constexpr int ConfirmTimes = 3;
+
+    const auto now = std::chrono::steady_clock::now();
+    if (now - m_hp.last_time < MinInterval) {
+        return false;
+    }
+    m_hp.last_time = now;
+
+    analyzer.set_object_of_interest({ .flag = false, .hp = true });
+    const auto result_opt = analyzer.analyze();
+    if (!result_opt) {
+        return false;
+    }
+
+    const int hp = result_opt->hp.value;
+    m_hp.pending_times = hp == m_hp.pending ? m_hp.pending_times + 1 : 1;
+    m_hp.pending = hp;
+    if (m_hp.pending_times < ConfirmTimes) {
+        return false;
+    }
+
+    if (hp < m_hp.confirmed) {
+        LogWarn << __FUNCTION__ << "life points dropped from" << m_hp.confirmed << "to" << hp;
+        m_leak_detected = true;
+    }
+    m_hp.confirmed = hp;
+    return m_leak_detected;
 }
 
-bool asst::BattleProcessTask::on_wait_until_end(const cv::Mat& reusable)
+bool asst::BattleProcessTask::abandon_after_leak()
 {
-    // 等待战斗结束时即使不执行策略动作，也要继续检查漏怪。
-    return !m_abort_on_leak || !check_and_abandon_on_leak(reusable);
-}
+    LogTraceFunction;
 
-bool asst::BattleProcessTask::check_and_abandon_on_leak(const cv::Mat& image)
-{
-    if (!m_leak_detected) {
-        BattlefieldMatcher analyzer(image);
-        if (!analyzer.leak_flag_analyze()) {
+    constexpr int MaxAttempts = 3;
+    constexpr int MaxClicksPerStep = 3;
+
+    for (int attempt = 0; !need_exit(); ++attempt) {
+        const cv::Mat image = ctrler()->get_image();
+        Matcher confirm_analyzer(image);
+        confirm_analyzer.set_task_info("NormalBattleAbandon");
+        const bool confirming = confirm_analyzer.analyze().has_value();
+
+        m_in_battle = confirming || BattleHelper::check_in_battle(image);
+        if (!m_in_battle) {
+            LogWarn << __FUNCTION__ << "the battle ended before it could be abandoned";
+            return false;
+        }
+        if (attempt == MaxAttempts) {
+            LogError << __FUNCTION__ << "failed to abandon the battle after" << MaxAttempts << "attempts";
             return false;
         }
 
-        m_leak_detected = true;
-        LogWarn << __FUNCTION__ << "Enemy leak detected, abandoning the battle before settlement";
-    }
-
-    if (m_leak_abandoned) {
-        return true;
-    }
-
-    constexpr int MaxAbandonAttempts = 3;
-    constexpr int MaxClicksPerAbandonStep = 3;
-    cv::Mat current_image = image;
-    for (int attempt = 1; attempt <= MaxAbandonAttempts && !need_exit(); ++attempt) {
-        if (check_pause_button(current_image) && !pause()) {
-            LogError << __FUNCTION__ << "Failed to pause the battle after detecting an enemy leak";
+        if (!confirming) {
+            cancel_oper_selection(); // 选中干员时可能识别不到退出按钮
         }
-        if (need_exit()) {
-            break;
-        }
-
-        const bool abandoned = abandon(MaxClicksPerAbandonStep);
-        if (need_exit()) {
-            break;
-        }
-        if (abandoned) {
-            m_leak_abandoned = true;
+        if (abandon(MaxClicksPerStep)) {
             return true;
         }
-
-        if (attempt == MaxAbandonAttempts) {
-            LogError << __FUNCTION__ << "Failed to abandon the battle after" << MaxAbandonAttempts
-                     << "attempts following enemy leak detection";
-            break;
-        }
-
-        LogWarn << __FUNCTION__ << "Failed to abandon the battle after detecting an enemy leak, retrying" << attempt
-                << "/" << MaxAbandonAttempts;
-        if (!sleep(500)) {
-            break;
-        }
-        current_image = ctrler()->get_image();
+        sleep(500);
     }
 
-    return true;
+    return false;
 }
 
 bool asst::BattleProcessTask::set_stage_name(const std::string& stage_name)
@@ -296,7 +330,8 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
 {
     LogTraceFunction;
 
-    if (m_abort_on_leak && check_and_abandon_on_leak(ctrler()->get_image())) {
+    // 连续执行无需等待的动作时不会经过等待循环，用上一个动作结束时的画面补一次识别
+    if (m_abort_on_leak && detect_leak(ctrler()->get_image_cache())) {
         return false;
     }
 
@@ -461,6 +496,9 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
 
     case ActionType::MoveCamera:
         ret = move_camera(action.distance, action.keep_kills);
+        if (!action.keep_kills) {
+            m_hp = {}; // 转场后生命点数重新计算
+        }
         break;
 
     case ActionType::ResetStopwatch:

@@ -1,4 +1,6 @@
 #pragma once
+#include <chrono>
+
 #include "Task/AbstractTask.h"
 #include "Task/BattleHelper.h"
 
@@ -18,10 +20,10 @@ public:
 
     void set_wait_until_end(bool wait_until_end) { m_need_to_wait_until_end = wait_until_end; };
 
-    // 启用后，一旦识别到战斗中的红色漏怪标记，就在结算前退出战斗。
+    // 启用后，战斗中一旦识别到漏怪，就在结算前放弃战斗
     void set_abort_on_leak(bool abort_on_leak) noexcept { m_abort_on_leak = abort_on_leak; }
 
-    // 是否已经因漏怪成功退出战斗，用于判断上层是否可以自动重开。
+    // 是否已因漏怪放弃战斗，上层据此判断能否重开
     bool can_retry_after_leak() const noexcept { return m_leak_abandoned; }
 
     void set_formation_task_ptr(std::shared_ptr<std::unordered_map<battle::OperNameTag, std::string>> value);
@@ -34,7 +36,7 @@ protected:
     virtual void clear() override;
     virtual bool check_in_battle(const cv::Mat& reusable = cv::Mat(), bool weak = true) override;
     virtual bool do_strategic_action(const cv::Mat& reusable = cv::Mat()) override;
-    virtual bool on_wait_until_end(const cv::Mat& reusable) override;
+    virtual bool keep_waiting(const cv::Mat& image) override;
 
     virtual bool
         do_derived_action([[maybe_unused]] const battle::copilot::Action& action, [[maybe_unused]] size_t index)
@@ -60,8 +62,19 @@ protected:
     bool enter_bullet_time(battle::Role role, const std::string& name, const std::optional<Point>& location);
     void sleep_and_do_strategy(unsigned millisecond);
 
-    // 识别到漏怪后返回 true，并在上限内重试放弃战斗；成功后才允许自动重开。
-    bool check_and_abandon_on_leak(const cv::Mat& image);
+    // 识别是否已经漏怪。命中后各等待循环随 check_in_battle 返回 false 而结束，由 _run 统一放弃战斗
+    bool detect_leak(const cv::Mat& image);
+    // 漏怪后放弃战斗，返回是否放弃成功；返回 false 且 m_in_battle 为 false 表示战斗已自行结束
+    bool abandon_after_leak();
+
+    // 剩余生命点数的读数
+    struct HpReading
+    {
+        int confirmed = 0;     // 已采信的数值，0 表示尚未读到
+        int pending = 0;       // 最近一次读数
+        int pending_times = 0; // 最近一次读数已连续出现的次数
+        std::chrono::steady_clock::time_point last_time;
+    };
 
     battle::copilot::CombatData m_combat_data;
     std::unordered_map</*group*/ battle::OperNameTag, /*oper*/ battle::OperNameTag> m_oper_in_group;
@@ -71,6 +84,7 @@ protected:
     bool m_abort_on_leak = false;
     bool m_leak_detected = false;
     bool m_leak_abandoned = false;
+    HpReading m_hp;
     std::shared_ptr<std::unordered_map<battle::OperNameTag, std::string>> m_formation_ptr = nullptr;
 };
 }

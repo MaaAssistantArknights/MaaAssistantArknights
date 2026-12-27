@@ -47,6 +47,7 @@ protected:
     bool pause();
     bool speed_up();
     bool abandon();
+    // 限制每一步的点击次数，返回是否走完了放弃流程
     bool abandon(int max_clicks_per_step);
 
     bool update_deployment(bool init = false, const cv::Mat& reusable = cv::Mat(), bool need_oper_cost = false);
@@ -84,7 +85,8 @@ protected:
     virtual bool wait_until_start(bool weak = true);
     bool wait_until_end(bool weak = true, bool do_strategy = true);
 
-    virtual bool on_wait_until_end(const cv::Mat&) { return true; }
+    // 战斗中可能长时间等待的循环每帧调用，返回 false 时结束等待
+    virtual bool keep_waiting([[maybe_unused]] const cv::Mat& image) { return true; }
 
     bool use_all_ready_skill(const cv::Mat& reusable = cv::Mat());
     bool check_and_use_skill(const std::string& name, bool& has_error, const cv::Mat& reusable = cv::Mat());

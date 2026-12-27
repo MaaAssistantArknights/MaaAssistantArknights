@@ -4888,6 +4888,16 @@
         "roi": [400, 0, 650, 60],
         "rectMove": [40, 0, 100, 35]
     },
+    "BattleHp": {
+        "Doc": "剩余生命点数，roi 相对于 BattleHpFlag 的命中位置",
+        "algorithm": "OcrDetect",
+        "isAscii": true,
+        "withoutDet": true,
+        "text": [],
+        "roi": [50, 0, 60, 35],
+        "specialParams_Doc": "置信度阈值，100=1.0；顶栏半透明，背景纹理被误认成数字时置信度偏低",
+        "specialParams": [90]
+    },
     "BattleCostFlag": {
         "doc": "识别战斗部署费用数字左侧的图标，用于检测是否处于战斗界面",
         "roi": [1160, 495, 45, 45]
