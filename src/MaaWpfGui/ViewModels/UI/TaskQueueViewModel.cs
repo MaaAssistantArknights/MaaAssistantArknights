@@ -572,7 +572,12 @@ public class TaskQueueViewModel : Screen
 
         if (exitEmulator)
         {
-            DoKillEmulator();
+            // 查询实例和等待模拟器退出都可能阻塞，放到后台执行后再继续其他完成动作。
+            if (!await Task.Run(EmulatorHelper.KillEmulatorModeSwitcher))
+            {
+                AddLog(LocalizationHelper.GetString("TaskQueue.PostAction.ExitEmulatorFailed"), UiLogColor.Error);
+            }
+
             await Task.Delay(1000);
         }
 
@@ -642,14 +647,6 @@ public class TaskQueueViewModel : Screen
             var processesCount = Process.GetProcessesByName("MAA").Length;
             _logger.Information("MAA processes count: {ProcessesCount}", processesCount);
             return processesCount > 1;
-        }
-
-        void DoKillEmulator()
-        {
-            if (!EmulatorHelper.KillEmulatorModeSwitcher())
-            {
-                AddLog(LocalizationHelper.GetString("TaskQueue.PostAction.ExitEmulatorFailed"), UiLogColor.Error);
-            }
         }
 
         async Task DoLockScreen()
