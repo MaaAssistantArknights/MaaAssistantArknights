@@ -117,6 +117,9 @@ void asst::Controller::clear_info() noexcept
 {
     m_uuid.clear();
     m_scale_size = { WindowWidthDefault, WindowHeightDefault };
+    // Reset the controller and proxy under the image lock, so the previous
+    // controller is not destroyed while a screencap on another thread is
+    // still running inside m_controller->screencap().
     m_controller = nullptr;
     m_scale_proxy = nullptr;
     std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
@@ -290,6 +293,7 @@ bool asst::Controller::connect(const std::string& adb_path, const std::string& a
 
     if (!m_controller->connect(adb_path, address, config)) {
         Log.error("connect failed");
+        std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
         m_controller = nullptr;
         return false;
     }
@@ -549,8 +553,8 @@ cv::Mat asst::Controller::get_preview_image_cache() const
 
 bool asst::Controller::screencap(bool allow_reconnect)
 {
-    CHECK_EXIST(m_controller, false);
     std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
+    CHECK_EXIST(m_controller, false);
     if (!m_controller->screencap(m_cache_image, allow_reconnect)) {
         return false;
     }
@@ -566,8 +570,8 @@ bool asst::Controller::screencap(bool allow_reconnect)
 
 bool asst::Controller::screencap_for_preview(bool allow_reconnect)
 {
-    CHECK_EXIST(m_controller, false);
     std::unique_lock<std::shared_mutex> image_lock(m_image_mutex);
+    CHECK_EXIST(m_controller, false);
     // 预览帧不能覆盖识别帧，也不能共享可能被截图后端原地改写的缓冲区。
     cv::Mat image;
     if (!m_controller->screencap_for_preview(image, allow_reconnect)) {
