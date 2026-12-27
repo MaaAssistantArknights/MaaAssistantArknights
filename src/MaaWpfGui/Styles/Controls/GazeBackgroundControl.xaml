@@ -690,6 +690,307 @@
                 <Path Data="M 0,168 Q 260,90 600,88 Q 940,90 1200,168 L 1200,186 Q 940,110 600,108 Q 260,110 0,186 Z" Fill="#E6222026" />
                 <Path Data="M 210,126 L 219,136 L 210,146 L 201,136 Z M 370,102 L 379,112 L 370,122 L 361,112 Z M 520,92 L 529,102 L 520,112 L 511,102 Z M 680,92 L 689,102 L 680,112 L 671,102 Z M 830,102 L 839,112 L 830,122 L 821,112 Z M 990,126 L 999,136 L 990,146 L 981,136 Z" Fill="#EE232128" />
             </Canvas>
+
+            <!--  款式三：群友（暖杏桃大脸与可平移纯黑圆豆眼）  -->
+            <Canvas
+                x:Name="PigGazeScene"
+                Width="1200"
+                Height="800"
+                Visibility="Collapsed">
+                <!--  暖杏桃肉色立体大脸底色  -->
+                <Rectangle Width="1200" Height="800">
+                    <Rectangle.Fill>
+                        <RadialGradientBrush Center="0.5,0.48" GradientOrigin="0.5,0.42" RadiusX="0.74" RadiusY="0.76">
+                            <GradientStop Offset="0.0" Color="#FFE0C9" />
+                            <GradientStop Offset="0.54" Color="#FFCCA8" />
+                            <GradientStop Offset="0.86" Color="#F5B58E" />
+                            <GradientStop Offset="1.0" Color="#E89F75" />
+                        </RadialGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+
+                <!--  面部顶部柔和漫反射光  -->
+                <Ellipse
+                    Canvas.Left="240"
+                    Canvas.Top="-60"
+                    Width="720"
+                    Height="320"
+                    Opacity="0.32">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Offset="0.0" Color="#FFFFF2E8" />
+                            <GradientStop Offset="1.0" Color="#00FFF2E8" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+
+                <!--  左上角玫红倾斜 U 形垂耳轮廓  -->
+                <Path
+                    Data="M 96,124 C 122,226 218,244 268,162 C 282,138 282,106 272,82"
+                    Stroke="#3AC4437A"
+                    StrokeEndLineCap="Round"
+                    StrokeStartLineCap="Round"
+                    StrokeThickness="28">
+                    <Path.RenderTransform>
+                        <TranslateTransform Y="6" />
+                    </Path.RenderTransform>
+                    <Path.Effect>
+                        <BlurEffect Radius="8" />
+                    </Path.Effect>
+                </Path>
+                <Path
+                    Data="M 96,124 C 122,226 218,244 268,162 C 282,138 282,106 272,82"
+                    StrokeEndLineCap="Round"
+                    StrokeStartLineCap="Round"
+                    StrokeThickness="24">
+                    <Path.Stroke>
+                        <LinearGradientBrush StartPoint="0.2,0" EndPoint="0.8,1">
+                            <GradientStop Offset="0.0" Color="#F068A2" />
+                            <GradientStop Offset="0.55" Color="#E34F8E" />
+                            <GradientStop Offset="1.0" Color="#CC3B78" />
+                        </LinearGradientBrush>
+                    </Path.Stroke>
+                </Path>
+
+                <!--  右上角玫红倾斜 U 形垂耳轮廓  -->
+                <Path
+                    Data="M 1104,124 C 1078,226 982,244 932,162 C 918,138 918,106 928,82"
+                    Stroke="#3AC4437A"
+                    StrokeEndLineCap="Round"
+                    StrokeStartLineCap="Round"
+                    StrokeThickness="28">
+                    <Path.RenderTransform>
+                        <TranslateTransform Y="6" />
+                    </Path.RenderTransform>
+                    <Path.Effect>
+                        <BlurEffect Radius="8" />
+                    </Path.Effect>
+                </Path>
+                <Path
+                    Data="M 1104,124 C 1078,226 982,244 932,162 C 918,138 918,106 928,82"
+                    StrokeEndLineCap="Round"
+                    StrokeStartLineCap="Round"
+                    StrokeThickness="24">
+                    <Path.Stroke>
+                        <LinearGradientBrush StartPoint="0.8,0" EndPoint="0.2,1">
+                            <GradientStop Offset="0.0" Color="#F068A2" />
+                            <GradientStop Offset="0.55" Color="#E34F8E" />
+                            <GradientStop Offset="1.0" Color="#CC3B78" />
+                        </LinearGradientBrush>
+                    </Path.Stroke>
+                </Path>
+
+                <!--  左纯黑圆豆眼（基准中心 348, 342，纯平移保持高光方向固定）  -->
+                <Grid
+                    Canvas.Left="272"
+                    Canvas.Top="266"
+                    Width="152"
+                    Height="152">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="PigLeftPupilTranslate" />
+                    </Grid.RenderTransform>
+                    <Ellipse Margin="-2,6,-2,-6" Fill="#38AD6446">
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="10" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                    <Ellipse>
+                        <Ellipse.Fill>
+                            <RadialGradientBrush Center="0.46,0.44" GradientOrigin="0.36,0.32" RadiusX="0.58" RadiusY="0.58">
+                                <GradientStop Offset="0.0" Color="#FF38363A" />
+                                <GradientStop Offset="0.45" Color="#FF242326" />
+                                <GradientStop Offset="0.88" Color="#FF18171A" />
+                                <GradientStop Offset="0.97" Color="#FF131214" />
+                                <GradientStop Offset="1.0" Color="#00131214" />
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Ellipse
+                        Width="38"
+                        Height="18"
+                        Margin="24,24,0,0"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Opacity="0.24"
+                        RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.RenderTransform>
+                            <RotateTransform Angle="-36" />
+                        </Ellipse.RenderTransform>
+                        <Ellipse.Fill>
+                            <LinearGradientBrush StartPoint="0.2,0" EndPoint="0.8,1">
+                                <GradientStop Offset="0.0" Color="#FFFFFFFF" />
+                                <GradientStop Offset="1.0" Color="#00FFFFFF" />
+                            </LinearGradientBrush>
+                        </Ellipse.Fill>
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="2" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                </Grid>
+
+                <!--  右纯黑圆豆眼（基准中心 852, 342）  -->
+                <Grid
+                    Canvas.Left="776"
+                    Canvas.Top="266"
+                    Width="152"
+                    Height="152">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="PigRightPupilTranslate" />
+                    </Grid.RenderTransform>
+                    <Ellipse Margin="-2,6,-2,-6" Fill="#38AD6446">
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="10" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                    <Ellipse>
+                        <Ellipse.Fill>
+                            <RadialGradientBrush Center="0.46,0.44" GradientOrigin="0.36,0.32" RadiusX="0.58" RadiusY="0.58">
+                                <GradientStop Offset="0.0" Color="#FF38363A" />
+                                <GradientStop Offset="0.45" Color="#FF242326" />
+                                <GradientStop Offset="0.88" Color="#FF18171A" />
+                                <GradientStop Offset="0.97" Color="#FF131214" />
+                                <GradientStop Offset="1.0" Color="#00131214" />
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Ellipse
+                        Width="38"
+                        Height="18"
+                        Margin="24,24,0,0"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Opacity="0.24"
+                        RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.RenderTransform>
+                            <RotateTransform Angle="-36" />
+                        </Ellipse.RenderTransform>
+                        <Ellipse.Fill>
+                            <LinearGradientBrush StartPoint="0.2,0" EndPoint="0.8,1">
+                                <GradientStop Offset="0.0" Color="#FFFFFFFF" />
+                                <GradientStop Offset="1.0" Color="#00FFFFFF" />
+                            </LinearGradientBrush>
+                        </Ellipse.Fill>
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="2" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                </Grid>
+
+                <!--  居中偏下立体珊瑚桃粉大猪鼻子：底影与本体  -->
+                <Ellipse
+                    Canvas.Left="424"
+                    Canvas.Top="402"
+                    Width="352"
+                    Height="234"
+                    Fill="#4AC05B6A">
+                    <Ellipse.Effect>
+                        <BlurEffect Radius="18" />
+                    </Ellipse.Effect>
+                </Ellipse>
+                <Ellipse
+                    Canvas.Left="426"
+                    Canvas.Top="387"
+                    Width="348"
+                    Height="226">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush Center="0.5,0.44" GradientOrigin="0.45,0.28" RadiusX="0.64" RadiusY="0.68">
+                            <GradientStop Offset="0.0" Color="#FFFFA8BC" />
+                            <GradientStop Offset="0.44" Color="#FFF47C97" />
+                            <GradientStop Offset="0.8" Color="#FFDF5F7D" />
+                            <GradientStop Offset="1.0" Color="#FFC44767" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Ellipse
+                    Canvas.Left="496"
+                    Canvas.Top="404"
+                    Width="208"
+                    Height="58"
+                    Opacity="0.42">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Offset="0.0" Color="#FFFFECF0" />
+                            <GradientStop Offset="0.7" Color="#88FFCED9" />
+                            <GradientStop Offset="1.0" Color="#00FFCED9" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.Effect>
+                        <BlurEffect Radius="7" />
+                    </Ellipse.Effect>
+                </Ellipse>
+
+                <!--  左炭灰鼻孔  -->
+                <Ellipse
+                    Canvas.Left="503"
+                    Canvas.Top="462"
+                    Width="56"
+                    Height="88"
+                    Fill="#48FFC4D1"
+                    RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                        <RotateTransform Angle="-6" />
+                    </Ellipse.RenderTransform>
+                    <Ellipse.Effect>
+                        <BlurEffect Radius="3" />
+                    </Ellipse.Effect>
+                </Ellipse>
+                <Ellipse
+                    Canvas.Left="506"
+                    Canvas.Top="456"
+                    Width="50"
+                    Height="84"
+                    RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                        <RotateTransform Angle="-6" />
+                    </Ellipse.RenderTransform>
+                    <Ellipse.Fill>
+                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                            <GradientStop Offset="0.0" Color="#FF1E1C20" />
+                            <GradientStop Offset="0.6" Color="#FF2E2A2F" />
+                            <GradientStop Offset="1.0" Color="#FF4A363D" />
+                        </LinearGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.Effect>
+                        <BlurEffect Radius="1.5" />
+                    </Ellipse.Effect>
+                </Ellipse>
+
+                <!--  右炭灰鼻孔  -->
+                <Ellipse
+                    Canvas.Left="641"
+                    Canvas.Top="462"
+                    Width="56"
+                    Height="88"
+                    Fill="#48FFC4D1"
+                    RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                        <RotateTransform Angle="6" />
+                    </Ellipse.RenderTransform>
+                    <Ellipse.Effect>
+                        <BlurEffect Radius="3" />
+                    </Ellipse.Effect>
+                </Ellipse>
+                <Ellipse
+                    Canvas.Left="644"
+                    Canvas.Top="456"
+                    Width="50"
+                    Height="84"
+                    RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                        <RotateTransform Angle="6" />
+                    </Ellipse.RenderTransform>
+                    <Ellipse.Fill>
+                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                            <GradientStop Offset="0.0" Color="#FF1E1C20" />
+                            <GradientStop Offset="0.6" Color="#FF2E2A2F" />
+                            <GradientStop Offset="1.0" Color="#FF4A363D" />
+                        </LinearGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.Effect>
+                        <BlurEffect Radius="1.5" />
+                    </Ellipse.Effect>
+                </Ellipse>
+            </Canvas>
         </Canvas>
     </Viewbox>
 </UserControl>

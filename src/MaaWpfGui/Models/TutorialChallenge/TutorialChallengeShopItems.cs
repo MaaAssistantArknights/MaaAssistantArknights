@@ -35,6 +35,11 @@ public static class TutorialChallengeShopItems
     public const string InteractivePallasGazeId = "InteractiveBackground.PallasGaze";
 
     /// <summary>
+    /// 动态背景：群友。
+    /// </summary>
+    public const string InteractivePigGazeId = "InteractiveBackground.PigGaze";
+
+    /// <summary>
     /// Gets 商城全部在架商品，展示顺序与本表一致。
     /// </summary>
     public static IReadOnlyList<TutorialChallengeShopItem> All { get; } =
@@ -54,6 +59,14 @@ public static class TutorialChallengeShopItems
             descriptionKey: "Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc",
             price: 7.99m,
             monetSeedColor: Color.FromRgb(0x5B, 0x9A, 0x82)),
+
+        new(
+            id: InteractivePigGazeId,
+            kind: TutorialChallengeShopItemKind.InteractiveBackground,
+            nameKey: "Toolbox.TutorialChallenge.Shop.Item.PigGaze.Name",
+            descriptionKey: "Toolbox.TutorialChallenge.Shop.Item.PigGaze.Desc",
+            price: 3.25m,
+            monetSeedColor: Color.FromRgb(0xF4, 0x96, 0x7E)),
     ];
 
     /// <summary>

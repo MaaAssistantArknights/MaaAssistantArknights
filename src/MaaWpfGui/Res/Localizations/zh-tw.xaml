@@ -2776,6 +2776,8 @@ MAA 會從自選編隊中每階選 2 名六星幹員，優先順序如下：
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">凝視</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">動態背景。抽象化的帕拉斯大臉，青綠眼珠會跟著你的滑鼠轉動。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">帕拉斯的凝視</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PigGaze.Desc">動態背景。兩顆黑豆眼會跟著你的滑鼠方向移動。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PigGaze.Name">群友</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint">可在 ｢{key=Settings.Background}｣ 中隨時切換</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">已擁有</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">已兌換 ｢{0}｣</system:String>

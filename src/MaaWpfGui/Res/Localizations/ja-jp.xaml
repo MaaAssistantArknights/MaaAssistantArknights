@@ -2761,6 +2761,8 @@ MAA のメインウィンドウにもパッケージをドロップして更新�
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">凝視</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">動く背景。抽象化されたパラスの大きな顔と青緑の瞳がマウスを追いかけます。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">パラスの凝視</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PigGaze.Desc">動く背景。つぶらな黒い瞳がマウスの動きを追いかけます。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PigGaze.Name">グループの仲間</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint">｢{key=Settings.Background}｣ からいつでも切り替えられます</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">所持済み</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">｢{0}｣ を交換しました</system:String>
