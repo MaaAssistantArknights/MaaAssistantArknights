@@ -3,6 +3,7 @@
 #include "Task/InterfaceTask.h"
 
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -37,12 +38,15 @@ private:
 
     virtual bool run() override;
 
-    bool detect_task(const std::string& task_name, int retry_times = 3);
-    bool run_task(const std::string& task_name, int retry_times = 3);
+    bool run_process_task(const std::string& task_name, int retry_times = 3);
 
-    bool enter_workshop_and_station_operator(const std::shared_ptr<infrast::TaskData>& task_data);
+    bool enter_workshop_and_station_operator(
+        const std::shared_ptr<infrast::TaskData>& task_data,
+        const std::string& operator_name);
     bool exit_workshop_to_base();
-    bool run_fiammetta_recovery(const std::shared_ptr<infrast::TaskData>& task_data);
+    bool run_fiammetta_recovery(
+        const std::shared_ptr<infrast::TaskData>& task_data,
+        const std::string& operator_name);
 
     bool is_current_recipe_matching(const std::string& item_id);
     bool select_recipe(const std::string& item_id, const std::string& item_name);
@@ -51,6 +55,7 @@ private:
 
     void report_status(std::string what, json::value details = json::object());
 
+    mutable std::mutex m_params_mutex;
     std::string m_operator = "年";
     bool m_use_fiammetta = true;
     std::vector<TargetItem> m_items;

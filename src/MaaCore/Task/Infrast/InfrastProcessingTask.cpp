@@ -100,9 +100,9 @@ bool asst::InfrastProcessingTask::enter_workshop_with_operator(const std::string
         entered = enter_facility(0, false);
     }
     if (!entered) {
-        // 模板匹配阈值为 0.95，基建背景水印透出或缩放差异可能导致未命中，回退 OCR 识别「加工站」
+        // 模板匹配阈值为 0.95，基建背景水印透出或缩放差异可能导致未命中，回退 OCR 识别 ｢加工站｣
         if (ProcessTask(*this, { "WorkshopSynthesis@EnterProcessingByOcr" }).set_retry_times(1).run()) {
-            Log.info("WorkshopSynthesis | entered processing room via OCR fallback");
+            LogInfo << __FUNCTION__ << "entered processing room via OCR fallback";
             m_cur_facility_index = 0;
             json::value cb_info = basic_info_with_what("EnterFacility");
             cb_info["details"]["facility"] = facility_name();
@@ -112,14 +112,14 @@ bool asst::InfrastProcessingTask::enter_workshop_with_operator(const std::string
         }
     }
     if (!entered) {
-        Log.error("WorkshopSynthesis | failed to enter processing room");
+        LogError << __FUNCTION__ << "failed to enter processing room";
         return false;
     }
 
     click_bottom_left_tab();
 
     if (!ProcessTask(*this, { "InfrastProcessingEnterOperList" }).run()) {
-        Log.error("WorkshopSynthesis | failed to open operator list in processing room");
+        LogError << __FUNCTION__ << "failed to open operator list in processing room";
         return false;
     }
 
@@ -143,7 +143,7 @@ bool asst::InfrastProcessingTask::enter_workshop_with_operator(const std::string
     }
 
     if (!selected) {
-        Log.error("WorkshopSynthesis | failed to select operator:", operator_name);
+        LogError << __FUNCTION__ << "failed to select operator:" << operator_name;
         click_return_button();
         return false;
     }

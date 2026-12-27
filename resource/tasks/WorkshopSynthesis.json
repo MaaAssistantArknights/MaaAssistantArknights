@@ -1,6 +1,6 @@
 {
     "WorkshopSynthesis@EnterProcessingByOcr": {
-        "doc": "基建主界面模板匹配未命中时，通过 OCR 识别「加工站」进入加工站",
+        "doc": "基建主界面模板匹配未命中时，通过 OCR 识别 ｢加工站｣ 进入加工站",
         "algorithm": "OcrDetect",
         "text": ["加工站"],
         "roi": [378, 94, 900, 586],
@@ -8,22 +8,24 @@
         "postDelay": 1800
     },
     "WorkshopSynthesis@OpenRecipeList": {
-        "doc": "加工站主界面点击打开配方选择列表（优先识别文字按钮）",
+        "doc": "加工站主界面点击打开配方选择列表并切至 ｢精英材料｣ 分类（优先识别文字按钮）",
         "algorithm": "OcrDetect",
         "text": ["其他配方", "选择配方", "切换配方", "更改配方"],
         "roi": [200, 60, 1080, 560],
         "action": "ClickSelf",
-        "postDelay": 900
+        "postDelay": 900,
+        "next": ["WorkshopSynthesis@EliteMaterialTab"]
     },
     "WorkshopSynthesis@OpenRecipeListFallback": {
-        "doc": "加工站未选配方时点击中央配方位打开配方列表",
+        "doc": "加工站未选配方时点击中央配方位打开配方列表并切至 ｢精英材料｣ 分类",
         "algorithm": "JustReturn",
         "action": "ClickRect",
         "specificRect": [534, 408, 140, 140],
-        "postDelay": 900
+        "postDelay": 900,
+        "next": ["WorkshopSynthesis@EliteMaterialTab"]
     },
     "WorkshopSynthesis@EliteMaterialTab": {
-        "doc": "加工站配方列表切换至精英材料分类",
+        "doc": "加工站配方列表切换至 ｢精英材料｣ 分类",
         "algorithm": "OcrDetect",
         "text": ["精英材料"],
         "roi": [0, 40, 1280, 200],
@@ -31,12 +33,11 @@
         "postDelay": 800
     },
     "WorkshopSynthesis@SelectMaterialByOcr": {
-        "doc": "在加工站配方网格中按材料名称 OCR 定位并点击目标材料",
+        "doc": "在加工站配方网格中按材料名称 OCR 定位目标材料（由局部 OCRer 加载 ROI，不修改全局配置）",
         "algorithm": "OcrDetect",
         "text": [],
         "roi": [100, 140, 1160, 560],
-        "action": "ClickSelf",
-        "postDelay": 1000
+        "action": "DoNothing"
     },
     "WorkshopSynthesis@RecipeGridMatch": {
         "doc": "在加工站配方网格中按材料图标模板匹配（备用）",
