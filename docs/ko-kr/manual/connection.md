@@ -254,9 +254,9 @@ ARPS가 적용되지 않으면 MAA가 작업을 중지하고 알립니다. Andro
 
 ## 터치 모드
 
-1. [Minitouch](https://github.com/DeviceFarmer/minitouch): C로 작성된 Android 터치 이벤트 핸들러로, 외부 프로그램이 터치 이벤트와 제스처를 트리거할 수 있는 소켓 인터페이스를 제공합니다. Android 10부터는 SELinux가 `Enforcing` 모드일 때 Minitouch가 더 이상 사용되지 않습니다. (기본값)
-2. [MaaTouch](https://github.com/MaaAssistantArknights/MaaTouch): MAA가 Java 기반으로 Minitouch를 재구현한 것입니다. (실험적)
-3. ADB Input: ADB 명령어를 직접 호출하여 터치 작업을 수행합니다. OS 버전이 낮은 물리적 기기 전용이며, 다른 모드를 사용할 수 있다면 선택하지 마세요. ADB Input 스와이프는 오프셋이 발생하기 쉬워, 이 문제를 방지하기 위해 스와이프 속도가 매우 느리게 설정되고 스와이프 거리도 다른 모드와 다릅니다. 정확한 좌표 제어가 필요한 상황에서는 사용할 수 없습니다. (비권장)
+1. [Minitouch](https://github.com/DeviceFarmer/minitouch): C로 작성된 Android 터치 이벤트 핸들러로, `evdev` 장치를 조작하며 외부 프로그램이 터치 이벤트와 제스처를 트리거할 수 있는 소켓 인터페이스를 제공합니다. Android 10부터는 SELinux가 `Enforcing` 모드일 때 Minitouch를 더 이상 사용할 수 없습니다.<sup>[출처](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup> (기본값)
+2. [MaaTouch](https://github.com/MaaAssistantArknights/MaaTouch): MAA가 Java 기반으로 Minitouch를 재구현한 것으로, Android 기본 `InputDevice`를 사용하며 추가 기능을 제공합니다. (실험적)
+3. ADB Input: ADB를 직접 호출하여 Android의 `input` 명령어로 터치 작업을 수행합니다. OS 버전이 낮은 물리적 기기 전용이며, 다른 모드를 사용할 수 있다면 선택하지 마세요. ADB Input 스와이프는 오프셋이 발생하기 쉬워, 이 문제를 방지하기 위해 스와이프 속도가 매우 느리게 설정되고 스와이프 거리도 다른 모드와 다릅니다. 정확한 좌표 제어가 필요한 상황에서는 사용할 수 없습니다. (비권장)
 4. MuMu 터치 강화: MuMu의 외부 렌더러 프로세스의 터치 인터페이스를 호출합니다. `MuMu 스크린샷 강화 기능 활성화`를 체크해야 터치 모드 드롭다운에 표시되며, 사용할 수 없으면 자동으로 Minitouch로 대체됩니다(실험적). 공식 MuMu V6.3.2 이상이 필요하며, Arknights Edition과 글로벌 버전은 지원되지 않습니다. MuMu ｢앱 유지｣(백그라운드 대기) 시나리오에서의 조작을 지원합니다.
 5. ModAVD 터치: ModAVD에 포함된 `modavd_extras` 라이브러리로 에뮬레이터 콘솔을 거쳐 에뮬레이터 자체의 가상 터치스크린에 터치를 보냅니다. 게스트에서 MaaTouch를 실행할 필요가 없습니다. `ModAVD` 연결 설정에서만 사용할 수 있으며, 라이브러리가 지원하지 않거나 사용할 수 없으면 자동으로 MaaTouch로 대체됩니다(실험적).
 6. WSA 터치: `WSA` 프리폼 창 전용으로 게임 창 클라이언트 영역과 WSA `Display 0`의 Task 좌표를 자동 변환합니다. 기본값으로 MaaTouch(사용 불가 시 ADB)를 사용하며 선택적으로 Win32 호스트 입력도 지원합니다(실험적).
