@@ -1900,7 +1900,7 @@ Deprecated. Originally for enabling Minitouch; "1" - on, "0" - off. Note that th
 @type string  
 @default minitouch  
 @optional  
-Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw (`MaaFwAdb` is deprecated and falls back to `maatouch`). For MaaFw, `AsstSetConnectionExtras` must be called accordingly; for MumuExtras or ModAvdExtras, calling `AsstSetConnectionExtras` is required to enable enhanced touch, otherwise they fall back to `minitouch` / `maatouch` respectively. Default minitouch. Enum value: 2.  
+Touch mode setting. Options: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | WsaExtras | MaaFw (`MaaFwAdb` is deprecated and falls back to `maatouch`). For MaaFw, `AsstSetConnectionExtras` must be called accordingly; for MumuExtras or ModAvdExtras, calling `AsstSetConnectionExtras` is required to enable enhanced touch, otherwise they fall back to `minitouch` / `maatouch` respectively; on Windows, selecting WsaExtras with the `WSA` connection config enables WSA window capture and freeform touch, configurable via `AsstSetConnectionExtras` with key `WSA`. Default minitouch. Enum value: 2.  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1971,6 +1971,11 @@ JSON value
   ModAVD screenshot enhancement and touch parameters
 
   Please refer to [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
+
+- `WSA`  
+  WSA window screenshot enhancement and host input parameters on Windows (effective only when `TouchMode` is `WsaExtras`)
+
+  Please refer to [WsaExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/WsaExtra.cs)
 
 - `ARPS`  
   ARPS screenshot parameters

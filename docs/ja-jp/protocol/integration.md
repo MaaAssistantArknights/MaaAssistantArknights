@@ -1899,7 +1899,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw（`MaaFwAdb` は廃止済みで、指定時は自動的に `maatouch` にフォールバックします）。MaaFw の場合は対応する `AsstSetConnectionExtras` の呼び出しが必須です。MumuExtras または ModAvdExtras で拡張タッチを有効にする場合も `AsstSetConnectionExtras` を呼び出す必要があり、未設定または利用不可時はそれぞれ `minitouch` / `maatouch` にフォールバックします。デフォルト minitouch。列挙値：2。  
+タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | WsaExtras | MaaFw（`MaaFwAdb` は廃止済みで、指定時は自動的に `maatouch` にフォールバックします）。MaaFw の場合は対応する `AsstSetConnectionExtras` の呼び出しが必須です。MumuExtras または ModAvdExtras で拡張タッチを有効にする場合も `AsstSetConnectionExtras` を呼び出す必要があり、未設定または利用不可時はそれぞれ `minitouch` / `maatouch` にフォールバックします。Windows で `WSA` 接続設定と併用して WsaExtras を選択すると WSA ウィンドウキャプチャおよびフリーフォームタッチが有効になり、`AsstSetConnectionExtras` の `WSA` キーで詳細設定を渡せます。デフォルト minitouch。列挙値：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1970,6 +1970,11 @@ JSON 値
   ModAVD スクリーンショット強化およびタッチパラメータ
 
   [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) を参照してください
+
+- `WSA`  
+  Windows 向け WSA ウィンドウスクリーンショット強化およびホスト入力パラメータ（`TouchMode` が `WsaExtras` の場合のみ有効）
+
+  [WsaExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/WsaExtra.cs) を参照してください
 
 - `ARPS`  
   ARPS スクリーンショットパラメータ

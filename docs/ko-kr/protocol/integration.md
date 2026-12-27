@@ -1901,7 +1901,7 @@ Value
 @type string  
 @default minitouch  
 @optional  
-터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MaaFw를 선택할 경우 `AsstSetConnectionExtras`를 반드시 호출해야 하며, MumuExtras 또는 ModAvdExtras에서 향상된 터치를 활성화하려면 `AsstSetConnectionExtras`를 호출해야 하고 미설정 또는 사용 불가 시 각각 `minitouch` / `maatouch`로 폴백됩니다. 기본값 minitouch. 열거값: 2  
+터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | WsaExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MaaFw를 선택할 경우 `AsstSetConnectionExtras`를 반드시 호출해야 하며, MumuExtras 또는 ModAvdExtras에서 향상된 터치를 활성화하려면 `AsstSetConnectionExtras`를 호출해야 하고 미설정 또는 사용 불가 시 각각 `minitouch` / `maatouch`로 폴백됩니다. Windows에서 `WSA` 연결 설정과 함께 WsaExtras를 선택하면 WSA 창 캡처 및 프리폼 터치가 활성화되며 `AsstSetConnectionExtras`의 `WSA` 키로 세부 파라미터를 전달할 수 있습니다. 기본값 minitouch. 열거값: 2  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1972,6 +1972,11 @@ JSON 값
   ModAVD 스크린샷 향상 및 터치 파라미터
 
   [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) 참고
+
+- `WSA`  
+  Windows용 WSA 창 스크린샷 향상 및 호스트 입력 파라미터(`TouchMode`가 `WsaExtras`일 때만 적용)
+
+  [WsaExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/WsaExtra.cs) 참고
 
 - `ARPS`  
   ARPS 스크린샷 파라미터
