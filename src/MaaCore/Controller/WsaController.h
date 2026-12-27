@@ -12,20 +12,14 @@ namespace asst
 {
 // WSA 专用控制器：
 // - 截图由基类 AdbController 的 WsaExtras（WGC FramePool 按窗口抓帧）提供，延迟 2~8ms 且无黑边。
-// - 触控后端优先统一走**带 displayId 的补丁版 MaaTouch**（资源里打过补丁的 dex，通过 app_process 启动并
-//   `InputEvent#setDisplayId(displayId)`），坐标统一先换算成 Task 所在 Display 的绝对像素：
-//   1) Display #0 与 Display #N 统一走补丁版 MaaTouch（2026-11-29 实测 Display #0 / #2 上单指、拖拽、
-//      双指捏合、ESC 7/7 全通过）。相比旧内核 minitouch（直写 /dev/input/eventX），MaaTouch 直接通过
-//      Android InputDispatcher 按 displayId 注入完整 MotionEvent，不依赖 /dev/input/eventX 的初始状态，
-//      可彻底规避 WSA 后台失焦状态下 minitouch 首次点击哑火/被吞，且完全不触碰 Windows 窗口焦点。
-//   2) 仅当 Display #0 上 MaaTouch 启动失败时，自动回退一次旧 minitouch；Display #N 上因 minitouch 的
-//      virtual_touchscreen 绑定在主屏，绝不回退到 minitouch，也不回落到不带 -d 的 adb input。
-//   3) 多指捏合：补丁版 MaaTouch 会把每个 MotionEvent 的 action / pointerIndex / downTime /
-//      PointerProperties / PointerCoords / source / displayId / deviceId 全部填满，并对
-//      ｢状态切换｣ 事件改用 WAIT_FOR_RESULT 同步注入 —— 注入是否真被该 Display 的
-//      InputDispatcher 接受，第一次 ACTION_POINTER_DOWN 就能测出来，不再靠外部硬判。
+// - 触控后端优先尝试 MaaTouch（启动时按当前 Task 的 displayId 传参），坐标统一先换算成 Task 所在
+//   Display 的绝对像素：
+//   1) Display #0 上 MaaTouch 可直接注入 Android InputDispatcher，不触碰 Windows 窗口焦点；若失败则
+//      自动回退一次旧 minitouch。
+//   2) Display #N（N > 0）上要求 MaaTouch 启动回显包含 "inject display id N" 才会启用；当前内置原版
+//      MaaTouch 不支持 displayId 扩展时会自动回收进程并降级至 adb shell input -d N，绝不回退到绑定主屏
+//      的 minitouch 或不带 -d 的 adb input（避免把事件静默灌到主屏）。
 // - 兜底顺序：MaaTouch → (仅 Display #0) minitouch → Win32 后台消息（单指）→ adb shell input -d N。
-//   Task 不在 Display 0 时**禁止**回落到不带 -d 的 adb input（那会把事件静默灌到主屏）。
 class WsaController : public MinitouchController
 {
 public:
@@ -78,7 +72,7 @@ protected:
 
     virtual void on_display_rotated() override;
 
-    // MaaTouch 启动参数：Task 在 Display #N 时把 displayId 传进去，事件才会派发到副屏
+    // MaaTouch 启动参数：Task 在 Display #N 时追加 displayId（原版忽略该参数，支持 displayId 扩展的版本据此派发到副屏）
     virtual std::string touch_backend_args() const override;
 
     // 注入坐标所在 Display 的尺寸（副屏 2560x1600 != 主屏 2560x1440），用于拖拽边界校验
@@ -88,7 +82,7 @@ protected:
 
 private:
     bool use_wsa_win32_input() const noexcept;
-    // 当前触控后端（统一优先带 displayId 的 MaaTouch；Display #0 失败时回退 minitouch）是否可用于当前 Task
+    // 当前触控后端（优先 MaaTouch，Display #0 失败时回退 minitouch，副屏须通过 displayId 回显校验）是否可用于当前 Task
     bool use_touch_backend() const noexcept;
     // 为指定 Display 启动触控后端（优先 MaaTouch；仅 Display #0 失败时自动回退 minitouch）
     bool start_touch_backend_for_display(int display_id, bool initial_probe);
@@ -100,7 +94,7 @@ private:
     void maybe_init_touch_backend_after_display_resolved();
     // 记录 ｢后端 + 其服务的 Display｣ 并校验能力（MaaTouch 必须真的带上了 displayId）
     void adopt_touch_backend(int display_id);
-    // 启动回显里是否出现 "inject display id N"：旧版 MaaTouch 不认参数，会静默把事件打到 Display 0
+    // 启动回显里是否出现 "inject display id N"：原版 MaaTouch 不认参数，会静默把事件打到 Display 0
     bool maatouch_display_verified(int display_id) const noexcept;
     // Task 不在 Display 0 时，必须走 ｢带 display｣ 的通道才能把事件送进游戏
     bool need_display_scoped_input() const noexcept;
@@ -134,10 +128,10 @@ private:
     void update_wsa_metrics();
 
     // 自动 16:9 校正：检测内容区（Task w x h）比例与最小尺寸，仅在非 16:9、最大化或低于 1280x720 时
-    // 自动把 WSA 窗口调整为标准 16:9（默认目标 1280x720，工作区放不下才等比下缩）；
-    // 已经是标准 16:9 且不低于 1280x720 的窗口保持原尺寸不变（除非 enforce_preferred = true）。
+    // 自动把 WSA 窗口调整为 1280x720（工作区不足 1280x720 时跳过自动调整）；
+    // 已经是标准 16:9 且不低于 1280x720 的窗口保持原尺寸不变。
     // 返回 true 表示调整后已达标（或本来就不需要调整）。
-    bool ensure_content_16x9(const std::string& reason, bool enforce_preferred = false);
+    bool ensure_content_16x9(const std::string& reason);
     // 操作前强制回正：click()/swipe()/inject_input_event()（首指按下）之前调用。
     // 已是 16:9 时只做一次 GetWindowRect 就返回（零额外开销）；非 16:9 时绕过 5s 冷却
     // 立即强制转换，并刷新 WGC 帧池 / ROI / Task bounds。

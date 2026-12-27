@@ -60,9 +60,7 @@ protected:
     bool install_minitouch_binary();
     bool install_maatouch_binary();
 
-    // 触控后端（minitouch / MaaTouch）启动时追加的命令行参数，子类可覆盖。
-    // 例：WSA 的 freeform Task 跑在 Display #N 上时，minitouch 写的 virtual_touchscreen
-    // 只属于主屏，必须改用带 displayId 的 MaaTouch，这里就是那个 displayId。
+    // 触控后端（minitouch / MaaTouch）启动时追加的命令行参数，子类可覆盖（如 WSA 追加 displayId）。
     virtual std::string touch_backend_args() const { return {}; }
 
     // 触控后端最近一次启动的设备回显（含 MaaTouch 的 "inject display id N"），供子类校验能力
@@ -70,7 +68,7 @@ protected:
 
     bool touch_backend_alive() const noexcept { return m_minitoucher != nullptr; }
 
-    // 按当前 m_use_maa_touch 选择程序并重启触控后端（不重复 push/chmod）
+    // 按当前 m_use_maa_touch 选择程序并重启触控后端（目标后端已安装时不重复 push/chmod）
     bool restart_touch_backend();
     // 把 touch_backend_args() 塞进 shell 命令行（落在最外层引号内）
     std::string with_touch_backend_args(std::string cmd) const;

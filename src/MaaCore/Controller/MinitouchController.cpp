@@ -476,8 +476,7 @@ bool asst::MinitouchController::install_maatouch_binary()
         return false;
     }
 
-    // 保留原始模板：displayId 等参数在每次启动时由 with_touch_backend_args() 现算，
-    // 这样 Task 换 Display（或重连）后重启后端不会把参数叠加两次。
+    // 保留原始命令模板，由 with_touch_backend_args() 在每次启动时现算附加参数，避免重连或切换后参数重复叠加。
     m_adb.call_maatouch = rep(adb_cfg.call_maatouch, maatouch_file);
     m_maatouch_bin_installed = true;
     m_minitouch_installed = true;

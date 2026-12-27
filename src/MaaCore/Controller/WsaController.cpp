@@ -23,10 +23,7 @@ constexpr double kTargetAspect = 16.0 / 9.0;
 // 内容区（Android Task 的 w x h）比例偏离该容差即判定为非 16:9。
 // 0.005 对应 1280x720 上约 3.5px、2016x1134 上约 5.6px 的误差，足以避开取整噪声。
 constexpr double kAspectTolerance = 0.005;
-// 目标内容区：需要自动回正时首选精确 1280x720（与 MAA 720p 处理分辨率一致，工作区放不下才等比下缩）
-constexpr int kPreferredContentWidth = 1280;
-constexpr int kPreferredContentHeight = 720;
-// 自动校正后的最小内容区（与 ControlScaleProxy 的最低要求一致）
+// 自动校正的最小与默认目标内容区（与 ControlScaleProxy 的 720p 最低要求一致）
 constexpr int kMinContentWidth = 1280;
 constexpr int kMinContentHeight = 720;
 // 运行期防抖：窗口几何需稳定 300ms，两次校正至少间隔 5s，同一目标尺寸最多重试 2 次
@@ -42,29 +39,6 @@ int dip_to_px(int dip, HWND hwnd, int client_h)
     const UINT dpi = (hwnd != nullptr) ? GetDpiForWindow(hwnd) : 96;
     const int px = MulDiv(dip, dpi == 0 ? 96 : static_cast<int>(dpi), 96);
     return std::clamp(px, 0, client_h > 0 ? client_h / 4 : 0);
-}
-
-// 取一个严格 16:9、宽为 16 的整数倍（因此高也一定是整数）、且不超过给定上限的目标内容区尺寸。
-// 首选精确 1280x720（只要工作区扣掉边框/标题栏后放得下）；放不下时才等比下缩到
-// ｢能放下的最大 16 倍数 16:9｣。
-std::pair<int, int> plan_content_16x9(int max_w, int max_h)
-{
-    if (max_w >= kPreferredContentWidth && max_h >= kPreferredContentHeight) {
-        return { kPreferredContentWidth, kPreferredContentHeight };
-    }
-
-    const int max_by_width = (max_w / 16) * 16;
-    const int max_by_height = ((max_h * 16 / 9) / 16) * 16;
-    int w = std::min(max_by_width, max_by_height);
-    if (w < kMinContentWidth) {
-        // 上限本身够大时用 1280x720；连 1280 都放不下则退化为上限（调用方会再校验）
-        const int limit = std::min(max_by_width, max_by_height);
-        w = limit >= kMinContentWidth ? kMinContentWidth : std::max(limit, 0);
-    }
-    if (w <= 0 || w % 16 != 0) {
-        return { 0, 0 };
-    }
-    return { w, w / 16 * 9 };
 }
 } // namespace
 
@@ -116,13 +90,13 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
         }
     }
 
-    // 连接时若窗口非 16:9、处于最大化或低于 1280x720，先自动校正（默认目标 1280x720），
+    // 连接时若窗口非 16:9、处于最大化或低于 1280x720，先自动校正（目标 1280x720），
     // 已是标准 16:9 且不低于 720p 的窗口保持用户原尺寸；随后缓存 ｢真实画面｣ 尺寸供 ControlScaleProxy 使用。
-    ensure_content_16x9("connect", /*enforce_preferred=*/false);
+    ensure_content_16x9("connect");
     update_wsa_metrics();
 
-    // 触控后端统一优先走带 displayId 的补丁版 MaaTouch（Display #0 与 Display #N 均可直通 Android InputDispatcher，
-    // 不抢 Windows 焦点，并彻底规避 Display #0 下旧 minitouch 在失焦/初态时首击被吞的问题）；
+    // 触控后端优先尝试 MaaTouch（Display #0 直接可用；副屏通过启动回显校验 displayId 支持，
+    // 未通过时在 adopt_touch_backend 中自动降级至 adb shell input -d N）。
     // 仅当 Display #0 上 MaaTouch 不可用时再自动回退旧 minitouch。
     // m_task_display_id 已由上面的 update_wsa_metrics() 解析出来，这里必须先定好再 probe。
     m_use_maa_touch = true;
@@ -152,7 +126,7 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
         // 首击就白白吃掉一次 interactive_shell（最长 3s）+ 一次重启。
         // 真正的启动延迟到 screencap()/update_wsa_metrics()/refresh_after_resize() 首次解析出
         // 合法 m_task_display_id 时，由 maybe_init_touch_backend_after_display_resolved() 主动完成。
-        m_minitouch_available = install_touch_backend();
+        m_minitouch_available = install_touch_backend() || install_minitouch_binary();
         m_use_maa_touch = false;
         m_touch_backend_display = -1;
         m_touch_backend_ok = false;
@@ -313,7 +287,7 @@ void WsaController::refresh_after_resize()
     update_wsa_metrics();
 }
 
-bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_preferred)
+bool WsaController::ensure_content_16x9(const std::string& reason)
 {
     using namespace std::chrono_literals;
 
@@ -334,6 +308,7 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
         return false;
     }
 
+    bool restored_from_zoomed = false;
     if (metrics->zoomed) {
         // 最大化时外框被显示器工作区锁死，在非 16:9 的屏幕上永远凑不出 16:9，先退出最大化
         LogInfo << "auto16x9 restore from maximized" << VAR(reason);
@@ -346,21 +321,31 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
             LogWarn << "auto16x9 abort: window still minimized/maximized" << VAR(metrics->zoomed);
             return false;
         }
+        restored_from_zoomed = true;
     }
+
+    // 窗口只要从最大化还原过，任何早退分支返回前都必须重建 WGC 帧池并刷新窗口几何缓存，
+    // 否则帧池与 m_wsa_frame_res / m_last_win32_rect 会停留在最大化时的过期尺寸。
+    auto finish_early = [&](bool ret) {
+        if (restored_from_zoomed) {
+            refresh_after_resize();
+        }
+        return ret;
+    };
 
     // Android Task 尺寸才是真正的游戏内容区；宿主标题栏高度必须由 client_h - task_h 动态得出
     m_cached_task_bounds = query_task_bounds();
     m_task_bounds_stamp = std::chrono::steady_clock::now();
     if (!m_cached_task_bounds) {
         LogWarn << "auto16x9 skip: android task bounds unavailable" << VAR(reason);
-        return false;
+        return finish_early(false);
     }
 
     const int inset_h = measure_host_inset(metrics->client_w, metrics->client_h);
     if (inset_h < 0) {
         LogWarn << "auto16x9 skip: implausible host inset" << VAR(metrics->client_w) << VAR(metrics->client_h)
                 << VAR(m_cached_task_bounds->width()) << VAR(m_cached_task_bounds->height());
-        return false;
+        return finish_early(false);
     }
 
     const int task_w = m_cached_task_bounds->width();
@@ -376,34 +361,21 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
 
     const bool size_ok = task_w >= kMinContentWidth && task_h >= kMinContentHeight;
     if (ratio_ok && one_to_one && size_ok) {
-        // 已经是严格 16:9 且不低于 1280x720：默认保持用户原窗口尺寸，绝不打断或缩小高分屏窗口。
-        const bool at_preferred = task_w == kPreferredContentWidth && task_h == kPreferredContentHeight;
-        if (!enforce_preferred || at_preferred) {
-            LogInfo << "auto16x9 already standard 16:9, no action" << VAR(reason) << VAR(task_w) << VAR(task_h)
-                    << VAR(task_ratio) << VAR(enforce_preferred);
-            return true;
-        }
-        LogInfo << "auto16x9 adjust to preferred 1280x720" << VAR(reason) << VAR(task_w) << VAR(task_h);
+        // 已经是严格 16:9 且不低于 1280x720：保持用户原窗口尺寸，绝不打断或缩小高分屏窗口。
+        LogInfo << "auto16x9 already standard 16:9, no resize needed" << VAR(reason) << VAR(task_w) << VAR(task_h)
+                << VAR(task_ratio) << VAR(restored_from_zoomed);
+        return finish_early(true);
     }
 
     const int max_client_w = metrics->work_w - metrics->nc_w;
     const int max_client_h = metrics->work_h - metrics->nc_h - inset_h;
     if (max_client_w < kMinContentWidth || max_client_h < kMinContentHeight) {
         LogWarn << "auto16x9 skip: monitor work area too small" << VAR(max_client_w) << VAR(max_client_h);
-        return false;
+        return finish_early(false);
     }
 
-    // 首选精确 1280x720；工作区放不下才按上限等比下缩（见 plan_content_16x9）
-    const auto [target_w, target_h] = plan_content_16x9(max_client_w, max_client_h);
-    if (target_w <= 0 || target_h <= 0) {
-        LogWarn << "auto16x9 skip: cannot derive a valid 16:9 size";
-        return false;
-    }
-    if (target_w == task_w && target_h == task_h && ratio_ok && one_to_one) {
-        // 已经是 ｢放得下的最佳 16:9｣：不折腾窗口
-        LogInfo << "auto16x9 already at the largest fitting 16:9 size" << VAR(reason) << VAR(target_w) << VAR(target_h);
-        return true;
-    }
+    const int target_w = kMinContentWidth;
+    const int target_h = kMinContentHeight;
 
     // 外框 = 内容区 + 真实标题栏 + 非客户区边框，这样 Android Task 才会正好是 16:9
     const int target_win_w = target_w + metrics->nc_w;
@@ -427,7 +399,7 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
     }
     else if (!m_wsa_extras.set_window_outer_rect(target_x, target_y, target_win_w, target_win_h)) {
         LogWarn << "auto16x9 SetWindowPos failed";
-        return false;
+        return finish_early(false);
     }
 
     // 轮询等待 WSA 把新的客户区尺寸同步成 Android Task bounds（最多 1.5s）
@@ -445,10 +417,11 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
             if (h <= 0) {
                 continue;
             }
+            const bool size_ok = w >= kMinContentWidth && h >= kMinContentHeight;
             const bool exact = std::abs(w - expect_w) <= 2 && std::abs(h - expect_h) <= 2;
             const bool aspect_ok =
                 std::fabs(static_cast<double>(w) / static_cast<double>(h) - kTargetAspect) <= kAspectTolerance;
-            if (exact || aspect_ok) {
+            if (size_ok && (exact || aspect_ok)) {
                 return true;
             }
         }
@@ -486,12 +459,14 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
 
     refresh_after_resize();
 
+    const bool final_size_ok = m_cached_task_bounds && m_cached_task_bounds->width() >= kMinContentWidth &&
+                               m_cached_task_bounds->height() >= kMinContentHeight;
     const double final_ratio = (m_cached_task_bounds && m_cached_task_bounds->height() > 0)
                                    ? static_cast<double>(m_cached_task_bounds->width()) / m_cached_task_bounds->height()
                                    : 0.0;
-    LogInfo << "auto16x9 result" << VAR(reason) << VAR(ok) << VAR(final_ratio) << VAR(m_wsa_frame_res.first)
-            << VAR(m_wsa_frame_res.second) << VAR(m_wsa_host_inset) << VAR(m_wsa_inset_x);
-    return ok || std::fabs(final_ratio - kTargetAspect) <= kAspectTolerance;
+    LogInfo << "auto16x9 result" << VAR(reason) << VAR(ok) << VAR(final_size_ok) << VAR(final_ratio)
+            << VAR(m_wsa_frame_res.first) << VAR(m_wsa_frame_res.second) << VAR(m_wsa_host_inset) << VAR(m_wsa_inset_x);
+    return ok || (final_size_ok && std::fabs(final_ratio - kTargetAspect) <= kAspectTolerance);
 }
 
 void WsaController::maybe_auto_fix_aspect()
@@ -590,12 +565,21 @@ void WsaController::ensure_aspect_before_input(const char* reason)
     // 绝不会因为 ｢操作前检查｣ 而拖慢战斗部署。
     const auto win_rect = m_wsa_extras.window_rect();
     const bool rect_unchanged = win_rect && m_last_win32_rect && *win_rect == *m_last_win32_rect;
-    if (rect_unchanged && m_cached_task_bounds && m_cached_task_bounds->height() > 0 &&
-        m_cached_task_bounds->width() >= kMinContentWidth && m_cached_task_bounds->height() >= kMinContentHeight &&
-        std::fabs(
-            static_cast<double>(m_cached_task_bounds->width()) / static_cast<double>(m_cached_task_bounds->height()) -
-            kTargetAspect) <= kAspectTolerance) {
-        return;
+    if (rect_unchanged) {
+        if (m_cached_task_bounds && m_cached_task_bounds->height() > 0 &&
+            m_cached_task_bounds->width() >= kMinContentWidth && m_cached_task_bounds->height() >= kMinContentHeight &&
+            std::fabs(
+                static_cast<double>(m_cached_task_bounds->width()) /
+                    static_cast<double>(m_cached_task_bounds->height()) -
+                kTargetAspect) <= kAspectTolerance) {
+            return;
+        }
+        // 同一客户区尺寸已连续失败达到上限且窗口外框未变：直接跳过，避免每次操作多跑一次 dumpsys
+        if (m_failed_aspect_attempts >= kMaxAspectAttempts) {
+            if (const auto client = m_wsa_extras.client_size(); client && *client == m_failed_aspect_target) {
+                return;
+            }
+        }
     }
 
     // 最小化时客户区是 0x0，任何 SetWindowPos 都会把窗口还原到奇怪的尺寸：直接跳过
@@ -638,10 +622,10 @@ void WsaController::ensure_aspect_before_input(const char* reason)
         return;
     }
 
-    // 非 16:9 或低于 720p：绕过 5s 运行期冷却，立即强制回正到标准 16:9（默认目标 1280x720）
+    // 非 16:9 或低于 720p：绕过 5s 运行期冷却，立即强制回正到 1280x720
     LogInfo << "auto16x9 pre-input forced fix" << VAR(reason) << VAR(task_w) << VAR(task_h) << VAR(ratio)
             << VAR(client->first) << VAR(client->second);
-    const bool ok = ensure_content_16x9(reason, /*enforce_preferred=*/false);
+    const bool ok = ensure_content_16x9(reason);
     m_last_aspect_adjust = std::chrono::steady_clock::now();
     m_last_aspect_check = m_last_aspect_adjust;
     m_last_seen_client = { 0, 0 };
@@ -669,7 +653,7 @@ Point WsaController::rebase_input_point(const Point& p, const std::pair<int, int
 
     // 窗口刚被 ｢操作前强制回正｣ 过：上层给的坐标属于回正前的画面坐标系
     // （ControlScaleProxy 按上一次截图的分辨率算的倍率），必须按比例换算到新画面上，
-    // 否则内容区从例如 2528x1422 变成 1920x1080 后同一个逻辑位置会整体偏移。
+    // 否则内容区从例如 2528x1422 变成 1280x720 后同一个逻辑位置会整体偏移。
     const int x = static_cast<int>(std::llround(static_cast<double>(p.x) * dst_w / src_w));
     const int y = static_cast<int>(std::llround(static_cast<double>(p.y) * dst_h / src_h));
     LogInfo << "wsa input rebased after aspect fix" << VAR(p.x) << VAR(p.y) << VAR(x) << VAR(y) << VAR(src_w)
@@ -831,8 +815,8 @@ bool WsaController::maatouch_display_verified(int display_id) const noexcept
     if (!m_use_maa_touch || display_id < 0) {
         return false;
     }
-    // 打过补丁的 MaaTouch 启动时会输出 "inject display id N"（含 Display #0）；
-    // 老 dex 不认参数，会静默留在 Display 0 —— 副屏上必须放弃它，避免点击全部落到主屏。
+    // 支持 displayId 扩展的 MaaTouch 启动时会输出 "inject display id N"（含 Display #0）；
+    // 原版 dex 不认参数，会静默留在 Display 0 —— 副屏上必须放弃它，避免点击全部落到主屏。
     return touch_backend_report().find("inject display id " + std::to_string(display_id)) != std::string::npos;
 }
 
@@ -854,7 +838,7 @@ void WsaController::adopt_touch_backend(int display_id)
 
 bool WsaController::start_touch_backend_for_display(int display_id, bool initial_probe)
 {
-    // Display #0 与 Display #N 统一优先走带 displayId 的 MaaTouch；
+    // 优先尝试 MaaTouch（副屏须通过回显校验 displayId 支持，未通过时自动回收并降级）；
     // 先复位 orientation = 0，避免此前降级过 minitouch 遗留的屏幕方向影响 MaaTouch 坐标换算。
     m_use_maa_touch = true;
     m_minitouch_props.orientation = 0;
@@ -868,12 +852,13 @@ bool WsaController::start_touch_backend_for_display(int display_id, bool initial
         if (m_touch_backend_ok) {
             return true;
         }
-        // 进程起来了但能力校验未通过（例如老 dex 无法靶向副屏）：立刻回收，避免空占一条 adb shell
+        // 进程起来了但能力校验未通过（例如原版 dex 无法靶向副屏）：立刻回收，避免空占一条 adb shell
         release_minitouch(true);
     }
 
     // 仅 Display #0 允许自动回退旧 minitouch；Display #N 上 virtual_touchscreen 只绑定主屏，回退会点空。
-    if (display_id == 0 && m_minitouch_installed) {
+    // 不依赖 m_minitouch_installed：若 Display #0 上 MaaTouch 首次安装失败，仍应按需尝试安装旧 minitouch。
+    if (display_id == 0) {
         LogWarn << "WsaController MaaTouch failed on display 0, fallback to legacy minitouch";
         m_use_maa_touch = false;
         if (!initial_probe) {
@@ -924,9 +909,9 @@ bool WsaController::sync_touch_backend()
 
 void WsaController::maybe_init_touch_backend_after_display_resolved()
 {
-    // 目标 2：冷连时窗口还没出现，connect() 只做了 push/chmod。
+    // 冷连时窗口还没出现，connect() 只做了 push/chmod。
     // 一旦 screencap()/update_wsa_metrics()/refresh_after_resize() 首次解析出合法 Display，
-    // 这里立刻把带 displayId 的 MaaTouch 拉起来，彻底消除 ｢第一次点击/滑动时才热切换｣ 的卡顿。
+    // 这里立刻启动触控后端，消除 ｢第一次点击/滑动时才初始化｣ 的卡顿。
     if (m_task_display_id < 0 || !m_minitouch_installed) {
         return;
     }
@@ -942,8 +927,8 @@ void WsaController::maybe_init_touch_backend_after_display_resolved()
 
 std::string WsaController::touch_backend_args() const
 {
-    // minitouch 走设备节点，没有 display 概念；MaaTouch 统一显式传 displayId（含 Display #0），
-    // 确保补丁版按实际 Display 报告尺寸并直通对应 InputDispatcher。
+    // minitouch 走设备节点，没有 display 概念；MaaTouch 追加当前 displayId（原版会忽略该参数，
+    // 支持 displayId 扩展的版本则据此靶向对应 Display 并回显 "inject display id N"）。
     if (!m_use_maa_touch || m_task_display_id < 0) {
         return {};
     }
@@ -1348,11 +1333,8 @@ bool WsaController::swipe(
 bool WsaController::inject_input_event(const InputEvent& event)
 {
     // 双指缩放（InfrastInfoTask::try_zoom_out）靠这条通道逐帧注入 DOWN/POINTER_DOWN/MOVE/UP。
-    // Display #0 走 minitouch（直接写 /dev/input/eventX，多指与真实触摸一致）；
-    // Display #N 走带 displayId 的 MaaTouch —— 多指到底能不能用，由 MaaTouch 用
-    // WAIT_FOR_RESULT 同步注入**实测**（见 Controller.injectTouch 的 multiTouchVerdict），
-    // 被 InputDispatcher 拒收时它会原样返回 false，上层照旧退回静态识别。
-    // 这里不再按 pointerId != 0 一刀切拦掉：旧拦截让 ｢捏合｣ 在副屏上永远没有机会被验证。
+    // 只要当前 Display 存在可用的流式触控后端（Display #0 的 MaaTouch/minitouch 或通过 displayId
+    // 校验的副屏 MaaTouch）即直接透传，失败时上层退回静态识别。
     const bool gesture_start = event.type == InputEvent::Type::TOUCH_RESET ||
                                (event.type == InputEvent::Type::TOUCH_DOWN && event.pointerId == 0);
     std::pair<int, int> src_res { 0, 0 };
@@ -1501,7 +1483,7 @@ std::optional<std::string> WsaController::reconnect(const std::string& cmd, int6
     }
 
     // 重连后 Task 可能已经换了位置/Display：先重新确认 Display 归属，再按归属重建触控后端
-    // （Display #0 -> minitouch，Display #N -> 带 displayId 的 MaaTouch）
+    // （Display #0 优先 MaaTouch、失败回退 minitouch；Display #N 校验 displayId 回显，未通过则降级 adb input -d N）
     if (m_minitouch_installed) {
         m_cached_task_bounds = query_task_bounds();
         if (m_task_display_id < 0) {
