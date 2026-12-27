@@ -957,8 +957,6 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Connection.SelectItem">选择项目</system:String>
     <system:String x:Key="Connection.TouchMode">触控模式</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input（不推荐使用）</system:String>
-    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;是否仍要切换到 ADB Input？</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否仍要切换到 MaaTouch？</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否将触控模式切换回默认的 Minitouch？</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">已知雷电模拟器搭配 MaaTouch 触控模式时滑动操作会异常缓慢（滑动实际持续时间远大于设定值），可能导致后续操作在滑动尚未结束时提前执行，从而引发各种异常。</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch（实验功能）</system:String>

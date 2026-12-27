@@ -901,43 +901,31 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 return;
             }
 
-            if (value == TouchMode.Adb)
-            {
-                var result = MessageBoxHelper.Show(
-                    LocalizationHelper.GetString("Connection.TouchMode.AdbInput.Warning"),
-                    LocalizationHelper.GetString("Common.Warning"),
-                    MessageBoxButton.OKCancel,
-                    MessageBoxImage.Warning,
-                    ok: LocalizationHelper.GetString("Common.Confirm"),
-                    cancel: LocalizationHelper.GetString("Common.Cancel"),
-                    defaultResult: MessageBoxResult.Cancel);
-                if (result != MessageBoxResult.OK)
-                {
-                    return;
-                }
-            }
-            else if (value == TouchMode.MaaTouch && ConnectConfig == ConnectConfig.LDPlayer)
-            {
-                var result = MessageBoxHelper.Show(
-                    LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.Confirm"),
-                    LocalizationHelper.GetString("Common.Warning"),
-                    MessageBoxButton.OKCancel,
-                    MessageBoxImage.Warning,
-                    ok: LocalizationHelper.GetString("Common.Confirm"),
-                    cancel: LocalizationHelper.GetString("Common.Cancel"),
-                    defaultResult: MessageBoxResult.Cancel);
-                if (result != MessageBoxResult.OK)
-                {
-                    return;
-                }
-            }
-
             SetAndNotify(ref field, value);
             UpdateInstanceSettings();
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode = value;
 
             // 触控模式决定控制器子类，Core 侧需重连才能重建控制器实例
             Instances.AsstProxy.Connected = false;
+
+            if (value == TouchMode.Adb)
+            {
+                MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.Tip"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Ok"));
+            }
+            else if (value == TouchMode.MaaTouch && ConnectConfig == ConnectConfig.LDPlayer)
+            {
+                MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.Warning"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Ok"));
+            }
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode;
 

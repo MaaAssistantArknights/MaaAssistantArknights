@@ -958,8 +958,6 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Connection.SelectItem">항목 선택</system:String>
     <system:String x:Key="Connection.TouchMode">터치 수행 방식</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (비권장)</system:String>
-    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;그래도 ADB Input으로 전환하시겠습니까?</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;그래도 MaaTouch로 전환하시겠습니까?</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;터치 모드를 기본값인 Minitouch로 되돌리시겠습니까?</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">LDPlayer 에뮬레이터와 MaaTouch 터치 모드 조합은 스와이프 작업이 비정상적으로 느려지는 것으로 알려져 있습니다(실제 스와이프 지속 시간이 설정값을 훨씬 초과함). 스와이프가 끝나기 전에 다음 작업이 실행되어 다양한 문제가 발생할 수 있습니다.</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (실험적)</system:String>
