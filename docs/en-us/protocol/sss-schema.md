@@ -61,9 +61,9 @@ Please note that JSON files do not support comments. The comments in this docume
     "tool_men": {
         // Remaining required tool operators by profession, selected automatically by profession, required
         // Picks operators at Elite 1 Level 55+ or any Elite 2 operator in default list order (level descending);
-        // stops selecting that profession upon encountering Elite 1 below Level 55 or Elite 0
+        // stops selecting that profession after encountering 3 consecutive operators below Elite 1 Level 55
         // When given an integer, uses the profession's default position: Pioneer/Warrior/Tank/Special select ground only by default, Sniper/Caster/Medic/Support select high ground only by default
-        "Pioneer": 13,
+        "Pioneer": 10,
         "近卫": 2, // Both Chinese and English supported ("近卫" = "Guard")
         "Medic": 2,
         // You can also nest an object under a profession to specify ground, high-ground, and position-agnostic counts separately (ground/high/any; Chinese 地面/高台/任意 also accepted)
