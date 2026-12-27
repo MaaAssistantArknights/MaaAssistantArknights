@@ -269,6 +269,12 @@ bool asst::SSSEquipmentTaskPlugin::_run()
             return false;
         }
         if (!selected) {
+            // 默认仅开放 A 类装备，通关任一区域全部阶段后才解锁 B 类；选 B 失败但同格 A 仍高亮时告警保留 A 继续
+            if (!option_a && is_option_selected(ctrler()->get_image(), static_cast<int>(i), true)) {
+                LogWarn << __FUNCTION__ << "| Equipment" << i
+                        << "option B not selected while A remains active (B may be locked), keep A and continue";
+                continue;
+            }
             LogError << __FUNCTION__ << "| Equipment" << i << "not selected after" << MaxSelectAttempts << "attempts";
             return fail(
                 "SSSEquipmentSelectFailed",
