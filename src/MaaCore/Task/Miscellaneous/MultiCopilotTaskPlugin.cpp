@@ -1,6 +1,7 @@
 #include "MultiCopilotTaskPlugin.h"
 
 #include <ranges>
+#include <utility>
 
 #include "Config/GeneralConfig.h"
 #include "Config/Miscellaneous/CopilotConfig.h"
@@ -25,6 +26,7 @@ bool asst::MultiCopilotTaskPlugin::_run()
     }
 
     const auto& config = m_copilot_configs[m_index_current++];
+    m_is_raid = config.is_raid;
 
     std::string file_name;
     if (!Copilot.load(config.copilot_file)) {
@@ -46,11 +48,14 @@ bool asst::MultiCopilotTaskPlugin::_run()
         return false;
     }
 
-    json::value info = basic_info_with_what("CopilotListLoadTaskFileSuccess");
-    info["details"]["stage_name"] = Copilot.get_stage_name();
-    info["details"]["file_name"] = std::move(file_name);
-    info["details"]["id"] = config.id;
-    callback(AsstMsg::SubTaskExtraInfo, info);
+    // 外部以该消息作为新作业开始的标志，重开同一作业时不重复发送
+    if (!std::exchange(m_is_retrying, false)) {
+        json::value info = basic_info_with_what("CopilotListLoadTaskFileSuccess");
+        info["details"]["stage_name"] = Copilot.get_stage_name();
+        info["details"]["file_name"] = std::move(file_name);
+        info["details"]["id"] = config.id;
+        callback(AsstMsg::SubTaskExtraInfo, info);
+    }
 
     bool ret = true;
     for (int i = 0; i < m_max_retry; ++i) {
@@ -207,7 +212,8 @@ asst::OCRer::ResultsVec asst::MultiCopilotTaskPlugin::find_stage(
 bool asst::MultiCopilotTaskPlugin::is_stage_detail_opened(const cv::Mat& image)
 {
     PipelineAnalyzer match(image);
-    match.set_tasks({ "StartButton1" });
+    // 突袭作业重开时停留在突袭难度的关卡介绍，其开始按钮的文字与普通难度不同
+    match.set_tasks({ m_is_raid ? "BattleStartPreFlag" : "StartButton1" });
     return match.analyze().has_value();
 }
 

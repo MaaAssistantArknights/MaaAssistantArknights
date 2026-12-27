@@ -34,13 +34,14 @@ public:
 
     void set_formation_task_ptr(const std::shared_ptr<BattleFormationTask>& ptr) { m_formation_task_ptr = ptr; }
 
-    // _run() 会在作业开始前推进游标；重试同一作业时仅回退一次。
+    // _run() 会在作业开始前推进游标，重开同一作业前需回退一次
     bool retry_current_config() noexcept
     {
         if (m_index_current == 0) {
             return false;
         }
         --m_index_current;
+        m_is_retrying = true;
         return true;
     }
 
@@ -56,7 +57,9 @@ private:
     bool confirm_stage_name(const cv::Mat& image, const std::string& stage_name);
 
     std::vector<MultiCopilotConfig> m_copilot_configs;
-    int m_index_current = 0; // 当前执行的索引
+    int m_index_current = 0;    // 当前执行的索引
+    bool m_is_raid = false;     // 当前作业是否为突袭
+    bool m_is_retrying = false; // 下一次执行是否为重开同一作业
     std::shared_ptr<BattleProcessTask> m_battle_task_ptr = nullptr;
     std::shared_ptr<BattleFormationTask> m_formation_task_ptr = nullptr;
     int m_max_retry = 20;
