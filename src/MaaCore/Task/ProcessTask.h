@@ -35,6 +35,8 @@ public:
 
     ProcessTask& set_task_delay(int delay) noexcept;
     ProcessTask& set_tasks(std::vector<std::string> tasks_name) noexcept;
+    // 供插件在 SubTaskStart 回调中标记当前任务失败，使本次 run() 上报 SubTaskError 并返回 false
+    void set_failed() noexcept { m_failed = true; }
     ProcessTask& set_times_limit(std::string name, int limit, TimesLimitType type = TimesLimitType::Pre);
     ProcessTask& set_post_delay(std::string name, int delay);
     ProcessTask& set_reusable_image(const cv::Mat& reusable);
@@ -101,5 +103,6 @@ protected:
     cv::Mat m_reusable;
     std::shared_ptr<HitDetail> m_last_hit_detail = nullptr;
     std::unordered_map<std::string, TaskList> m_next_override;
+    bool m_failed = false;
 };
 }

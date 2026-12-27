@@ -57,15 +57,11 @@ bool asst::RoguelikeControlTaskPlugin::_run()
     }
     if (m_need_error) {
         m_need_error = false;
-        m_failed = true;
+        if (auto* process_task = dynamic_cast<ProcessTask*>(m_task_ptr); process_task != nullptr) {
+            process_task->set_failed();
+        }
+        return true;
     }
     m_task_ptr->set_enable(false);
     return true;
-}
-
-bool asst::RoguelikeControlTaskPlugin::take_failed() noexcept
-{
-    const bool failed = m_failed;
-    m_failed = false;
-    return failed;
 }

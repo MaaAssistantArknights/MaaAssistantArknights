@@ -208,9 +208,8 @@ bool asst::RoguelikeTask::run()
             }
         }
         const bool result = InterfaceTask::run();
-        const bool failed = m_control_ptr->take_failed();
         finish_run();
-        return result && !failed;
+        return result;
     }
     catch (...) {
         finish_run();
