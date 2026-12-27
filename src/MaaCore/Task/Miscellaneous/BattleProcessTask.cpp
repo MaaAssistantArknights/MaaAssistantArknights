@@ -61,13 +61,11 @@ bool asst::BattleProcessTask::_run()
         wait_until_end(true, need_strategy_during_wait());
     }
 
-    if (!m_leak_detected) {
-        return true;
+    if (m_leak_detected) {
+        m_leak_abandoned = abandon_after_leak();
     }
 
-    m_leak_abandoned = abandon_after_leak();
-    // 还没来得及放弃战斗就已经结束的，由后续结算流程判断战果
-    return !m_leak_abandoned && !m_in_battle;
+    return !m_leak_detected;
 }
 
 void asst::BattleProcessTask::clear()
@@ -116,7 +114,8 @@ bool asst::BattleProcessTask::detect_leak(const cv::Mat& image)
     }
 
     // 图标变红只有不到半秒，截图间隔较长时会错过；生命点数减少后不会复原，用来兜底。
-    // 误判会白白放弃一场战斗，因此同一数值连续出现多次才采信，期间读不出的画面忽略不计
+    // 误判会白白放弃一场战斗，因此同一数值连续出现多次才采信，期间读不出的画面忽略不计。
+    // 初始数值在开局数秒内即可采信，早于敌人到达终点
     constexpr auto MinInterval = std::chrono::milliseconds(200);
     constexpr int ConfirmTimes = 3;
 
@@ -347,7 +346,8 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
         std::this_thread::sleep_for(min_frame_interval - (now - prev_frame_time));
     }
 
-    if (!wait_condition(action) || m_leak_detected) {
+    // 满足条件的那一帧不会经过等待循环中的识别，执行动作前补一次
+    if (!wait_condition(action) || (m_abort_on_leak && detect_leak(ctrler()->get_image_cache()))) {
         return false;
     }
 

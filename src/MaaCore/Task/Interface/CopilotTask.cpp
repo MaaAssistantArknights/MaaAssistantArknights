@@ -403,10 +403,13 @@ asst::CopilotTask::StageAttemptResult asst::CopilotTask::run_stage_attempt(size_
             }
         }
         if (!succeeded) {
-            if (task_ptr == m_battle_task_ptr && m_battle_task_ptr->can_retry_after_leak()) {
+            const bool is_battle = task_ptr == m_battle_task_ptr;
+            if (is_battle && m_battle_task_ptr->can_retry_after_leak()) {
                 return StageAttemptResult::RetryAfterLeak;
             }
-            if (!task_ptr->get_ignore_error()) {
+            // 漏怪后来不及放弃就已经结束的战斗，由后续结算流程判断战果
+            const bool to_settle = is_battle && m_battle_task_ptr->has_ended_after_leak();
+            if (!to_settle && !task_ptr->get_ignore_error()) {
                 return StageAttemptResult::Error;
             }
         }

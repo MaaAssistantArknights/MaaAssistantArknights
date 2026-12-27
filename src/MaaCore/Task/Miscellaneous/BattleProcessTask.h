@@ -26,6 +26,9 @@ public:
     // 是否已因漏怪放弃战斗，上层据此判断能否重开
     bool can_retry_after_leak() const noexcept { return m_leak_abandoned; }
 
+    // 漏怪后是否来不及放弃、战斗已自行结束，上层据此判断能否交给结算流程
+    bool has_ended_after_leak() const noexcept { return m_leak_detected && !m_leak_abandoned && !m_in_battle; }
+
     void set_formation_task_ptr(std::shared_ptr<std::unordered_map<battle::OperNameTag, std::string>> value);
 
 protected:
