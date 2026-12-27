@@ -38,16 +38,16 @@
         "text": ["选择助战"],
         "roi": [1011, 9, 177, 47]
     },
+    "RoguelikeControlTaskPlugin-Error": {
+        "Doc": "本任务注册了插件 RoguelikeControlTaskPlugin，执行后使任务链报错结束",
+        "algorithm": "JustReturn"
+    },
     "RoguelikeControlTaskPlugin-ExitThenStop": {
         "Doc": "本任务注册了插件 RoguelikeControlTaskPlugin",
         "algorithm": "JustReturn"
     },
     "RoguelikeControlTaskPlugin-Stop": {
         "Doc": "本任务注册了插件 RoguelikeControlTaskPlugin",
-        "algorithm": "JustReturn"
-    },
-    "RoguelikeControlTaskPlugin-Error": {
-        "Doc": "本任务注册了插件 RoguelikeControlTaskPlugin，执行后使任务链报错结束",
         "algorithm": "JustReturn"
     },
     "RoguelikeCustom-HijackCoChar": {
