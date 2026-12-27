@@ -364,9 +364,17 @@ public abstract class GpuOption
         var filter = PInvoke.GUID_DEVCLASS_DISPLAY.ToString("B");
 
         // 两次调用之间若有设备接入，重新获取一次缓冲区长度。
-        for (int attempt = 0; attempt < 2; ++attempt)
+        const int MaxAttempts = 2;
+        for (int attempt = 1; attempt <= MaxAttempts; ++attempt)
         {
-            if (PInvoke.CM_Get_Device_ID_List_Size(out uint length, filter, flags) != CONFIGRET.CR_SUCCESS || length <= 1)
+            var result = PInvoke.CM_Get_Device_ID_List_Size(out uint length, filter, flags);
+            if (result != CONFIGRET.CR_SUCCESS)
+            {
+                _logger.Debug("CM_Get_Device_ID_List_Size failed for present display devices with status {Status}", result);
+                return [];
+            }
+
+            if (length <= 1)
             {
                 return [];
             }
@@ -374,11 +382,18 @@ public abstract class GpuOption
             var ids = new char[length];
             fixed (char* buffer = ids)
             {
-                var result = PInvoke.CM_Get_Device_ID_List(filter, buffer, length, flags);
-                if (result != CONFIGRET.CR_BUFFER_SMALL)
-                {
-                    return result == CONFIGRET.CR_SUCCESS ? ids : [];
-                }
+                result = PInvoke.CM_Get_Device_ID_List(filter, buffer, length, flags);
+            }
+
+            if (result == CONFIGRET.CR_SUCCESS)
+            {
+                return ids;
+            }
+
+            if (result != CONFIGRET.CR_BUFFER_SMALL || attempt == MaxAttempts)
+            {
+                _logger.Debug("CM_Get_Device_ID_List failed for present display devices with status {Status}", result);
+                break;
             }
         }
 
