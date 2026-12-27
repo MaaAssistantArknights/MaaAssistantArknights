@@ -12,106 +12,123 @@
 
 using namespace asst;
 
+namespace asst::matcher_detail
+{
+// 按模板顺序执行匹配；回调返回 true 时停止，函数返回 false 时表示模板处理失败。
+// Match templates in order; stop when the callback returns true, or return false on template processing failure.
+template <typename Callback>
+bool for_each_match_result(const cv::Mat& image, const MatcherConfig::Params& params, Callback&& callback);
+}
+
 Matcher::ResultOpt Matcher::analyze() const
 {
     if (m_roi.empty()) {
         return std::nullopt;
     }
-    const auto match_results = preproc_and_match(make_roi(m_image, m_roi), m_params);
 
-    for (size_t i = 0; i < match_results.size(); ++i) {
-        const auto& [matched, templ, templ_name, path] = match_results[i];
-        if (matched.empty()) {
-            continue;
-        }
+    // 单结果识别按顺序返回首个达到各自阈值的模板，而不是所有模板中的全局最高分。
+    // Single-result matching returns the first template meeting its own threshold, not the global best score.
+    ResultOpt result;
+    matcher_detail::for_each_match_result(
+        make_roi(m_image, m_roi),
+        m_params,
+        [this, &result](size_t i, const RawResult& raw_result) {
+            const auto& [matched, templ, templ_name, path] = raw_result;
+            if (matched.empty()) {
+                return false;
+            }
 
-        double max_val = 0.0;
-        cv::Point max_loc(-1, -1);
-        bool found_valid = false;
-        constexpr float kMaxValid = 1.0f + 1e-5f;
-        for (int y = 0; y < matched.rows; ++y) {
-            const float* row = matched.ptr<float>(y);
-            for (int x = 0; x < matched.cols; ++x) {
-                const float v = row[x];
-                if (v >= 0.0f && v <= kMaxValid) {
-                    const double dv = static_cast<double>(v);
-                    if (!found_valid || dv > max_val) {
-                        max_val = dv;
-                        max_loc = cv::Point(x, y);
-                        found_valid = true;
+            double max_val = 0.0;
+            cv::Point max_loc(-1, -1);
+            bool found_valid = false;
+            constexpr float kMaxValid = 1.0f + 1e-5f;
+            for (int y = 0; y < matched.rows; ++y) {
+                const float* row = matched.ptr<float>(y);
+                for (int x = 0; x < matched.cols; ++x) {
+                    const float v = row[x];
+                    if (v >= 0.0f && v <= kMaxValid) {
+                        const double dv = static_cast<double>(v);
+                        if (!found_valid || dv > max_val) {
+                            max_val = dv;
+                            max_loc = cv::Point(x, y);
+                            found_valid = true;
+                        }
                     }
                 }
             }
-        }
 
-        Rect rect(max_loc.x + m_roi.x, max_loc.y + m_roi.y, templ.cols, templ.rows);
+            Rect rect(max_loc.x + m_roi.x, max_loc.y + m_roi.y, templ.cols, templ.rows);
 
-        double threshold = m_params.templ_thres[i];
-        const char* path_tag = path == MatchPath::Optimized ? "optimized" : "opencv";
-        const auto& method_i = m_params.methods.size() > i ? m_params.methods[i] : MatchMethod::Ccoeff;
-        std::string tag = "[";
-        tag += path_tag;
-        if (method_i == MatchMethod::HSVCount) {
-            tag += "|hsv";
-        }
-        else if (method_i == MatchMethod::RGBCount) {
-            tag += "|rgb";
-        }
-        tag += "]";
-        if (m_log_tracing && max_val > 0.5 && max_val > threshold - 0.2) { // 得分太低的肯定不对，没必要打印
-            Log.trace("match_templ |", templ_name, tag, "score:", max_val, "rect:", rect, "roi:", m_roi);
-#ifdef ASST_DEBUG
-            if (!m_params.methods.empty() && m_params.methods[0] == MatchMethod::HSVCount) {
-                const cv::Rect expanded_roi(
-                    std::max(rect.x - 200, 0),
-                    std::max(rect.y - 50, 0),
-                    std::min(rect.width + 400, m_image.cols - std::max(rect.x - 200, 0)),
-                    std::min(rect.height + 100, m_image.rows - std::max(rect.y - 50, 0)));
-                cv::Mat cropped = m_image(expanded_roi).clone();
-                const cv::Rect roi_in_cropped(
-                    rect.x - expanded_roi.x,
-                    rect.y - expanded_roi.y,
-                    rect.width,
-                    rect.height);
-                cv::rectangle(cropped, roi_in_cropped, cv::Scalar(0, 0, 255), 1);
-                const std::string name = std::filesystem::path(templ_name).stem().string();
-                const std::string text = name + " " + std::to_string(max_val);
-                const cv::Size text_size = cv::getTextSize(text, cv::FONT_HERSHEY_SIMPLEX, 0.5, 1, nullptr);
-                const cv::Point text_pos(
-                    std::max(roi_in_cropped.x + roi_in_cropped.width / 2 - text_size.width / 2, 0),
-                    std::max(roi_in_cropped.y - 5, text_size.height));
-                cv::putText(cropped, text, text_pos, cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255), 1);
-
-                const static std::vector<int> jpeg_params = { cv::IMWRITE_JPEG_QUALITY,
-                                                              95,
-                                                              cv::IMWRITE_JPEG_OPTIMIZE,
-                                                              1 };
-                utils::save_debug_image(cropped, utils::path("debug") / "hsv", true, text, "", "jpeg", jpeg_params);
+            double threshold = m_params.templ_thres[i];
+            const char* path_tag = path == Matcher::MatchPath::Optimized ? "optimized" : "opencv";
+            const auto& method_i = m_params.methods.size() > i ? m_params.methods[i] : MatchMethod::Ccoeff;
+            std::string tag = "[";
+            tag += path_tag;
+            if (method_i == MatchMethod::HSVCount) {
+                tag += "|hsv";
             }
+            else if (method_i == MatchMethod::RGBCount) {
+                tag += "|rgb";
+            }
+            tag += "]";
+            if (m_log_tracing && max_val > 0.5 && max_val > threshold - 0.2) { // 得分太低的肯定不对，没必要打印
+                Log.trace("match_templ |", templ_name, tag, "score:", max_val, "rect:", rect, "roi:", m_roi);
+#ifdef ASST_DEBUG
+                if (!m_params.methods.empty() && m_params.methods[0] == MatchMethod::HSVCount) {
+                    const cv::Rect expanded_roi(
+                        std::max(rect.x - 200, 0),
+                        std::max(rect.y - 50, 0),
+                        std::min(rect.width + 400, m_image.cols - std::max(rect.x - 200, 0)),
+                        std::min(rect.height + 100, m_image.rows - std::max(rect.y - 50, 0)));
+                    cv::Mat cropped = m_image(expanded_roi).clone();
+                    const cv::Rect roi_in_cropped(
+                        rect.x - expanded_roi.x,
+                        rect.y - expanded_roi.y,
+                        rect.width,
+                        rect.height);
+                    cv::rectangle(cropped, roi_in_cropped, cv::Scalar(0, 0, 255), 1);
+                    const std::string name = std::filesystem::path(templ_name).stem().string();
+                    const std::string text = name + " " + std::to_string(max_val);
+                    const cv::Size text_size = cv::getTextSize(text, cv::FONT_HERSHEY_SIMPLEX, 0.5, 1, nullptr);
+                    const cv::Point text_pos(
+                        std::max(roi_in_cropped.x + roi_in_cropped.width / 2 - text_size.width / 2, 0),
+                        std::max(roi_in_cropped.y - 5, text_size.height));
+                    cv::putText(cropped, text, text_pos, cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255), 1);
+
+                    const static std::vector<int> jpeg_params = { cv::IMWRITE_JPEG_QUALITY,
+                                                                  95,
+                                                                  cv::IMWRITE_JPEG_OPTIMIZE,
+                                                                  1 };
+                    utils::save_debug_image(cropped, utils::path("debug") / "hsv", true, text, "", "jpeg", jpeg_params);
+                }
 #endif
-        }
-        else {
-            Log.debug("match_templ |", templ_name, tag, "score:", max_val, "rect:", rect, "roi:", m_roi);
-        }
-        if (max_val < threshold) {
-            continue;
-        }
+            }
+            else {
+                Log.debug("match_templ |", templ_name, tag, "score:", max_val, "rect:", rect, "roi:", m_roi);
+            }
+            if (max_val < threshold) {
+                return false;
+            }
 
-        // FIXME: 老接口太难重构了，先弄个这玩意兼容下，后续慢慢全删掉
-        m_result.rect = rect;
-        m_result.score = max_val;
-        m_result.templ_name = templ_name;
-        return m_result;
-    }
+            // FIXME: 老接口太难重构了，先弄个这玩意兼容下，后续慢慢全删掉
+            m_result.rect = rect;
+            m_result.score = max_val;
+            m_result.templ_name = templ_name;
+            result = m_result;
+            return true;
+        });
 
-    return std::nullopt;
+    return result;
 }
 
-std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image, const MatcherConfig::Params& params)
+template <typename Callback>
+bool asst::matcher_detail::for_each_match_result(
+    const cv::Mat& image,
+    const MatcherConfig::Params& params,
+    Callback&& callback)
 {
-    std::vector<Matcher::RawResult> results;
-
-    // Image-side color conversions: compute lazily on demand, reuse across all templates
+    // 图像侧颜色转换按需执行，并在已处理的模板之间复用。
+    // Convert image colors lazily and reuse them across processed templates.
     auto ranges_need_gray = [](const MatchTaskInfo::Ranges& ranges) {
         return std::any_of(ranges.begin(), ranges.end(), [](const auto& r) {
             return std::holds_alternative<MatchTaskInfo::GrayRange>(r);
@@ -139,7 +156,7 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
 
         if (method == MatchMethod::Invalid) {
             Log.error(__FUNCTION__, "| invalid method");
-            return {};
+            return false;
         }
 
         cv::Mat templ;
@@ -164,7 +181,7 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
 #ifdef ASST_DEBUG
             throw std::runtime_error("templ is empty: " + templ_name);
 #else
-            return {};
+            return false;
 #endif
         }
 
@@ -178,14 +195,14 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
                 "templ size:",
                 templ.cols,
                 templ.rows);
-            return {};
+            return false;
         }
 
         const bool is_color_count = (method == MatchMethod::RGBCount || method == MatchMethod::HSVCount);
         const bool skip_template_match = is_color_count && params.pure_color;
 
         cv::Mat matched;
-        auto match_path = MatchPath::OpenCV;
+        auto match_path = Matcher::MatchPath::OpenCV;
         cv::Mat templ_match, templ_count, templ_gray;
         if (!skip_template_match || method == MatchMethod::RGBCount) {
             if (image_match.empty()) {
@@ -266,7 +283,7 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
                 params.mask_src ? image_gray : templ_gray,
                 params.mask_close);
             if (!mask_opt) {
-                return {};
+                return false;
             }
             // mask_src=false 时 mask 完全由模板决定，用 FFT 路径替代标量滑窗
             if (!params.mask_src) {
@@ -312,13 +329,13 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
                     matched =
                         masked_ccoeff_matcher.match(image_match, templ_match, mask_opt.value(), fft_key, mask_pixels);
                     if (!matched.empty()) {
-                        match_path = MatchPath::Optimized;
+                        match_path = Matcher::MatchPath::Optimized;
                     }
                 }
             }
             if (matched.empty()) {
                 cv::matchTemplate(image_match, templ_match, matched, match_algorithm, mask_opt.value());
-                match_path = MatchPath::OpenCV;
+                match_path = Matcher::MatchPath::OpenCV;
             }
         }
 
@@ -326,7 +343,7 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
             auto templ_active_opt = calc_mask(params.color_scales, templ_count, templ_gray, params.color_close);
             auto image_active_opt = calc_mask(params.color_scales, image_count, image_gray, params.color_close);
             if (!image_active_opt || !templ_active_opt) [[unlikely]] {
-                return {};
+                return false;
             }
             cv::Mat templ_active = std::move(templ_active_opt).value();
             cv::Mat image_active = std::move(image_active_opt).value();
@@ -360,8 +377,32 @@ std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image,
                 }
             }
         }
-        results.emplace_back(
-            RawResult { .matched = matched, .templ = templ, .templ_name = templ_name, .path = match_path });
+        if (callback(
+                i,
+                Matcher::RawResult {
+                    .matched = matched,
+                    .templ = templ,
+                    .templ_name = templ_name,
+                    .path = match_path,
+                })) {
+            return true;
+        }
+    }
+    return true;
+}
+
+std::vector<Matcher::RawResult> Matcher::preproc_and_match(const cv::Mat& image, const MatcherConfig::Params& params)
+{
+    // MultiMatcher 和 BlackFlow 依赖全部模板结果，因此这里始终遍历到底，不使用单结果提前退出。
+    // MultiMatcher and BlackFlow require every template result, so this interface always traverses all templates.
+    std::vector<RawResult> results;
+    if (!matcher_detail::for_each_match_result(image, params, [&results](size_t, RawResult result) {
+            results.emplace_back(std::move(result));
+            return false;
+        })) {
+        // 丢弃错误前的部分结果，保持原公共接口在任一模板失败时返回空数组的约定。
+        // Discard partial results to preserve the public interface's empty-on-error contract.
+        return {};
     }
     return results;
 }
