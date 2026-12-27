@@ -44,7 +44,7 @@
                     Padding="2"
                     Background="{DynamicResource MouseOverRegionBrushOpacity75}"
                     CornerRadius="4">
-                    <Grid x:Name="CopilotTabHost">
+                    <Grid x:Name="CopilotTabHost" HorizontalAlignment="Center">
                         <Border
                             x:Name="CopilotTabIndicator"
                             Width="0"
@@ -62,7 +62,6 @@
                         <ListBox
                             x:Name="CopilotTabList"
                             Padding="0"
-                            HorizontalAlignment="Center"
                             Background="Transparent"
                             BorderThickness="0"
                             IsEnabled="{Binding Run.Idle}"
