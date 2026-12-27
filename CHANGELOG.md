@@ -1,41 +1,41 @@
-## v6.23.5
+## v6.24.0-beta.1
 
 ### Highlights
 
-#### macOS 27.3 用户请切换至 ｢系统屏幕捕捉｣
+#### ｢小工具｣ 新增 ｢牛币｣ 教程关卡
 
-由于 macOS 27.3 的系统权限变更，PlayTools 的 ｢默认兼容模式｣ 和 ｢优化加速模式｣ 截图可能失效。Mac 版现已将 ｢系统屏幕捕捉｣ 设为 PlayTools 的默认截图方式，并提升了其稳定性。建议 macOS 27.3 用户在 ｢设置｣ > ｢连接设置｣ > ｢截图模式｣ 中改用 ｢系统屏幕捕捉｣。首次使用需在 ｢系统设置｣ > ｢隐私与安全性｣ > ｢录屏与系统录音｣ 中允许 MAA 访问。运行期间请勿将游戏设为全屏、最小化或移动到其他显示器。
+｢小工具｣ 新增 ｢牛币｣ 页签，内置 12 个覆盖日常常用功能的交互式练习关卡，包括理智作战、备选关卡优先级、指定掉落、目标库存、芯片全套、定时启动、跨日重连、仅一次定时、公招保留 ｢支援机械｣、导出日志、设置搜索与拖拽更新。所有关卡均在独立沙盒中运行，不影响现有任务队列与设置，支持按难度和通关状态筛选。通关可获得 ｢牛牛币｣ 并解锁 ｢模拟空间奖章｣ 成就。
 
-#### Linux / macOS 支持实验性 WebGPU 推理
+#### 支持自动刷取最高可代理资源关与当期 SideStory 全部普通关
 
-Linux 版现已支持基于 Vulkan 的 WebGPU 推理，加上此前已支持的 macOS（Metal），Linux 与 macOS 均可使用 GPU 加速识别。macOS 用户可在 ｢设置｣ > ｢系统设置｣ 中开启 ｢使用WebGPU（实验功能）｣，修改后需重启 MAA。WebGPU 仍为测试功能，初始化失败时会自动回退到 CPU 推理，如遇问题请在 GitHub 提交 issue 反馈。
+重构了常规资源收集关卡与 SideStory 的关卡导航。｢理智作战｣ 中的资源关下拉选项现改为 ｢龙门币｣ ｢经验｣ ｢技能｣ ｢红票｣ ｢碳｣，在 ｢手动输入关卡名｣ 中仅输入前缀（`CE`、`LS`、`CA`、`AP`、`SK`）时效果相同，MAA 会自动前往当天开放且可代理的最高关卡，既有配置会自动迁移；输入具体编号（如 `CE-5`、`AP-4`）则会精确刷取对应关卡，覆盖 `CE-1`–`CE-6`、`LS-1`–`LS-6`、`CA-1`–`CA-5`、`AP-1`–`AP-5` 与 `SK-1`–`SK-5`。此外，当期 SideStory 活动现支持导航全部第一期普通关，除界面列出的常用关卡外，其余同前缀普通关均可手动输入。
 
-#### 卫戍协议极速模拟支持刷角标
+#### ｢性能设置｣ 新增 OCR 兼容性离线测试
 
-MAA 现支持在国服卫戍协议第 3 期 ｢规程｣ 中自动刷取金色或彩色策略角标。在 ｢小工具｣ 的 ｢牛杂｣ 页签选择 ｢卫戍协议｣，将模式设为 ｢刷角标（完整通关）｣。使用活动默认皮肤，手动放弃已有存档后，从有 ｢极速模拟｣ 入口的活动主界面启动。MAA 会选择尚未达标的策略，购买并部署干员，直到达到设定的胜场数，或所有策略均已达标。
+｢设置｣ > ｢性能设置｣ 新增 ｢测试 OCR 兼容性｣ 按钮，可在独立进程中使用内置测试图片离线检验当前所选 GPU 与推理后端（DirectML、WebGPU、CPU）的 OCR 识别结果。仅测试无需重启 MAA，测试完成后可查看各用例明细并复制诊断信息；实际推理切换 GPU 或推理后端仍需重启 MAA 后生效。
 
-#### 适配 26.12.2 新版装扮面板的主题切换
+#### v6.24.0 将移除旧版配置 `gui.json` 自动迁移
 
-已适配游戏 26.12.2 新版装扮面板，按名称切换主题与自动切回日间主题现可正常使用。
+MAA 已于 v6.15.0 统一改用新版配置文件 `gui.new.json`。v6.24.0 正式版将移除旧版配置 `gui.json` 的自动迁移逻辑，后续公测版也可能提前移除；届时 `gui.json` 不会被删除，但程序不再读取该文件，尚未迁移的任务队列、配置档案与各项设置均不会带入。已在 v6.15.0 及以上版本正常使用过的用户无需操作，直接升级即可；仍在使用低于 v6.15.0 版本的用户，请先备份 `config` 目录，先升级至 v6.15.0 及以上且早于 v6.24.0 的任意版本并启动一次，确认配置正常载入后再升级。
 
 <details>
 <summary><b>English</b></summary>
 
-#### macOS 27.3 users: switch to System Screen Capture
+#### New "Newbie" tutorial levels in Toolbox
 
-Due to system permission changes in macOS 27.3, the PlayTools screenshot modes "Default Compatible" and "Optimized Acceleration" may stop working. The Mac app now uses "System Screen Capture" as the default PlayTools screenshot mode and makes it more reliable. macOS 27.3 users are advised to switch to "System Screen Capture" in Settings > Connection Settings > Screenshot Mode. On first use, allow MAA in System Settings > Privacy & Security > Screen & System Audio Recording. While running, do not put the game in full screen, minimize it, or move it to another display.
+Toolbox now includes a "Newbie" tab with 12 interactive practice levels covering common features: Combat, Candidate Stage Priority, Specified Drops, Inventory Target, Full Chip Stock, Scheduled Start, Overnight Reconnect, One-Time Timer, preserving the Robot tag in Recruitment, Export Logs, Settings Search, and Drag & Drop Update. Every level runs in an isolated sandbox without affecting your existing task queue or settings, and the list can be filtered by difficulty and completion status. Clearing levels awards Moo Coins and progresses the Simulation Space Medal achievements.
 
-#### Experimental WebGPU inference on Linux and macOS
+#### Automatic highest auto-deployable supply stage and full SideStory normal stage navigation
 
-Linux builds now support WebGPU inference on Vulkan. Together with the existing macOS (Metal) support, GPU-accelerated recognition is now available on both Linux and macOS. On macOS, turn on "使用WebGPU（实验功能）" (Use WebGPU, experimental) in Settings > System Settings, then restart MAA. WebGPU is still experimental and falls back to CPU inference if it fails to initialize. If you run into problems, please open an issue on GitHub.
+Navigation for regular supply stages and SideStory events has been redesigned. In Combat, the supply stage dropdown options are now `CE`, `LS`, `CA`, `AP`, and `SK` (matching prefix-only entries in "Manual entry of stage names"). MAA automatically runs the highest open auto-deployable stage for the selected prefix, and existing configurations are migrated automatically. Entering a specific stage code such as `CE-5` or `AP-4` targets that exact stage across `CE-1`–`CE-6`, `LS-1`–`LS-6`, `CA-1`–`CA-5`, `AP-1`–`AP-5`, and `SK-1`–`SK-5`. For active SideStory events, MAA now supports navigating to all first-phase normal stages; common stages appear in the dropdown, while any other normal stage with the same prefix can be entered manually.
 
-#### Farm strategy badges in Stronghold Protocol
+#### Offline OCR compatibility test in Performance settings
 
-On the CN server, MAA can now farm gold or colored strategy badges in Stronghold Protocol Season 3 (Regulation). In Toolbox, open Stronghold Protocol and select “Farm badges (full clear)”. Use the default event skin, abandon any saved run, and start from the event screen that offers Express Simulation. MAA selects strategies that still need clears and plays until it reaches the requested number of wins or every strategy has earned the target badge.
+A "Test OCR Compatibility" button has been added under Settings > Performance. It runs built-in sample images in an isolated process to check OCR recognition for the selected GPU and inference backend (DirectML, WebGPU, or CPU). Running the test does not require restarting MAA, and you can inspect per-case details and copy diagnostic info once it finishes. Switching the GPU or inference backend for actual runs still requires restarting MAA.
 
-#### Theme switching adapted for the new outfit panel
+#### Upcoming removal of legacy `gui.json` auto-migration in v6.24.0
 
-Adapted to the redesigned in-game outfit panel so switching themes by name and automatically returning to the daytime theme work properly.
+MAA completed migrating all settings to the new `gui.new.json` format in v6.15.0. Starting with the v6.24.0 stable release (and possibly earlier in subsequent beta builds), MAA will remove automatic migration from legacy `gui.json`. The old `gui.json` file will not be deleted, but MAA will no longer read it, so unmigrated task queues, profiles, and settings will not be carried over. Users already running v6.15.0 or later need no action and can upgrade directly. If you are still on a version earlier than v6.15.0, back up your `config` directory, upgrade to any release from v6.15.0 through v6.23.x and launch it once to confirm your settings load properly, then upgrade to v6.24.0 or later.
 
 </details>
 
@@ -44,176 +44,69 @@ Adapted to the redesigned in-game outfit panel so switching themes by name and a
 以下是详细内容：
 
 <details open>
-<summary><b>v6.23.5 (2026-12-18)</b></summary>
+<summary><b>v6.24.0-beta.1 (2026-12-27)</b></summary>
 
 ### 新增 | New
 
-* 繁中服新增 ｢泡影蒼霆｣ 活动关卡导航 ([#19646](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19646)) @momomochi987
-* 繁中服新增 ｢陣地足球錦標賽｣ 小游戏的入口模板 ([#19648](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19648)) @amasoiD
+* ｢小工具｣ 新增 ｢牛币｣ 教程关卡页签，内置 12 个沙盒练习关卡（覆盖理智作战、备选关卡优先级、指定掉落、目标库存、芯片全套、定时启动、跨日重连、仅一次定时、公招保留 ｢支援机械｣、导出日志、设置搜索与拖拽更新），支持按难度与通关状态筛选、发放 ｢牛牛币｣ 及解锁 ｢模拟空间奖章｣ 成就 ([#19168](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19168)) @ABA2396
+* ｢领取奖励｣ 新增凭证交易所月度兑换，支持绿票商店（第一层全部购买、第二层寻访凭证与招聘许可）、黄票商店（寻访凭证、模组数据块；同时勾选时先买空寻访凭证，黄票不足以买空寻访凭证时两种均不兑换）与红票商店（模组数据块），按任务记录当月完成状态并适配外服，`Award` 任务接口同步新增对应参数；｢小工具 - 牛杂｣ 新增 ｢黄票商店模组数据块｣ 与 ｢红票商店｣，原 ｢黄票商店｣ 更名为 ｢黄票商店寻访凭证｣ ([#19627](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19627)) @qiyi71w @Daydreamer114
+* ｢设置 - 性能设置｣ 新增 ｢测试 OCR 兼容性｣ 离线测试功能，在独立进程中使用内置测试图片验证当前所选 GPU 与推理后端（DirectML、WebGPU、CPU）的 OCR 兼容性并支持查看明细与复制诊断信息，仅测试无需重启，实际推理切换 GPU 或推理后端仍需重启生效；新增 `AsstEvalOcr` 接口，原 ｢使用软件渲染｣ 更名为 ｢界面使用软件渲染｣ ([#19735](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19735)) @ABA2396
+* 重做 Windows 下 WSA 连接与截图支持：连接配置 ｢WSA 旧版本｣ 更名为 ｢WSA｣，新增 ｢启用 WSA 窗口截图增强｣（基于 Windows Graphics Capture 直接抓取游戏窗口，兼容 Android 11 / 12L / 13 / 16 与多开窗口，支持自动检测 WSA 实例与监听端口及按包名自动定位窗口）与 ｢WSA 增强触控（实验功能）｣（按自由窗口实时换算坐标，默认经 MaaTouch 操作、不可用时回退 ADB，可选 ｢启用 WSA 宿主 Win32 输入（实验功能）｣ 改为直接向窗口发送 Win32 消息）。测试功能，可能存在未发现的问题，遇到问题请通过 ｢设置 - 问题反馈｣ 反馈 ([#19463](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19463)) @JasonHuang79
+* 整合 MaaFw 系列控制器为统一的 `MaaFwController`，新增 Linux 控制单元（`MaaLinuxControlUnit`）支持与截图耗时回调（集成者可通过 `AsstSetConnectionExtras` 指定 `control_unit` 与 `target_is_pc`），同步升级 MaaFramework 至 v5.13.0；移除 ｢MaaFwAdb（实验功能）｣ 触控模式并自动迁移旧配置，切换至 ｢ADB Input｣ 或雷电模拟器搭配 ｢MaaTouch｣ 时新增风险确认弹窗 ([#19455](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19455)) @litwak913 @horror-proton @satgo1546 @ABA2396
+* ｢设置 - 性能设置｣ 的 GPU 下拉框置灰禁用并标注已知存在兼容性问题或不可用的显卡，键盘与滚轮切换时自动跳过禁用项；新建配置自动跳过不可选的默认 GPU，系统默认 GPU 不可选时改用 CPU 推理并提示 ([#19687](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19687)) @ABA2396
+* 自动更新移动文件或启动期读取配置遇到文件占用时，通过 Windows Restart Manager 展示占用软件名称与 PID，并优化错误弹窗的异常分类与启动配置占用保护 @ABA2396
+* ｢设置 - 运行设置｣ 中的 ｢开始前脚本｣ 与 ｢结束后脚本｣ 新增复选框开关，旧配置自动迁移保持原启用状态 ([#19697](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19697)) @Kagura-Nanaa @ABA2396
+* 刷理智关卡提示支持活动搓玉效率字段（`OrundumEfficiency`）的五语言本地化展示 ([#19758](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19758)) @ABA2396
+* 支持外服黑流树海地图节点名本地化替换、非中文界面路由日志显示本地化节点名，以及肉鸽按主题区分战斗关卡名替换规则 ([#19760](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19760)) @HX3N @weirj2016-ai
+* YostarKR add support for the BlackFlow Integrated Strategies theme ([#19744](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19744)) @HX3N
 
 ### 改进 | Improved
 
-* 重新设计 SMTP 邮件通知模板，按任务完成、出错、停滞显示带颜色的状态标签，日志配色适配暗色模式，图片资源内嵌；新增 ｢任务完成但含错误｣ 的通知类型，按完成通知的策略发送 ([#19578](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19578)) @ArsvineZhu
-* 复刻的 SS 活动输入 `SSReopen-<关卡前缀>` 可一次性刷完该活动的全部普通关 ([#19642](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19642)) @Nenieco-001
-* 减少 WPF GUI 启动阶段重复的 GPU 检测 ([#19261](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19261)) @GoldenSection0618
-* 减少带掩码模板匹配的内存占用与计算量 ([#19636](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19636)) @Aliothmoon
-* 更新保全作业，新增多索雷斯商业地块与自走机械搏斗场保全作业 @Saratoga-Official
+* 重构 SideStory 与常规资源关导航：支持手动输入全部常规资源收集关卡（`CE-1`–`CE-6`、`LS-1`–`LS-6`、`CA-1`–`CA-5`、`AP-1`–`AP-5`、`SK-1`–`SK-5`）与当期 SideStory 全部第一期普通关；｢理智作战｣ 下拉列表中的资源关改为 ｢龙门币｣ ｢经验｣ ｢技能｣ ｢红票｣ ｢碳｣，仅输入前缀（`CE`、`LS`、`CA`、`AP`、`SK`）或选择下拉项时自动前往当天开放且可代理的最高关卡，旧配置自动迁移 ([#19726](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19726)) @ABA2396 @Saratoga-Official
+* 优化 Android ncnn OCR 推理性能与内存占用，改为多框外层并行识别、冷启动探测阶段使用临时内存池并优化 CTC 解码，识别结果与桌面端保持一致 ([#19727](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19727)) @Aliothmoon
+* 优化关卡掉落数量识别，复用已命中物品的模板匹配结果并改为局部区域裁剪，减少重复匹配与全图拷贝 ([#19770](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19770)) @Aliothmoon
+* 优化模板匹配与颜色计数（`RGBCount` / `HSVCount`），消除冗余色彩空间转换、空掩码分配与临时矩阵 ([#19783](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19783)) @Aliothmoon
+* 优化 `BattleDataConfig` 按名查询与 `TemplResource` 模板路径索引，减少线性扫描与目录遍历开销 ([#19728](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19728)) @Aliothmoon
+* 合并并精简资源加载与头像缓存链路日志为按阶段汇总，修正跨盘符相对路径日志为空的问题 ([#19751](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19751)) @ABA2396
 
 ### 修复 | Fix
 
-* 修复基建换班进入已识别的发电站失败时换班流程直接结束的问题，现会返回总览并从该房间重试 ([#19643](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19643)) @baochennum1
-* 修复多作业自动战斗结算时博士等级提升界面遮挡三星区域导致任务出错停止的问题 ([#19625](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19625)) @qiyi71w
-* 修复带掩码的模板匹配在纯色区域被判为满分的问题 ([#19636](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19636)) @Aliothmoon
-* 修复界园通宝 ｢衡-雾凇｣ 识别错误 @ABA2396
-* 修复界园事件 ｢应“蕴”而生｣ 识别失败的问题 ([#19689](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19689)) @noirz607
-* YostarEN/JP/KR adapt the series list to the updated in-game layout ([#19673](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19673)) ([#19675](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19675)) @Manicsteiner @HX3N @Constrat
-* YostarEN tighten OCR replacement rules to exact match and fix misplaced apostrophes @Constrat
-* YostarEN fix the JieGarden encounters "Money-Minded Liu" being misread as "Liu'er" and "Memorial Hall Entrance" failing on accented text ([#19640](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19640)) @baochennum1 @Constrat
-* YostarJP fix the OCR replacement rule for 雕伥 (彫像器鬼) ([#19673](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19673)) @Manicsteiner
-* YostarJP relax the OCR replacement rule for 焔狐竜オーキッド (焰狐龙梓兰) ([#19688](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19688)) @Ronnoc
-
-### 其他 | Other
-
-* MaaDeps 升级至 v2.15.2 ([#19610](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19610)) @Aliothmoon
-* WPF GUI 加群链接添加 platform=windows 参数 ([#19635](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19635)) @Aliothmoon
-* 移除不再维护的 MaaUnified 子模块及相关 CI ([#19684](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19684)) @SherkeyXD
-* 重新压缩部分模板图 @Constrat
-
-</details>
-
-<details>
-<summary><b>v6.23.4 (2026-12-13)</b></summary>
-
-### 新增 | New
-
-* 库存保持新增 ｢活动结束前 48H 吃当周过期理智药｣，当前活动剩余不足 48 小时时会使用本周内过期的理智药，对未设药剂预算的关卡同样生效 @ABA2396
-* 新增面向实体机的 ARPS 截图后端（实验性），在连接设置中选择 ｢ARPS（实验性）｣ 使用；选择后会自动隐藏并回退不兼容的 MaaFwAdb 触控。测试功能，可能存在未发现的问题，遇到问题请通过 ｢设置 - 问题反馈｣ 反馈 ([#17138](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/17138)) @VisoTC @Aliothmoon
-* Linux 支持 WebGPU（Vulkan 后端）推理 ([#19223](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19223)) @dragove
-* 新增 DS 活动关卡导航 ([#19492](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19492)) @jinghero
-
-### 改进 | Improved
-
-* macOS 版完善 ｢系统屏幕捕捉｣（MacSCK）截图并设为 PlayTools 默认截图方式：按 60 FPS 判定缓存帧是否有效，必要时等待新帧；初始化与等待加入超时，失败时正确清理；捕捉流失效时自动重建并校验截图尺寸；新增 `AsstReleaseScreencap` 接口，任务结束后释放捕捉流 ([#19574](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19574)) @hguandl
-* 更新各肉鸽主题中莫菲丝的招募逻辑 @Saratoga-Official
-* 关卡导航 OCR 改为只保留字母、数字和连字符，并放宽 OPERATION 标签匹配 @ABA2396
-
-### 修复 | Fix
-
-* 修复库存保持在带难度后缀的关卡（如 `10-6-Hard`、`12-17-HARD`）上查不到理智消耗，导致理智不足时仍进入关卡的问题 ([#19600](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19600)) @xiaohuang114 @status102
-* 修复肉鸽 ｢月度小队｣ 的第三层退出流程：水月退出时不再卡在追忆弹窗，傀影第三层退出前先处理通讯，通讯未全部解锁时抵达第三层的任务继续探索 ([#19507](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19507)) @ZiyinLin @moranfanhua
-* 调整界园 ｢月度小队｣ 切换的点击范围，避免误点进干员详情 ([#19567](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19567)) @ZiyinLin
-* 修复公开招募无法识别 999+ 招聘许可数量的问题 @ABA2396
-* 修正 ｢作战日报｣ 的关卡代号识别，外服剿灭关卡名含空格时不再误读连字符 @ABA2396
-* 缩小访问好友的点击范围 ([#19573](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19573)) @noirz607
-* 将 BlackFlow 地图感知的 Json 解析统一迁移至 meojson，可选字段存在时恢复严格类型校验 ([#19592](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19592)) @Aliothmoon
-* yj 怎么喜欢在莫名其妙的地方加个点（关卡名 OCR 忽略多余的引号） @ABA2396
-* YostarJP relax the OCR replacement rule for Ch'en the Dawnstreak (赤刃明霄チェン) ([#19554](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19554)) @an4misery
-
-### 其他 | Other
-
-* 自动关闭未使用模板的 issue，并移除 blank issue 入口 ([#19438](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19438)) @Saratoga-Official
-* 精简 AGENTS.md 的格式化说明，收窄技能触发条件与排查流程 ([#19605](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19605)) ([#19606](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19606)) @MistEO
-* 升级 CI 依赖 softprops/action-gh-release 至 3.0.5 ([#19538](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19538)) @dependabot
-
-### MaaMacGui
-
-#### 新增 | New
-
-* PlayTools 截图模式默认改为 ｢系统屏幕捕捉｣；macOS 27.3 及以上仍使用 ｢默认兼容模式｣ 或 ｢优化加速模式｣ 时，启动时弹出兼容性提示，可直接前往设置或选择不再提示；任务结束后释放屏幕捕捉流，连接期间跳过释放 @hguandl
-* 基建换班添加回收站和副手换人选项 ([#185](https://github.com/MaaAssistantArknights/MaaMacGui/pull/185)) @HosamaJJF @hguandl
-
-</details>
-
-<details>
-<summary><b>v6.23.3 (2026-12-02)</b></summary>
-
-### 新增 | New
-
-* 肉鸽 ｢月度小队｣ 模式支持按各小队奖励任务自动适配策略，覆盖傀影、水月、萨米、萨卡兹和界园主题，支持抵达第三层、部署指定干员、部署召唤物和使用指定技能，开局固定为指挥分队；开启 ｢月度小队通讯｣ 且奖励已领取时自动回退常规探索以推进通讯 ([#18225](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/18225)) @moranfanhua @ZiyinLin
-* YostarJP/KR add CF stage navigation @Manicsteiner @HX3N
-
-### 修复 | Fix
-
-* 适配新版装扮面板的主题切换，支持按名称切换与自动切回日间主题，保留旧版兼容，并拦截未解锁主题的确认按钮 ([#19488](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19488)) @jinghero
-* 修复肉鸽自动部署尝试将 ｢风雪之眼｣ 部署到空地块的问题 ([#19449](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19449)) @ZiyinLin
-* YostarJP broaden the OCR replacement rule for Vina Victoria (ヴィーナ・ヴィクトリア) ([#19427](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19427)) @an4misery
-* YostarEN improve OCR recognition for "Orders Acquired" in Infrastructure at 720p @Constrat
-* YostarEN tighten the OCR replacement rule for Blitz to exact match @Constrat
-
-</details>
-
-<details>
-<summary><b>v6.23.2 (2026-11-25)</b></summary>
-
-### 修复 | Fix
-
-* 修复黑流树海秘境行商买卖时点击商品偶尔不弹出确认框的问题，改为点击商品名称下方的卡片，确认框未出现时自动补点；交易中止时停止任务并提示具体原因 ([#19409](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19409), [#19407](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19407)) @ZiyinLin
-* 修复国服刷理智 ｢代理倍率｣ 设为 AUTO 时，使用理智药后所选倍率可能超过 ｢指定次数｣ 剩余次数的问题 @status102
-* 修正界园肉鸽自动战斗作业中引用了未定义干员组的问题 ([#19413](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19413)) @temple-dian
-* YostarEN/JP/KR add entry templates for the "PF" minigame @Constrat @Manicsteiner @HX3N
-* YostarJP/KR update the localized name of the "PF" minigame @Manicsteiner @HX3N
-* YostarJP add an OCR replacement for the Japanese name of 凯尔希·思衡托 @Manicsteiner
+* 修复非宿舍基建自定义排班候补选人（含训练室协助者）与回收站补位误排本设施现任干员的问题，正在本设施工作且心情达标的干员保持可选，训练室未选中协助者候补时维持原协助者；同步更新五语言基建排班协议文档 ([#19776](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19776)) @ABA2396
+* 补齐 WebGPU 与 DirectML（覆盖 OCR、战斗模型与黑流树海地图感知链路）的 GPU 推理设备失效检测，显卡驱动重置或设备丢失时停止剩余队列并提示重启，同时在准备阶段失败时复位肉鸽运行状态 ([#19771](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19771)) @ABA2396
+* 修复干员与仓库识别进行中切换语言导致列表重复并在公招读取潜能时异常崩溃的问题，改为原地刷新展示名与状态提示；修复帕拉斯语言物品表缺失导致清空 ｢理智作战｣ 与 ｢库存保持｣ 材料配置的问题 ([#19757](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19757)) @ABA2396
+* 修复干员识别与仓库识别异步滑动翻页时的 `TaskData` 缓存与插件回调并发竞态 ([#19731](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19731)) @Aliothmoon
+* 修复生息演算 ｢重启锚点｣ 在画面存在轻微拉伸或偏移时无法识别二倍速按钮导致卡住的问题 ([#19736](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19736)) @Aliothmoon
+* 修复限时签到进入活动页但未识别到签到弹窗时未关闭页面导致后续更换主题报错的问题，并为更换主题入口补充关闭公告与活动弹窗分支 ([#19755](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19755)) @ABA2396
+* 扩展五服控制中枢模板掩码覆盖完整版本号区域，并调整识别阈值与 ROI ([#19725](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19725)) @ABA2396
+* 修复 ｢牛杂｣ 任务运行期间说明区域无法滚动的问题 ([#19723](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19723)) @inverteum
+* 修复任务出错提示未显示队列中自定义任务名的问题 ([#19715](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19715)) @glycerol0193-blip
+* 修复部分邮箱客户端深色模式下通知邮件外围出现白边的问题 ([#19710](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19710)) @CodingAQ
+* 修复更新下载总大小未知时仍显示异常百分比的问题 ([#19705](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19705)) @cangercat
+* 修复导航到 11-18 时误点塔楼骑士之书的问题 ([#19690](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19690)) @noirz607
+* 移动基建设施左下角按钮的点击位置以避开屏幕边缘 ([#19701](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19701)) @moranfanhua
+* 略微降低战前剧情跳过按钮的匹配阈值 ([#19699](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19699)) @moranfanhua
+* 修复任务参数校验失败时误修改任务原有启用状态的问题 ([#19734](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19734)) @ABA2396
+* 修复黑流树海开局奖励确认后将正在离场的卡片误识别为待选卡片的问题 @ZiyinLin
+* 修复黑流树海快速起飞说明文案过长时不换行被截断的问题 ([#19767](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19767)) @HX3N
+* 移除小房子快捷切换（`QuickSwitch@Base`）的 `maskRange` 并恢复默认匹配阈值 0.8 @ABA2396
+* 补充狙击干员 ｢阵地射手｣ 分支枚举 ([#19738](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19738)) @yfeng1714
+* 修复多处任务资源配置问题（`MiniGame@PV@19` 继承缺失、萨卡兹与界园路由节点 `roi` 缺失、肉鸽招募与同名装置职业冲突），并严格校验 OCR `text` 字段类型为字符串数组 ([#19741](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19741)) @ABA2396
+* YostarEN fix invalid `text` type in `BattleQuickFormationSkillPage` ([#19741](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19741)) @ABA2396
+* YostarKR add missing `roi` to startup and account-switch tasks ([#19741](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19741)) @ABA2396
 
 ### 文档 | Docs
 
-* 更新 ｢卫戍协议｣ 与生息演算 ｢重启锚点｣ 的任务说明，｢卫戍协议｣ 需使用卫戍默认主题 UI，PC 端连接时提示关闭 ｢特殊玩法键位｣ 的快捷键显示，｢重启锚点｣ RA-4 需保持 60 帧 ([#19415](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19415)) @Saratoga-Official
+* 模拟器和设备支持目录页改为列出 Windows、Mac、Linux、Android 平台入口 ([#19446](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19446)) @Artoria2e5
+* 更新五语言集成协议文档中连战代理倍率的服务器差异，日、英、韩服已改用新列表 ([#19737](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19737)) @ABA2396
+* 修正集成战略协议文档中 `promotion_rarity` 的字段说明 ([#19773](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19773)) @dss1222
+* Add missing fields to the Korean integrated strategy schema documentation ([#19772](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19772)) @dss1222
 
 ### 其他 | Other
 
-* 升级 HandyControls 至 3.7.0 ([#19416](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19416)) @Aliothmoon
-* 新增 PC 端 Issue 反馈模板 ([#19379](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19379)) @Saratoga-Official
-
-</details>
-
-<details>
-<summary><b>v6.23.1 (2026-11-23)</b></summary>
-
-### 改进 | Improved
-
-* ｢OS-喀兰贸易技术研发部｣ 小游戏在当前关卡已达成时自动进入下一关，领取奖励后自动继续 ([#19360](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19360)) @Daydreamer114 @ABA2396
-* 调整各肉鸽主题辅助干员的招募与晋升优先级，令、稀音、冻河和电弧不再作为开局优先招募 @Saratoga-Official
-
-### 修复 | Fix
-
-* 修复肉鸽自动战斗中待部署区域的召唤物查询部署策略错误的问题 @status102
-* YostarJP 修复公招标签 ｢範囲攻撃｣ 偶发被识别为 ｢範囲攻擊｣ 导致同页少识别一个标签的问题 ([#19364](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19364)) @Or1a
-
-### MaaMacGui
-
-#### 新增 | New
-
-* 新增 ｢卫戍协议｣ 小游戏 @hguandl
-
-</details>
-
-<details>
-<summary><b>v6.23.0 (2026-11-21)</b></summary>
-
-### 新增 | New
-
-* 国服卫戍协议第 3 期 ｢规程｣ 新增 ｢刷角标（完整通关）｣ 模式，每个策略累计通关 3 次可获金色角标，6 次可获彩色角标。`StrongholdProtocol` 任务接口支持通过 `mode` 选择刷分或刷角标 ([#19325](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19325)) @ABA2396
-
-### 改进 | Improved
-
-* 调整各肉鸽主题的招募与晋升优先级，将塔露拉、克莱门莎、冻河和结城理加入开局优先招募名单 ([#19164](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19164)) @Saratoga-Official
-* 同一张截图上，使用相同区域、模型和检测模式的候选任务可复用 OCR 结果。区域识别只处理所需范围的掩码 ([#19300](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19300)) @Aliothmoon
-* Android 原生 OCR 共用文本检测模型，在两次识别之间释放空闲内存，K70U 实测常驻内存减少约 240 MB。OCR 线程改由系统调度，并缩短了线程忙等时间 ([#19334](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19334), [#19333](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19333)) @Aliothmoon
-
-### 修复 | Fix
-
-* 修复自动战斗关卡名复核偶发不通过的问题 @status102
-* 修复保全派驻抽卡按钮在可用时识别不到的问题，改为按调配图标的启用状态识别 ([#19340](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19340)) @Or1a
-* 肉鸽战斗前点击 ｢快捷编队｣ 未打开面板时会自动重试，并修正繁中、日、韩服的按钮点击区域 ([#19322](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19322)) @momomochi987
-* 修复更换主题时偶尔找不到 ｢梦乡｣ 的问题 ([#19332](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19332)) @noirz607
-* 修复 macOS 系统截图在游戏窗口较小时缩放错误的问题 ([#19327](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19327)) @Or1a
-* 修复 Windows 下调试截图文件名的编码错误 ([#19324](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19324)) @youzibigg
-* 修复繁中服萨米肉鸽在 ｢密靜林地｣ 因区域名识别错误而无法切换策略的问题 ([#19307](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19307)) @momomochi987
-* Update Integrated Strategies relic and encounter names on YostarKR, and handle JieGarden encounters that share a Korean name ([#19310](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19310)) @HX3N
-* Ignore spaces when recognizing event sign-in pop-ups on YostarKR @HX3N
-
-### 文档 | Docs
-
-* 在贡献指南和 Issue 模板中补充使用 AI 撰写 PR、提交信息和 Issue 的注意事项 @dantmnf
-* 修正繁体中文 README 中 MaaX 的 TypeScript 接口链接 ([#19297](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19297)) @farisbasha
+* 补齐 MaaWpfGui 静默与缺少异常对象的 catch 日志，并避免 `MallTask` 计算属性在配置反序列化时触发 `ConfigFactory` 重入 ([#19706](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19706)) @ABA2396 @XXLC
+* 优化资源同步工作流的并发控制、推送重试与 hotfix 差异检测 ([#19733](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19733)) @ABA2396
+* 修复 `ResourceUpdater` 在非 Windows 系统下检查游戏数据目录路径不兼容正斜杠的问题 ([#19779](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19779)) @HX3N
+* 升级 CI 依赖 `softprops/action-gh-release` 至 3.1.0、`marocchino/sticky-pull-request-comment` 至 4 ([#19703](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19703), [#19788](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19788)) @dependabot
+* 更新仓库内置 AI skills @ABA2396
 
 </details>
