@@ -126,18 +126,19 @@ void OcrPack::use_gpu(GpuDeviceSelector selector)
 bool OcrPack::apply_model_paths(const std::filesystem::path& path)
 {
     using namespace asst::utils::path_literals;
+    bool path_changed = false;
     const auto det_dir = path / "det"_p;
     const auto det_model_file = det_dir / "inference.onnx"_p;
 
     if (std::filesystem::exists(det_model_file) && m_impl->det_model_path != det_model_file) {
         m_impl->det_model_path = det_model_file;
-        m_impl->det = nullptr;
+        path_changed = true;
     }
     else if (m_impl->det_model_path.empty()) {
         const auto fallback_det_file = path.parent_path() / "PaddleOCR" / "det" / "inference.onnx"_p;
         if (std::filesystem::exists(fallback_det_file)) {
             m_impl->det_model_path = fallback_det_file;
-            m_impl->det = nullptr;
+            path_changed = true;
         }
     }
 
@@ -147,11 +148,17 @@ bool OcrPack::apply_model_paths(const std::filesystem::path& path)
 
     if (std::filesystem::exists(rec_model_file) && m_impl->rec_model_path != rec_model_file) {
         m_impl->rec_model_path = rec_model_file;
-        m_impl->rec = nullptr;
+        path_changed = true;
     }
     if (std::filesystem::exists(rec_label_file) && m_impl->rec_label_path != rec_label_file) {
         m_impl->rec_label_path = rec_label_file;
-        m_impl->rec = nullptr;
+        path_changed = true;
+    }
+
+    if (path_changed) {
+        release_models();
+        m_gpu_active = false;
+        m_runtime_status = {};
     }
 
     return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();

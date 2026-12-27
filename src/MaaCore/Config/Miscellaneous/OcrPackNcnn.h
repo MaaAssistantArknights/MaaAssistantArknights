@@ -44,8 +44,8 @@ public:
     static int default_cpu_threads();
 
     // without_det 时把整张 image 当作一行文本只跑 rec；否则 det -> 裁切 -> rec。
-    // 返回的 rect 为 4 点框的轴对齐外接矩形（与 fastdeploy 版语义一致）。
-    ResultsVec recognize(const cv::Mat& image, bool without_det);
+    // 推理失败时返回 std::nullopt；返回的 rect 为 4 点框的轴对齐外接矩形（与 fastdeploy 版语义一致）。
+    std::optional<ResultsVec> recognize(const cv::Mat& image, bool without_det);
 
 private:
     // DBNet 检测出的一个候选框（已还原到原图坐标系，与 fastdeploy 同样取整）
@@ -61,7 +61,7 @@ private:
     std::shared_ptr<SharedDet>
         acquire_shared_det(const std::filesystem::path& param, const std::filesystem::path& bin) const;
 
-    std::vector<DetBox> detect(const cv::Mat& image) const;
+    std::optional<std::vector<DetBox>> detect(const cv::Mat& image) const;
     // 透视摆正裁出文本行（竖排自动旋正）
     static cv::Mat crop_rotated(const cv::Mat& image, const DetBox& box);
     // 单行文本识别：成功时写入 utf-8 文本和平均置信度，空文本也可能是有效结果；
