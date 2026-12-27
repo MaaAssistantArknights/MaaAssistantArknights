@@ -39,6 +39,13 @@ public abstract class GpuOption
 {
     private static readonly ILogger _logger = Log.ForContext<GpuOption>();
 
+    // DEVPKEY_Gpu_Luid (DEVPROP_TYPE_UINT64) is not included in the Win32 metadata.
+    // https://github.com/winsiderss/systeminformer/blob/02223bca896175ee32cfaf94da3198d7f25b6530/phnt/include/ntd3dkmt.h#L17
+    private static readonly DEVPROPKEY _gpuLuidKey = new() {
+        fmtid = new Guid("60b193cb-5276-4d0f-96fc-f173abad3ec6"),
+        pid = 2,
+    };
+
     public static GpuOption Disable => DisableOption.Instance;
 
     public static bool AllowDeprecatedGpu
@@ -152,6 +159,7 @@ public abstract class GpuOption
             uint i = 0;
 
             var options = new List<GpuOption>() { Disable };
+            Dictionary<ulong, string?>? pathsByLuid = null;
 
             try
             {
@@ -176,7 +184,7 @@ public abstract class GpuOption
                             continue;
                         }
 
-                        var instancePath = GetAdapterInstancePath(desc.AdapterLuid);
+                        var instancePath = GetAdapterInstancePath(desc.AdapterLuid, ref pathsByLuid);
                         var driverInfo = GetGpuDriverInformation(desc.Description.ToString(), instancePath);
 
                         if (!CheckD3D12Support(adapter, requireFl12: false)
@@ -274,7 +282,20 @@ public abstract class GpuOption
         static extern HRESULT D3D12CreateDevice([MarshalAs(UnmanagedType.IUnknown)] object pAdapter, D3D_FEATURE_LEVEL minimumFeatureLevel, in Guid riid, nint ppDevice);
     }
 
-    private static unsafe string? GetAdapterInstancePath(LUID luid)
+    private static string? GetAdapterInstancePath(LUID luid, ref Dictionary<ulong, string?>? pathsByLuid)
+    {
+        var path = GetDisplayConfigInstancePath(luid);
+        if (!string.IsNullOrEmpty(path))
+        {
+            return path;
+        }
+
+        // 无直连输出的独显可能没有显示接口路径。只在本轮枚举首次失败时查询 PnP，避免跨设备变更复用 LUID。
+        pathsByLuid ??= GetDisplayDevicePathsByLuid();
+        return pathsByLuid.GetValueOrDefault(unchecked((ulong)luid.AsLong()));
+    }
+
+    private static unsafe string? GetDisplayConfigInstancePath(LUID luid)
     {
         try
         {
@@ -287,8 +308,10 @@ public abstract class GpuOption
                 },
             };
 
-            // var adpName =
-            PInvoke.DisplayConfigGetDeviceInfo(ref req.header);
+            if (PInvoke.DisplayConfigGetDeviceInfo(ref req.header) != 0)
+            {
+                return null;
+            }
 
             var interfacePath = req.adapterDevicePath.ToString();
             uint size = 0;
@@ -333,6 +356,81 @@ public abstract class GpuOption
             _logger.Debug(ex, "Failed to query display adapter instance path for LUID ({LowPart}, {HighPart})", luid.LowPart, luid.HighPart);
             return null;
         }
+    }
+
+    private static unsafe char[] GetPresentDisplayDeviceIds()
+    {
+        const uint flags = PInvoke.CM_GETIDLIST_FILTER_CLASS | PInvoke.CM_GETIDLIST_FILTER_PRESENT;
+        var filter = PInvoke.GUID_DEVCLASS_DISPLAY.ToString("B");
+
+        // 两次调用之间若有设备接入，重新获取一次缓冲区长度。
+        for (int attempt = 0; attempt < 2; ++attempt)
+        {
+            if (PInvoke.CM_Get_Device_ID_List_Size(out uint length, filter, flags) != CONFIGRET.CR_SUCCESS || length <= 1)
+            {
+                return [];
+            }
+
+            var ids = new char[length];
+            fixed (char* buffer = ids)
+            {
+                var result = PInvoke.CM_Get_Device_ID_List(filter, buffer, length, flags);
+                if (result != CONFIGRET.CR_BUFFER_SMALL)
+                {
+                    return result == CONFIGRET.CR_SUCCESS ? ids : [];
+                }
+            }
+        }
+
+        return [];
+    }
+
+    private static unsafe Dictionary<ulong, string?> GetDisplayDevicePathsByLuid()
+    {
+        Dictionary<ulong, string?> paths = [];
+        try
+        {
+            Span<byte> value = stackalloc byte[sizeof(ulong)];
+            ReadOnlySpan<char> list = GetPresentDisplayDeviceIds();
+            foreach (var range in list.Split('\0'))
+            {
+                var id = list[range];
+                if (id.IsEmpty)
+                {
+                    break;
+                }
+
+                uint devInst;
+                fixed (char* ptr = id)
+                {
+                    if (PInvoke.CM_Locate_DevNode(out devInst, ptr, CM_LOCATE_DEVNODE_FLAGS.CM_LOCATE_DEVNODE_NORMAL) != CONFIGRET.CR_SUCCESS)
+                    {
+                        continue;
+                    }
+                }
+
+                uint size = sizeof(ulong);
+                if (PInvoke.CM_Get_DevNode_Property(devInst, _gpuLuidKey, out var type, value, ref size, 0) != CONFIGRET.CR_SUCCESS ||
+                    type != DEVPROPTYPE.DEVPROP_TYPE_UINT64 || size != sizeof(ulong))
+                {
+                    continue;
+                }
+
+                // 多个设备节点共用同一 LUID 时无法唯一确定驱动。
+                var luid = MemoryMarshal.Read<ulong>(value);
+                if (luid != 0 && !paths.TryAdd(luid, id.ToString()))
+                {
+                    paths[luid] = null;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Failed to query display device LUIDs");
+            paths.Clear();
+        }
+
+        return paths;
     }
 
     private static bool IsIndirectDisplayAdapter(string instancePath)
