@@ -711,9 +711,9 @@ public class AsstProxy
         }
         else if (info is { DriverDate: null })
         {
-            // DriverDate 缺失即版本与日期一并读不到（PnP 驱动属性查询失败），过旧检查无从进行，且该状态多为驱动安装异常
+            // 读不到驱动日期时无法判断驱动是否过旧，提示用户检查更新。
             var message = LocalizationHelper.GetStringFormat("Settings.Performance.Gpu.DriverInfoUnavailableMessage", description);
-            Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning);
+            Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Info);
             _logger.Warning("Using GPU {0} with unreadable driver info (DriverVersion/DriverDate unavailable)", description);
         }
     }
