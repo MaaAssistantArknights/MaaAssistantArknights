@@ -166,7 +166,8 @@ internal static class FileLockHelper
         bool sessionStarted = false;
         try
         {
-            string sessionKey = Guid.NewGuid().ToString("N");
+            // CCH_RM_SESSION_KEY 为 32，加上结尾 '\0' 共需 33 个 WCHAR
+            var sessionKey = new char[33];
             int startErr = NativeMethods.RmStartSession(out sessionHandle, 0, sessionKey);
             if (startErr != ErrorSuccess)
             {
@@ -608,7 +609,7 @@ internal static class FileLockHelper
         }
 
         [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)]
-        internal static extern int RmStartSession(out uint pSessionHandle, int dwSessionFlags, string strSessionKey);
+        internal static extern int RmStartSession(out uint pSessionHandle, int dwSessionFlags, [Out] char[] strSessionKey);
 
         [DllImport("rstrtmgr.dll")]
         internal static extern int RmEndSession(uint pSessionHandle);

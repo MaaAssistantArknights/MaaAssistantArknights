@@ -12,6 +12,7 @@
 // </copyright>
 
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MaaWpfGui.Configuration.Single.MaaTask;
@@ -55,9 +56,11 @@ public static class TutorialChallengeLevels
             goalPredicate: (tasks, _) => tasks.OfType<FightTask>().Any(fight =>
                 fight.UseOptionalStage
                 && fight.StagePlan.Count >= 3
-                && fight.StagePlan[0] is StageAp or StageAp5
-                && fight.StagePlan[1] is StageCe or StageCe6
-                && fight.StagePlan[2] == Stage17),
+                && (string.Equals(fight.StagePlan[0], StageAp, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(fight.StagePlan[0], StageAp5, StringComparison.OrdinalIgnoreCase))
+                && (string.Equals(fight.StagePlan[1], StageCe, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(fight.StagePlan[1], StageCe6, StringComparison.OrdinalIgnoreCase))
+                && string.Equals(fight.StagePlan[2], Stage17, StringComparison.OrdinalIgnoreCase)),
             panelKinds: [TutorialChallengePanelKind.Fight],
             difficulty: TutorialChallengeDifficulty.Medium),
 
@@ -77,7 +80,7 @@ public static class TutorialChallengeLevels
             sandboxFactory: () => [new StartUpTask(), new FightTask { StagePlan = [Stage17], DropCount = 50 }],
             goalPredicate: (tasks, _) => tasks.OfType<FightTask>().Any(fight =>
                 fight.StagePlan is [var first, ..] && first == Stage17
-                && fight.EnableTargetDrop == true
+                && fight.EnableTargetDrop != false
                 && fight.DropId == ItemRock
                 && fight.DropCount == 100
                 && fight.IsInventoryTarget),
@@ -183,7 +186,7 @@ public static class TutorialChallengeLevels
 
         foreach (var fight in tasks.OfType<FightTask>())
         {
-            if (fight.EnableTargetDrop == true && fight.IsInventoryTarget && fight.StagePlan is [var stage, ..])
+            if (fight.EnableTargetDrop != false && fight.IsInventoryTarget && fight.StagePlan is [var stage, ..])
             {
                 targets.Add((stage, fight.DropId, fight.DropCount));
             }
