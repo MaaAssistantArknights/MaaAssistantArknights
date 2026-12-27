@@ -55,6 +55,9 @@ public class ConfigConverter
     private static readonly string _configurationOldFile = ConfigurationHelper.ConfigFile;
     private static bool _hasBackupOldConfig = false;
 
+    // 读取配置文件遇到瞬态占用（本进程防抖保存、实时防护扫描、同步软件）时的退避重试间隔
+    private static readonly int[] _readRetryDelaysMs = [500, 1000, 2000, 4000, 8000];
+
     public static bool ConvertConfig()
     {
         if (Directory.Exists("config") is false)
@@ -1214,7 +1217,29 @@ public class ConfigConverter
             return null;
         }
 
-        var str = File.ReadAllText(filePath);
+        // 文件读取原先在 try/catch 之外：启动期若与本进程防抖保存（OnStart 消费更新结果会先改动配置并调度保存）
+        // 或外部占用（实时防护扫描、同步软件）重叠，IOException 直接外抛为未处理异常，卡在启动错误页（#19443）。
+        // 改为退避重试，最终失败仅记日志返回 null，调用方跳过本次迁移检查，下次启动自动重试，无数据丢失。
+        string? str;
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                str = File.ReadAllText(filePath);
+                break;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < _readRetryDelaysMs.Length)
+            {
+                _logger.Warning(ex, "Config file {FilePath} is occupied, retrying in {Delay} ms (attempt {Attempt}/{Attempts})", filePath, _readRetryDelaysMs[attempt], attempt + 1, _readRetryDelaysMs.Length + 1);
+                System.Threading.Thread.Sleep(_readRetryDelaysMs[attempt]);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Failed to read config file: {FilePath}", filePath);
+                return null;
+            }
+        }
+
         try
         {
             var obj = (JObject?)JsonConvert.DeserializeObject(str);
