@@ -282,6 +282,12 @@
         "baseTask": "ClickedCorrectStageHotfix",
         "roi": [845, 72, 220, 40]
     },
+    "Copilot@ClickedCorrectStageCode": {
+        "Doc": "ClickedCorrectStage 没有读到关卡名时的补充识别：关卡名左侧的难度标签（标准、磨难等）和 OPERATION 会使文字检测把关卡名切断或与标签合并，这里只框关卡名且不做文字检测",
+        "baseTask": "ClickedCorrectStage",
+        "withoutDet": true,
+        "roi": [919, 79, 94, 34]
+    },
     "StageDetailOpened": {
         "Doc": "选关后等待关卡详情面板弹出并稳定（后续校验右上角关卡名）",
         "baseTask": "StartButton1",

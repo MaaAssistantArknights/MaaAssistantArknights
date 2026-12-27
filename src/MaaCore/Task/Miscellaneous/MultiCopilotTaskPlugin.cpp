@@ -237,21 +237,23 @@ bool asst::MultiCopilotTaskPlugin::is_stage_detail_opened(const cv::Mat& image)
 
 bool asst::MultiCopilotTaskPlugin::confirm_stage_name(const cv::Mat& image, const std::string& stage_name)
 {
-    const auto ocr_check = [&](const OCRer::ResultsVecOpt& ret_opt) {
+    const auto ocr_check = [&](const cv::Mat& img, const std::string& task_name) {
+        OCRer ocr(img);
+        ocr.set_task_info(task_name);
+        const auto& ret_opt = ocr.analyze();
         return ret_opt.has_value() &&
                std::ranges::any_of(ret_opt.value(), [&](const OcrPack::Result& r) { return r.text == stage_name; });
     };
-    OCRer ocr(image);
-    ocr.set_task_info("ClickedCorrectStage");
-    if (ocr_check(ocr.analyze())) {
+    const auto check = [&](const cv::Mat& img) {
+        return ocr_check(img, "ClickedCorrectStage") || ocr_check(img, "Copilot@ClickedCorrectStageCode");
+    };
+    if (check(image)) {
         return true;
     }
 
     for (int i = 0; i < 3; ++i) {
         sleep(Config.get_options().task_delay);
-        OCRer re_OCR(ctrler()->get_image());
-        re_OCR.set_task_info("ClickedCorrectStage");
-        if (ocr_check(re_OCR.analyze())) {
+        if (check(ctrler()->get_image())) {
             return true;
         }
     }
