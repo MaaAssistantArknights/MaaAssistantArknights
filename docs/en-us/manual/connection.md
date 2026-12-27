@@ -215,6 +215,12 @@ For the [ModAVD](https://github.com/ModAVD/ModAVD) emulator. MAA reads the emula
 
 If `ModAVD root` is left empty, MAA takes screenshots through ADB only.
 
+#### Launch ModAVD and Arknights together
+
+Set the ModAVD root, connection address and game client. In `Startup`, leave `Emulator path` and `Additional command arguments` blank. MAA fills in `tools\modavd.exe` under the root and generates a command such as `start 1 --window --launch com.YoStarEN.Arknights` for instance 1 and the English client. Select `Test` to launch immediately.
+
+Select `Start headless` to run without a window. MAA uses the connection address to identify which instance to start or stop. With no address, MAA only selects an instance automatically if there is just one. For multiple instances, select `Set instance index manually`. Custom arguments take precedence. Clear them to restore automatic generation.
+
 ### WSA Window Screenshot Enhanced Mode
 
 For Windows Subsystem for Android (WSA), compatible with Android 11 / 12L / 13 / 16 WSA without requiring root or external third-party libraries. MAA captures the target game window directly via Windows Graphics Capture (`FramePool`) without ADB screencap, and supports running multiple server client windows simultaneously.

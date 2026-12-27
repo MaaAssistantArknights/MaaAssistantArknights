@@ -141,6 +141,30 @@
                     <controls:TooltipBlock TooltipText="{DynamicResource Settings.Startup.AdditionCommand.Tip}" />
                 </StackPanel>
                 <TextBox IsEnabled="{Binding EmulatorPath.Length}" Text="{Binding EmulatorAddCommand}" />
+                <StackPanel HorizontalAlignment="Center" Visibility="{c:Binding IsModAvd}">
+                    <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
+                        <CheckBox
+                            Margin="5"
+                            Content="{DynamicResource Settings.Startup.ModAVD.Headless}"
+                            IsChecked="{Binding ModAvdHeadless}"
+                            IsEnabled="{Binding CanSetModAvdMode}" />
+                        <controls:TooltipBlock TooltipText="{DynamicResource Settings.Startup.ModAVD.Headless.Tip}" />
+                    </StackPanel>
+                    <CheckBox
+                        Margin="5"
+                        HorizontalAlignment="Left"
+                        Content="{DynamicResource Settings.Startup.ModAVD.ManualSetIndex}"
+                        IsChecked="{Binding ModAvdManualSetIndex}" />
+                    <hc:TextBox
+                        Width="150"
+                        Height="30"
+                        Margin="5"
+                        hc:InfoElement.Placeholder="0"
+                        hc:TitleElement.Title="{DynamicResource Settings.Startup.ModAVD.Index}"
+                        hc:TitleElement.TitlePlacement="Left"
+                        Text="{Binding ModAvdInstanceIndex}"
+                        Visibility="{c:Binding ModAvdManualSetIndex}" />
+                </StackPanel>
             </StackPanel>
             <StackPanel
                 Margin="10"

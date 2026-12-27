@@ -19,6 +19,7 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.Runtime.InteropServices.ComTypes;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -26,6 +27,8 @@ using HandyControl.Controls;
 using JetBrains.Annotations;
 using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Constants;
+using MaaWpfGui.Constants.Enums;
+using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
 using MaaWpfGui.States;
 using MaaWpfGui.Utilities;
@@ -55,6 +58,154 @@ public class StartSettingsUserControlModel : PropertyChangedBase
     private static ConnectSettingsUserControlModel ConnectSettings => SettingsViewModel.ConnectSettings;
 
     private static VersionUpdateSettingsUserControlModel VersionUpdateSettings => SettingsViewModel.VersionUpdateSettings;
+
+    private static readonly Regex _modAvdMode = new(
+        @"(?<=\s)--(window|headless)(?=\s|$)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    private string _modAvdPreview = string.Empty;
+    private int? _detectedModAvdIndex;
+    private int _previewVersion;
+
+    public StartSettingsUserControlModel()
+    {
+        PropertyDependsOnUtility.InitializePropertyDependencies(this);
+    }
+
+    /// <summary>
+    /// Subscribes to connection and client changes after the settings models have been initialized.
+    /// </summary>
+    internal void InitializeModAvd()
+    {
+        ConnectSettings.PropertyChanged += (_, e) => {
+            if (e.PropertyName is nameof(ConnectSettings.ConnectConfig) or nameof(ConnectSettings.ConnectAddress))
+            {
+                RefreshModAvd();
+            }
+        };
+        ConnectSettings.ModAvd.PropertyChanged += (_, _) => RefreshModAvd();
+        SettingsViewModel.GameSettings.PropertyChanged += (_, e) => {
+            if (e.PropertyName == nameof(GameSettingsUserControlModel.ClientType))
+            {
+                RefreshModAvd();
+            }
+        };
+        RefreshModAvd();
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether to show the ModAVD startup options.
+    /// </summary>
+    public bool IsModAvd => ConnectSettings.ConnectConfig == ConnectConfig.ModAVD;
+
+    /// <summary>
+    /// Gets the selected CLI path, falling back to the ModAVD root in connection settings.
+    /// </summary>
+    internal string ModAvdCli => ModAvdConnection.IsCli(_emulatorPath)
+        ? _emulatorPath
+        : ConnectSettings.ModAvd.RootPath is { Length: > 0 } root ? Path.Combine(root, "tools", "modavd.exe") : string.Empty;
+
+    private bool AutoModAvdCommand => IsModAvd && ModAvdConnection.IsCli(EmulatorPath) && string.IsNullOrWhiteSpace(_emulatorAddCommand);
+
+    /// <summary>
+    /// Gets a value indicating whether the command is generated or contains an explicit window mode.
+    /// </summary>
+    [PropertyDependsOn(nameof(EmulatorAddCommand))]
+    public bool CanSetModAvdMode => AutoModAvdCommand ||
+        (ModAvdConnection.IsCli(EmulatorPath) && _modAvdMode.IsMatch(_emulatorAddCommand));
+
+    private bool _modAvdHeadless = ConfigFactory.CurrentConfig.Gui.StartUpSettings.ModAvdHeadless;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to start ModAVD without a window.
+    /// </summary>
+    [PropertyDependsOn(nameof(EmulatorAddCommand))]
+    public bool ModAvdHeadless
+    {
+        get => AutoModAvdCommand ? _modAvdHeadless : _modAvdMode.Match(_emulatorAddCommand).Value == "--headless";
+        set {
+            if (AutoModAvdCommand)
+            {
+                SetAndNotify(ref _modAvdHeadless, value);
+                ConfigFactory.CurrentConfig.Gui.StartUpSettings.ModAvdHeadless = value;
+                RefreshModAvd();
+            }
+            else if (CanSetModAvdMode)
+            {
+                EmulatorAddCommand = _modAvdMode.Replace(_emulatorAddCommand, value ? "--headless" : "--window", 1);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to specify the ModAVD instance index manually.
+    /// </summary>
+    public bool ModAvdManualSetIndex
+    {
+        get; set {
+            if (!SetAndNotify(ref field, value))
+            {
+                return;
+            }
+
+            ConfigFactory.CurrentConfig.Gui.StartUpSettings.ModAvdManualSetIndex = value;
+
+            // 切换到手动填写时沿用当前实例，避免多开时跳回默认的 0 号实例。
+            if (value && _detectedModAvdIndex is int index)
+            {
+                ModAvdInstanceIndex = index;
+                return;
+            }
+
+            RefreshModAvd();
+        }
+    } = ConfigFactory.CurrentConfig.Gui.StartUpSettings.ModAvdManualSetIndex;
+
+    /// <summary>
+    /// Gets or sets the manual instance index used for both startup and shutdown.
+    /// </summary>
+    public int ModAvdInstanceIndex
+    {
+        get; set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Gui.StartUpSettings.ModAvdInstanceIndex = value;
+            RefreshModAvd();
+        }
+    } = ConfigFactory.CurrentConfig.Gui.StartUpSettings.ModAvdInstanceIndex;
+
+    internal int? ModAvdIndexOverride => ModAvdManualSetIndex ? ModAvdInstanceIndex : null;
+
+    private (int? Index, string Command) BuildModAvdCommand(string cli)
+    {
+        var index = ModAvdConnection.ResolveIndex(cli, ConnectSettings.ConnectAddress, ModAvdIndexOverride);
+        var client = SettingsViewModel.GameSettings.ClientType.ToCustomString();
+        return (index, index.HasValue ? ModAvdConnection.GetStartCommand(index.Value, _modAvdHeadless, client) : string.Empty);
+    }
+
+    // The generated preview is separate from persisted user overrides.
+    private async void RefreshModAvd()
+    {
+        var version = Interlocked.Increment(ref _previewVersion);
+        _modAvdPreview = string.Empty;
+        _detectedModAvdIndex = null;
+        NotifyOfPropertyChange(nameof(IsModAvd));
+        NotifyOfPropertyChange(nameof(EmulatorPath));
+        NotifyOfPropertyChange(nameof(EmulatorAddCommand));
+        if (!AutoModAvdCommand || !File.Exists(ModAvdCli))
+        {
+            return;
+        }
+
+        var cli = ModAvdCli;
+        var (index, command) = await Task.Run(() => BuildModAvdCommand(cli));
+
+        // 查询期间可能切换了连接地址或客户端，只显示最后一次请求的结果。
+        if (version == _previewVersion)
+        {
+            _detectedModAvdIndex = index;
+            _modAvdPreview = command;
+            NotifyOfPropertyChange(nameof(EmulatorAddCommand));
+        }
+    }
 
     private bool _startSelf = AutoStart.CheckStart();
 
@@ -153,16 +304,19 @@ public class StartSettingsUserControlModel : PropertyChangedBase
         }
     } = ConfigFactory.CurrentConfig.Gui.StartUpSettings.StartPcClient;
 
+    private string _emulatorPath = ConfigFactory.CurrentConfig.Gui.StartUpSettings.EmulatorPath;
+
     /// <summary>
     /// Gets or sets the emulator path.
     /// </summary>
     public string EmulatorPath
     {
-        get; set {
+        get => IsModAvd && string.IsNullOrWhiteSpace(_emulatorPath) ? ModAvdCli : _emulatorPath;
+        set {
             value = value.Trim();
 
             // 这里不用 SetAndNotify 判断
-            if (value == field)
+            if (value == EmulatorPath)
             {
                 return;
             }
@@ -186,7 +340,8 @@ public class StartSettingsUserControlModel : PropertyChangedBase
                 }
             }
 
-            if (string.IsNullOrEmpty(value))
+            var useModAvdDefault = IsModAvd && !string.IsNullOrWhiteSpace(ConnectSettings.ModAvd.RootPath);
+            if (string.IsNullOrEmpty(value) && !useModAvdDefault)
             {
                 if (ConnectSettings.RetryOnDisconnected || OpenEmulatorAfterLaunch)
                 {
@@ -195,26 +350,36 @@ public class StartSettingsUserControlModel : PropertyChangedBase
                     GrowlHelper.Warning(LocalizationHelper.GetString("Settings.Startup.EmulatorPathEmptyWarning"));
                 }
             }
-            else if (!File.Exists(value))
+            else if (value.Length > 0 && !File.Exists(value))
             {
                 GrowlHelper.Warning(LocalizationHelper.GetString("Settings.Startup.EmulatorPathNotExist"));
             }
 
-            SetAndNotify(ref field, value);
+            SetAndNotify(ref _emulatorPath, value);
             ConfigFactory.CurrentConfig.Gui.StartUpSettings.EmulatorPath = value;
+            RefreshModAvd();
         }
-    } = ConfigFactory.CurrentConfig.Gui.StartUpSettings.EmulatorPath;
+    }
+
+    private string _emulatorAddCommand = ConfigFactory.CurrentConfig.Gui.StartUpSettings.EmulatorAddCommand;
 
     /// <summary>
     /// Gets or sets the command to append after the emulator command.
     /// </summary>
     public string EmulatorAddCommand
     {
-        get; set {
-            SetAndNotify(ref field, value);
+        get => AutoModAvdCommand ? _modAvdPreview : _emulatorAddCommand;
+        set {
+            if (value == EmulatorAddCommand)
+            {
+                return;
+            }
+
+            SetAndNotify(ref _emulatorAddCommand, value);
             ConfigFactory.CurrentConfig.Gui.StartUpSettings.EmulatorAddCommand = value;
+            RefreshModAvd();
         }
-    } = ConfigFactory.CurrentConfig.Gui.StartUpSettings.EmulatorAddCommand;
+    }
 
     /// <summary>
     /// Gets or sets the seconds to wait for the emulator.
@@ -434,6 +599,28 @@ public class StartSettingsUserControlModel : PropertyChangedBase
         TryToStartConnectionTarget(GetPcClientLaunchSettings(), openWithMaaLaunch, test);
     }
 
+    // 模拟器开机成功后，打开游戏仍可能失败。单独检查退出码，保留原有的启动等待时间。
+    private static async Task ObserveModAvdLaunchAsync(Process process)
+    {
+        using (process)
+        {
+            try
+            {
+                await process.WaitForExitAsync().ConfigureAwait(false);
+                if (process.ExitCode != 0)
+                {
+                    _logger.Warning("ModAVD launch exited with code {Code}", process.ExitCode);
+                    var message = LocalizationHelper.GetString("Settings.Startup.ModAVD.LaunchFailed");
+                    Instances.TaskQueueViewModel.AddLog($"{message} ({process.ExitCode})", UiLogColor.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Could not check ModAVD launch result");
+            }
+        }
+    }
+
     private void TryToStartConnectionTarget(
         ConnectionTargetLaunchSettings settings,
         bool openWithMaaLaunch,
@@ -446,14 +633,27 @@ public class StartSettingsUserControlModel : PropertyChangedBase
             return;
         }
 
+        if (AutoModAvdCommand && ModAvdConnection.IsCli(settings.Path))
+        {
+            // 实例列表可能在预览后发生变化，实际启动时重新匹配。
+            var command = BuildModAvdCommand(settings.Path).Command;
+            if (command.Length == 0)
+            {
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Settings.Startup.ModAVD.ResolveFailed"), UiLogColor.Error);
+                return;
+            }
+
+            settings = settings with { AddCommand = command };
+        }
+
         int delay = test ? 0 : settings.WaitSeconds;
         try
         {
             var (fileName, arguments) = ResolveShortcut(settings.Path, settings.AddCommand);
-            using Process process = new Process {
-                StartInfo = new ProcessStartInfo(fileName, arguments) {
-                    UseShellExecute = false,
-                },
+            var isModAvdCli = IsModAvd && ModAvdConnection.IsCli(fileName);
+            var startInfo = new ProcessStartInfo(fileName, arguments) {
+                UseShellExecute = false,
+                CreateNoWindow = isModAvdCli,
             };
 
             _logger.Information(
@@ -461,7 +661,15 @@ public class StartSettingsUserControlModel : PropertyChangedBase
                 settings.LogName,
                 fileName,
                 arguments);
-            process.Start();
+            var process = Process.Start(startInfo);
+            if (isModAvdCli && process != null)
+            {
+                _ = ObserveModAvdLaunchAsync(process);
+            }
+            else
+            {
+                process?.Dispose();
+            }
         }
         catch (Exception ex)
         {

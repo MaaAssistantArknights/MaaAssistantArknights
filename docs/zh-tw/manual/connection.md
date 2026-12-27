@@ -217,6 +217,12 @@ ModAVD 已棄用舊引擎。MAA 的自動偵測連線僅支援新引擎 `engine-
 
 `ModAVD 根目錄` 留空時，MAA 只使用 ADB 截圖。
 
+#### 啟動 ModAVD 並開啟明日方舟
+
+設定 ModAVD 根目錄、連線位址與用戶端後，在 `啟動設定` 中將 `模擬器路徑` 和 `附加命令` 留空，MAA 會自動顯示根目錄下的 `tools\modavd.exe` 和對應的啟動命令。以台服 1 號執行個體為例，命令為 `start 1 --window --launch tw.txwy.and.arknights`。點選 `測試` 即可啟動。
+
+勾選 `以無頭模式啟動` 可隱藏模擬器視窗。MAA 依連線位址比對要啟動或關閉的執行個體。位址空白時，只有一個執行個體才會自動選取，多開時可勾選 `手動填寫 ｢執行個體編號｣` 指定。手動輸入的附加命令優先，清空後恢復自動產生。
+
 ### WSA 視窗截圖增強模式
 
 適用於 Windows Subsystem for Android（WSA），相容 Android 11 / 12L / 13 / 16 等各版本 WSA，無需 Root 或額外第三方函式庫。MAA 透過 Windows Graphics Capture（`FramePool`）直接擷取目標遊戲視窗畫面，不經過 ADB 截圖，且支援同時執行多個伺服器客戶端視窗。

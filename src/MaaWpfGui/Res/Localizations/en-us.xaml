@@ -1939,6 +1939,12 @@ When difficulty ≥ N6, 6★ Hope cost +1; some squads may be unable to recruit 
 Since MAA is a non-installed application, it does not remove registry entries automatically.
 If you are concerned about leftover entries, please disable this option before deleting the program.</system:String>
     <system:String x:Key="Settings.Startup.MinimizeAfterLaunch">Auto Minimize after launched</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Headless">Start headless</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Headless.Tip" xml:space="preserve">Start Arknights without showing the emulator window.&#10;Clear the additional command to generate it from the connection address and game client again.</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Index">Instance index</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.LaunchFailed">ModAVD could not start the emulator or game. Exit code</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.ManualSetIndex">Set instance index manually</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.ResolveFailed">Could not generate the ModAVD launch command. Check the connection address and client or specify the instance index manually.</system:String>
     <system:String x:Key="Settings.Startup.OpenEmulatorAfterLaunch">Startup Emulator after launched</system:String>
     <system:String x:Key="Settings.Startup.OpenEmulatorAfterLaunch.Tip">The emulator is only started once when MAA launches, not every time you click ｢{key=TaskQueue.LinkStart}｣.\nIf you need that, check ｢{key=Connection.RetryOnDisconnected}｣ instead</system:String>
     <system:String x:Key="Settings.Startup.OpenPcClientAfterLaunch">Start PC client after MAA launches</system:String>

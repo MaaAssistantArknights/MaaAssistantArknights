@@ -48,6 +48,7 @@ public class EmulatorHelper
             var emulatorMode = SettingsViewModel.ConnectSettings.ConnectConfig;
             Instances.AsstProxy.Connected = false;
             return emulatorMode switch {
+                ConnectConfig.ModAVD => KillEmulatorModAvd(),
                 ConnectConfig.Nox => KillEmulatorNox(),
                 ConnectConfig.LDPlayer => KillEmulatorLdPlayer(),
                 ConnectConfig.XYAZ => KillEmulatorXyaz(),
@@ -61,6 +62,19 @@ public class EmulatorHelper
             _logger.Error(e, "Failed to close emulator");
             return false;
         }
+    }
+
+    /// <summary>
+    /// 调用 ModAVD 命令行工具关闭手动指定或按连接地址匹配的实例。
+    /// </summary>
+    /// <returns>是否关闭成功。</returns>
+    private static bool KillEmulatorModAvd()
+    {
+        var start = SettingsViewModel.StartSettings;
+        var cli = start.ModAvdCli;
+        return File.Exists(cli) &&
+               ModAvdConnection.ResolveIndex(cli, SettingsViewModel.ConnectSettings.ConnectAddress, start.ModAvdIndexOverride) is int index &&
+               ModAvdConnection.Stop(cli, index);
     }
 
     /// <summary>

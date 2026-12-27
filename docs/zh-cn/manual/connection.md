@@ -217,6 +217,12 @@ ModAVD 已弃用旧引擎。MAA 的自动检测连接仅支持新引擎 `engine-
 
 `ModAVD 根目录` 留空时，MAA 只用 ADB 截图。
 
+#### 启动 ModAVD 并打开明日方舟
+
+配置好 ModAVD 根目录、连接地址和客户端后，在 `启动设置` 中将 `模拟器路径` 和 `附加命令` 留空，MAA 会自动显示根目录下的 `tools\modavd.exe` 和对应的启动命令。以 1 号实例、官服为例，命令为 `start 1 --window --launch com.hypergryph.arknights`。点击 `测试` 可立即启动。
+
+勾选 `无头模式启动` 可不显示模拟器窗口。MAA 按连接地址匹配要启动或关闭的实例。地址为空时，只有一个实例才会自动选中，多开时可勾选 `手动填写 ｢实例编号｣` 指定。手填的附加命令优先，清空后恢复自动生成。
+
 ### WSA 窗口截图增强模式
 
 适用于 Windows Subsystem for Android（WSA），兼容 Android 11 / 12L / 13 / 16 等各版本 WSA，无需 Root 或额外第三方库。MAA 通过 Windows Graphics Capture（`FramePool`）直接抓取目标游戏窗口画面，不经过 ADB 截图，且支持同时运行多个服务器客户端窗口。
