@@ -39,7 +39,7 @@ public partial class GazeBackgroundControl : UserControl
     private static readonly Point PallasLeftEyeCenter = new(295, 386);
     private static readonly Point PallasRightEyeCenter = new(905, 386);
 
-    private readonly DispatcherTimer _cursorTimer;
+    private DispatcherTimer? _cursorTimer;
     private Window? _hostWindow;
     private bool _isRenderingSubscribed;
     private long _lastRenderTick;
@@ -76,12 +76,6 @@ public partial class GazeBackgroundControl : UserControl
     public GazeBackgroundControl()
     {
         InitializeComponent();
-
-        _cursorTimer = new DispatcherTimer(DispatcherPriority.Render)
-        {
-            Interval = TimeSpan.FromMilliseconds(33),
-        };
-        _cursorTimer.Tick += OnCursorTimerTick;
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -210,6 +204,15 @@ public partial class GazeBackgroundControl : UserControl
     {
         if (ShouldTrack())
         {
+            if (_cursorTimer is null)
+            {
+                _cursorTimer = new DispatcherTimer(DispatcherPriority.Render)
+                {
+                    Interval = TimeSpan.FromMilliseconds(33),
+                };
+                _cursorTimer.Tick += OnCursorTimerTick;
+            }
+
             if (!_cursorTimer.IsEnabled)
             {
                 _hasLastCursor = false;
@@ -225,7 +228,7 @@ public partial class GazeBackgroundControl : UserControl
 
     private void StopTracking()
     {
-        _cursorTimer.Stop();
+        _cursorTimer?.Stop();
         UnsubscribeRendering();
     }
 

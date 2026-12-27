@@ -9,7 +9,10 @@
     ClipToBounds="True"
     IsHitTestVisible="False"
     mc:Ignorable="d">
-    <Viewbox Stretch="UniformToFill">
+    <Viewbox
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Stretch="UniformToFill">
         <Canvas
             x:Name="SceneCanvas"
             Width="1200"
@@ -671,14 +674,6 @@
                         </LinearGradientBrush>
                     </Path.Fill>
                 </Path>
-                <!--  刘海发缕分隔细节  -->
-                <Path
-                    Data="M 328,208 Q 362,158 402,110 M 496,242 Q 536,182 564,116 M 644,250 Q 634,184 622,116 M 834,208 Q 796,154 760,110 M 1010,248 Q 988,192 958,134"
-                    Opacity="0.34"
-                    Stroke="#695548"
-                    StrokeEndLineCap="Round"
-                    StrokeStartLineCap="Round"
-                    StrokeThickness="4" />
 
                 <!--  深蓝紫色头纱拱边  -->
                 <Path Data="M 0,0 L 1200,0 L 1200,174 Q 940,94 600,92 Q 260,94 0,174 Z">
