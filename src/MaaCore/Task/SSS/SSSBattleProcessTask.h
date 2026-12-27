@@ -1,5 +1,6 @@
 #pragma once
 #include <chrono>
+#include <optional>
 #include <set>
 #include <tuple>
 
@@ -47,7 +48,17 @@ protected:
     static constexpr auto DeploymentCheckCooldown = std::chrono::milliseconds(500);
     static constexpr auto DrawCardConsumeCheckInterval = std::chrono::milliseconds(100);
     static constexpr auto DrawCardConsumeCheckTimeout = std::chrono::milliseconds(1000);
+
+    struct PendingDeploy
+    {
+        battle::Role role = battle::Role::Unknown;
+        std::string name;
+        Point location;
+        battle::DeployDirection direction = battle::DeployDirection::None;
+    };
+
     std::chrono::steady_clock::time_point m_deployment_check_cooldown_until {};
+    std::optional<PendingDeploy> m_pending_deploy;
 
     battle::sss::CombatData m_sss_combat_data;
     std::multiset<std::string> m_all_cores;

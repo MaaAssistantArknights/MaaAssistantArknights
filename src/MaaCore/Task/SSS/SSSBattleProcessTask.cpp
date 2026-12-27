@@ -25,6 +25,7 @@ bool asst::SSSBattleProcessTask::set_stage_name(const std::string& stage_name)
     m_warned_deploy_compat.clear();
     m_all_cores.clear();
     m_all_action_opers.clear();
+    m_pending_deploy.reset();
     m_sss_combat_data = SSSCopilot.get_data(stage_name);
     std::ranges::transform(
         m_sss_combat_data.strategies |
@@ -70,6 +71,21 @@ bool asst::SSSBattleProcessTask::update_deployment_with_skip(const cv::Mat& reus
 
     if (!update_deployment(false, reusable)) {
         return false;
+    }
+
+    if (m_pending_deploy.has_value()) {
+        const auto& pending = *m_pending_deploy;
+        const bool still_in_deployment = std::ranges::any_of(m_cur_deployment_opers, [&](const DeploymentOper& oper) {
+            return oper.name == pending.name && (pending.role == Role::Unknown || oper.role == pending.role);
+        });
+        if (still_in_deployment) {
+            LogWarn << __FUNCTION__ << "| Oper" << pending.name
+                    << "still in deployment area after cooldown, redeploy at" << pending.location;
+            m_pending_deploy.reset();
+            deploy_oper_and_update_deployment(pending.role, pending.name, pending.location, pending.direction);
+            return false;
+        }
+        m_pending_deploy.reset();
     }
 
     if (std::ranges::equal(
@@ -192,7 +208,7 @@ bool asst::SSSBattleProcessTask::wait_until_start(bool weak)
 
 bool asst::SSSBattleProcessTask::check_and_do_strategy(const cv::Mat& reusable)
 {
-    if (m_all_cores.empty()) {
+    if (m_sss_combat_data.strategies.empty()) {
         return false;
     }
 
@@ -580,6 +596,7 @@ bool asst::SSSBattleProcessTask::deploy_oper_and_update_deployment(
         return false;
     }
     if (direction != DeployDirection::None) {
+        m_pending_deploy = PendingDeploy { role, name, loc, direction };
         mark_deployment_check_cooldown();
         return true;
     }
@@ -610,7 +627,6 @@ bool asst::SSSBattleProcessTask::check_and_get_drops(const cv::Mat& reusable)
             LogWarn << __FUNCTION__ << "| failed to confirm drop candidate";
             return false;
         }
-        mark_deployment_check_cooldown();
         return true;
     };
 
