@@ -43,11 +43,22 @@ public class EmulatorHelper
     private static extern bool QueryFullProcessImageName(IntPtr hProcess, uint processNameFlags, [Out] StringBuilder exeName, ref uint exeNameSize);
 
     [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetProcessTimes(IntPtr hProcess, out ulong creationTime, out ulong exitTime, out ulong kernelTime, out ulong userTime);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr hObject);
 
     private const uint ProcessQueryLimitedInformation = 0x1000;
 
     private const uint ProcessNameWin32 = 0;
+
+    // ERROR_INSUFFICIENT_BUFFER：可执行文件路径超出缓冲区容量
+    private const int ErrorInsufficientBuffer = 122;
+
+    // 查询进程可执行文件路径的初始缓冲区容量与翻倍重试的上限（字符数，含结尾空字符）
+    private const uint InitialImageNameBufferCapacity = 1024;
+
+    private const uint MaxImageNameBufferCapacity = 4096;
 
     private static readonly ILogger _logger = Log.ForContext<EmulatorHelper>();
 
@@ -535,6 +546,7 @@ public class EmulatorHelper
     /// 先读取 MainModule.FileName；当目标进程以更高权限运行（例如以管理员启动的模拟器，参见 #19535）
     /// 导致 MainModule 抛出访问被拒绝异常时，降级为 OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)
     /// 与 QueryFullProcessImageNameW 查询，后者对同用户的提权进程仍然可用。
+    /// 查询前校验进程创建时间以防御 PID 复用；路径超出缓冲区容量时翻倍重试。
     /// </summary>
     /// <param name="process">目标进程。</param>
     /// <returns>可执行文件完整路径；两种方式都无法获取时返回 null。</returns>
@@ -562,19 +574,61 @@ public class EmulatorHelper
 
         try
         {
-            var exeName = new StringBuilder(32768);
-            uint size = (uint)exeName.Capacity;
-            if (QueryFullProcessImageName(hProcess, ProcessNameWin32, exeName, ref size))
+            if (GetProcessTimes(hProcess, out ulong creationTime, out _, out _, out _)
+                && !IsSameProcessInstance(process, creationTime))
             {
-                return exeName.ToString();
+                // 枚举后目标进程已退出且 PID 被其他进程复用，此时查询到的是无关进程的路径，视为获取失败并回退到按窗口关闭
+                _logger.Warning("Process {ProcessId} exited and its PID was reused by another process, skipping the image name query", process.Id);
+                return null;
             }
 
-            _logger.Warning("QueryFullProcessImageNameW failed for process {ProcessId}, error {Win32Error}", process.Id, Marshal.GetLastWin32Error());
-            return null;
+            // 缓冲区不足（路径超过当前容量）时翻倍重试，避免超长路径直接失败
+            uint capacity = InitialImageNameBufferCapacity;
+            while (true)
+            {
+                var exeName = new StringBuilder((int)capacity);
+                uint size = capacity;
+                if (QueryFullProcessImageName(hProcess, ProcessNameWin32, exeName, ref size))
+                {
+                    return exeName.ToString();
+                }
+
+                int win32Error = Marshal.GetLastWin32Error();
+                if (win32Error != ErrorInsufficientBuffer || capacity >= MaxImageNameBufferCapacity)
+                {
+                    _logger.Warning("QueryFullProcessImageNameW failed for process {ProcessId}, error {Win32Error}", process.Id, win32Error);
+                    return null;
+                }
+
+                // 失败时 size 为所需的字符数（含结尾空字符），取翻倍值与所需值中较大者作为下一次容量
+                capacity = Math.Min(Math.Max(capacity * 2, size), MaxImageNameBufferCapacity);
+            }
+
+            // 不可达：循环体内必然 return
         }
         finally
         {
             CloseHandle(hProcess);
+        }
+    }
+
+    /// <summary>
+    /// 判断枚举时拿到的进程对象与句柄侧查询到的创建时间是否指向同一进程实例，
+    /// 用于防御枚举后进程退出、PID 被复用时误取无关进程的路径。
+    /// </summary>
+    /// <param name="process">枚举时拿到的进程对象。</param>
+    /// <param name="creationTime">通过 OpenProcess 打开的句柄上查询到的进程创建时间（FILETIME）。</param>
+    /// <returns>同一实例返回 true；启动时间不可读、无法判定时同样返回 true，避免阻断主流程。</returns>
+    private static bool IsSameProcessInstance(Process process, ulong creationTime)
+    {
+        try
+        {
+            return (ulong)process.StartTime.ToFileTime() == creationTime;
+        }
+        catch (Exception e)
+        {
+            _logger.Warning(e, "Failed to get the start time of process {ProcessId}, skipping the process identity check", process.Id);
+            return true;
         }
     }
 
