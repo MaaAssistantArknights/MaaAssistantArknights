@@ -60,6 +60,8 @@ private:
     std::optional<std::filesystem::path> parse_copilot_filename(const std::string& name);
     bool run_with_auto_restart();
     StageAttemptResult run_stage_attempt(size_t run_index, bool skip_stage_navigation);
+    void lock_start_battle_task();
+    bool return_to_single_stage();
     void notify_auto_restart(
         AutoRestartState state,
         size_t run_index,
@@ -69,12 +71,14 @@ private:
     std::shared_ptr<MultiCopilotTaskPlugin> m_multi_copilot_plugin_ptr = nullptr;
     std::shared_ptr<ProcessTask> m_medicine_task_ptr = nullptr;
     std::shared_ptr<BattleFormationTask> m_formation_task_ptr = nullptr;
+    std::shared_ptr<ProcessTask> m_start_battle_task_ptr = nullptr;
     std::shared_ptr<BattleProcessTask> m_battle_task_ptr = nullptr;
     std::shared_ptr<ProcessTask> m_stop_task_ptr = nullptr;
     std::string m_stage_name;
     bool m_has_subtasks_duplicate = false;
     bool m_auto_restart = false;
     size_t m_auto_restart_times = 3;
+    std::string m_start_battle_task_name; // 单作业首次开战时编队页的开始按钮，区分普通、突袭、演习等方式
     size_t m_run_count = 0;
     size_t m_subtasks_per_run = 0;
 };

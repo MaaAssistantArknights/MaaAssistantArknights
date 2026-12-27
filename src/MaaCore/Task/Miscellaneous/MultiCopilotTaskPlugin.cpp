@@ -26,7 +26,6 @@ bool asst::MultiCopilotTaskPlugin::_run()
     }
 
     const auto& config = m_copilot_configs[m_index_current++];
-    m_is_raid = config.is_raid;
 
     std::string file_name;
     if (!Copilot.load(config.copilot_file)) {
@@ -58,14 +57,27 @@ bool asst::MultiCopilotTaskPlugin::_run()
         callback(AsstMsg::SubTaskExtraInfo, info);
     }
 
+    return open_stage(config.nav_name, config.is_raid, is_retrying, m_max_retry);
+}
+
+bool asst::MultiCopilotTaskPlugin::open_stage(
+    const std::string& nav_name,
+    bool is_raid,
+    bool is_returning,
+    int max_retry)
+{
+    LogTraceFunction;
+
+    m_is_raid = is_raid;
+
     bool ret = false;
-    if (is_retrying) {
-        // 重开时一般仍停留在当前关卡的介绍页，确认后不再导航；模板导航无法识别突袭难度的介绍页
+    if (is_returning) {
+        // 战斗结束后可能停留在介绍页，也可能收起介绍回到地图；模板导航无法识别突袭难度的介绍页
         const auto image = ctrler()->get_image();
-        ret = is_stage_detail_opened(image) && confirm_stage_name(image, config.nav_name);
+        ret = is_stage_detail_opened(image) && confirm_stage_name(image, nav_name);
     }
-    for (int i = 0; !ret && i < m_max_retry; ++i) {
-        ret = navigate_to_stage(config.nav_name);
+    for (int i = 0; !ret && i < max_retry; ++i) {
+        ret = navigate_to_stage(nav_name);
         sleep(Config.get_options().task_delay);
         if (ret) {
             break;
@@ -76,7 +88,7 @@ bool asst::MultiCopilotTaskPlugin::_run()
     }
 
     ProcessTask(*this, { "NotUsePrts" }).set_ignore_error(true).set_retry_times(0).run();
-    if (config.is_raid) {
+    if (is_raid) {
         // 选择突袭模式
         ret = ret && ProcessTask(*this, { "RaidConfirm", "ChangeToRaidDifficulty" }).set_retry_times(20).run();
     }

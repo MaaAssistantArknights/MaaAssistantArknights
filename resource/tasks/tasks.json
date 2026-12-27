@@ -5690,6 +5690,14 @@
         "template": "LoadingIcon.png",
         "next": ["Copilot@AutoRestartRecovery"]
     },
+    "Copilot@AutoRestartExercise": {
+        "Doc": "单作业以演习开始时，重开也从关卡页的演习按钮进入编队页",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [860, 635, 150, 45],
+        "postDelay": 1000,
+        "next": ["BattleStartPre@BattleQuickFormation"]
+    },
     "Copilot@AutoRestartRecoveryClick": {
         "baseTask": "ClickCornerUntilStartButton",
         "next": ["Copilot@AutoRestartRecovery"]

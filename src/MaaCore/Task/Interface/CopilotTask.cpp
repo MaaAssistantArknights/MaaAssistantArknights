@@ -45,9 +45,9 @@ asst::CopilotTask::CopilotTask(const AsstCallback& callback, Assistant* inst) :
 
     m_subtasks.emplace_back(m_formation_task_ptr)->set_retry_times(0);
 
-    auto start_2_tp = std::make_shared<ProcessTask>(callback, inst, TaskType);
-    start_2_tp->set_tasks({ "BattleStartAll" }).set_retry_times(3).set_ignore_error(false);
-    m_subtasks.emplace_back(start_2_tp);
+    m_start_battle_task_ptr = std::make_shared<ProcessTask>(callback, inst, TaskType);
+    m_start_battle_task_ptr->set_tasks({ "BattleStartAll" }).set_retry_times(3).set_ignore_error(false);
+    m_subtasks.emplace_back(m_start_battle_task_ptr);
 
     // 跳过“以下干员出战后将被禁用，是否继续？”对话框
     auto start_3_tp = std::make_shared<ProcessTask>(callback, inst, TaskType);
@@ -316,9 +316,13 @@ bool asst::CopilotTask::run_with_auto_restart()
 
     notify_auto_restart(AutoRestartState::Enabled, 0);
 
+    const bool is_multi = m_multi_copilot_plugin_ptr->get_enable();
     for (size_t run_index = 0; run_index < m_run_count; ++run_index) {
         size_t restart_times = 0;
         bool skip_stage_navigation = false;
+        if (run_index > 0 && !is_multi && !return_to_single_stage()) {
+            return false;
+        }
         while (!need_exit()) {
             const auto result = run_stage_attempt(run_index, skip_stage_navigation);
             if (need_exit()) { // 手动停止时各子任务会提前返回，结果不可信
@@ -358,9 +362,14 @@ bool asst::CopilotTask::run_with_auto_restart()
                 return false;
             }
 
-            // 单作业已回到关卡页，直接进入下一轮 BattleStartPre。
+            if (!is_multi) {
+                if (!return_to_single_stage()) {
+                    return false;
+                }
+                continue;
+            }
             // 多作业每次加载配置时会先推进游标；重试前回退一次，确保仍加载并导航到当前作业。
-            if (m_multi_copilot_plugin_ptr->get_enable() && !m_multi_copilot_plugin_ptr->retry_current_config()) {
+            if (!m_multi_copilot_plugin_ptr->retry_current_config()) {
                 LogError << __FUNCTION__ << "Failed to rewind multi-copilot config for auto restart";
                 return false;
             }
@@ -422,11 +431,66 @@ asst::CopilotTask::StageAttemptResult asst::CopilotTask::run_stage_attempt(size_
             }
         }
 
+        if (task_ptr == m_start_battle_task_ptr) {
+            lock_start_battle_task();
+        }
+
         if (index + 1 != end) {
             sleep(task_delay);
         }
     }
     return StageAttemptResult::Success;
+}
+
+// 单作业的难度与演习由用户在开始前选定，首次开战后只接受同一种开始按钮，避免重开时以其他方式开战
+void asst::CopilotTask::lock_start_battle_task()
+{
+    if (m_multi_copilot_plugin_ptr->get_enable() || !m_start_battle_task_name.empty()) {
+        return;
+    }
+
+    for (const std::string& name : Task.get("BattleStartAll")->next) {
+        if (m_start_battle_task_ptr->get_exec_times(name) > 0) {
+            LogInfo << __FUNCTION__ << name;
+            m_start_battle_task_name = name;
+            m_start_battle_task_ptr->set_tasks({ name });
+            return;
+        }
+    }
+}
+
+// 战斗结束后游戏可能收起关卡介绍、回到地图；单作业没有导航步骤，需要重新打开关卡
+bool asst::CopilotTask::return_to_single_stage()
+{
+    LogTraceFunction;
+
+    constexpr int MaxNavigationTimes = 2; // 刚从该关卡返回，正常情况下关卡就在当前画面中
+
+    if (m_start_battle_task_name == "BattleStartOCR") {
+        LogError << __FUNCTION__ << "Start button was only recognized by text, unable to tell practice from battle";
+        return false;
+    }
+
+    const auto map_data = Tile.find(m_stage_name);
+    if (!map_data) {
+        LogError << __FUNCTION__ << "stage not found:" << m_stage_name;
+        return false;
+    }
+    const std::string& stage_code = map_data->first.code;
+    const bool is_raid = m_start_battle_task_name == "BattleStartRaid";
+    // 单作业的 m_multi_copilot_plugin_ptr 处于禁用状态，由它创建的子任务也会被跳过，因此另建一个用于导航
+    MultiCopilotTaskPlugin navigator(m_callback, m_inst, TaskType);
+    navigator.set_task_id(m_task_id);
+    if (!navigator.open_stage(stage_code, is_raid, true, MaxNavigationTimes)) {
+        LogError << __FUNCTION__ << "Failed to open stage:" << stage_code;
+        return false;
+    }
+
+    if (m_start_battle_task_name == "BattleStartExercise") {
+        // 演习从单独的按钮进入编队页，关卡页的开始行动会消耗理智
+        return ProcessTask(*this, { "Copilot@AutoRestartExercise" }).run();
+    }
+    return true;
 }
 
 void asst::CopilotTask::notify_auto_restart(

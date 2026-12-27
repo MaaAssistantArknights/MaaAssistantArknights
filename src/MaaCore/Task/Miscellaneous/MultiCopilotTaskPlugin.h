@@ -45,6 +45,10 @@ public:
         return true;
     }
 
+    // 打开关卡介绍页并切换到指定难度
+    // is_returning: 刚从该关卡的战斗中返回，介绍页可能仍然开着，确认后不再导航
+    bool open_stage(const std::string& nav_name, bool is_raid, bool is_returning, int max_retry);
+
 private:
     virtual bool _run() override;
     bool navigate_to_stage(const std::string& stage_name);
