@@ -317,6 +317,9 @@ bool asst::CopilotTask::run_with_auto_restart()
     notify_auto_restart(AutoRestartState::Enabled, 0);
 
     const bool is_multi = m_multi_copilot_plugin_ptr->get_enable();
+    if (!is_multi && !check_difficulty()) {
+        return false;
+    }
     for (size_t run_index = 0; run_index < m_run_count; ++run_index) {
         size_t restart_times = 0;
         bool skip_stage_navigation = false;
@@ -442,6 +445,38 @@ asst::CopilotTask::StageAttemptResult asst::CopilotTask::run_stage_attempt(size_
     return StageAttemptResult::Success;
 }
 
+// 突袭由关卡页上的按钮切换，战斗结束后会恢复为普通难度，因此首次开战前先记下难度，重开时还原。
+// 突袭演习与普通演习的编队页完全相同，从该页开始时先返回关卡页确认。险地与磨难由游戏保持，不需要还原。
+bool asst::CopilotTask::check_difficulty()
+{
+    LogTraceFunction;
+
+    const auto map_data = Tile.find(m_stage_name);
+    if (!map_data) {
+        return true;
+    }
+    const std::string& stage_id = map_data->first.stageId;
+    if (!Tile.find(stage_id.substr(0, stage_id.find('#')) + "#f#")) { // 关卡没有突袭难度
+        return true;
+    }
+
+    ProcessTask check_task(*this, { "RaidConfirm", "NormalConfirm", "Copilot@AutoRestartDifficultyExercise", "Stop" });
+    check_task.run();
+    const std::string& last_task = check_task.get_last_task_name();
+    if (last_task != "RaidConfirm" && last_task != "NormalConfirm" && last_task != "Stop") {
+        LogError << __FUNCTION__ << "Failed to return to the stage page, stopped at" << last_task;
+        return false;
+    }
+    m_is_raid = last_task == "RaidConfirm";
+    LogInfo << __FUNCTION__ << last_task;
+
+    if (check_task.get_exec_times("Copilot@AutoRestartDifficultyExercise") > 0) {
+        set_start_battle_task("BattleStartExercise");
+        return enter_exercise();
+    }
+    return true; // 停留在关卡页时，由后续流程点击开始行动
+}
+
 // 单作业的难度与演习由用户在开始前选定，首次开战后只接受同一种开始按钮，避免重开时以其他方式开战
 void asst::CopilotTask::lock_start_battle_task()
 {
@@ -451,12 +486,24 @@ void asst::CopilotTask::lock_start_battle_task()
 
     for (const std::string& name : Task.get("BattleStartAll")->next) {
         if (m_start_battle_task_ptr->get_exec_times(name) > 0) {
-            LogInfo << __FUNCTION__ << name;
-            m_start_battle_task_name = name;
-            m_start_battle_task_ptr->set_tasks({ name });
+            set_start_battle_task(name);
+            m_is_raid |= name == "BattleStartRaid";
             return;
         }
     }
+}
+
+void asst::CopilotTask::set_start_battle_task(const std::string& name)
+{
+    LogInfo << __FUNCTION__ << name;
+    m_start_battle_task_name = name;
+    m_start_battle_task_ptr->set_tasks({ name });
+}
+
+// 演习从单独的按钮进入编队页，关卡页的开始行动会消耗理智
+bool asst::CopilotTask::enter_exercise()
+{
+    return ProcessTask(*this, { "Copilot@AutoRestartExercise" }).run();
 }
 
 // 战斗结束后游戏可能收起关卡介绍、回到地图；单作业没有导航步骤，需要重新打开关卡
@@ -477,20 +524,15 @@ bool asst::CopilotTask::return_to_single_stage()
         return false;
     }
     const std::string& stage_code = map_data->first.code;
-    const bool is_raid = m_start_battle_task_name == "BattleStartRaid";
     // 单作业的 m_multi_copilot_plugin_ptr 处于禁用状态，由它创建的子任务也会被跳过，因此另建一个用于导航
     MultiCopilotTaskPlugin navigator(m_callback, m_inst, TaskType);
     navigator.set_task_id(m_task_id);
-    if (!navigator.open_stage(stage_code, is_raid, true, MaxNavigationTimes)) {
+    if (!navigator.open_stage(stage_code, m_is_raid, true, MaxNavigationTimes)) {
         LogError << __FUNCTION__ << "Failed to open stage:" << stage_code;
         return false;
     }
 
-    if (m_start_battle_task_name == "BattleStartExercise") {
-        // 演习从单独的按钮进入编队页，关卡页的开始行动会消耗理智
-        return ProcessTask(*this, { "Copilot@AutoRestartExercise" }).run();
-    }
-    return true;
+    return m_start_battle_task_name != "BattleStartExercise" || enter_exercise();
 }
 
 void asst::CopilotTask::notify_auto_restart(

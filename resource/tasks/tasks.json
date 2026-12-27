@@ -5704,6 +5704,32 @@
         "postDelay": 1000,
         "next": ["BattleStartPre@BattleQuickFormation"]
     },
+    "Copilot@AutoRestartDifficultyExercise": {
+        "Doc": "突袭演习与普通演习的编队页完全相同，首次开战前先返回关卡页确认难度",
+        "baseTask": "BattleStartExercise",
+        "template": "BattleStartExercise.png",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "maxTimes": 3,
+        "next": ["Copilot@AutoRestartDifficultyReturn"]
+    },
+    "Copilot@AutoRestartDifficultyReturn": {
+        "baseTask": "Return",
+        "template": "Return.png",
+        "postDelay": 1000,
+        "next": [
+            "RaidConfirm",
+            "NormalConfirm",
+            "Copilot@AutoRestartDifficultyNoSwitch",
+            "Copilot@AutoRestartDifficultyExercise"
+        ]
+    },
+    "Copilot@AutoRestartDifficultyNoSwitch": {
+        "Doc": "尚未解锁突袭时没有难度切换按钮；按钮也可能晚于其他元素出现，等画面稳定后再识别一次",
+        "baseTask": "BattleStartPreFlag",
+        "postDelay": 1000,
+        "next": ["RaidConfirm", "NormalConfirm", "Stop"]
+    },
     "Copilot@AutoRestartRecoveryClick": {
         "baseTask": "ClickCornerUntilStartButton",
         "next": ["Copilot@AutoRestartRecovery"]

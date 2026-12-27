@@ -1276,7 +1276,7 @@ Whether to use sanity potions when sanity is insufficient.
 @type boolean  
 @default false  
 @optional  
-Whether to restart the current job after an enemy leak or battle failure; a leaked battle is abandoned before settlement. Works in both single-job and multi-job modes, but has no effect on Annihilation stages.  
+Whether to restart the current job after an enemy leak or battle failure; a leaked battle is abandoned before settlement. Works in both single-job and multi-job modes, but has no effect on Annihilation stages. Restarting re-enters the squad screen, so a manually selected support operator is not kept; a single job started from the squad screen of a practice run on a stage that has a challenge mode also re-enters it once before the first battle to check the difficulty.  
 :::  
 ::: field auto_restart_times  
 @type number  

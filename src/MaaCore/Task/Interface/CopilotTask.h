@@ -60,7 +60,10 @@ private:
     std::optional<std::filesystem::path> parse_copilot_filename(const std::string& name);
     bool run_with_auto_restart();
     StageAttemptResult run_stage_attempt(size_t run_index, bool skip_stage_navigation);
+    bool check_difficulty();
     void lock_start_battle_task();
+    void set_start_battle_task(const std::string& name);
+    bool enter_exercise();
     bool return_to_single_stage();
     void notify_auto_restart(
         AutoRestartState state,
@@ -79,6 +82,7 @@ private:
     bool m_auto_restart = false;
     size_t m_auto_restart_times = 3;
     std::string m_start_battle_task_name; // 单作业首次开战时编队页的开始按钮，区分普通、突袭、演习等方式
+    bool m_is_raid = false;               // 单作业是否需要在关卡页切换为突袭难度
     size_t m_run_count = 0;
     size_t m_subtasks_per_run = 0;
 };
