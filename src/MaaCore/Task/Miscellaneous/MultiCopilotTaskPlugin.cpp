@@ -49,7 +49,8 @@ bool asst::MultiCopilotTaskPlugin::_run()
     }
 
     // 外部以该消息作为新作业开始的标志，重开同一作业时不重复发送
-    if (!std::exchange(m_is_retrying, false)) {
+    const bool is_retrying = std::exchange(m_is_retrying, false);
+    if (!is_retrying) {
         json::value info = basic_info_with_what("CopilotListLoadTaskFileSuccess");
         info["details"]["stage_name"] = Copilot.get_stage_name();
         info["details"]["file_name"] = std::move(file_name);
@@ -57,8 +58,13 @@ bool asst::MultiCopilotTaskPlugin::_run()
         callback(AsstMsg::SubTaskExtraInfo, info);
     }
 
-    bool ret = true;
-    for (int i = 0; i < m_max_retry; ++i) {
+    bool ret = false;
+    if (is_retrying) {
+        // 重开时一般仍停留在当前关卡的介绍页，确认后不再导航；模板导航无法识别突袭难度的介绍页
+        const auto image = ctrler()->get_image();
+        ret = is_stage_detail_opened(image) && confirm_stage_name(image, config.nav_name);
+    }
+    for (int i = 0; !ret && i < m_max_retry; ++i) {
         ret = navigate_to_stage(config.nav_name);
         sleep(Config.get_options().task_delay);
         if (ret) {
