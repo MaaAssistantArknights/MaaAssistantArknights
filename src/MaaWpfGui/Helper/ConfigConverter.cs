@@ -56,7 +56,7 @@ public class ConfigConverter
     private static bool _hasBackupOldConfig = false;
 
     // 读取配置文件遇到瞬态占用（本进程防抖保存、实时防护扫描、同步软件）时的退避重试间隔
-    private static readonly int[] _readRetryDelaysMs = [500, 1000, 2000, 4000, 8000];
+    private static readonly int[] _readRetryDelaysMs = [200, 400, 800, 1600];
 
     public static bool ConvertConfig()
     {
@@ -73,6 +73,12 @@ public class ConfigConverter
         }
 
         var root = ParseJsonFile(_configurationNewFile);
+
+        // 新配置存在但读取/解析失败时，跳过全部迁移，避免旧键已删而新值未落盘
+        if (root is null && File.Exists(_configurationNewFile))
+        {
+            return false;
+        }
 
         bool ret = true;
         JObject? configurations = root?["Configurations"] as JObject;
@@ -1219,7 +1225,7 @@ public class ConfigConverter
 
         // 文件读取原先在 try/catch 之外：启动期若与本进程防抖保存（OnStart 消费更新结果会先改动配置并调度保存）
         // 或外部占用（实时防护扫描、同步软件）重叠，IOException 直接外抛为未处理异常，卡在启动错误页（#19443）。
-        // 改为退避重试，最终失败仅记日志返回 null，调用方跳过本次迁移检查，下次启动自动重试，无数据丢失。
+        // 改为退避重试，最终失败仅记日志返回 null，调用方跳过本次迁移检查，下次启动自动重试。
         string? str;
         for (var attempt = 0; ; attempt++)
         {

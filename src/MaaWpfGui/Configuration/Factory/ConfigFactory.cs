@@ -66,6 +66,22 @@ public static class ConfigFactory
     private static readonly List<string> _brokenConfigs = [];
 
     // TODO: 参考 ConfigurationHelper ，拆几个函数出来
+    // 短暂占用时重试；重试耗尽仍抛出，避免静默用空配置覆盖用户设置
+    private static string ReadAllTextWithRetry(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return File.ReadAllText(path);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < 5)
+            {
+                Thread.Sleep(200 * attempt);
+            }
+        }
+    }
+
     private static readonly Lazy<Root> _rootConfig = new(() => {
         lock (_lock)
         {
@@ -78,7 +94,7 @@ public static class ConfigFactory
             if (File.Exists(ConfigFile))
             {
                 // 文件读取放在解析异常捕获之外：文件被占用或无权限时直接抛出，避免静默重建空配置覆盖用户原有设置
-                string configJson = File.ReadAllText(ConfigFile);
+                string configJson = ReadAllTextWithRetry(ConfigFile);
                 try
                 {
                     parsed = JsonSerializer.Deserialize<Root>(configJson, _options);
@@ -98,7 +114,7 @@ public static class ConfigFactory
             if (parsed is null && File.Exists(_configBakFile))
             {
                 _logger.Information("trying to use backup file");
-                string bakJson = File.ReadAllText(_configBakFile);
+                string bakJson = ReadAllTextWithRetry(_configBakFile);
                 try
                 {
                     parsed = JsonSerializer.Deserialize<Root>(bakJson, _options);
