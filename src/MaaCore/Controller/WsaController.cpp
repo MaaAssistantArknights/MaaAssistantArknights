@@ -23,9 +23,9 @@ constexpr double kTargetAspect = 16.0 / 9.0;
 // 内容区（Android Task 的 w x h）比例偏离该容差即判定为非 16:9。
 // 0.005 对应 1280x720 上约 3.5px、2016x1134 上约 5.6px 的误差，足以避开取整噪声。
 constexpr double kAspectTolerance = 0.005;
-// 目标内容区：操作前强制回正时首选精确 1920x1080（放不下才等比下缩）
-constexpr int kPreferredContentWidth = 1920;
-constexpr int kPreferredContentHeight = 1080;
+// 目标内容区：需要自动回正时首选精确 1280x720（与 MAA 720p 处理分辨率一致，工作区放不下才等比下缩）
+constexpr int kPreferredContentWidth = 1280;
+constexpr int kPreferredContentHeight = 720;
 // 自动校正后的最小内容区（与 ControlScaleProxy 的最低要求一致）
 constexpr int kMinContentWidth = 1280;
 constexpr int kMinContentHeight = 720;
@@ -45,8 +45,8 @@ int dip_to_px(int dip, HWND hwnd, int client_h)
 }
 
 // 取一个严格 16:9、宽为 16 的整数倍（因此高也一定是整数）、且不超过给定上限的目标内容区尺寸。
-// 首选精确 1920x1080（只要工作区扣掉边框/标题栏后放得下）；放不下时才等比下缩到
-// ｢能放下的最大 16 倍数 16:9｣，并尽量不低于 1280x720。
+// 首选精确 1280x720（只要工作区扣掉边框/标题栏后放得下）；放不下时才等比下缩到
+// ｢能放下的最大 16 倍数 16:9｣。
 std::pair<int, int> plan_content_16x9(int max_w, int max_h)
 {
     if (max_w >= kPreferredContentWidth && max_h >= kPreferredContentHeight) {
@@ -91,6 +91,8 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
     // 触控程序是否已经 push/chmod 过，由 install/probe 决定；清除后避免用旧连接的模板起后端
     m_minitouch_available = false;
     m_minitouch_installed = false;
+    m_minitouch_bin_installed = false;
+    m_maatouch_bin_installed = false;
     m_adb.call_minitouch.clear();
     m_adb.call_maatouch.clear();
 
@@ -105,9 +107,18 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
         return false;
     }
 
-    // 连接时先把 WSA 窗口收敛到标准 16:9（并首选精确 1920x1080），再缓存 ｢真实画面｣ 尺寸：
-    // ControlScaleProxy 是在 connect 之后立刻用 get_screen_res() 构造的，这一步必须发生在它之前。
-    ensure_content_16x9("connect", /*enforce_preferred=*/true);
+    // WsaExtras 窗口截图依赖 WsaController 的标题栏裁剪与 Task bounds 换算，仅在此处初始化，
+    // 避免基类 AdbController 在非 WsaExtras 触控模式下混用未裁剪截图。
+    if (config == "WSA") {
+        init_wsa_extras(m_conn_ctx.adb_cfg);
+        if (need_exit()) {
+            return false;
+        }
+    }
+
+    // 连接时若窗口非 16:9、处于最大化或低于 1280x720，先自动校正（默认目标 1280x720），
+    // 已是标准 16:9 且不低于 720p 的窗口保持用户原尺寸；随后缓存 ｢真实画面｣ 尺寸供 ControlScaleProxy 使用。
+    ensure_content_16x9("connect", /*enforce_preferred=*/false);
     update_wsa_metrics();
 
     // 触控后端统一优先走带 displayId 的补丁版 MaaTouch（Display #0 与 Display #N 均可直通 Android InputDispatcher，
@@ -363,17 +374,16 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
             << VAR(task_ratio) << VAR(inset_h) << VAR(metrics->nc_w) << VAR(metrics->nc_h) << VAR(metrics->dpi)
             << VAR(metrics->work_w) << VAR(metrics->work_h);
 
-    if (ratio_ok && one_to_one) {
-        // 已经是严格 16:9：
-        //   运行期 / 操作前（enforce_preferred = false）-> 零动作直接返回，绝不拖慢战斗部署；
-        //   连接期（enforce_preferred = true）-> 还要看要不要一次性收敛到首选 1920x1080。
+    const bool size_ok = task_w >= kMinContentWidth && task_h >= kMinContentHeight;
+    if (ratio_ok && one_to_one && size_ok) {
+        // 已经是严格 16:9 且不低于 1280x720：默认保持用户原窗口尺寸，绝不打断或缩小高分屏窗口。
         const bool at_preferred = task_w == kPreferredContentWidth && task_h == kPreferredContentHeight;
         if (!enforce_preferred || at_preferred) {
-            LogInfo << "auto16x9 already standard 16:9, no action" << VAR(reason) << VAR(task_ratio)
-                    << VAR(enforce_preferred);
+            LogInfo << "auto16x9 already standard 16:9, no action" << VAR(reason) << VAR(task_w) << VAR(task_h)
+                    << VAR(task_ratio) << VAR(enforce_preferred);
             return true;
         }
-        LogInfo << "auto16x9 upgrade to preferred 1920x1080" << VAR(reason) << VAR(task_w) << VAR(task_h);
+        LogInfo << "auto16x9 adjust to preferred 1280x720" << VAR(reason) << VAR(task_w) << VAR(task_h);
     }
 
     const int max_client_w = metrics->work_w - metrics->nc_w;
@@ -383,7 +393,7 @@ bool WsaController::ensure_content_16x9(const std::string& reason, bool enforce_
         return false;
     }
 
-    // 首选精确 1920x1080；工作区放不下才按上限等比下缩（见 plan_content_16x9）
+    // 首选精确 1280x720；工作区放不下才按上限等比下缩（见 plan_content_16x9）
     const auto [target_w, target_h] = plan_content_16x9(max_client_w, max_client_h);
     if (target_w <= 0 || target_h <= 0) {
         LogWarn << "auto16x9 skip: cannot derive a valid 16:9 size";
@@ -530,7 +540,8 @@ void WsaController::maybe_auto_fix_aspect()
     const int task_w = m_cached_task_bounds->width();
     const int task_h = m_cached_task_bounds->height();
     const double ratio = static_cast<double>(task_w) / static_cast<double>(task_h);
-    if (std::fabs(ratio - kTargetAspect) <= kAspectTolerance) {
+    if (std::fabs(ratio - kTargetAspect) <= kAspectTolerance && task_w >= kMinContentWidth &&
+        task_h >= kMinContentHeight) {
         m_failed_aspect_attempts = 0;
         return;
     }
@@ -580,6 +591,7 @@ void WsaController::ensure_aspect_before_input(const char* reason)
     const auto win_rect = m_wsa_extras.window_rect();
     const bool rect_unchanged = win_rect && m_last_win32_rect && *win_rect == *m_last_win32_rect;
     if (rect_unchanged && m_cached_task_bounds && m_cached_task_bounds->height() > 0 &&
+        m_cached_task_bounds->width() >= kMinContentWidth && m_cached_task_bounds->height() >= kMinContentHeight &&
         std::fabs(
             static_cast<double>(m_cached_task_bounds->width()) / static_cast<double>(m_cached_task_bounds->height()) -
             kTargetAspect) <= kAspectTolerance) {
@@ -609,8 +621,9 @@ void WsaController::ensure_aspect_before_input(const char* reason)
     const int task_w = m_cached_task_bounds->width();
     const int task_h = m_cached_task_bounds->height();
     const double ratio = static_cast<double>(task_w) / static_cast<double>(task_h);
-    if (std::fabs(ratio - kTargetAspect) <= kAspectTolerance) {
-        // 只是被拖动/缩放过，比例仍然是 16:9：不折腾窗口，缓存已刷新，下次操作回到快路径
+    if (std::fabs(ratio - kTargetAspect) <= kAspectTolerance && task_w >= kMinContentWidth &&
+        task_h >= kMinContentHeight) {
+        // 只是被拖动/缩放过，比例仍然是 16:9 且不低于 720p：不折腾窗口，缓存已刷新，下次操作回到快路径
         return;
     }
 
@@ -625,10 +638,10 @@ void WsaController::ensure_aspect_before_input(const char* reason)
         return;
     }
 
-    // 非 16:9：绕过 5s 运行期冷却，立即强制回正到标准 16:9（首选精确 1920x1080）
+    // 非 16:9 或低于 720p：绕过 5s 运行期冷却，立即强制回正到标准 16:9（默认目标 1280x720）
     LogInfo << "auto16x9 pre-input forced fix" << VAR(reason) << VAR(task_w) << VAR(task_h) << VAR(ratio)
             << VAR(client->first) << VAR(client->second);
-    const bool ok = ensure_content_16x9(reason, /*enforce_preferred=*/true);
+    const bool ok = ensure_content_16x9(reason, /*enforce_preferred=*/false);
     m_last_aspect_adjust = std::chrono::steady_clock::now();
     m_last_aspect_check = m_last_aspect_adjust;
     m_last_seen_client = { 0, 0 };
@@ -1148,8 +1161,8 @@ bool WsaController::adb_swipe_task_display(const Point& p1, const Point& p2, int
 
 bool WsaController::click(const Point& p)
 {
-    // 目标 3：任何操作之前先确认窗口是标准 16:9；不是就立即强制回正（首选 1920x1080）。
-    // 已经是 16:9 时这里只多一次 GetWindowRect，正常战斗部署零额外耗时。
+    // 任何操作之前先确认窗口是标准 16:9 且不低于 720p；不满足时立即强制回正（默认目标 1280x720）。
+    // 已满足时这里只多一次 GetWindowRect，正常战斗部署零额外耗时。
     const auto src_res = get_screen_res();
     ensure_aspect_before_input("click");
     const Point p_in = rebase_input_point(p, src_res);

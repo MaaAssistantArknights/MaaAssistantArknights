@@ -1602,11 +1602,6 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
     else if (config == "ModAVD") {
         init_modavd_extras(adb_cfg, address);
     }
-#ifdef _WIN32
-    else if (config == "WSA") {
-        init_wsa_extras(adb_cfg);
-    }
-#endif
     else if (config == "ARPS") {
         init_arps(adb_cfg);
     }

@@ -53,10 +53,12 @@ protected:
 
     bool probe_minitouch();
 
-    // 只做资源探测（push + chmod，minitouch 与 maatouch 两个程序都放好），**不启动任何进程**。
+    // 按当前 m_use_maa_touch 仅推送并授权对应触控后端，不启动任何进程。
     // 冷连时 WSA 窗口还没出现、Task 落在哪个 Display 上未知；这时起后端只会在 Display 0
     // 起一个错屏的进程，等首击再热切换，白白吃掉一次 interactive_shell。
     bool install_touch_backend();
+    bool install_minitouch_binary();
+    bool install_maatouch_binary();
 
     // 触控后端（minitouch / MaaTouch）启动时追加的命令行参数，子类可覆盖。
     // 例：WSA 的 freeform Task 跑在 Display #N 上时，minitouch 写的 virtual_touchscreen
@@ -89,8 +91,10 @@ protected:
     virtual void clear_info() noexcept override;
 
     bool m_minitouch_available = false;
-    // 触控程序是否已经 push/chmod 到设备上（Display 归属未知时只有它，没有进程）
+    // 至少有一个触控后端已 push/chmod 到设备上（Display 归属未知时只有它，没有进程）
     bool m_minitouch_installed = false;
+    bool m_minitouch_bin_installed = false;
+    bool m_maatouch_bin_installed = false;
     bool m_use_maa_touch = false;
     bool m_swipe_with_pause_enabled = false;
     // 子类若已经把坐标换算成 ｢设备/Display 绝对像素｣（如 WsaController 按 Task bounds 换算），

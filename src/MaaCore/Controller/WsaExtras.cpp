@@ -832,10 +832,17 @@ bool WsaExtras::attach_hwnd(void* hwnd)
         const std::pair<int, int> size = ok ? std::make_pair(probe.cols, probe.rows) : std::make_pair(0, 0);
         LogInfo << "WsaExtras screencap probe" << VAR(method) << VAR(size.first) << VAR(size.second) << VAR(client_w)
                 << VAR(client_h);
+        if (!ok) {
+            m_loader->destroy(candidate);
+            continue;
+        }
 
         const bool exact =
             (size.first == client_w && size.second == client_h) || (size.first == ex_w && size.second == ex_h);
         if (exact) {
+            if (handle) {
+                m_loader->destroy(handle);
+            }
             handle = candidate;
             chosen = method;
             chosen_size = size;

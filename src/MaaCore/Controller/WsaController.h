@@ -133,9 +133,9 @@ private:
     // 连接时校正窗口：把 Android Task 与 Windows 客户区一起调成 16:9，并缓存有效画面尺寸
     void update_wsa_metrics();
 
-    // 自动 16:9 校正：检测内容区（Task w x h）比例，必要时把 WSA 窗口整体改成标准 16:9。
-    // enforce_preferred = true 时（连接期 / 操作前强制回正）即使已经是 16:9，也继续收敛到
-    // 首选精确 1920x1080（放不下才按工作区等比下缩）。
+    // 自动 16:9 校正：检测内容区（Task w x h）比例与最小尺寸，仅在非 16:9、最大化或低于 1280x720 时
+    // 自动把 WSA 窗口调整为标准 16:9（默认目标 1280x720，工作区放不下才等比下缩）；
+    // 已经是标准 16:9 且不低于 1280x720 的窗口保持原尺寸不变（除非 enforce_preferred = true）。
     // 返回 true 表示调整后已达标（或本来就不需要调整）。
     bool ensure_content_16x9(const std::string& reason, bool enforce_preferred = false);
     // 操作前强制回正：click()/swipe()/inject_input_event()（首指按下）之前调用。
