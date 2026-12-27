@@ -1,5 +1,7 @@
 #include "SSSBattleProcessTask.h"
 
+#include <algorithm>
+
 #include "Config/GeneralConfig.h"
 #include "Config/Miscellaneous/BattleDataConfig.h"
 #include "Config/Miscellaneous/SSSCopilotConfig.h"
@@ -501,16 +503,71 @@ bool asst::SSSBattleProcessTask::draw_card(bool with_retry, const cv::Mat& reusa
 {
     cv::Mat image = reusable.empty() ? ctrler()->get_image() : reusable;
 
-    ProcessTask task(*this, { "SSSDrawCard" });
+    // 先识别 ｢调配干员｣ 文字区分进度未满（无文字）；有文字时再由 SSSDrawCard 的颜色匹配区分橙色可点击与灰色不可点击
+    ProcessTask task(*this, { "SSSDrawCardText" });
     if (!with_retry) {
         task.set_task_delay(0).set_retry_times(0);
     }
     task.set_reusable_image(image);
-    const bool ret = task.run();
-    if (ret) {
-        mark_deployment_check_cooldown();
+    if (!task.run()) {
+        return false;
     }
-    return ret;
+
+    // 点击后若仍处于有文字且橙色高亮可点击就继续点击，直到进入无文字或文字存在但按钮变灰无法点击，
+    while (!need_exit()) {
+        const auto deadline = std::chrono::steady_clock::now() + DrawCardConsumeCheckTimeout;
+        while (!need_exit()) {
+            const cv::Mat current = ctrler()->get_image();
+            if (!detect_draw_card_text(current)) {
+                LogInfo << __FUNCTION__ << "| draw card finished: points not enough";
+                mark_deployment_check_cooldown();
+                return true;
+            }
+            if (!detect_draw_card_active(current)) {
+                LogInfo << __FUNCTION__ << "| draw card finished: button disabled or deployment area crowded";
+                mark_deployment_check_cooldown();
+                return true;
+            }
+            if (std::chrono::steady_clock::now() >= deadline) {
+                break;
+            }
+            if (!sleep(static_cast<unsigned>(DrawCardConsumeCheckInterval.count()))) {
+                return true;
+            }
+        }
+        if (need_exit()) {
+            return true;
+        }
+
+        // 界面刷新后仍可点击，继续抽卡
+        LogInfo << __FUNCTION__ << "| draw card still clickable, click again";
+        const cv::Mat current = ctrler()->get_image();
+        if (!ProcessTask(*this, { "SSSDrawCard" })
+                 .set_reusable_image(current)
+                 .set_task_delay(0)
+                 .set_retry_times(0)
+                 .run()) {
+            LogWarn << __FUNCTION__ << "| failed to click draw card again, retry";
+        }
+    }
+
+    return true;
+}
+
+bool asst::SSSBattleProcessTask::detect_draw_card_text(const cv::Mat& image) const
+{
+    OCRer analyzer(image);
+    analyzer.set_task_info("SSSDrawCardText");
+    return analyzer.analyze().has_value();
+}
+
+bool asst::SSSBattleProcessTask::detect_draw_card_active(const cv::Mat& image)
+{
+    return ProcessTask(*this, { "SSSDrawCardActive" })
+        .set_reusable_image(image)
+        .set_task_delay(0)
+        .set_retry_times(0)
+        .run();
 }
 
 bool asst::SSSBattleProcessTask::deploy_oper_and_update_deployment(

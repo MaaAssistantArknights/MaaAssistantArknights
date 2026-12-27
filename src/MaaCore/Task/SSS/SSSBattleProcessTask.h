@@ -34,6 +34,8 @@ protected:
     bool check_and_do_strategy(const cv::Mat& reusable = cv::Mat());
     bool check_if_start_over(const battle::copilot::Action& action);
     bool draw_card(bool with_retry = true, const cv::Mat& reusable = cv::Mat());
+    bool detect_draw_card_text(const cv::Mat& image) const;
+    bool detect_draw_card_active(const cv::Mat& image);
     bool check_and_get_drops(const cv::Mat& reusable = cv::Mat());
     bool deploy_oper_and_update_deployment(
         battle::Role role,
@@ -43,6 +45,8 @@ protected:
     void mark_deployment_check_cooldown();
 
     static constexpr auto DeploymentCheckCooldown = std::chrono::milliseconds(500);
+    static constexpr auto DrawCardConsumeCheckInterval = std::chrono::milliseconds(100);
+    static constexpr auto DrawCardConsumeCheckTimeout = std::chrono::milliseconds(1000);
     std::chrono::steady_clock::time_point m_deployment_check_cooldown_until {};
 
     battle::sss::CombatData m_sss_combat_data;

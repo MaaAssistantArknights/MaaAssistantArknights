@@ -5583,8 +5583,17 @@
         "action": "ClickSelf",
         "roi": [1060, 440, 120, 120]
     },
-    "SSSDrawCard": {
-        "action": "ClickSelf",
+    "SSSDrawCardText": {
+        "Doc": "保全派驻战斗中进度满时出现 ｢调配干员｣ 文字；进度未满时无此文字",
+        "algorithm": "OcrDetect",
+        "text": ["调配干员"],
+        "roi": [1150, 445, 130, 35],
+        "action": "DoNothing",
+        "next": ["SSSDrawCard"]
+    },
+    "SSSDrawCardActive": {
+        "Doc": "保全派驻战斗中 ｢调配干员｣ 按钮橙色高亮可点击状态；进度满但待部署区拥挤时按钮变灰",
+        "template": "SSSDrawCard.png",
         "method": "HSVCount",
         "colorScales": [
             [
@@ -5593,7 +5602,14 @@
             ]
         ],
         "templThreshold": 0.8,
-        "roi": [1151, 319, 129, 157]
+        "roi": [1151, 319, 129, 157],
+        "action": "DoNothing"
+    },
+    "SSSDrawCard": {
+        "Doc": "仅在进度满且 ｢调配干员｣ 按钮橙色高亮、可点击时命中；进度未满无文字、待部署区拥挤变灰时不命中",
+        "baseTask": "SSSDrawCardActive",
+        "template": "SSSDrawCard.png",
+        "action": "ClickSelf"
     },
     "SSSSettlement": {
         "action": "ClickSelf",
