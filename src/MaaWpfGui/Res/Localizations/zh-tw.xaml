@@ -2347,18 +2347,20 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.RunFromHere">從此處執行</system:String>
     <system:String x:Key="TaskQueue.RunOnce">單次執行</system:String>
     <system:String x:Key="TaskQueue.Running">正在執行中……</system:String>
+    <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforePostActions">完成後動作前檢查電腦是否正在使用</system:String>
+    <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforePostActions.Tip" xml:space="preserve">開啟後，任務完成準備執行完成後動作前會偵測電腦是否正在使用：若正在使用或偵測失敗，將跳過返回主畫面、退出遊戲、PC 用戶端、退出模擬器、鎖定螢幕、睡眠、休眠、關機等動作，不改變目前電源狀態；僅保留關閉 MAA。&#10;僅勾選關閉 MAA 或未勾選任何上述動作時，不會額外偵測。&#10;鎖定螢幕視為未使用；關閉後恢復原有完成後動作邏輯，不再檢查電腦是否正在使用。</system:String>
+    <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart">定時啟動前檢查電腦是否正在使用</system:String>
+    <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart.Tip" xml:space="preserve">開啟後，定時啟動前會偵測電腦是否正在使用：最近有鍵盤或滑鼠活動（未達到閒置判定閾值），或前景正在執行非 MAA、非模擬器的全螢幕應用程式時，將整輪跳過定時啟動，不顯示視窗、不停止目前任務、不啟動本輪任務。&#10;強制定時啟動倒數結束後也會再次偵測；鎖定螢幕視為未使用，偵測失敗時按使用中處理。&#10;關閉後，定時啟動不再檢查電腦是否正在使用；完成後動作仍由各自的開關決定是否檢查。</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart">強制定時啟動</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart.Tip">停止目前任務，重新啟動遊戲並開始新任務</system:String>
     <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes">閒置判定閾值（分鐘）</system:String>
-    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes.Tip" xml:space="preserve">最近一次鍵盤或滑鼠操作後，需經過該時長才視為閒置；可設定 1 至 60 分鐘。&#10;鎖定螢幕狀態視為未使用。</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes.Tip" xml:space="preserve">最近一次鍵盤或滑鼠操作後，需經過該時長才視為閒置；可設定 1 至 60 分鐘。&#10;此閾值同時用於定時啟動前和完成後動作前的檢查；兩項檢查均關閉時不顯示。&#10;鎖定螢幕視為未使用。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Content">定時 {0} 預計於 {1}（{2} 分鐘後）開始執行，請留意遊戲登入狀態。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Title">定時任務即將執行</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotificationMinutes">提前時間（分鐘）</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart">定時執行前傳送系統通知</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart.Tip" xml:space="preserve">依提前時間傳送系統通知。&#10;外部推播可在 ｢{key=Settings.Title} - {key=Settings.Notification.Title} - {key=ExternalNotification.Title}｣ 中單獨開啟，兩者共用提前時間。</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifySharedTime.Tip">外部推播與系統通知共用此提前時間。</system:String>
-    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle">僅在電腦閒置時執行</system:String>
-    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle.Tip" xml:space="preserve">開啟後，定時啟動前會偵測電腦是否正在使用：最近有鍵盤或滑鼠活動（未達到下方的閒置判定閾值），或前景正在執行非 MAA、非模擬器的全螢幕應用程式時，將整輪跳過定時啟動，不顯示視窗、不停止目前任務、不啟動本輪任務。&#10;任務完成後若電腦正在使用，也會跳過返回主畫面、關閉模擬器/遊戲、鎖定螢幕、睡眠、休眠、關機等動作，僅保留關閉 MAA。&#10;鎖定螢幕狀態視為未使用；偵測失敗時按使用中處理。&#10;關閉後恢復原有行為。</system:String>
     <system:String x:Key="TaskQueue.Schedule.ReminderIntervalMinutes">通知間隔時間（分鐘）</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp">定時啟動前嘗試喚醒電腦並啟動 MAA</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp.Tip" xml:space="preserve">該功能透過在 Windows 工作排程器中註冊排程工作實現，在每個啟用的定時項前 5 分鐘嘗試喚醒電腦並啟動 MAA，由定時啟動邏輯接管。&#10;喚醒啟動時將跳過 ｢{key=Settings.Startup.Title}｣ 中的啟動自動執行項（如{key=Settings.Startup.RunTaskAfterLaunch}、{key=Settings.Startup.OpenEmulatorAfterLaunch}）。&#10;MAA 退出後排程工作仍會保留，關閉本開關時刪除。&#10;任務開始後的長時間執行不再由本功能保持喚醒，若任務耗時較長，建議在 ｢{key=Settings.Game.Title}｣ 中開啟 ｢{key=Settings.Game.BlockSleep}｣，避免任務執行期間系統睡眠。&#10;休眠狀態的定時喚醒依賴裝置韌體支援，部分裝置僅支援從睡眠喚醒。</system:String>

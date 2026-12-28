@@ -2349,18 +2349,20 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.RunFromHere">ここから実行</system:String>
     <system:String x:Key="TaskQueue.RunOnce">1回実行</system:String>
     <system:String x:Key="TaskQueue.Running">動作中……</system:String>
+    <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforePostActions">完了後の動作前に PC が使用中かどうかを確認</system:String>
+    <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforePostActions.Tip" xml:space="preserve">有効にすると、タスク完了後に完了後の動作を実行する前に PC が使用中かどうかを検出します：使用中または検出に失敗した場合は、ホーム画面への戻り、ゲームの終了、PC クライアントの終了、エミュレーターの終了、画面のロック、スリープ、休止状態、シャットダウンなどの動作をスキップし、現在の電源状態を変更しません。MAA の終了のみ実行します。&#10;MAA の終了のみを選択した場合、または上記の動作を何も選択していない場合は、追加の検出を行いません。&#10;画面ロック中は未使用として扱います。オフにすると、完了後の動作は元のロジックに戻り、PC が使用中かどうかの確認を行いなくなります。</system:String>
+    <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart">スケジュール起動前に PC が使用中かどうかを確認</system:String>
+    <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart.Tip" xml:space="preserve">有効にすると、スケジュール起動の前に PC が使用中かどうかを検出します：アイドルしきい値に達する前にキーボードまたはマウスの操作があった場合、または MAA やエミュレーター以外の全画面アプリが前景で実行中の場合は、ウィンドウの表示、実行中タスクの停止、今回のタスクの開始を行わず、スケジュール起動を丸ごとスキップします。&#10;強制的なタイミングでの起動カウントダウン終了後にも再度検出します。画面ロック中は未使用として扱い、検出に失敗した場合は使用中として扱います。&#10;オフにすると、スケジュール起動では PC が使用中かどうかを確認しなくなります。完了後の動作については、それぞれのスイッチに従って確認します。</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart">強制的なタイミングで起動</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart.Tip">現在のタスクを停止して、ゲームを再起動し、新しいタスクを開始します</system:String>
     <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes">アイドル判定しきい値（分）</system:String>
-    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes.Tip" xml:space="preserve">最後のキーボードまたはマウス操作からこの時間が経過するとアイドルとみなします。1 から 60 分の範囲で設定できます。&#10;画面ロック中は未使用として扱います。</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes.Tip" xml:space="preserve">最後のキーボードまたはマウス操作からこの時間が経過するとアイドルとみなします。1 から 60 分の範囲で設定できます。&#10;このしきい値はスケジュール起動前と完了後の動作前の確認で共通です。両方の確認をオフにすると表示されません。&#10;画面ロック中は未使用として扱います。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Content">タイマー {0} は {1}（{2} 分後）に実行開始予定です。ゲームのログイン状態にご注意ください。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Title">まもなく定時タスクを実行します</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotificationMinutes">通知するタイミング（分前）</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart">定時実行前にシステム通知を送信</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart.Tip" xml:space="preserve">設定したタイミングでシステム通知を送信します。&#10;外部通知は ｢{key=Settings.Title} - {key=Settings.Notification.Title} - {key=ExternalNotification.Title}｣ で個別に有効にでき、通知するタイミングは共通です。</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifySharedTime.Tip">外部通知はこの事前通知時間を共有します。</system:String>
-    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle">PC がアイドルの場合のみ実行</system:String>
-    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle.Tip" xml:space="preserve">有効にすると、スケジュール起動の前に PC が使用中かどうかを検出します：アイドルしきい値に達する前にキーボードまたはマウスの操作があった場合、または MAA やエミュレーター以外の全画面アプリが前景で実行中の場合は、ウィンドウの表示、実行中タスクの停止、今回のタスクの開始を行わず、スケジュール起動を丸ごとスキップします。&#10;タスク完了時に PC が使用中の場合は、ホーム画面への戻り、エミュレーター/ゲームの終了、画面のロック、スリープ、休止状態、シャットダウンなど PC の状態を変える操作もスキップし、MAA の終了のみ実行します。&#10;画面ロック中は未使用として扱い、検出に失敗した場合は使用中として扱います。&#10;オフにすると元の動作に戻ります。</system:String>
     <system:String x:Key="TaskQueue.Schedule.ReminderIntervalMinutes">リマインダー間隔時間（分）</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp">スケジュール起動前にコンピュータのスリープ解除と MAA の起動を試みる</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp.Tip" xml:space="preserve">この機能は Windows タスクスケジューラにタスクを登録し、有効化された各タイマーの 5 分前にコンピュータのスリープ解除と MAA の起動を試みます。その後はアプリ内の定時起動ロジックに引き継がれます。&#10;スリープ解除による起動時は、｢{key=Settings.Startup.Title}｣ の起動時自動実行項目（{key=Settings.Startup.RunTaskAfterLaunch}、{key=Settings.Startup.OpenEmulatorAfterLaunch}など）はスキップされます。&#10;MAA 終了後もタスクは保持され、このスイッチをオフにすると削除されます。&#10;タスク開始後の長時間実行はこの機能では保持されないため、実行時間が長いタスクでは、タスク実行中にシステムがスリープしないよう ｢{key=Settings.Game.Title}｣ の ｢{key=Settings.Game.BlockSleep}｣ を有効にすることをおすすめします。&#10;休止状態からのスリープ解除はデバイスのファームウェア対応に依存し、一部のデバイスはスリープからの解除のみに対応しています。</system:String>

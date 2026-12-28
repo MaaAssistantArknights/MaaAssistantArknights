@@ -158,20 +158,33 @@ public class TimerSettingsUserControlModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether to run scheduled tasks and post actions only when the computer is idle.
+    /// Gets or sets a value indicating whether to check whether the computer is in use before scheduled starts.
     /// </summary>
-    public bool OnlyRunWhenIdle
+    public bool CheckComputerUsageBeforeScheduledStart
     {
-        get => TimerSettingsSource.OnlyRunWhenIdle;
+        get => TimerSettingsSource.CheckComputerUsageBeforeScheduledStart;
         set
         {
-            TimerSettingsSource.OnlyRunWhenIdle = value;
+            TimerSettingsSource.CheckComputerUsageBeforeScheduledStart = value;
             NotifyOfPropertyChange();
         }
     }
 
     /// <summary>
-    /// Gets or sets the idle threshold in minutes.
+    /// Gets or sets a value indicating whether to check whether the computer is in use before post actions.
+    /// </summary>
+    public bool CheckComputerUsageBeforePostActions
+    {
+        get => TimerSettingsSource.CheckComputerUsageBeforePostActions;
+        set
+        {
+            TimerSettingsSource.CheckComputerUsageBeforePostActions = value;
+            NotifyOfPropertyChange();
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the idle threshold in minutes shared by computer usage checks.
     /// </summary>
     public int IdleThresholdMinutes
     {

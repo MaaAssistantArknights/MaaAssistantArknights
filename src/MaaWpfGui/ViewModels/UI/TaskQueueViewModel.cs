@@ -560,7 +560,7 @@ public class TaskQueueViewModel : Screen
         if (hasDisruptiveActions)
         {
             ComputerUsageDecision usage = await ComputerUsageDetector.Instance.CheckAsync(
-                SettingsViewModel.TimerSettings.OnlyRunWhenIdle,
+                SettingsViewModel.TimerSettings.CheckComputerUsageBeforePostActions,
                 SettingsViewModel.TimerSettings.IdleThresholdMinutes);
             if (usage.ShouldIntercept)
             {
@@ -1291,7 +1291,7 @@ public class TaskQueueViewModel : Screen
     private async Task<bool> ShouldSkipScheduledStartAsync(int configIndex)
     {
         ComputerUsageDecision usage = await ComputerUsageDetector.Instance.CheckAsync(
-            SettingsViewModel.TimerSettings.OnlyRunWhenIdle,
+            SettingsViewModel.TimerSettings.CheckComputerUsageBeforeScheduledStart,
             SettingsViewModel.TimerSettings.IdleThresholdMinutes);
         if (!usage.ShouldIntercept)
         {

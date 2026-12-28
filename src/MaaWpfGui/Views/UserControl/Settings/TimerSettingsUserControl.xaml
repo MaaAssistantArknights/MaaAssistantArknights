@@ -34,6 +34,8 @@
                 <RowDefinition />
                 <RowDefinition />
                 <RowDefinition />
+                <RowDefinition />
+                <RowDefinition />
             </Grid.RowDefinitions>
             <StackPanel
                 Margin="10,5"
@@ -102,9 +104,29 @@
                 Orientation="Horizontal">
                 <CheckBox
                     VerticalContentAlignment="Center"
-                    Content="{DynamicResource TaskQueue.Schedule.OnlyRunWhenIdle}"
-                    IsChecked="{Binding OnlyRunWhenIdle}" />
-                <controls:TooltipBlock VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.Schedule.OnlyRunWhenIdle.Tip}" />
+                    Content="{DynamicResource TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart}"
+                    IsChecked="{Binding CheckComputerUsageBeforeScheduledStart}" />
+                <controls:TooltipBlock VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart.Tip}" />
+            </StackPanel>
+
+            <StackPanel
+                Grid.Row="4"
+                Margin="10,5"
+                HorizontalAlignment="Center"
+                Orientation="Horizontal">
+                <CheckBox
+                    VerticalContentAlignment="Center"
+                    Content="{DynamicResource TaskQueue.Schedule.CheckComputerUsageBeforePostActions}"
+                    IsChecked="{Binding CheckComputerUsageBeforePostActions}" />
+                <controls:TooltipBlock VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.Schedule.CheckComputerUsageBeforePostActions.Tip}" />
+            </StackPanel>
+
+            <StackPanel
+                Grid.Row="5"
+                Margin="10,5"
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Visibility="{c:Binding 'CheckComputerUsageBeforeScheduledStart || CheckComputerUsageBeforePostActions'}">
                 <hc:NumericUpDown
                     Height="30"
                     Margin="10,-10,0,-10"
@@ -114,16 +136,14 @@
                     InputMethod.IsInputMethodEnabled="False"
                     Maximum="60"
                     Minimum="1"
-                    Visibility="{c:Binding OnlyRunWhenIdle}"
                     Value="{Binding IdleThresholdMinutes}" />
                 <controls:TooltipBlock
                     VerticalAlignment="Center"
-                    TooltipText="{DynamicResource TaskQueue.Schedule.IdleThresholdMinutes.Tip}"
-                    Visibility="{c:Binding OnlyRunWhenIdle}" />
+                    TooltipText="{DynamicResource TaskQueue.Schedule.IdleThresholdMinutes.Tip}" />
             </StackPanel>
 
             <StackPanel
-                Grid.Row="4"
+                Grid.Row="6"
                 Margin="10,5"
                 HorizontalAlignment="Center"
                 Orientation="Horizontal">
