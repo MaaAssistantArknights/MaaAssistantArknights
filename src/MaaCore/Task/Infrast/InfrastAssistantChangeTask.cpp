@@ -18,11 +18,21 @@ bool asst::InfrastAssistantChangeTask::_run()
         return false;
     }
 
+    bool pin_unchecked = true;
     for (int i = 1; i <= 5; ++i) {
         const std::string entry_task = "InfrastAssistantChangeEntry" + std::to_string(i);
         const bool entry_result = ProcessTask(*this, { entry_task }).set_retry_times(ProcessRetryTimes).run();
         if (need_exit() || !entry_result) {
             break;
+        }
+
+        if (pin_unchecked) {
+            pin_unchecked = false;
+            ProcessTask(
+                *this,
+                { "BattleQuickFormationFilter-PinActivated", "BattleQuickFormationFilter-PinUnactivated" })
+                .set_retry_times(3)
+                .run();
         }
 
         if (!ProcessTask(*this, { "InfrastAssistantChangeOperator7" }).set_retry_times(ProcessRetryTimes).run() ||
