@@ -18,15 +18,11 @@ using System.Windows.Media;
 namespace MaaWpfGui.Helper;
 
 /// <summary>
-/// 根据提取到的主色，通过 HSL 线性计算生成 Material You 风格的主题色板。
+/// 根据提取到的主色，通过 HSL 与 WCAG 相对亮度计算生成 Material You 风格的主题色板。
 /// <para>
-/// 设计理念：从背景图提取一个主色后，以 5 组 ｢色调（色相+饱和度）｣ 为基准，
-/// 在亮度 0~1 之间实时取色。文字与背景之间亮度差 ≥ TextContrastDistance (0.80)，
-/// 主色与背景之间亮度差 ≥ PrimaryContrastDistance (0.40)。
-/// 深色模式与浅色模式只是亮度方向翻转：浅色模式背景亮(L高)、文字暗(L低)；
-/// 深色模式背景暗(L低)、文字亮(L高)。
+/// 背景体系与文字色沿明暗方向分配明度；主色系（<c>PrimaryBrush</c> / <c>DarkPrimaryBrush</c>）
+/// 按 WCAG 相对亮度约束上界，保证其上的亮色图标与文字（<c>TextIconBrush</c>）在任意色相与背景不透明度下均保持清晰对比度。
 /// </para>
-/// <para>因为是实时计算的，所以不需要预生成 5×12 的离散调色盘，直接计算即可。</para>
 /// </summary>
 public static class MonetPaletteHelper
 {
@@ -87,15 +83,30 @@ public static class MonetPaletteHelper
     private const byte Alpha50 = 0x7F; // 50%
     private const byte Alpha75 = 0xBF; // 75%
 
-    // ── 5 组色调（饱和度）基准 ──
+    // ── 色调（饱和度）基准 ──
 
     /// <summary>
-    /// 主色系固定饱和度，统一降饱和到 Material You 风格。
+    /// 无彩色判定阈值：低于该饱和度的中性灰壁纸保持原饱和度，避免被染出伪色相。
     /// </summary>
-    private const double PrimarySaturation = 0.36;
+    private const double NeutralSatThreshold = 0.08;
 
     /// <summary>
-    /// 背景体系（Region / MouseOver / Border）饱和度。
+    /// 主色饱和度占原始色饱和度的缩放比例，在中暗明度下维持清晰色彩感。
+    /// </summary>
+    private const double PrimarySatRatio = 0.72;
+
+    /// <summary>
+    /// 有彩色壁纸的主色饱和度下限。
+    /// </summary>
+    private const double PrimarySatMin = 0.42;
+
+    /// <summary>
+    /// 有彩色壁纸的主色饱和度上限。
+    /// </summary>
+    private const double PrimarySatMax = 0.56;
+
+    /// <summary>
+    /// 背景体系（Region / MouseOver / Border）饱和度上限。
     /// </summary>
     private const double BackgroundSaturation = 0.16;
 
@@ -111,11 +122,11 @@ public static class MonetPaletteHelper
     private const double TextSatMax = 0.18;
 
     /// <summary>
-    /// 文字色饱和度下限，保证至少能感知到色调。
+    /// 文字色饱和度下限，保证有彩色壁纸至少能感知到色调。
     /// </summary>
     private const double TextSatMin = 0.04;
 
-    // ── 对比距离 ──
+    // ── 对比度与相对亮度基准 ──
 
     /// <summary>
     /// 文字与有效背景之间要求的最小亮度差。
@@ -124,10 +135,25 @@ public static class MonetPaletteHelper
     private const double TextContrastDistance = 0.80;
 
     /// <summary>
-    /// 主色与有效背景之间要求的最小亮度差。
-    /// 主色是强调色，不需要像文字那么高的对比度。
+    /// 主色按钮与 <c>TextIconBrush</c> 之间的最小 WCAG 对比度（AA 级正文标准）。
     /// </summary>
-    private const double PrimaryContrastDistance = 0.40;
+    private const double MinOnPrimaryContrast = 4.5;
+
+    /// <summary>
+    /// 浅色主题 <c>TextIconBrush</c>（#FFFFFF）的相对亮度。
+    /// </summary>
+    private const double LightTextIconLuminance = 1.0;
+
+    /// <summary>
+    /// 深色主题在亮背景高不透明度下，主色的目标相对亮度下限。
+    /// 既拉开与较亮背景的明暗层次，又避免黄绿等色相过暗发褐。
+    /// </summary>
+    private const double DarkPrimaryHighBgTargetLuminance = 0.082;
+
+    /// <summary>
+    /// 浅色主题在暗背景高不透明度下，主色的目标相对亮度下限，避免按钮过黑。
+    /// </summary>
+    private const double LightPrimaryDarkBgTargetLuminance = 0.115;
 
     // ── 亮度锚点 ──
 
@@ -152,7 +178,7 @@ public static class MonetPaletteHelper
     private const double LightBorderL = 0.80;
 
     // 主色系辅助角色亮度
-    private const double DarkPrimaryVariantDelta = 0.15; // DarkPrimary 比 Primary 暗多少
+    private const double DarkPrimaryVariantDelta = 0.09; // DarkPrimary 比 Primary 暗多少
     private const double DarkLightPrimaryL = 0.10; // 深色模式 LightPrimary 亮度
     private const double LightLightPrimaryL = 0.85; // 浅色模式 LightPrimary 亮度
 
@@ -162,9 +188,10 @@ public static class MonetPaletteHelper
     private const double SecondaryTextMaxL = 0.85;
     private const double SecondaryTextMinL = 0.15;
 
-    // 主色亮度物理边界
-    private const double PrimaryMaxL = 0.90;
-    private const double PrimaryMinL = 0.10;
+    // 主色亮度搜索边界
+    private const double PrimaryMaxL = 0.72;
+    private const double PrimaryMinL = 0.18;
+    private const double DarkPrimaryMinL = 0.12;
 
     /// <summary>
     /// 背景图对文字层的有效穿透率。
@@ -179,6 +206,11 @@ public static class MonetPaletteHelper
     /// </para>
     /// </summary>
     private const double BgImageVisibility = 0.561;
+
+    /// <summary>
+    /// 深色主题 <c>TextIconBrush</c>（Dark.xaml 中为 #E6E6E6）的相对亮度。
+    /// </summary>
+    private static readonly double _darkTextIconLuminance = ComputeRelativeLuminance(Color.FromRgb(0xE6, 0xE6, 0xE6));
 
     /// <summary>
     /// 计算有效背景亮度。
@@ -210,13 +242,26 @@ public static class MonetPaletteHelper
     {
         var (hue, sat, baseL) = RgbToHsl(baseColor);
 
-        // 5 组色调：主色饱和度固定为 0.36（统一降饱和到 Material You 风格）
-        var primarySat = PrimarySaturation;
+        // 主色饱和度：保留无彩色灰阶，有彩色壁纸保持足够饱和度避免中暗明度发灰
+        var primarySat = sat < NeutralSatThreshold
+            ? sat
+            : Math.Clamp(sat * PrimarySatRatio, PrimarySatMin, PrimarySatMax);
+
+        // 背景与文字饱和度同样保留无彩色灰阶，避免黑白壁纸染出红色偏色
+        var bgSat = Math.Min(sat, BackgroundSaturation);
+        var textSat = sat < TextSatMin
+            ? sat
+            : Math.Clamp(sat * TextSatRatio, TextSatMin, TextSatMax);
+        var traceLogSat = sat < TextSatMin * 1.5
+            ? sat
+            : Math.Clamp(sat * TextSatRatio * 1.25, TextSatMin * 1.5, TextSatMax * 1.5);
 
         // 计算有效背景亮度（背景图透过两层 25% 蒙版影响文字层）
+        var bgAlpha = Math.Clamp(backgroundOpacity / 100.0, 0.0, 1.0);
+        var bgInfluence = BgImageVisibility * bgAlpha;
         var effectiveBgL = ComputeEffectiveBgL(baseL, isDark, backgroundOpacity);
 
-        // ── 从背景亮度推导各角色亮度 ──
+        // ── 从背景亮度推导文字角色亮度 ──
         var textL = isDark
             ? Math.Min(effectiveBgL + TextContrastDistance, TextMaxL)
             : Math.Max(effectiveBgL - TextContrastDistance, TextMinL);
@@ -224,31 +269,48 @@ public static class MonetPaletteHelper
             ? Math.Min(effectiveBgL + (TextContrastDistance * 0.7), SecondaryTextMaxL)
             : Math.Max(effectiveBgL - (TextContrastDistance * 0.7), SecondaryTextMinL);
 
-        var primaryL = isDark
-            ? Math.Min(effectiveBgL + PrimaryContrastDistance, PrimaryMaxL)
-            : Math.Max(effectiveBgL - PrimaryContrastDistance, PrimaryMinL);
-
         // 背景体系亮度
         var regionL = isDark ? DarkBgL : LightBgL;
         var secondaryRegionL = isDark ? DarkSecondaryRegionL : LightSecondaryRegionL;
         var mouseOverL = isDark ? DarkMouseOverL : LightMouseOverL;
         var borderL = isDark ? DarkBorderL : LightBorderL;
 
-        // 文字色饱和度：按原始色饱和度等比缩放，保留微弱色调
-        var textSat = Math.Clamp(sat * TextSatRatio, TextSatMin, TextSatMax);
+        // ── 生成背景体系颜色 ──
+        var region = HslToRgb(hue, bgSat, regionL);
+        var secondaryRegion = HslToRgb(hue, bgSat, secondaryRegionL);
+        var mouseOver = HslToRgb(hue, bgSat, mouseOverL);
+        var border = HslToRgb(hue, bgSat, borderL);
 
-        // ── 生成颜色 ──
-        var region = HslToRgb(hue, BackgroundSaturation, regionL);
-        var secondaryRegion = HslToRgb(hue, BackgroundSaturation, secondaryRegionL);
-        var mouseOver = HslToRgb(hue, BackgroundSaturation, mouseOverL);
-        var border = HslToRgb(hue, BackgroundSaturation, borderL);
+        // ── 按 WCAG 相对亮度生成主色系 ──
+        // 按钮与复选框在 PrimaryBrush 上固定绘制浅色 TextIconBrush，
+        // 必须由相对亮度上限约束而非线性叠加背景亮度，避免亮壁纸高不透明度下褪成灰白
+        var effectiveBgColor = LerpColor(region, baseColor, bgInfluence);
+        var effectiveBgLuminance = ComputeRelativeLuminance(effectiveBgColor);
+        var textIconLuminance = isDark ? _darkTextIconLuminance : LightTextIconLuminance;
+        var maxPrimaryLuminance = ((textIconLuminance + 0.05) / MinOnPrimaryContrast) - 0.05;
 
-        var primary = HslToRgb(hue, primarySat, primaryL);
-        var darkPrimary = HslToRgb(hue, primarySat, Math.Max(primaryL - DarkPrimaryVariantDelta, PrimaryMinL));
+        double targetPrimaryLuminance;
+        if (isDark)
+        {
+            // 背景变亮时平滑压低主色相对亮度，兼顾按钮轮廓区分与白字可读性
+            var brightBgFactor = Math.Clamp((effectiveBgLuminance - 0.04) / 0.18, 0.0, 1.0);
+            targetPrimaryLuminance = (maxPrimaryLuminance * (1.0 - brightBgFactor))
+                + (DarkPrimaryHighBgTargetLuminance * brightBgFactor);
+        }
+        else
+        {
+            // 浅色模式下背景被暗壁纸压暗时仅温和下调，不落入纯黑区间
+            var darkBgFactor = Math.Clamp((0.35 - effectiveBgLuminance) / 0.25, 0.0, 1.0);
+            targetPrimaryLuminance = (maxPrimaryLuminance * (1.0 - darkBgFactor))
+                + (LightPrimaryDarkBgTargetLuminance * darkBgFactor);
+        }
+
+        var (primary, primaryL) = FindColorForMaxLuminance(hue, primarySat, targetPrimaryLuminance);
+        var darkPrimary = HslToRgb(hue, primarySat, Math.Max(primaryL - DarkPrimaryVariantDelta, DarkPrimaryMinL));
         var lightPrimary = HslToRgb(hue, primarySat, isDark ? DarkLightPrimaryL : LightLightPrimaryL);
 
         var primaryText = HslToRgb(hue, textSat, textL);
-        var traceLog = HslToRgb(hue, Math.Clamp(sat * TextSatRatio * 1.25, TextSatMin * 1.5, TextSatMax * 1.5), secondaryTextL);
+        var traceLog = HslToRgb(hue, traceLogSat, secondaryTextL);
 
         var palette = new Dictionary<string, Color>
         {
@@ -278,6 +340,55 @@ public static class MonetPaletteHelper
         palette["MouseOverRegionBrushOpacity75"] = Color.FromArgb(Alpha75, mouseOver.R, mouseOver.G, mouseOver.B);
 
         return palette;
+    }
+
+    /// <summary>
+    /// 在指定色相与饱和度下，二分查找相对亮度不超过 <paramref name="maxLuminance"/> 的最亮颜色。
+    /// </summary>
+    private static (Color Color, double Lightness) FindColorForMaxLuminance(double hue, double saturation, double maxLuminance)
+    {
+        var lo = PrimaryMinL;
+        var hi = PrimaryMaxL;
+
+        // 16 轮二分步长 < 1e-5，远高于 8-bit 通道分辨率
+        for (var i = 0; i < 16; i++)
+        {
+            var mid = (lo + hi) * 0.5;
+            if (ComputeRelativeLuminance(HslToRgb(hue, saturation, mid)) <= maxLuminance)
+            {
+                lo = mid;
+            }
+            else
+            {
+                hi = mid;
+            }
+        }
+
+        return (HslToRgb(hue, saturation, lo), lo);
+    }
+
+    /// <summary>
+    /// 按 WCAG 2.1 定义计算 sRGB 颜色的相对亮度（0~1）。
+    /// </summary>
+    private static double ComputeRelativeLuminance(Color color)
+    {
+        return (0.2126 * LinearizeChannel(color.R))
+            + (0.7152 * LinearizeChannel(color.G))
+            + (0.0722 * LinearizeChannel(color.B));
+    }
+
+    private static double LinearizeChannel(byte channel)
+    {
+        var s = channel / 255.0;
+        return s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+    }
+
+    private static Color LerpColor(Color from, Color to, double t)
+    {
+        return Color.FromRgb(
+            (byte)Math.Clamp((int)Math.Round(from.R + ((to.R - from.R) * t)), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(from.G + ((to.G - from.G) * t)), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(from.B + ((to.B - from.B) * t)), 0, 255));
     }
 
     /// <summary>
@@ -332,7 +443,7 @@ public static class MonetPaletteHelper
     {
         if (s == 0)
         {
-            var gray = (byte)(l * 255);
+            var gray = (byte)Math.Clamp((int)Math.Round(l * 255), 0, 255);
             return Color.FromRgb(gray, gray, gray);
         }
 
@@ -353,8 +464,8 @@ public static class MonetPaletteHelper
 
         var m = l - (c / 2.0);
         return Color.FromRgb(
-            (byte)((r1 + m) * 255),
-            (byte)((g1 + m) * 255),
-            (byte)((b1 + m) * 255));
+            (byte)Math.Clamp((int)Math.Round((r1 + m) * 255), 0, 255),
+            (byte)Math.Clamp((int)Math.Round((g1 + m) * 255), 0, 255),
+            (byte)Math.Clamp((int)Math.Round((b1 + m) * 255), 0, 255));
     }
 }
