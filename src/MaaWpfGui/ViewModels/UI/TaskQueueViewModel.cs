@@ -139,6 +139,11 @@ public class TaskQueueViewModel : Screen
     public static DepotMaintainTaskUserControlModel DepotMaintainTask => DepotMaintainTaskUserControlModel.Instance;
 
     /// <summary>
+    /// Gets 加工站库存保持任务Model
+    /// </summary>
+    public static WorkshopMaintainTaskUserControlModel WorkshopMaintainTask => WorkshopMaintainTaskUserControlModel.Instance;
+
+    /// <summary>
     /// Gets 更换主题任务Model
     /// </summary>
     public static SwitchThemeTaskUserControlModel SwitchThemeTask => SwitchThemeTaskUserControlModel.Instance;
@@ -1792,6 +1797,7 @@ public class TaskQueueViewModel : Screen
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.Roguelike"), typeof(RoguelikeTask)),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.UserDataUpdate"), typeof(UserDataUpdateTask)),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.DepotMaintain"), typeof(DepotMaintainTask)),
+            new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.WorkshopMaintain"), typeof(WorkshopMaintainTask)),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.SwitchTheme"), typeof(SwitchThemeTask), introducedVersion: "6.19.0-beta.2"),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.Custom"), typeof(CustomTask), isDebugOnly: true),
         ]);
@@ -1811,6 +1817,7 @@ public class TaskQueueViewModel : Screen
                 nameof(RoguelikeTask) => LocalizationHelper.GetString("TaskQueue.Task.Roguelike"),
                 nameof(UserDataUpdateTask) => LocalizationHelper.GetString("TaskQueue.Task.UserDataUpdate"),
                 nameof(DepotMaintainTask) => LocalizationHelper.GetString("TaskQueue.Task.DepotMaintain"),
+                nameof(WorkshopMaintainTask) => LocalizationHelper.GetString("TaskQueue.Task.WorkshopMaintain"),
                 nameof(SwitchThemeTask) => LocalizationHelper.GetString("TaskQueue.Task.SwitchTheme"),
                 nameof(CustomTask) => LocalizationHelper.GetString("TaskQueue.Task.Custom"),
                 _ => item.Display,

@@ -27,6 +27,8 @@ The following cross-facility operator teams can be enabled as needed in the base
 
 In Normal Mode, the shift order is planned automatically by the algorithm (Dormitory → Power Plant → Office → Control Center → Factory → Trading Post → Reception Room → Recycling Station → Dormitory → Processing Station → Training Room → Assistant change) to support cross-facility combinations and morale-recovery interactions. The facility list only determines which facility types MAA processes; the order of the list does not take effect. To schedule shifts in a custom order, use the `Custom Base Mode`.
 
+To turn blue materials into purple/gold materials after the shift, add the [Workshop Maintain](./workshop-maintain.md) task to the task queue.
+
 ### Additional Notes
 
 - When `Drone Usage` is set to `Trading Post - LMD`, the `Shamare Group` will be prioritized.

@@ -57,6 +57,14 @@
     <SolidColorBrush x:Key="StageItemBrush.SkillBook2" Color="#858a60" />
     <SolidColorBrush x:Key="StageItemBrush.SkillBook3" Color="#4a8496" />
 
+    <!--  材料品质底色（0白/1绿/2蓝/3紫/4金/5红）  -->
+    <SolidColorBrush x:Key="ItemRarityBrush.0" Color="#e6e6e6" />
+    <SolidColorBrush x:Key="ItemRarityBrush.1" Color="#d8ecd8" />
+    <SolidColorBrush x:Key="ItemRarityBrush.2" Color="#d6e6f7" />
+    <SolidColorBrush x:Key="ItemRarityBrush.3" Color="#e6d8f2" />
+    <SolidColorBrush x:Key="ItemRarityBrush.4" Color="#f7edd0" />
+    <SolidColorBrush x:Key="ItemRarityBrush.5" Color="#f7d6d6" />
+
     <!--  MdXaml Brush  -->
     <SolidColorBrush x:Key="MdXamlBackground" Color="#ffffff" />
     <SolidColorBrush x:Key="MdXamlCodeBackground" Color="#f6f8fa" />

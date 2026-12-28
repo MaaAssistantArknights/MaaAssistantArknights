@@ -689,6 +689,12 @@
                                 Visibility="{c:Binding DataContext.TaskSettingVisibilities.DepotMaintain,
                                                        RelativeSource={RelativeSource Mode=FindAncestor,
                                                                                       AncestorType={x:Type UserControl}}}" />
+                            <taskQueue:WorkshopMaintainTaskUserControl
+                                DataContext="{Binding WorkshopMaintainTask}"
+                                IsEnabled="{Binding DataContext.Run.Idle, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type UserControl}}}"
+                                Visibility="{c:Binding DataContext.TaskSettingVisibilities.WorkshopMaintain,
+                                                       RelativeSource={RelativeSource Mode=FindAncestor,
+                                                                                      AncestorType={x:Type UserControl}}}" />
                             <taskQueue:SwitchThemeTaskUserControl
                                 DataContext="{Binding SwitchThemeTask}"
                                 IsEnabled="{Binding DataContext.Run.Idle, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type UserControl}}}"
