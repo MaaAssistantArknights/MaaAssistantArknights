@@ -863,6 +863,7 @@
     <system:String x:Key="Connection.Config.PC">明日方舟 PC 端（社区维护）</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">第二分辨率</system:String>
     <system:String x:Key="Connection.Config.WSA">WSA</system:String>
+    <system:String x:Key="Connection.Config.WSAOld">WSA 旧版本</system:String>
     <system:String x:Key="Connection.Config.XYAZ">逍遥模拟器</system:String>
     <system:String x:Key="Connection.ConnectFailed">连接失败</system:String>
     <system:String x:Key="Connection.Connecting">正在连接模拟器……</system:String>
@@ -974,8 +975,8 @@ C:\Program Files\Netease\MuMuPlayer。
 支持多窗口同时运行不同服务器客户端，无需将游戏拉伸铺满整个虚拟屏。
 仅在触控模式选择 ｢WSA 增强触控｣ 时生效。</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled">启用 WSA 宿主 Win32 输入（实验功能）</system:String>
-    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">勾选后在触控模式选择 ｢WSA 增强触控｣ 时直接向 WSA 窗口发送 Win32 消息。
-不勾选时默认使用 MaaTouch 并自动换算 WSA 自由窗口坐标，兼容所有后台操作。</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">仅在 ｢WSA 增强触控｣ 下作为 MaaTouch / minitouch 不可用时的单指兜底方案。
+启用后采用与 PC 端相同的 AnchoredTouch 合成触控注入（Win10 1809+，不抢鼠标不挪窗，不可用时回退 PostMessage）；平时默认使用独立的 MaaTouch-WSA-extra 并在多屏自由窗口间自动换算坐标。</system:String>
     <system:String x:Key="Connection.WSA.WindowName">WSA 窗口标题（可选）</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Placeholder">留空自动按包名 / AUMID 匹配</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">通常无需填写，MAA 会按当前客户端包名自动定位对应的 WSA 窗口。

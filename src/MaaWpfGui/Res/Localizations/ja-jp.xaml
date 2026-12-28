@@ -865,6 +865,7 @@ USB デバッグでの接続を推奨します。</system:String>
     <system:String x:Key="Connection.Config.PC">アークナイツ PC クライアント（コミュニティ保守）</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">2番目の決議</system:String>
     <system:String x:Key="Connection.Config.WSA">WSA</system:String>
+    <system:String x:Key="Connection.Config.WSAOld">WSA (旧バージョン)</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">接続失敗</system:String>
     <system:String x:Key="Connection.Connecting">エミュレータ接続中……</system:String>
@@ -977,8 +978,8 @@ C:\Program Files\Netease\MuMuPlayer を入力してください。
 複数サーバーのクライアントを別ウィンドウで同時起動でき、仮想画面全体へ引き伸ばす必要はありません。
 タッチモードで ｢WSA タッチ｣ を選択している場合にのみ有効です。</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled">WSA ホスト Win32 入力を有効にする (実験機能)</system:String>
-    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">チェックを入れて ｢WSA タッチ｣ を選択すると、WSA ウィンドウへ直接 Win32 入力を送信します。
-オフの場合は MaaTouch を使用し、WSA フリーフォームウィンドウの座標へ自動変換します。</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">｢WSA タッチ｣ で MaaTouch / minitouch が利用できない場合のみ使われるシングルタッチのフォールバックです。
+PC 版と同様の AnchoredTouch 合成タッチ注入（Win10 1809+、カーソル非占有・ウィンドウ非移動、利用不可時は PostMessage へフォールバック）を使用します。通常は専用の MaaTouch-WSA-extra でマルチディスプレイのフリーフォーム座標を自動変換します。</system:String>
     <system:String x:Key="Connection.WSA.WindowName">WSA ウィンドウタイトル (任意)</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Placeholder">空欄でパッケージ名 / AUMID から自動一致</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">通常は空欄のままで問題ありません。選択中のクライアントのパッケージ名から自動で WSA ウィンドウを特定します。

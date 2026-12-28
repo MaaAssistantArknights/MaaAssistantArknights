@@ -46,7 +46,6 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
 {
     LogTraceFunction;
 
-    m_adb_touch_fallback = false;
     m_wsa_frame_res = { 0, 0 };
     m_wsa_frame_cropped = false;
     m_wsa_host_inset = 0;
@@ -95,29 +94,47 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
     ensure_content_16x9("connect");
     update_wsa_metrics();
 
-    // 触控后端优先尝试 MaaTouch（Display #0 直接可用；副屏通过启动回显校验 displayId 支持，
-    // 未通过时在 adopt_touch_backend 中自动降级至 adb shell input -d N）。
-    // 仅当 Display #0 上 MaaTouch 不可用时再自动回退旧 minitouch。
+    // 触控后端优先尝试独立的 MaaTouch-WSA-extra（Display #0 直接可用；副屏通过启动回显校验 displayId 支持）。
+    // 仅当 Display #0 上 MaaTouch 不可用时再自动回退旧 minitouch；流式触控全部不可用时仅在启用 Win32 宿主输入时
+    // 回退 PC 端同款 AnchoredTouch（失败回退 PostMessage），绝不回退 ADB Input。
     // m_task_display_id 已由上面的 update_wsa_metrics() 解析出来，这里必须先定好再 probe。
     m_use_maa_touch = true;
     m_touch_backend_display = -2;
     m_touch_backend_ok = false;
 
+    const bool win32_fallback_possible = m_wsa_extras.inited() && m_wsa_extras.input_enabled() &&
+                                         (!m_wsa_extras.has_target_window() || m_wsa_extras.input_available());
+    auto notify_touch_unavailable = [&]() {
+        json::value info = json::object {
+            { "uuid", m_uuid },
+            { "details",
+              json::object {
+                  { "adb", adb_path },
+                  { "address", address },
+                  { "config", config },
+              } },
+            { "what", "TouchModeNotAvailable" },
+            { "why", "" },
+        };
+        callback(AsstMsg::ConnectionInfo, info);
+    };
+
     if (m_task_display_id >= 0) {
         const bool ok = start_touch_backend_for_display(m_task_display_id, /*initial_probe=*/true);
-        // 副屏上只要程序已安装，即使 MaaTouch 启动/校验失败也保持 m_minitouch_available = true，
-        // 避免降级顺序退回在 WSA AOSP16 上无效的 Win32 消息注入，确保直接走 adb shell input -d N。
-        m_minitouch_available = ok || (m_minitouch_installed && m_task_display_id > 0);
         if (ok) {
             LogInfo << "WsaController MiniTouch ready" << VAR(m_minitouch_props.max_x) << VAR(m_minitouch_props.max_y)
                     << VAR(m_minitouch_props.max_contacts) << VAR(m_minitouch_props.orientation) << VAR(m_use_maa_touch)
                     << VAR(m_touch_backend_display) << VAR(m_touch_backend_ok);
         }
+        else if (win32_fallback_possible) {
+            LogWarn << "WsaController touch backend probe failed, falling back to Win32 host input"
+                    << VAR(m_task_display_id) << VAR(use_wsa_win32_input());
+        }
         else {
-            LogWarn << "WsaController MiniTouch probe failed, falling back to Win32/ADB input" << VAR(m_task_display_id)
-                    << VAR(m_minitouch_available);
-            m_adb_touch_fallback = true;
-            m_use_maa_touch = false;
+            LogError << "WsaController touch backend probe failed and Win32 host input unavailable"
+                     << VAR(m_task_display_id);
+            notify_touch_unavailable();
+            return false;
         }
     }
     else {
@@ -126,20 +143,25 @@ bool WsaController::connect(const std::string& adb_path, const std::string& addr
         // 首击就白白吃掉一次 interactive_shell（最长 3s）+ 一次重启。
         // 真正的启动延迟到 screencap()/update_wsa_metrics()/refresh_after_resize() 首次解析出
         // 合法 m_task_display_id 时，由 maybe_init_touch_backend_after_display_resolved() 主动完成。
-        m_minitouch_available = install_touch_backend() || install_minitouch_binary();
+        const bool installed = install_touch_backend() || install_minitouch_binary();
+        m_minitouch_available = installed;
         m_use_maa_touch = false;
         m_touch_backend_display = -1;
         m_touch_backend_ok = false;
-        if (m_minitouch_available) {
+        if (installed) {
             LogInfo << "WsaController touch backend installed, defer start until task display is resolved";
         }
+        else if (win32_fallback_possible) {
+            LogWarn << "WsaController touch backend install failed, will rely on Win32 host input";
+        }
         else {
-            LogWarn << "WsaController MiniTouch install failed, falling back to Win32/ADB input";
-            m_adb_touch_fallback = true;
+            LogError << "WsaController touch backend install failed and Win32 host input unavailable";
+            notify_touch_unavailable();
+            return false;
         }
     }
 
-    // Win32 后台输入仅作为 minitouch 不可用时的单指兜底，不再参与双指缩放。
+    // Win32 宿主输入仅作为流式触控不可用时的单指兜底，不再参与双指缩放。
     // 是否可用由 use_wsa_win32_input() 每次动态判定（游戏窗口可能晚于 connect() 才出现），
     // 这里只做一次信息日志，不再锁存任何状态。
     if (m_wsa_extras.inited() && m_wsa_extras.input_available()) {
@@ -793,17 +815,16 @@ std::pair<int, int> WsaController::get_screen_res() const noexcept
 
 bool WsaController::use_wsa_win32_input() const noexcept
 {
-    // 仅当 minitouch 不可用时才启用宿主消息注入：WSA AOSP16 的 WsaClient 会忽略其中的多指消息，
-    // 若仍作为首选会导致双指缩放 ｢调用成功但游戏毫无反应｣。
+    // 仅当流式触控后端（MaaTouch-WSA-extra / minitouch）不可用时才启用 Win32 宿主输入兜底
+    // （优先 PC 端同款 AnchoredTouch，失败回退 PostMessage）。
     // 窗口可能在 connect() 之后才出现，因此这里每次动态判定，不做任何锁存。
-    return !m_minitouch_available && m_wsa_extras.inited() && m_wsa_extras.input_available() &&
+    return !use_touch_backend() && m_wsa_extras.inited() && m_wsa_extras.input_available() &&
            m_wsa_extras.has_target_window();
 }
 
 bool WsaController::use_touch_backend() const noexcept
 {
     // 只有 ｢后端活着 + 后端服务的 Display 与 Task 当前 Display 一致 + 能力校验通过｣ 才能走流式触控。
-    // 任一条件不满足都退回 adb shell input -d <display>，绝不退到不带 -d 的 input（那会打到主屏）。
     if (!m_touch_backend_ok || !touch_backend_alive()) {
         return false;
     }
@@ -831,23 +852,20 @@ void WsaController::adopt_touch_backend(int display_id)
                 << VAR(m_minitouch_props.max_y);
     }
     else {
-        LogWarn << "WsaController touch backend unusable, fall back to adb input -d" << VAR(display_id)
-                << VAR(m_use_maa_touch);
+        LogWarn << "WsaController touch backend unusable" << VAR(display_id) << VAR(m_use_maa_touch);
     }
 }
 
 bool WsaController::start_touch_backend_for_display(int display_id, bool initial_probe)
 {
-    // 优先尝试 MaaTouch（副屏须通过回显校验 displayId 支持，未通过时自动回收并降级）；
+    // 优先尝试 MaaTouch-WSA-extra（副屏须通过回显校验 displayId 支持，未通过时自动回收）；
     // 先复位 orientation = 0，避免此前降级过 minitouch 遗留的屏幕方向影响 MaaTouch 坐标换算。
     m_use_maa_touch = true;
     m_minitouch_props.orientation = 0;
 
     bool started = initial_probe ? probe_minitouch() : restart_touch_backend();
     if (started) {
-        if (initial_probe) {
-            m_minitouch_available = true;
-        }
+        m_minitouch_available = true;
         adopt_touch_backend(display_id);
         if (m_touch_backend_ok) {
             return true;
@@ -866,9 +884,7 @@ bool WsaController::start_touch_backend_for_display(int display_id, bool initial
         }
         started = initial_probe ? probe_minitouch() : restart_touch_backend();
         if (started) {
-            if (initial_probe) {
-                m_minitouch_available = true;
-            }
+            m_minitouch_available = true;
             adopt_touch_backend(display_id);
             if (m_touch_backend_ok) {
                 return true;
@@ -877,10 +893,11 @@ bool WsaController::start_touch_backend_for_display(int display_id, bool initial
         }
     }
 
+    m_minitouch_available = false;
     m_use_maa_touch = false;
     m_touch_backend_display = display_id;
     m_touch_backend_ok = false;
-    LogWarn << "WsaController touch backend start failed, fall back to adb input -d" << VAR(display_id);
+    LogWarn << "WsaController touch backend start failed" << VAR(display_id) << VAR(use_wsa_win32_input());
     return false;
 }
 
@@ -902,7 +919,6 @@ bool WsaController::sync_touch_backend()
     LogInfo << "WsaController switching touch backend" << VAR(m_touch_backend_display) << VAR(display_id) << VAR(true);
     // 先记下 ｢这个 Display 已经尝试过｣，失败也不清空 —— 否则每次点击都会重试一次
     // interactive_shell（最长 3 s 超时），整台机器会变成一卡一顿。
-    // 不把 m_minitouch_available 打成 false：避免把 WSA 的降级顺序改成 Win32 优先于 adb input -d。
     m_touch_backend_display = display_id;
     return start_touch_backend_for_display(display_id, /*initial_probe=*/false);
 }
@@ -944,11 +960,6 @@ std::pair<int, int> WsaController::touch_space_size() const
         return { m_minitouch_props.max_x, m_minitouch_props.max_y };
     }
     return { m_width, m_height };
-}
-
-bool WsaController::need_display_scoped_input() const noexcept
-{
-    return m_task_display_id > 0;
 }
 
 Point WsaController::map_to_win32_client(const Point& p) const
@@ -1088,62 +1099,6 @@ Point WsaController::map_to_task_display(const Point& p, std::pair<int, int> src
     return Point(std::clamp(x, r.left, r.right - 1), std::clamp(y, r.top, r.bottom - 1));
 }
 
-bool WsaController::adb_tap_task_display(const Point& p)
-{
-    // freeform 应用运行在独立的虚拟 Display（dumpsys 里的 Display #N）上：
-    // 事件注入如果不带 -d <N>，触摸会落到主屏（Launcher），游戏一侧完全收不到；
-    // 而 Win32 后台消息注入在 WSA AOSP16 上也验证无效（WsaClient 不把它转成该 Display 的触摸）。
-    if (m_task_display_id <= 0) {
-        return false;
-    }
-    if (!refresh_task_bounds_if_needed() || !m_cached_task_bounds) {
-        return false;
-    }
-    const auto [src_w, src_h] = get_screen_res();
-    if (src_w <= 0 || src_h <= 0) {
-        return false;
-    }
-    // input 的坐标是该 Display 的绝对坐标：Task 在 Display 内带有自己的原点（例如副屏上
-    // Task.left=91 / Task.top=94），只做等比缩放而不加原点会整体偏移几十像素导致点空。
-    const Point mapped = map_to_task_display(p);
-    const int x = mapped.x;
-    const int y = mapped.y;
-
-    std::string cmd = m_conn_ctx.replace_cmd(
-        "[Adb] -s [AdbSerial] shell input -d " + std::to_string(m_task_display_id) + " tap " + std::to_string(x) + " " +
-        std::to_string(y));
-    auto ret = call_command(cmd, 10'000, false);
-    LogInfo << "wsa adb tap" << VAR(x) << VAR(y) << VAR(m_task_display_id) << VAR(ret.has_value());
-    return ret.has_value();
-}
-
-bool WsaController::adb_swipe_task_display(const Point& p1, const Point& p2, int duration)
-{
-    if (m_task_display_id <= 0) {
-        return false;
-    }
-    if (!refresh_task_bounds_if_needed() || !m_cached_task_bounds) {
-        return false;
-    }
-    const auto [src_w, src_h] = get_screen_res();
-    if (src_w <= 0 || src_h <= 0) {
-        return false;
-    }
-    // 同 adb_tap_task_display：坐标 = Task 在 Display 内的原点 + 画面等比换算
-    const Point m1 = map_to_task_display(p1);
-    const Point m2 = map_to_task_display(p2);
-    const int x1 = m1.x, y1 = m1.y, x2 = m2.x, y2 = m2.y;
-    const int ms = std::max(duration, 100);
-
-    std::string cmd = m_conn_ctx.replace_cmd(
-        "[Adb] -s [AdbSerial] shell input -d " + std::to_string(m_task_display_id) + " swipe " + std::to_string(x1) +
-        " " + std::to_string(y1) + " " + std::to_string(x2) + " " + std::to_string(y2) + " " + std::to_string(ms));
-    auto ret = call_command(cmd, 15'000, false);
-    LogInfo << "wsa adb swipe" << VAR(x1) << VAR(y1) << VAR(x2) << VAR(y2) << VAR(ms) << VAR(m_task_display_id)
-            << VAR(ret.has_value());
-    return ret.has_value();
-}
-
 bool WsaController::click(const Point& p)
 {
     // 任何操作之前先确认窗口是标准 16:9 且不低于 720p；不满足时立即强制回正（默认目标 1280x720）。
@@ -1157,7 +1112,9 @@ bool WsaController::click(const Point& p)
     refresh_task_bounds_if_needed();
     sync_touch_backend();
 
-    if (use_touch_backend() && m_cached_task_bounds) {
+    // Task bounds 暂时取不到时（非 freeform / WSA 2203 旧虚拟屏 / dumpsys 瞬时失败）：Display #0 上按恒等坐标继续走流式触控；
+    // Display #N 上没有 Task 原点就无法换算，宁可丢弃也不乱点。
+    if (use_touch_backend() && (m_cached_task_bounds || m_task_display_id <= 0)) {
         const Point mapped = map_to_task_display(p_in);
         LogInfo << "wsa touch click" << VAR(p_in.x) << VAR(p_in.y) << VAR(mapped.x) << VAR(mapped.y)
                 << VAR(m_use_maa_touch) << VAR(m_task_display_id);
@@ -1174,20 +1131,10 @@ bool WsaController::click(const Point& p)
         return down && up;
     }
 
-    if (adb_tap_task_display(p_in)) {
-        return true;
-    }
-
-    if (need_display_scoped_input()) {
-        // 关键：Task 在 Display #N 上时绝不能落到不带 -d 的 adb input —— 那种点击会静默打在主屏
-        // （Launcher）上，游戏毫无反应，正是之前 ｢点了没反应｣ 的成因。
-        LogWarn << "WsaController drop click instead of touching display 0" << VAR(p_in.x) << VAR(p_in.y)
-                << VAR(m_task_display_id);
-        return false;
-    }
-
-    Point mapped = map_to_task_display(p_in);
-    return AdbController::click(mapped);
+    LogError << "WsaController click failed: no available touch backend (ADB input fallback disabled)" << VAR(p_in.x)
+             << VAR(p_in.y) << VAR(m_task_display_id) << VAR(m_touch_backend_ok) << VAR(m_cached_task_bounds.has_value())
+             << VAR(m_wsa_extras.inited()) << VAR(m_wsa_extras.input_available());
+    return false;
 }
 
 bool WsaController::swipe(
@@ -1208,7 +1155,7 @@ bool WsaController::swipe(
     refresh_task_bounds_if_needed();
     sync_touch_backend();
 
-    if (use_touch_backend() && m_cached_task_bounds) {
+    if (use_touch_backend() && (m_cached_task_bounds || m_task_display_id <= 0)) {
         const Point m1 = map_to_task_display(p1_in);
         const Point m2 = map_to_task_display(p2_in);
         // 与 Display 0 的 minitouch 完全同一条路径：设备侧 down(hold 50ms) -> 逐 2ms 插值 move
@@ -1233,12 +1180,16 @@ bool WsaController::swipe(
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(TouchHoldMs));
 
+        // 与 PC 端 Win32Controller 对齐：AnchoredTouch 底层每步约 12ms 节拍，步距设为 13ms 避免耗时成倍膨胀
+        static constexpr int AnchoredTouchSwipeIntervalMs = 13;
+        const int interval_ms = m_wsa_extras.uses_anchored_touch() ? AnchoredTouchSwipeIntervalMs : SwipeIntervalMs;
+
         const auto& opt = Config.get_options();
         auto tick_start = std::chrono::steady_clock::now();
         int move_step = 0;
-        auto move_func = [this, &tick_start, &move_step](int x, int y) {
+        auto move_func = [this, &tick_start, &move_step, interval_ms](int x, int y) {
             bool ret = m_wsa_extras.touch_move(0, x, y);
-            high_res_sleep_until(tick_start + ++move_step * std::chrono::milliseconds(SwipeIntervalMs));
+            high_res_sleep_until(tick_start + ++move_step * std::chrono::milliseconds(interval_ms));
             return ret;
         };
         auto bounds_check = [cw, ch](int x, int y) {
@@ -1265,7 +1216,7 @@ bool WsaController::swipe(
                     ex,
                     ey,
                     dur,
-                    SwipeIntervalMs,
+                    interval_ms,
                     slope_in,
                     slope_out,
                     move_func,
@@ -1282,7 +1233,7 @@ bool WsaController::swipe(
                 ex,
                 ey,
                 dur,
-                SwipeIntervalMs,
+                interval_ms,
                 slope_in,
                 slope_out,
                 move_func,
@@ -1309,25 +1260,11 @@ bool WsaController::swipe(
         return up;
     }
 
-    if (adb_swipe_task_display(p1_in, p2_in, duration)) {
-        if (extra_swipe != SwipeExtraDirection::None || with_pause) {
-            // adb shell input 是无停顿的一次性阻塞命令：既不能中途按键暂停，也不能补 extra 滑动。
-            // 这里显式告警，避免上层以为 with_pause/extra_swipe 已经生效。
-            LogWarn << "WsaController adb swipe cannot honor extra_swipe/with_pause" << VAR(enum_to_string(extra_swipe))
-                    << VAR(with_pause) << VAR(m_task_display_id);
-        }
-        return true;
-    }
-
-    if (need_display_scoped_input()) {
-        LogWarn << "WsaController drop swipe instead of touching display 0" << VAR(p1_in.x) << VAR(p1_in.y)
-                << VAR(p2_in.x) << VAR(p2_in.y) << VAR(m_task_display_id);
-        return false;
-    }
-
-    Point m1 = map_to_task_display(p1_in);
-    Point m2 = map_to_task_display(p2_in);
-    return AdbController::swipe(m1, m2, duration, extra_swipe, slope_in, slope_out, with_pause);
+    LogError << "WsaController swipe failed: no available touch backend (ADB input fallback disabled)" << VAR(p1_in.x)
+             << VAR(p1_in.y) << VAR(p2_in.x) << VAR(p2_in.y) << VAR(m_task_display_id) << VAR(m_touch_backend_ok)
+             << VAR(m_cached_task_bounds.has_value()) << VAR(m_wsa_extras.inited())
+             << VAR(m_wsa_extras.input_available());
+    return false;
 }
 
 bool WsaController::inject_input_event(const InputEvent& event)
@@ -1407,8 +1344,8 @@ bool WsaController::input(const std::string& text)
     // 触控后端不可用（冷连窗口未出现 / Display 未解析 / MaaTouch 校验失败）时，
     // 绝不能再盲调 MinitouchController::input()：那是一条发往不存在的后端、注定失败的命令。
     // 这里显式回退到 adb shell input text（m_adb.input），保证输入任务仍能跑通。
-    LogInfo << "WsaController input fallback to adb" << VAR(m_adb_touch_fallback) << VAR(m_task_display_id)
-            << VAR(m_minitouch_available) << VAR(m_touch_backend_ok);
+    LogInfo << "WsaController input fallback to adb" << VAR(m_task_display_id) << VAR(m_minitouch_available)
+            << VAR(m_touch_backend_ok);
     return AdbController::input(text);
 }
 
@@ -1442,9 +1379,7 @@ ControlFeat::Feat WsaController::support_features() const noexcept
     if (use_wsa_win32_input()) {
         return ControlFeat::PRECISE_SWIPE | ControlFeat::SWIPE_WITH_PAUSE;
     }
-    // 只剩 adb shell input -d N：能做直线滑动（因此仍是 PRECISE_SWIPE），
-    // 但做不到轨迹控制与终点停顿，所以不报 SWIPE_WITH_PAUSE。
-    return need_display_scoped_input() || m_minitouch_available ? ControlFeat::PRECISE_SWIPE : ControlFeat::NONE;
+    return ControlFeat::NONE;
 }
 
 bool WsaController::on_screencap_size_changed(int width, int height)
@@ -1483,7 +1418,7 @@ std::optional<std::string> WsaController::reconnect(const std::string& cmd, int6
     }
 
     // 重连后 Task 可能已经换了位置/Display：先重新确认 Display 归属，再按归属重建触控后端
-    // （Display #0 优先 MaaTouch、失败回退 minitouch；Display #N 校验 displayId 回显，未通过则降级 adb input -d N）
+    // （Display #0 优先 MaaTouch-WSA-extra、失败回退 minitouch；Display #N 校验 displayId 回显）
     if (m_minitouch_installed) {
         m_cached_task_bounds = query_task_bounds();
         if (m_task_display_id < 0) {
@@ -1496,7 +1431,6 @@ std::optional<std::string> WsaController::reconnect(const std::string& cmd, int6
         }
         if (!sync_touch_backend()) {
             LogWarn << "WsaController touch backend restart failed after reconnect";
-            m_adb_touch_fallback = true;
             m_touch_backend_ok = false;
         }
     }
@@ -1522,15 +1456,12 @@ void WsaController::on_display_rotated()
         return;
     }
     if (!start_touch_backend_for_display(m_task_display_id, /*initial_probe=*/true)) {
-        m_minitouch_available = false;
-        m_adb_touch_fallback = true;
         return;
     }
 }
 
 void WsaController::clear_info() noexcept
 {
-    m_adb_touch_fallback = false;
     m_wsa_frame_res = { 0, 0 };
     m_wsa_frame_cropped = false;
     m_wsa_host_inset = 0;

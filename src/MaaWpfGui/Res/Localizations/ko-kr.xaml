@@ -864,6 +864,7 @@ USB 디버깅 연결을 권장합니다.</system:String>
     <system:String x:Key="Connection.Config.PC">명일방주 PC 클라이언트 (커뮤니티 유지보수)</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">분할 화면</system:String>
     <system:String x:Key="Connection.Config.WSA">WSA</system:String>
+    <system:String x:Key="Connection.Config.WSAOld">WSA (구버전)</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">연결 실패</system:String>
     <system:String x:Key="Connection.Connecting">에뮬레이터에 연결 중……</system:String>
@@ -975,8 +976,8 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
 여러 서버 클라이언트를 별도 창으로 동시 실행할 수 있으며 가상 화면 전체로 늘릴 필요가 없습니다.
 터치 수행 방식에서 ｢WSA 터치｣를 선택한 경우에만 적용됩니다.</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled">WSA 호스트 Win32 입력 활성화 (실험적)</system:String>
-    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">체크하고 ｢WSA 터치｣를 선택하면 WSA 창으로 Win32 입력 메시지를 직접 전송합니다.
-해제 시 MaaTouch를 사용하며 WSA 프리폼 창 좌표를 자동으로 변환합니다.</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">｢WSA 터치｣에서 MaaTouch / minitouch를 사용할 수 없을 때만 동작하는 단일 터치 대체 입력입니다.
+PC 버전과 동일한 AnchoredTouch 합성 터치 주입(Win10 1809+, 커서 비점유 및 창 이동 없음, 미지원 시 PostMessage 대체)을 사용합니다. 평소에는 전용 MaaTouch-WSA-extra로 멀티 디스플레이 프리폼 좌표를 자동 변환합니다.</system:String>
     <system:String x:Key="Connection.WSA.WindowName">WSA 창 제목 (선택)</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Placeholder">비워 두면 패키지명 / AUMID로 자동 일치</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">보통 비워 두면 선택한 클라이언트의 패키지명으로 WSA 창을 자동 탐색합니다.

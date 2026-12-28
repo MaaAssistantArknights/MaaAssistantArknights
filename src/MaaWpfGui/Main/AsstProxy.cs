@@ -3758,6 +3758,7 @@ public class AsstProxy
         switch (SettingsViewModel.ConnectSettings.ConnectConfig)
         {
             case ConnectConfig.WSA:
+            case ConnectConfig.WSAOld:
             case ConnectConfig.Androws:
                 AsstSetInstanceOption(InstanceOptionKey.ClientType, SettingsViewModel.GameSettings.ClientType.ToCustomString());
                 break;

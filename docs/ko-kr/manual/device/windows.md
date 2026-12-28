@@ -41,6 +41,11 @@ const fullySupport = [
     },
     ...shuffleArray([
         {
+            name: 'Windows Subsystem for Android™ (WSA)',
+            link: 'https://learn.microsoft.com/ko-kr/windows/android/wsa/',
+            note: '2211 이상 WSA 빌드를 지원하며, 공식 Android 11 / 12L / 13 등의 WSA 빌드(Microsoft는 2025-03-05에 WSA 지원을 종료함)와 일부 서드파티 빌드를 지원합니다.\n\n- 자세한 설정 방법은 [사용자 정의 연결](../connection.html)의 `WSA 창 스크린샷 향상 모드`를 참고하세요.\n- `설정` - `연결 설정`에서 연결 프리셋으로 `WSA`를 선택(또는 `연결 자동 감지` 사용)하고 `WSA 창 스크린샷 향상 활성화`를 체크한 뒤 `터치 수행 방식`을 `WSA 터치`로 설정하세요. WSA 2203 이하 구버전은 `WSA (구버전)`을 선택하세요.\n- 연결 또는 조작 시 게임 창이 최대화되었거나 16:9가 아니거나 `1280x720` 미만인 경우 자동으로 최대화를 해제하고 `1280x720`으로 조정합니다(모니터 작업 영역이 `1280x720` 미만이면 자동 조정을 건너뜁니다). 이미 16:9이고 720p 이상인 창은 기존 크기를 유지합니다.\n- 작업 실행 중에는 게임 창을 최소화하지 말고 다른 Android 앱에 가려지지 않도록 해 주세요.',
+        },
+        {
             name: '텐센트 앱스토어',
             link: 'https://sj.qq.com/',
             note: '5.10.56.xx 이후 버전을 지원합니다. `설정` - `연결 설정`에서 `Androws` 연결 구성을 선택하세요. Hyper-V와 호환되는 것으로 알려져 있습니다.\n\n- ADB 포트는 `127.0.0.1:5555`입니다.\n- ADB 경로 예시: `C:\\Program Files\\Tencent\\Androws\\Application\\버전번호\\adb.exe`.\n\n- 먼저 앱스토어에서 [ADB 디버깅을 활성화](https://sj.qq.com/faq/3878)해야 합니다.',
@@ -63,11 +68,6 @@ const partiallySupport = shuffleArray([
         name: 'MuMu 에뮬레이터',
         link: 'https://www.mumuplayer.com/',
         note: 'MAA v5.1.0 이후로 지원이 중단되었으며 넷이즈는 2023-08-15에 유지보수를 중단했습니다.\n\n- 더 이상 자동 연결 감지를 지원하지 않으며, 일반 연결 구성을 사용하여 adb 경로와 연결 주소를 수동으로 구성해야 합니다;\n- Minitouch, MaaTouch와 같은 효율적인 터치 모드를 사용하려면 `설정` - `연결`에서 `ADB 강제 교체`를 실행해야 합니다;\n- "완료 시 에뮬레이터 종료" 기능을 사용하려면 관리자 권한으로 MAA를 실행해야 합니다;\n- MuMu 6의 기본 해상도는 지원되지 않으며, `1280x720`, `1920x1080` 등 16:9 비율로 변경해야 합니다;\n- MuMu 6 다중 실행은 동일한 adb 포트를 사용하므로 MuMu 6의 다중 실행을 지원할 수 없습니다.',
-    },
-    {
-        name: 'Windows Subsystem for Android™ (WSA)',
-        link: 'https://learn.microsoft.com/ko-kr/windows/android/wsa/',
-        note: '실험적 지원(Microsoft 공식 유지보수는 2025-03-05에 종료됨)이며 Android 11 / 12L / 13 / 16 등 WSA 빌드를 지원합니다.\n\n- 자세한 설정 방법은 [사용자 정의 연결](../connection.html)의 `WSA 창 스크린샷 향상 모드`를 참고하세요.\n- `설정` - `연결 설정`에서 연결 프리셋으로 `WSA`를 선택(또는 `연결 자동 감지` 사용)하고 `WSA 창 스크린샷 향상 활성화`를 체크한 뒤 `터치 수행 방식`을 `WSA 터치`로 설정하세요.\n- 연결 또는 조작 시 게임 창이 최대화되었거나 16:9가 아니거나 `1280x720` 미만인 경우 자동으로 최대화를 해제하고 `1280x720`으로 조정합니다(모니터 작업 영역이 `1280x720` 미만이면 자동 조정을 건너뜁니다). 이미 16:9이고 720p 이상인 창은 기존 크기를 유지합니다.\n- 작업 실행 중에는 게임 창을 최소화하지 말고 다른 Android 앱에 가려지지 않도록 해 주세요.',
     },
     {
         name: 'AVD',

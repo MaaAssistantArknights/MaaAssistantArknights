@@ -17,10 +17,10 @@ namespace asst
 //   displayId 传参，坐标统一先换算成 Task 所在 Display 的绝对像素：
 //   1) Display #0 上 MaaTouch 可直接注入 Android InputDispatcher，不触碰 Windows 窗口焦点；若失败则
 //      自动回退一次旧 minitouch。
-//   2) Display #N（N > 0）上要求 MaaTouch 启动回显包含 "inject display id N" 才会启用；若独立二进制缺失并
-//      回退到原版 MaaTouch 时，会自动回收进程并降级至 adb shell input -d N，绝不回退到绑定主屏的 minitouch
-//      或不带 -d 的 adb input（避免把事件静默灌到主屏）。
-// - 兜底顺序：MaaTouch → (仅 Display #0) minitouch → Win32 后台消息（单指）→ adb shell input -d N。
+//   2) Display #N（N > 0）上要求 MaaTouch 启动回显包含 "inject display id N" 才会启用；若校验未通过则
+//      回收进程，绝不回退到绑定主屏的 minitouch。
+// - 兜底顺序：MaaTouch-WSA-extra → (仅 Display #0) minitouch → Win32 宿主输入（启用时优先 PC 端同款
+//   AnchoredTouch，失败回退 PostMessage）→ 全部不可用时上报 TouchModeNotAvailable 并失败，绝不回退 ADB Input。
 class WsaController : public MinitouchController
 {
 public:
@@ -100,13 +100,9 @@ private:
     void adopt_touch_backend(int display_id);
     // 启动回显里是否出现 "inject display id N"：原版 MaaTouch 不认参数，会静默把事件打到 Display 0
     bool maatouch_display_verified(int display_id) const noexcept;
-    // Task 不在 Display 0 时，必须走 ｢带 display｣ 的通道才能把事件送进游戏
-    bool need_display_scoped_input() const noexcept;
     Point map_to_win32_client(const Point& p) const;
     // src_res = 传入坐标所属的画面分辨率（默认取当前画面）；窗口刚被回正时需要显式指定
     Point map_to_task_display(const Point& p, std::pair<int, int> src_res = { 0, 0 });
-    bool adb_tap_task_display(const Point& p);
-    bool adb_swipe_task_display(const Point& p1, const Point& p2, int duration);
     bool refresh_task_bounds_if_needed();
     std::optional<WsaWindowRect> query_task_bounds();
     // 宿主窗口不存在（WsaExtras 不可用）时，为 ｢整屏截图按 Task bounds 裁剪｣ 提供带 TTL 的 bounds 缓存
@@ -150,7 +146,6 @@ private:
     // 窗口尺寸被改动后，重建 WGC 帧池并按新几何刷新 ROI / 标题栏 / Task bounds
     void refresh_after_resize();
 
-    bool m_adb_touch_fallback = false;
     std::pair<int, int> m_wsa_frame_res { 0, 0 };
     // 本帧是否为 ｢整屏 ADB 截图按 Task bounds 裁剪｣ 的结果：只有它与 WsaExtras 截图之一成立时，
     // m_wsa_frame_res 才与真实画面尺寸一致，get_screen_res() 才允许上报 WSA 分辨率。
