@@ -6,7 +6,19 @@
             "roi": [300, 550, 128, 41],
             "mask": []
         },
-        "next": ["FriendsDefault"],
+        "next": [
+            "FriendsDefault",
+            "FriendsUser0",
+            "FriendsUser1",
+            "FriendsUser2",
+            "FriendsUser3",
+            "FriendsUser4",
+            "FriendsUser5",
+            "FriendsUser6",
+            "FriendsUser7",
+            "FriendsUser8",
+            "FriendsUser9"
+        ],
         "onErrorNext": ["Friends-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "FriendsDefault": {

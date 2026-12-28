@@ -6,7 +6,19 @@
             "roi": [720, 553, 75, 70],
             "mask": []
         },
-        "next": ["TaskDefault"],
+        "next": [
+            "TaskDefault",
+            "TaskUser0",
+            "TaskUser1",
+            "TaskUser2",
+            "TaskUser3",
+            "TaskUser4",
+            "TaskUser5",
+            "TaskUser6",
+            "TaskUser7",
+            "TaskUser8",
+            "TaskUser9"
+        ],
         "onErrorNext": ["Task-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "TaskDefault": {

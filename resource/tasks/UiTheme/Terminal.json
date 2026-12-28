@@ -7,7 +7,19 @@
             "roi": [903, 120, 97, 58],
             "mask": []
         },
-        "next": ["TerminalDefault"],
+        "next": [
+            "TerminalDefault",
+            "TerminalUser0",
+            "TerminalUser1",
+            "TerminalUser2",
+            "TerminalUser3",
+            "TerminalUser4",
+            "TerminalUser5",
+            "TerminalUser6",
+            "TerminalUser7",
+            "TerminalUser8",
+            "TerminalUser9"
+        ],
         "onErrorNext": ["Terminal-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "TerminalDefault": {

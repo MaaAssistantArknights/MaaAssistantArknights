@@ -6,7 +6,19 @@
             "roi": [1153, 606, 77, 79],
             "mask": []
         },
-        "next": ["DepotDefault"],
+        "next": [
+            "DepotDefault",
+            "DepotUser0",
+            "DepotUser1",
+            "DepotUser2",
+            "DepotUser3",
+            "DepotUser4",
+            "DepotUser5",
+            "DepotUser6",
+            "DepotUser7",
+            "DepotUser8",
+            "DepotUser9"
+        ],
         "onErrorNext": ["Depot-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "DepotDefault": {

@@ -245,6 +245,8 @@ jobs:
           cp build/bin/RelWithDebInfo/MaaAppHostStub.exe install/MAA.exe
 
           cp tools/DependencySetup_依赖库安装.bat install
+          mkdir install/tools/GetImageFromROIUser/
+          cp tools/GetImageFromROIUser/* install/tools/GetImageFromROIUser/
 
       - name: Generate file list
         run: pwsh tools/GenerateFileList.ps1 -InstallDir install

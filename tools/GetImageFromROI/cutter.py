@@ -70,7 +70,7 @@ if __name__ == "__main__":
 
             default_temp_name = tasks[f"{i.split('-Entry')[0]}Default"].get(
                 "template", ""
-            )
+            )[0]
             filename = f"{theme_name}/{default_temp_name.split('Default/')[-1]}"
 
             crop_doc = tasks[i].get("crop_doc", {})

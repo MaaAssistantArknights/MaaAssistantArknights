@@ -6,7 +6,19 @@
             "roi": [1095, 497, 167, 56],
             "mask": []
         },
-        "next": ["GachaDefault"],
+        "next": [
+            "GachaDefault",
+            "GachaUser0",
+            "GachaUser1",
+            "GachaUser2",
+            "GachaUser3",
+            "GachaUser4",
+            "GachaUser5",
+            "GachaUser6",
+            "GachaUser7",
+            "GachaUser8",
+            "GachaUser9"
+        ],
         "onErrorNext": ["Gacha-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "GachaDefault": {

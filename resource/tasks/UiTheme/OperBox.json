@@ -6,7 +6,19 @@
             "roi": [945, 301, 85, 78],
             "mask": []
         },
-        "next": ["OperBoxDefault"],
+        "next": [
+            "OperBoxDefault",
+            "OperBoxUser0",
+            "OperBoxUser1",
+            "OperBoxUser2",
+            "OperBoxUser3",
+            "OperBoxUser4",
+            "OperBoxUser5",
+            "OperBoxUser6",
+            "OperBoxUser7",
+            "OperBoxUser8",
+            "OperBoxUser9"
+        ],
         "onErrorNext": ["OperBox-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "OperBoxDefault": {

@@ -6,7 +6,19 @@
             "roi": [822, 457, 86, 71],
             "mask": []
         },
-        "next": ["MallDefault"],
+        "next": [
+            "MallDefault",
+            "MallUser0",
+            "MallUser1",
+            "MallUser2",
+            "MallUser3",
+            "MallUser4",
+            "MallUser5",
+            "MallUser6",
+            "MallUser7",
+            "MallUser8",
+            "MallUser9"
+        ],
         "onErrorNext": ["Mall-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "MallDefault": {

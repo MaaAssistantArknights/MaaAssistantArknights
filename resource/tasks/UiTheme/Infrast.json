@@ -6,7 +6,19 @@
             "roi": [935, 570, 85, 75],
             "mask": []
         },
-        "next": ["InfrastDefault"],
+        "next": [
+            "InfrastDefault",
+            "InfrastUser0",
+            "InfrastUser1",
+            "InfrastUser2",
+            "InfrastUser3",
+            "InfrastUser4",
+            "InfrastUser5",
+            "InfrastUser6",
+            "InfrastUser7",
+            "InfrastUser8",
+            "InfrastUser9"
+        ],
         "onErrorNext": ["Infrast-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "InfrastDefault": {

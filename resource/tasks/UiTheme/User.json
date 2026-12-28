@@ -1,0 +1,362 @@
+{
+    "DepotUser0": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser1": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser2": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser3": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser4": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser5": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser6": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser7": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser8": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "DepotUser9": {
+        "baseTask": "DepotDefault",
+        "template": "Default/DepotEnter.png"
+    },
+    "FriendsUser0": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser1": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser2": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser3": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser4": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser5": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser6": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser7": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser8": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "FriendsUser9": {
+        "baseTask": "FriendsDefault",
+        "template": "Default/Friends.png"
+    },
+    "GachaUser0": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser1": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser2": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser3": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser4": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser5": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser6": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser7": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser8": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "GachaUser9": {
+        "baseTask": "GachaDefault",
+        "template": "Default/GachaEnter.png"
+    },
+    "InfrastUser0": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser1": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser2": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser3": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser4": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser5": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser6": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser7": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser8": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "InfrastUser9": {
+        "baseTask": "InfrastDefault",
+        "template": "Default/EnterInfrast.png"
+    },
+    "MallUser0": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser1": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser2": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser3": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser4": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser5": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser6": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser7": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser8": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "MallUser9": {
+        "baseTask": "MallDefault",
+        "template": "Default/Mall.png"
+    },
+    "OperBoxUser0": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser1": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser2": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser3": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser4": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser5": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser6": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser7": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser8": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "OperBoxUser9": {
+        "baseTask": "OperBoxDefault",
+        "template": "Default/OperBoxEnter.png"
+    },
+    "RecruitUser0": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser1": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser2": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser3": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser4": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser5": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser6": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser7": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser8": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "RecruitUser9": {
+        "baseTask": "RecruitDefault",
+        "template": "Default/Recruit.png"
+    },
+    "TaskUser0": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser1": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser2": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser3": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser4": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser5": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser6": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser7": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser8": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TaskUser9": {
+        "baseTask": "TaskDefault",
+        "template": "Default/Task.png"
+    },
+    "TerminalUser0": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser1": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser2": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser3": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser4": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser5": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser6": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser7": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser8": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    },
+    "TerminalUser9": {
+        "baseTask": "TerminalDefault",
+        "template": "Default/Terminal.png"
+    }
+}

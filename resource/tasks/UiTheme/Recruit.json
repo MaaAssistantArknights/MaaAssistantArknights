@@ -6,7 +6,19 @@
             "roi": [935, 480, 145, 61],
             "mask": [125, 0, 25, 20]
         },
-        "next": ["RecruitDefault"],
+        "next": [
+            "RecruitDefault",
+            "RecruitUser0",
+            "RecruitUser1",
+            "RecruitUser2",
+            "RecruitUser3",
+            "RecruitUser4",
+            "RecruitUser5",
+            "RecruitUser6",
+            "RecruitUser7",
+            "RecruitUser8",
+            "RecruitUser9"
+        ],
         "onErrorNext": ["Recruit-Entry@SwitchTheme@ToggleSettingsMenu"]
     },
     "RecruitDefault": {

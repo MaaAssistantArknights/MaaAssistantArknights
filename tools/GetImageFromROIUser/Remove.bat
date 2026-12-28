@@ -1,0 +1,2 @@
+python remove.py
+pause
