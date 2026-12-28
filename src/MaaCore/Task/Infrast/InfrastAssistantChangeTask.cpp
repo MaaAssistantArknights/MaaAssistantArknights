@@ -20,9 +20,8 @@ bool asst::InfrastAssistantChangeTask::_run()
 
     for (int i = 1; i <= 5; ++i) {
         const std::string entry_task = "InfrastAssistantChangeEntry" + std::to_string(i);
-        auto entry_process = ProcessTask(*this, { entry_task });
-        entry_process.set_retry_times(ProcessRetryTimes).run();
-        if (entry_process.get_last_task_name() != "InfrastAssistantOperatorList") {
+        const bool entry_result = ProcessTask(*this, { entry_task }).set_retry_times(ProcessRetryTimes).run();
+        if (need_exit() || !entry_result) {
             break;
         }
 
