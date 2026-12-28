@@ -11,6 +11,9 @@
     "BlackFlow@Roguelike@GetDropSelect": {
         "templThreshold": 0.7
     },
+    "BlackFlow@Roguelike@LastRewardNext": {
+        "next": ["BlackFlow@Roguelike@LastReward-EnterPoint", "BlackFlow@Roguelike@LastRewardConfirmLeave#next"]
+    },
     "BlackFlow@Roguelike@CultivateHarvestItems": {
         "ocrReplace": [
             [" ", ""],

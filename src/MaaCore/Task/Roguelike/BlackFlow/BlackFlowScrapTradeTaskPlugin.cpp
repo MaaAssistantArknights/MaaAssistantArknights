@@ -7,6 +7,7 @@
 #include "Config/Roguelike/RoguelikeShoppingConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
+#include "MaaUtils/NoWarningCV.hpp"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
 #include "Vision/Matcher.h"
@@ -342,6 +343,15 @@ bool BlackFlowScrapTradeTaskPlugin::buy(const cv::Mat& image, const Funds& funds
     std::vector<TextRect> shelf = recognize(image, names);
     std::erase_if(shelf, [this](const TextRect& offer) { return already_purchased(offer.rect); });
 
+    // Sold-out cards have dimmed names
+    std::erase_if(shelf, [&](const TextRect& offer) {
+        cv::Mat gray;
+        cv::cvtColor(image(make_rect<cv::Rect>(offer.rect)), gray, cv::COLOR_BGR2GRAY);
+        double brightest = 0;
+        cv::minMaxLoc(gray, nullptr, &brightest);
+        return brightest < 210;
+    });
+
     if (!m_shop_type && m_purchased_rects.empty()) {
         std::vector<std::string> shelf_names;
         for (const auto& offer : shelf) {
@@ -481,9 +491,14 @@ void BlackFlowScrapTradeTaskPlugin::click_offer()
 
 void BlackFlowScrapTradeTaskPlugin::on_purchase_failed()
 {
-    const std::string name = m_pending_purchase ? m_pending_purchase->name : std::string();
+    if (!m_pending_purchase) {
+        stop_trade("purchase_failed", std::string());
+        return;
+    }
+    LogWarn << __FUNCTION__ << "BlackFlow scrap trade skips unavailable offer" << m_pending_purchase->name;
+    m_purchased_rects.emplace_back(m_pending_purchase->rect);
     m_pending_purchase.reset();
-    stop_trade("purchase_failed", name);
+    set_action("BlackFlow@Roguelike@ScrapTradeContinue");
 }
 
 void BlackFlowScrapTradeTaskPlugin::on_purchase_confirmed()
