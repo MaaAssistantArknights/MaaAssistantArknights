@@ -18,6 +18,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Extensions;
 using MaaWpfGui.Models.EmulatorConnectionExtra;
@@ -36,36 +37,17 @@ public class EmulatorHelper
 
     private static readonly ILogger _logger = Log.ForContext<EmulatorHelper>();
 
-    // 在完成动作开始时记录目标，避免等待游戏退出或查询实例期间切换连接配置后关错模拟器。
-    private readonly ConnectConfig _emulatorMode = SettingsViewModel.ConnectSettings.ConnectConfig;
-    private readonly string _address = SettingsViewModel.ConnectSettings.ConnectAddress;
-    private readonly ClientType _clientType = SettingsViewModel.GameSettings.ClientType;
-    private readonly string _modAvdCli = string.Empty;
-    private readonly int? _instanceIndex;
-
-    internal EmulatorHelper()
-    {
-        if (_emulatorMode == ConnectConfig.ModAVD)
-        {
-            _modAvdCli = SettingsViewModel.StartSettings.ModAvdCli;
-            _instanceIndex = SettingsViewModel.StartSettings.ModAvdIndexOverride;
-        }
-        else if (_emulatorMode == ConnectConfig.MuMuEmulator12)
-        {
-            _instanceIndex = GetMuMuIndex(_address);
-        }
-    }
-
     /// <summary>
     /// 一个根据连接配置判断使用关闭模拟器的方式的方法
     /// </summary>
     /// <returns>是否关闭成功</returns>
-    internal bool KillEmulatorModeSwitcher()
+    public static bool KillEmulatorModeSwitcher()
     {
         try
         {
+            var emulatorMode = SettingsViewModel.ConnectSettings.ConnectConfig;
             Instances.AsstProxy.Connected = false;
-            return _emulatorMode switch {
+            return emulatorMode switch {
                 ConnectConfig.ModAVD => KillEmulatorModAvd(),
                 ConnectConfig.Nox => KillEmulatorNox(),
                 ConnectConfig.LDPlayer => KillEmulatorLdPlayer(),
@@ -86,11 +68,13 @@ public class EmulatorHelper
     /// 调用 ModAVD 命令行工具关闭手动指定或按连接地址匹配的实例。
     /// </summary>
     /// <returns>是否关闭成功。</returns>
-    private bool KillEmulatorModAvd()
+    private static bool KillEmulatorModAvd()
     {
-        return File.Exists(_modAvdCli) &&
-               ModAvdConnection.ResolveIndex(_modAvdCli, _address, _instanceIndex) is int index &&
-               ModAvdConnection.Stop(_modAvdCli, index);
+        var start = SettingsViewModel.StartSettings;
+        var cli = start.ModAvdCli;
+        return File.Exists(cli) &&
+               ModAvdConnection.ResolveIndex(cli, SettingsViewModel.ConnectSettings.ConnectAddress, start.ModAvdIndexOverride) is int index &&
+               ModAvdConnection.Stop(cli, index);
     }
 
     /// <summary>
@@ -172,12 +156,16 @@ public class EmulatorHelper
     /// 一个用于调用 MuMu 模拟器控制台关闭 MuMu 的方法
     /// </summary>
     /// <returns>是否关闭成功</returns>
-    private bool KillEmulatorMuMuEmulator()
+    private static bool KillEmulatorMuMuEmulator()
     {
-        if (_instanceIndex is not int emuIndex)
+        string address = SettingsViewModel.ConnectSettings.ConnectAddress;
+        int? emuIndexOpt = GetMuMuIndex(address);
+        if (emuIndexOpt is null)
         {
             return false;
         }
+
+        int emuIndex = emuIndexOpt.Value;
 
         // 尝试找到正在运行的模拟器进程
         Process[] processes = Process.GetProcessesByName("MuMuNxDevice"); // 新版
@@ -255,9 +243,9 @@ public class EmulatorHelper
     /// 一个用于调用雷电模拟器控制台关闭雷电模拟器的方法
     /// </summary>
     /// <returns>是否关闭成功</returns>
-    private bool KillEmulatorLdPlayer()
+    private static bool KillEmulatorLdPlayer()
     {
-        string address = _address;
+        string address = SettingsViewModel.ConnectSettings.ConnectAddress;
         int emuIndex;
         if (address.Contains(':'))
         {
@@ -329,9 +317,9 @@ public class EmulatorHelper
     /// 一个用于调用夜神模拟器控制台关闭夜神模拟器的方法
     /// </summary>
     /// <returns>是否关闭成功</returns>
-    private bool KillEmulatorNox()
+    private static bool KillEmulatorNox()
     {
-        string address = _address;
+        string address = SettingsViewModel.ConnectSettings.ConnectAddress;
         int emuIndex;
         if (address == "127.0.0.1:62001")
         {
@@ -401,9 +389,9 @@ public class EmulatorHelper
     /// 一个用于调用逍遥模拟器控制台关闭逍遥模拟器的方法
     /// </summary>
     /// <returns>是否关闭成功</returns>
-    private bool KillEmulatorXyaz()
+    private static bool KillEmulatorXyaz()
     {
-        string address = _address;
+        string address = SettingsViewModel.ConnectSettings.ConnectAddress;
         string portStr = address.Split(':')[1];
         int port = int.Parse(portStr);
         var emuIndex = (port - 21503) / 10;
@@ -465,7 +453,7 @@ public class EmulatorHelper
     /// 一个用于关闭蓝叠模拟器的方法
     /// </summary>
     /// <returns>是否关闭成功</returns>
-    private bool KillEmulatorBlueStacks()
+    private static bool KillEmulatorBlueStacks()
     {
         Process[] processes = Process.GetProcessesByName("HD-Player");
         if (processes.Length <= 0)
@@ -539,12 +527,12 @@ public class EmulatorHelper
     /// Kills emulator by Window hwnd.
     /// </summary>
     /// <returns>Whether the operation is successful.</returns>
-    private bool KillEmulatorByWindow()
+    private static bool KillEmulatorByWindow()
     {
         int pid = 0;
         var windowName = new[]
         {
-            _clientType.ToGameWindowName(),
+            SettingsViewModel.GameSettings.ClientType.ToGameWindowName(),
             "明日方舟 - MuMu模拟器",
             "BlueStacks App Player",
             "BlueStacks",
@@ -752,10 +740,10 @@ public class EmulatorHelper
     /// Kills emulator.
     /// </summary>
     /// <returns>Whether the operation is successful.</returns>
-    private bool KillEmulator()
+    public static bool KillEmulator()
     {
         int pid = 0;
-        string address = _address;
+        string address = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Address;
         var port = address.StartsWith("127") ? address[10..] : "5555";
         _logger.Information("address: {Address}, port: {Port}", address, port);
 
