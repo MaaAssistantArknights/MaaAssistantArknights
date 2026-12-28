@@ -2759,6 +2759,8 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">凝视</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">动态背景。抽象化的帕拉斯大脸，青绿眼珠会跟着你的鼠标转动。</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">帕拉斯的凝视</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PigGaze.Desc">动态背景。两颗黑豆眼会跟着你的鼠标方向移动。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PigGaze.Name">群友</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint">可在 ｢{key=Settings.Background}｣ 中随时切换</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">已拥有</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">已兑换 ｢{0}｣</system:String>

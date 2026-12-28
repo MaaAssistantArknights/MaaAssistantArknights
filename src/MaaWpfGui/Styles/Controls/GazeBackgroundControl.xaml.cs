@@ -30,6 +30,7 @@ public partial class GazeBackgroundControl : UserControl
 {
     private const double GazeMaxOffset = 76.0;
     private const double PallasMaxOffset = 70.0;
+    private const double PigMaxOffset = 46.0;
     private const double SensitivityRadius = 260.0;
     private const double FollowStiffness = 14.0;
     private const double SettleThreshold = 0.15;
@@ -38,6 +39,8 @@ public partial class GazeBackgroundControl : UserControl
     private static readonly Point GazeRightEyeCenter = new(920, 330);
     private static readonly Point PallasLeftEyeCenter = new(295, 386);
     private static readonly Point PallasRightEyeCenter = new(905, 386);
+    private static readonly Point PigLeftEyeCenter = new(348, 342);
+    private static readonly Point PigRightEyeCenter = new(852, 342);
 
     private DispatcherTimer? _cursorTimer;
     private Window? _hostWindow;
@@ -175,9 +178,11 @@ public partial class GazeBackgroundControl : UserControl
     {
         var isPallas = string.Equals(StyleId, TutorialChallengeShopItems.InteractivePallasGazeId, StringComparison.Ordinal);
         var isGaze = string.Equals(StyleId, TutorialChallengeShopItems.InteractiveGazeId, StringComparison.Ordinal);
+        var isPig = string.Equals(StyleId, TutorialChallengeShopItems.InteractivePigGazeId, StringComparison.Ordinal);
 
         GazeScene.Visibility = isGaze ? Visibility.Visible : Visibility.Collapsed;
         PallasGazeScene.Visibility = isPallas ? Visibility.Visible : Visibility.Collapsed;
+        PigGazeScene.Visibility = isPig ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool ShouldTrack()
@@ -187,7 +192,9 @@ public partial class GazeBackgroundControl : UserControl
             return false;
         }
 
-        if (GazeScene.Visibility != Visibility.Visible && PallasGazeScene.Visibility != Visibility.Visible)
+        if (GazeScene.Visibility != Visibility.Visible
+            && PallasGazeScene.Visibility != Visibility.Visible
+            && PigGazeScene.Visibility != Visibility.Visible)
         {
             return false;
         }
@@ -370,6 +377,14 @@ public partial class GazeBackgroundControl : UserControl
             ApplyPupilTransform(PallasLeftPupilScale, PallasLeftPupilRotate, PallasLeftPupilTranslate, _leftCurrent, PallasMaxOffset);
             ApplyPupilTransform(PallasRightPupilScale, PallasRightPupilRotate, PallasRightPupilTranslate, _rightCurrent, PallasMaxOffset);
         }
+
+        if (PigGazeScene.Visibility == Visibility.Visible)
+        {
+            PigLeftPupilTranslate.X = _leftCurrent.X;
+            PigLeftPupilTranslate.Y = _leftCurrent.Y;
+            PigRightPupilTranslate.X = _rightCurrent.X;
+            PigRightPupilTranslate.Y = _rightCurrent.Y;
+        }
     }
 
     private static void ApplyPupilTransform(
@@ -407,8 +422,11 @@ public partial class GazeBackgroundControl : UserControl
 
     private (Point LeftCenter, Point RightCenter, double MaxOffset) GetCurrentEyeMetrics()
     {
-        return string.Equals(StyleId, TutorialChallengeShopItems.InteractivePallasGazeId, StringComparison.Ordinal)
-            ? (PallasLeftEyeCenter, PallasRightEyeCenter, PallasMaxOffset)
-            : (GazeLeftEyeCenter, GazeRightEyeCenter, GazeMaxOffset);
+        return StyleId switch
+        {
+            TutorialChallengeShopItems.InteractivePallasGazeId => (PallasLeftEyeCenter, PallasRightEyeCenter, PallasMaxOffset),
+            TutorialChallengeShopItems.InteractivePigGazeId => (PigLeftEyeCenter, PigRightEyeCenter, PigMaxOffset),
+            _ => (GazeLeftEyeCenter, GazeRightEyeCenter, GazeMaxOffset),
+        };
     }
 }
