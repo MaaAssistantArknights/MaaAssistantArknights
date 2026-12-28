@@ -72,13 +72,6 @@
     "AnnihilationSwitchButton": {
         "text": ["切替"]
     },
-    "UsePrts": {
-        "Doc": "PC 端文字较窄，与模拟器使用不同模板",
-        "template": ["UsePrts.png", "UsePrtsPC.png"]
-    },
-    "StageQueue@UsePrts": {
-        "template": ["UsePrts.png", "UsePrtsPC.png"]
-    },
     "StartButton1": {
         "ocrReplace": [["行重動", "行動"]],
         "text": ["行動開始", "作戦開始", "推論開始"]
