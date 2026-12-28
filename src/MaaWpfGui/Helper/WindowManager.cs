@@ -61,7 +61,7 @@ public class WindowManager : Stylet.WindowManager
         Window window = base.CreateWindow(viewModel, isDialog, ownerViewModel);
         if (window is RootView)
         {
-            HandyControl.Controls.Dialog.Register(nameof(RootView), window);
+            HandyControl.Controls.Dialog.SetToken(window, nameof(RootView));
 
             if (_loadWindowPlacement && GetConfiguration(out WindowPlacement wp))
             {
@@ -169,8 +169,9 @@ public class WindowManager : Stylet.WindowManager
             wp.ShowCmd = !minimizeDirectly || force ? SwShownormal : SwShowminimized;
             return SetWindowPlacement(window.Handle, ref wp);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to apply window placement");
             return false;
         }
     }

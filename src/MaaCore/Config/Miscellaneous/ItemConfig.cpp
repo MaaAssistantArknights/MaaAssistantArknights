@@ -13,8 +13,6 @@ constexpr std::string_view ChipCatalystItemId = "32001";
 
 bool asst::ItemConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     clear();
     std::unordered_map<std::string, int> material_sortid;
     std::unordered_set<std::string> non_chip_formula_item_ids;

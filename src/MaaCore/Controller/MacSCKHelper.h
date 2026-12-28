@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef ASST_WITH_MAC_SCK
+#if ASST_WITH_MAC_SCK
 
 #include <array>
 #include <cstdint>
@@ -18,6 +18,8 @@ public:
 
     bool init(std::string_view bundle_id, std::string_view port, std::pair<int, int> size, std::array<int16_t, 8> rect);
     bool capture(std::vector<uint8_t>& bgrData) const;
+    bool running() const;
+    void reset();
 
     static bool hasPermission();
     static bool requestPermission();

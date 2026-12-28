@@ -136,6 +136,10 @@ extern "C"
     ASSTAPI_PORT const char* ASST_CALL AsstGetVersion();
     void ASSTAPI AsstLog(const char* level, const char* message);
 
+    // 离线 OCR 评估入口：使用独立的 OCR 实例按请求仅加载所需模型，逐项通过回调上报结果与实际推理后端。
+    // 建议仅在独立进程中调用：异常显卡或驱动可能导致卡死或崩溃，且 GPU 会话析构时不会释放模型对象。
+    AsstBool ASSTAPI AsstEvalOcr(const char* request_json, AsstApiCallback callback, void* custom_arg);
+
 #ifdef __cplusplus
 }
 #endif

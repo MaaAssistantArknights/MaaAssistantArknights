@@ -155,7 +155,7 @@ public static class YituliuApiService
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to request yituliu open-api operator info: {Message}", e.Message);
+            _logger.Error(e, "Failed to request yituliu open-api operator info");
             return (null, null);
         }
     }

@@ -1,9 +1,6 @@
 {
-    "DT-Open": {
-        "text": ["테라", "이벤트", "개방중"]
-    },
     "DT-OpenOcr": {
-        "text": ["테라", "이벤트", "개방중"]
+        "text": ["테라"]
     },
     "DTChapterToDT": {
         "text": ["마물", "맛"]

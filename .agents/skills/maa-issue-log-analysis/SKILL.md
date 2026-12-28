@@ -1,26 +1,23 @@
 ---
 name: maa-issue-log-analysis
-description: 分析 MaaAssistantArknights 上游仓库公开 Issue（`https://github.com/MaaAssistantArknights/MaaAssistantArknights/issues/...` 或 `#1234`）。自动抓取 issue 正文和评论中的 `report_*.zip` 附件，优先读取 `debug/asst.log`、`debug/gui.log`、`config/gui.new.json`、`cache/resource/tasks.json`，并在有后续分卷时补看 `debug/interface/*.png`、`debug/drops/*.png`、`debug/infrast/**`、`debug/dumps/*` 等现场证据；结合 MAA Core/WPF/资源任务代码与文档判断根因、给出修复方案，供用户让你分析 MAA issue、日志包、ADB 连接失败、关卡导航、识别失败、任务出错、闪退时使用。内置的「诉求评估」方法论（三道筛：合理性 / 必要性 / 优先级）可脱离日志单独引用，用于评估 B 站评论、群聊反馈、纯文字 feature request 等无日志场景中的用户诉求。
+description: 核对 MAA 上游公开工单的日志、截图、诊断或复现步骤，结合实际版本与资源定位问题。用于分析指定 Issue、报告包或明确的 MAA 故障；仅评估需求时按范围简答。
 ---
 
 # MAA Issue Log Analysis
 
-## Required Reading
+## 先看工单
 
-- 开始分析前，先读取同目录的 `KNOWLEDGE.md`，先用其中的通用误判规则校正自己的分析路径，再读 issue 和日志。
-- 如果 issue 涉及会客室、线索、快捷按钮、批量按钮、自动领取/赠送/放置这类“会先改变界面状态再继续执行”的流程，必须先套用 `KNOWLEDGE.md` 中的 `Stateful UI Automation Checks` 与 `Reception Clue Analysis`。
-- 如果用户没有贴出日志、报告包、报错文本、截图或导出诊断等有效证据，不要进入严肃分析；改用 `maa-cyber-fortune-master/SKILL.md` 引导补证据（详见 Scope 和 Workflow Step 2）。
-- 本 skill 内置「诉求评估」方法论（Workflow Step 9 的三道筛：合理性 / 必要性 / 优先级）。即使没有日志、报告包、截图——例如面对 B 站评论、群聊反馈、纯文字 feature request——只要用户提出了明确的诉求，就可以单独引用这套框架做判断，不需要走完整 Workflow 或输出模板。
+- 有 Issue 链接或编号就先读正文，按需看评论和附件，再决定证据是否够用。不因为消息未附日志而跳过工单。
+- 按问题查 [诊断知识库](KNOWLEDGE.md)。涉及会客室、线索或这类先改变界面状态的流程时，查相关的状态检查和会客室条目。
+- 没有日志也可以评估明确诉求；没有可核查的现象时正常补问。只有用户明确点名才使用赛博算卦 skill。
 
 ## Scope
 
 - 仅用于上游公开仓库 `https://github.com/MaaAssistantArknights/MaaAssistantArknights`。
 - 输入可以是完整 issue URL，或 `#1234` 形式的 issue 编号。
 - 只分析公开 issue 中可直接访问的附件。
-- 如果没有可下载的 `report_*.zip`，看用户是否提供了其他有效证据（报错文本、截图、导出诊断、清晰复现步骤）。
-  - 有其他证据 → 基于现有证据给出初步判断，明确说明证据不足。
-  - 无其他证据 → 转用 `maa-cyber-fortune-master/SKILL.md`，不要输出严肃分析模板。
-- 如果评论里有机器人提示“日志没有上传成功”，不要直接放弃；正文里的附件链接仍可能可下载。
+- 没有可访问的报告包时，有报错、截图、诊断或清楚的复现步骤就据此分析，并注明限制。
+- 若机器人说附件没有上传成功，仍核对正文是否有可访问的报告链接。
 
 ## Workflow
 
@@ -29,18 +26,14 @@ description: 分析 MaaAssistantArknights 上游仓库公开 Issue（`https://gi
    - `#1234` 视为 `https://github.com/MaaAssistantArknights/MaaAssistantArknights/issues/1234`
    - 如果不是 `MaaAssistantArknights/MaaAssistantArknights`，停止并说明此 skill 不适用。
 
-2. 先判断证据是否足够。
+2. 读取 issue 正文和相关评论，再判断证据是否足够。
 
-   - 如果用户只给一句模糊现象，且没有日志、报告包、截图、报错文本、导出诊断或清晰复现步骤，不进入本 skill 的严肃分析流程。
-   - 此时改用 `maa-cyber-fortune-master/SKILL.md`，先用短小玄学回复活跃气氛，再把对话引导到补充日志、截图、报错或诊断信息。
-   - 只有在用户已经提供可分析证据时，才继续下面的 issue / 日志分析步骤。
+   - 按需提取版本、资源时间、连接方式、任务、关卡、现象和复现步骤；维护者或机器人评论只作线索，和日志、资源与代码相互核对。
+   - 无足够证据时说明目前能确认什么，并请用户补充最有用的日志、截图、报错或复现步骤，不猜根因。
 
-3. 获取 issue 内容。
+3. 按本次问题查诊断知识库，不必整份读完。
 
-   - 读取正文和评论。
-   - 提取这些信息：UI/Core/Resource 版本、资源时间、模拟器类型、分辨率、截图增强、GPU 推理、任务名、关卡名、是否有 `-hard`、用户现象、复现步骤、维护者或机器人评论。
-   - 不要把评论结论当成唯一证据；仍要用日志和代码自行验证。
-   - 如果 issue 文本或评论里已经有人下了“这是游戏设计 / 不是 bug / 本来就这样”的结论，先暂存，不要直接复述成最终判断；先核对日志、资源任务和当前代码是否真的支持这个结论。
+   - 只有在报告有助于验证时，才打开对应附件并按下面的分卷方式读。
 
 4. 提取报告附件。
 
@@ -72,7 +65,7 @@ description: 分析 MaaAssistantArknights 上游仓库公开 Issue（`https://gi
    - 再用 `asst.log` 还原底层行为。
    - 关卡或任务问题时，优先用 `gui.log` 中的 `Start Task Chain`、`GetFightStage`、`任务出错` 锁定时间窗，再回到 `asst.log` 里的 `taskid`、`SubTaskError`、`TaskChainError`。
    - 连接问题时，优先把 `gui.log` 中的重试流程和 `asst.log` 中的 `adb devices`、`adb connect`、`ConnectionInfo` 串起来。
-   - 如果 `ConnectConfig` 是 `PC`，改走 `AttachWindow` / `Win32Controller` 这条线：
+   - 如果 `config/gui.new.json` 连接设置段（`Configurations.<档案>.Gui.ConnectSettings`）的 `Config` 是 `PC`，改走 `AttachWindow` / `Win32Controller` 这条线：
      - 先在 `gui.log` 确认 `AttachWindow: Found window`
      - 再在 `asst.log` 里看 `Win32Controller::screencap`、`Win32Controller::click`
      - 不要再按 ADB 端口或 `ConnectionInfo.ConnectFailed` 的思路分析
@@ -224,17 +217,17 @@ description: 分析 MaaAssistantArknights 上游仓库公开 Issue（`https://gi
    - `adb.exe devices` 里有没有 `offline`
    - `adb.exe connect` 是否报 `10061`
    - `ConnectionInfo.what` / `why`
-   - `config/gui.new.json` 中的：
-     - `ConnectConfig`
-     - `Connect.Address`
-     - `Connect.AllowADBRestart`
-     - `Connect.AllowADBHardRestart`
-     - `Connect.MuMu12Extras.Enabled`
+   - `config/gui.new.json` 中路径为 `Configurations.<档案>.Gui.ConnectSettings` 的一段（下称连接设置段）：
+     - `Config`（连接配置枚举名）
+     - `Address`
+     - `AllowAdbRestart`
+     - `AllowAdbHardRestart`
+     - `Extras.MuMuEmulator12.IsEnabled`
    - 默认 MuMu 12 端口列表是否和日志中的轮询顺序一致
 
 5. 对 PC / AttachWindow 问题，重点看：
 
-   - `config/gui.new.json` 中 `Connect.ConnectConfig == "PC"`
+   - 连接设置段 `Config == "PC"`
    - `gui.log` 中：
      - `连接明日方舟 PC 端（社区维护）`
      - `AttachWindow: Found window`
@@ -273,7 +266,7 @@ description: 分析 MaaAssistantArknights 上游仓库公开 Issue（`https://gi
    - issue 用户通常会带一个隐含或明确的期望："应该支持 X""应该改成 Y"。分析完根因后，对这个期望本身单独评估，不要因为它写在 issue 里就当成既定需求。
    - 判断前先搜索仓库中是否有相关 / 重复 issue：用 GitHub Issue Search 按关键词、标题或描述搜同类诉求。如果有类似 issue，先看维护者的回复和最终状态（已关闭 / 已实现 / 已拒绝 / Won't fix / 标签），再结合本次日志和代码做独立判断。不要直接复述旧 issue 的结论，但维护者对同类诉求的一贯态度是重要参考。
    - 搜到的同类 issue 要逐个核对实际内容再引用：确认主题、版本、时间与当前 issue 是同一场景；不同主题、所涉功能合入之前、或已按修 bug 路径处理的 issue，不能用来论证当前诉求。
-   - 三道筛有前置的事实核查义务，任何一条没做完就不允许下结论（误判案例见 `KNOWLEDGE.md` 的 Common Pitfalls）：
+   - 按诉求与准备下的结论选择适用的事实核查（误判案例见 `KNOWLEDGE.md` 的 Common Pitfalls）：
      - **代码考古**：引用被注释 / 禁用 / 绕过的代码前，先 `git log -S <片段>` / `git blame` 查来历；禁止把 ｢取消注释 / 恢复被禁代码｣ 直接当修复建议。准备提出的方案若与近期提交确立的设计意图相反，必须放弃该方案并写明冲突。
      - **时间线定位**：诉求涉及 “新肉鸽 / 新主题 / 新活动 / 新功能适配不好” 时，先 `git log` 查该功能适配的合入时间；合入数周内的问题属于适配期阵痛，按 bug 修复路径评估，不得用 ｢高频真实痛点｣ 论证通用兜底机制的优先级。
      - **已有机制排查**：在断言 ｢当前没有 X｣ 或 “用户唯一替代方案是 Y” 之前，必须先在实现层搜索同类机制（同目录插件、同主题资源任务、失败处置 / 恢复出口），并读过所引文件的实际内容。
@@ -366,7 +359,7 @@ description: 分析 MaaAssistantArknights 上游仓库公开 Issue（`https://gi
 
 如果 issue 像 `#16014` 一样是 MuMu ADB 连接随机失败，并且同时出现：
 
-- `config/gui.new.json` 里 `ConnectConfig` 是 `MuMuEmulator12`
+- `config/gui.new.json` 连接设置段的 `Config` 是 `MuMuEmulator12`
 - 地址是 `127.0.0.1:16384`
 - `gui.log` 在复现时段从 `16384` 轮询到 `16576`
 - `asst.log` 里 `adb devices` 返回 `127.0.0.1:16384 offline`
@@ -388,140 +381,14 @@ description: 分析 MaaAssistantArknights 上游仓库公开 Issue（`https://gi
 
 ## Output Format
 
-先做输出分流，不要无论什么情况都套完整模板。
-
-### 分流规则
-
-- 如果用户没有提供有效证据，只给出一句模糊现象，或只有 issue 文本但没有日志、报告包、截图、报错文本、导出诊断、清晰复现步骤，那么不要输出下面那套完整分析模板。
-- 这类场景直接改用 `maa-cyber-fortune-master/SKILL.md` 的风格回复，并把“赛博算一卦”放在开头。
-- 此时输出必须足够短，通常 2 到 4 句即可。
-- 这类短回复里不要再展开：
-  - `Issue 概要`
-  - `关键证据`
-  - `根因判断`
-  - `修复方案`
-  - `English translation`
-  - “点击此处展开”这类折叠块
-- 本质要求是：先用玄学接住气氛，再用一句话明确要求补日志、截图、报错或诊断信息。
-
-### 无有效证据时的推荐格式
-
-```markdown
-[一句简短复述用户现象]
-
-[赛博算一卦 / 掐指一算 / 夜观天象开场]
-[1 到 2 句短小玄学分析]
-
-[一句自然收束到补日志、截图、报错或导出诊断]
-```
-
-### 无有效证据时的示例
-
-```markdown
-你这个是刷界园时，第一层商店点了招募券就直接结束。
-
-赛博算一卦，界园属木，招募券属火，如今商店财位一震，像是招募灵脉和界园卦象临时撞了车，程序当场收摊回府。
-
-不过这卦现在只有天象，没有脉案。建议补一份复现当次的日志或报错截图，不然贫道也只能隔着网线观星象。
-```
-
-### 有有效证据时
-
-最终回答再用这个完整结构：
-
-```markdown
-## Issue 概要
-
-- issue：`#1234`
-- 版本 / 资源时间：
-- 模拟器 / 连接配置 / 任务：优先写 `zh-cn` 中文任务名；如果日志里是用户自定义任务名，先写自定义名，再补默认任务类型中文 / key
-- 相关设置项 / 关键提示文案：优先写 `src/MaaWpfGui/Res/Localizations/zh-cn.xaml` 中的中文文案
-- 用户现象：
-
-## 关键证据
-
-<details><summary>点击此处展开</summary>
-
-- `debug/gui.log`：
-- `debug/asst.log`：
-- `config/gui.new.json`：
-- `cache/resource` / `cache/gui`：
-- `debug/interface` / `debug/drops`：
-- 代码依据：如需指向具体实现，直接附远端 GitHub 行号链接
-
-</details>
-
-## 根因判断
-
-- 直接结论：
-- 证据链：
-
-## 诉求评估
-
-- 用户表面诉求（一句话）：
-- 根本需求（用户真正想达成什么）：
-- 合理性：合理 / 不合理（写明与哪个设计目标、文档说明或已知约束冲突）
-- 必要性：必要 / 不必要（写明是否已有替代方案、是否仅个人偏好）
-- 优先级：高 / 中 / 低 / 可延后（写明影响面和维护成本）
-- 结论：采纳 / 部分采纳 / 不采纳（不采纳时给出一句话理由）
-
-## 给用户的建议
-
-- 用户现在可以直接尝试的动作：
-- 是否建议升级 / 重下完整包 / 同步资源 / 重置配置：
-- 是否需要等待开发者修复：
-- 是否有临时绕过方案：
-
-## 修复方案
-
-1. 代码 / 资源 / 配置层修复
-2. 需要补充的日志或截图
-3. 需要补充的测试
-
-## 给修复 AI 的建议（可复制）
-
-<details><summary>点击此处展开</summary>
-
-~~~text
-现象：
-[一句话描述用户可见的问题]
-
-关键证据：
-[粘贴原始日志、堆栈、监控截图中的关键文本]
-
-可能相关线索（待验证）：
-[根据日志/现象推测的可能方向，不保证准确，供参考]
-~~~
-
-</details>
-
-## 置信度
-
-- 高 / 中 / 低
-- 还缺什么证据
-
-## English translation
-
-<details><summary>Click here to expand</summary>
-
-Translate the complete conclusion directly into English and paste it here. Note that the English text is in `src/MaaWpfGui/Res/Localizations/en-us.xaml`.
-
-</details>
-
-```
+- 先回答用户的问题，区分已证实的结论、推测和仍缺的证据。没有复现就说明，不补造根因。
+- 简单问题给关键证据和一条可执行的下一步即可。需深入分析时再列相关版本、日志时间线、代码依据、修复方向和验证限制。
+- 只有任务涉及是否采纳需求时才展开合理性、必要性和优先级；只有用户需要时才提供完整英文或可复制的修复交接稿。
 
 ## Reminders
 
-- 无有效证据时不要套完整模板，改用赛博算卦并直接收束到"请补证据"（详见 Output Format 分流规则）。
-- 不要只看 `gui.log` 下结论。
-- 不要把 issue 评论或机器人提示当成唯一证据。
-- 不要把当前分支资源直接当成 issue 当时的真实环境；先看报告包里的 `cache/resource`。
+- 无有效证据时直接指出缺项，简短、具体地请用户补充；证据未复现时明确写“证据未复现”，不硬凑结论。
 - 日志和截图冲突时，优先相信现场图，再回头解释 OCR / 模板为何误判。
-- 如果问题本身没有在当前日志中复现，要明确写“证据未复现”，不要硬凑结论。
-- 如果 issue 版本很旧或用户日志与当前代码不一致，先按用户版本 tag 复核，再判断是否已修复（详见 `KNOWLEDGE.md` 的 `版本差异` 节）。
-- 回答中出现任务名、设置项、按钮名、提示文案时，优先使用 `zh-cn.xaml` 的中文文案（详见 Localized Copy）。
-- 引用具体代码行时给远端 GitHub `blob` 行号链接，不给本地路径加行号（详见 Linking Code Evidence）。
 - 如果证据表明问题已在新版本修复，明确建议用户升级；如果怀疑安装包、资源文件或配置损坏，明确建议重新下载或重建；如果判断为真实代码缺陷且暂无 workaround，明确建议等待开发者修复。
-- 涉及明日方舟 PC 端连接的分析，输出中要带上 ｢PC 端由社区维护、非 MAA Team 提供支持，不保证可用性｣ 的定位说明，避免用户误当成 MAA Team 官方维护的功能。
-- 对用户诉求做独立评估，不要因为有 issue 就默认认同；判断前先搜同类 issue 看维护者一贯态度；不合理、不必要或低优先级的诉求要诚实写明理由，只有通过三筛的才给修复方案。
-- 三道筛下结论前先完成 Workflow Step 9 的事实核查（代码考古、时间线定位、已有机制排查、同类 issue 核对）。
+- 涉及明日方舟 PC 端连接的分析，输出中带上 ｢PC 端由社区维护、非 MAA Team 提供支持，不保证可用性｣ 的定位说明。
+- 对用户诉求做独立评估（三筛与核查项按需取用 How To Filter Evidence 第 9 项），不因有 issue 就默认认同；只有通过三筛的才给修复方案。

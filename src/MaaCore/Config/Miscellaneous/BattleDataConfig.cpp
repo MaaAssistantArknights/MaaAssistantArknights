@@ -1,13 +1,16 @@
 #include "BattleDataConfig.h"
 
+#include <algorithm>
+#include <map>
+
 #include "Utils/Logger.hpp"
 #include <meojson/json.hpp>
 
 bool asst::BattleDataConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-    m_chars_by_role.clear();
+    std::map<battle::Role, decltype(m_chars)> chars_by_role;
     m_chars.clear();
+    m_chars_by_name.clear();
     m_ranges.clear();
     m_opers.clear();
     m_drones_confusing.clear();
@@ -74,9 +77,25 @@ bool asst::BattleDataConfig::parse(const json::value& json)
             }
         }
 
-        m_chars_by_role[data_ptr->role].emplace(data_ptr->id, data_ptr);
+        chars_by_role[data_ptr->role].emplace(data_ptr->id, data_ptr);
         m_chars.emplace(data_ptr->id, std::move(data_ptr));
     }
+
+    // 同名干员的首个命中会影响稀有度等查询，分别保留旧全表和职业桶的哈希遍历顺序。
+    auto index_names = [this](battle::Role role, const auto& chars) {
+        auto& names = m_chars_by_name[role];
+        names.reserve(chars.size());
+        for (const auto& [id, props] : chars) {
+            if (!props->name.empty()) {
+                names[props->name].emplace_back(props);
+            }
+        }
+    };
+    index_names(battle::Role::Unknown, m_chars);
+    for (const auto& [role, chars] : chars_by_role) {
+        index_names(role, chars);
+    }
+
     for (const auto& [id, points_json] : json.at("ranges").as_object()) {
         battle::AttackRange points;
         for (const auto& point : points_json.as_array()) {
@@ -86,6 +105,33 @@ bool asst::BattleDataConfig::parse(const json::value& json)
     }
 
     return true;
+}
+
+std::vector<std::string> asst::BattleDataConfig::get_related_tokens(battle::Role role, const std::string& name) const
+{
+    const auto& configured_tokens = get_tokens(role, name);
+    if (!configured_tokens.empty()) {
+        return configured_tokens;
+    }
+
+    const auto oper_id = get_first_id(role, name);
+    if (!oper_id.has_value()) {
+        return {};
+    }
+    const size_t separator = oper_id->rfind('_');
+    if (separator == std::string::npos) {
+        return {};
+    }
+    const std::string oper_code = "_" + oper_id->substr(separator + 1) + "_";
+
+    std::vector<std::string> result;
+    for (const auto& [id, props] : m_chars) {
+        if (id.starts_with("token_") && id.find(oper_code) != std::string::npos && props->role == battle::Role::Drone &&
+            std::ranges::find(result, props->name) == result.cend()) {
+            result.emplace_back(props->name);
+        }
+    }
+    return result;
 }
 
 asst::battle::SubRole asst::BattleDataConfig::get_subrole_type(const std::string& subrole_name)

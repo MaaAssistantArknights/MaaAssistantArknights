@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "Config/GeneralConfig.h"
+#include "Config/GpuDeviceError.h"
 #include "Config/GpuDeviceSelector.h"
 #include "Config/Miscellaneous/OcrPack.h"
 #include "Config/OnnxSessions.h"
@@ -30,6 +31,7 @@
 #include "Task/Interface/SSSCopilotTask.h"
 #include "Task/Interface/SingleStepTask.h"
 #include "Task/Interface/StartUpTask.h"
+#include "Task/Interface/StrongholdProtocolTask.h"
 #include "Task/Interface/SwitchThemeTask.h"
 #include "Task/Interface/VideoRecognitionTask.h"
 #include "Utils/Logger.hpp"
@@ -67,12 +69,6 @@ const char* task_exception_name(TaskExceptionKind kind) noexcept
     default:
         return "";
     }
-}
-
-bool is_directml_device_removed(std::string_view message) noexcept
-{
-    return message.find("887A0005") != std::string_view::npos || message.find("887a0005") != std::string_view::npos ||
-           message.find("DXGI_ERROR_DEVICE_REMOVED") != std::string_view::npos;
 }
 
 template <typename Function>
@@ -194,9 +190,20 @@ bool asst::Assistant::set_instance_option(InstanceOptionKey key, const std::stri
             return true;
         }
         else if (constexpr std::string_view MaaFwAdb = "MaaFwAdb"; value == MaaFwAdb) {
-            m_ctrler->set_touch_mode(TouchMode::MaaFwAdb);
+            LogWarn << __FUNCTION__ << "TouchMode \"MaaFwAdb\" is deprecated, falling back to \"maatouch\"";
+            m_ctrler->set_touch_mode(TouchMode::Maatouch);
             return true;
         }
+        else if (constexpr std::string_view ModAvdExtras = "ModAvdExtras"; value == ModAvdExtras) {
+            m_ctrler->set_touch_mode(TouchMode::ModAvdExtras);
+            return true;
+        }
+#ifdef _WIN32
+        else if (constexpr std::string_view WsaExtras = "WsaExtras"; value == WsaExtras) {
+            m_ctrler->set_touch_mode(TouchMode::WsaExtras);
+            return true;
+        }
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
         else if (constexpr std::string_view MumuExtras = "MumuExtras"; value == MumuExtras) {
             m_ctrler->set_touch_mode(TouchMode::MumuExtras);
@@ -209,6 +216,10 @@ bool asst::Assistant::set_instance_option(InstanceOptionKey key, const std::stri
             return true;
         }
 #endif
+        else if (constexpr std::string_view MaaFw = "MaaFw"; value == MaaFw) {
+            m_ctrler->set_touch_mode(TouchMode::MaaFw);
+            return true;
+        }
         break;
     case InstanceOptionKey::DeploymentWithPause:
         if (constexpr std::string_view Enable = "1"; value == Enable) {
@@ -347,6 +358,7 @@ asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, co
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(DepotTask)
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(OperBoxTask)
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(ReclamationTask)
+    ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(StrongholdProtocolTask)
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(SwitchThemeTask)
     ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH(CustomTask)
 #ifdef ASST_DEBUG
@@ -361,13 +373,13 @@ asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, co
 #undef ASST_ASSISTANT_APPEND_TASK_FROM_STRING_IF_BRANCH
 
     auto& json = ret.value();
-    ptr->set_enable(json.get("enable", true));
 
     bool params_ret = ptr->set_params(json);
     if (!params_ret) {
         Log.error(__FUNCTION__, "| invalid params:", params);
         return 0;
     }
+    ptr->set_enable(json.get("enable", true));
 
     std::unique_lock<std::mutex> lock(m_mutex);
     int task_id = ++m_task_id;
@@ -398,9 +410,11 @@ bool asst::Assistant::set_task_params(TaskId task_id, const std::string& params)
         if (id != task_id) {
             continue;
         }
-        bool enable = json.get("enable", true);
-        ptr->set_enable(enable);
+        // 先校验并应用任务参数，失败时保持原有启用状态不变
         is_set = ptr->set_params(json);
+        if (is_set) {
+            ptr->set_enable(json.get("enable", true));
+        }
         break;
     }
 
@@ -634,9 +648,9 @@ void Assistant::working_proc()
                 exception_kind = TaskExceptionKind::OutOfMemory;
             }
             catch (const std::exception& e) {
-                if (is_directml_device_removed(e.what())) {
+                if (is_gpu_device_removed(e)) {
                     exception_kind = TaskExceptionKind::GpuDeviceRemoved;
-                    best_effort([&] { LogError << "DirectML device removed in task thread" << e.what(); });
+                    best_effort([&] { LogError << "GPU device removed in task thread" << e.what(); });
                 }
                 else {
                     exception_kind = TaskExceptionKind::Standard;

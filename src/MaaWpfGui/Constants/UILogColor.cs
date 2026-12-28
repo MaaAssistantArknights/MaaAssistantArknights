@@ -147,6 +147,11 @@ public static class UiLogColor
     /// </summary>
     public const string LdSpecialScreenshot = "LdSpecialScreenshot";
 
+    /// <summary>
+    /// The recommended color for WSA special screenshot.
+    /// </summary>
+    public const string WsaSpecialScreenshot = "WsaSpecialScreenshot";
+
     // I.S. Colors
 
     /// <summary>

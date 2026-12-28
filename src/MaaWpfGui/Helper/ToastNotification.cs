@@ -233,9 +233,9 @@ public class ToastNotification : IDisposable
                 default: break;
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Ignore
+            _logger.Warning(ex, "Failed to play notification sound {Sound}", sounds);
         }
     }
 
@@ -423,9 +423,9 @@ public class ToastNotification : IDisposable
             fInfo.dwTimeout = 0;
             return PInvoke.FlashWindowEx(in fInfo);
         }
-        catch
+        catch (Exception ex)
         {
-            _logger.Warning("FlashWindowEx error");
+            _logger.Warning(ex, "FlashWindowEx error");
             return false;
         }
     }

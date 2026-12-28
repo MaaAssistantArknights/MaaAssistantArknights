@@ -18,12 +18,15 @@ using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MaaWpfGui.WineCompat;
+using Serilog;
 using Stylet;
 
 namespace MaaWpfGui.Helper.Notification;
 
 internal class NotificationImplLibNotify : INotificationPoster
 {
+    private static readonly ILogger _logger = Log.ForContext<NotificationImplLibNotify>();
+
     public event EventHandler<string> ActionActivated;
 
     public static bool IsSupported { get; } = CheckSupport();
@@ -39,8 +42,9 @@ internal class NotificationImplLibNotify : INotificationPoster
                 return false;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to initialize libnotify support");
             return false;
         }
 

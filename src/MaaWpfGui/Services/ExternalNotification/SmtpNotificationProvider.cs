@@ -12,15 +12,16 @@
 // </copyright>
 
 using System;
+using System.Globalization;
+using System.IO;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Models.ExternalNotification;
-using MaaWpfGui.ViewModels.UI;
+using MaaWpfGui.Services.Notification;
 using MailKit.Net.Smtp;
 using MimeKit;
 using Serilog;
@@ -30,57 +31,84 @@ namespace MaaWpfGui.Services.ExternalNotification;
 /// <inheritdoc />
 public partial class SmtpNotificationProvider(SmtpConfig smtp) : IExternalNotificationProvider
 {
-    private readonly ILogger _logger = Log.ForContext<SmtpNotificationProvider>();
+    private const string FallbackEmailTemplate = "<!DOCTYPE html><html lang=\"{lang}\"><body><h1>{title}</h1><p>{content}</p></body></html>";
+
+    private static readonly ILogger _logger = Log.ForContext<SmtpNotificationProvider>();
+    private static readonly string _emailTemplate = LoadEmailTemplate();
+    private static readonly byte[] _logoBytes = LoadLogoBytes();
 
     [GeneratedRegex(@"\[(.*?)\]\[(.*?)\]([\s\S]*?)(?=\n\[|$)")]
     private static partial Regex ContentRegex();
+
+    [GeneratedRegex(@"\{([a-zA-Z]+)\}")]
+    private static partial Regex TemplateTokenRegex();
 
     private static string ProcessContent(string content)
     {
         var matches = ContentRegex().Matches(content);
         if (matches.Count == 0)
         {
-            return content;
+            return WebUtility.HtmlEncode(content);
         }
 
-        var resultContent = new StringBuilder(content);
-
-        string timeRgbColor = GetRgbColor(UiLogColor.Trace);
-        if (timeRgbColor == null)
-        {
-            return content;
-        }
+        var resultContent = new StringBuilder(content.Length);
+        int lastIndex = 0;
 
         foreach (Match match in matches)
         {
+            if (match.Index > lastIndex)
+            {
+                resultContent.Append(WebUtility.HtmlEncode(content[lastIndex..match.Index]));
+            }
+
             string time = match.Groups[1].Value;
             string colorCode = match.Groups[2].Value;
             string contentText = match.Groups[3].Value;
 
-            string rgbColor = GetRgbColor(colorCode);
-            if (rgbColor == null)
+            if (!TryResolveLogStyle(colorCode, out var cssClass, out var lightColor))
             {
-                continue;
+                resultContent.Append(WebUtility.HtmlEncode(match.Value));
+            }
+            else
+            {
+                resultContent.Append($"<span class='log-trace' style='color:#6e7681;'>{WebUtility.HtmlEncode(time)}  </span><span class='{cssClass}' style='color:{lightColor};'>{WebUtility.HtmlEncode(contentText)}</span>");
             }
 
-            string replacement = $"<span style='color: {timeRgbColor};'>{time}  </span><span style='color: {rgbColor};'>{contentText}</span>";
-            resultContent.Replace(match.Value, replacement);
+            lastIndex = match.Index + match.Length;
+        }
+
+        if (lastIndex < content.Length)
+        {
+            resultContent.Append(WebUtility.HtmlEncode(content[lastIndex..]));
         }
 
         return resultContent.ToString();
 
-        static string GetRgbColor(string resourceKey)
+        static bool TryResolveLogStyle(string colorCode, out string cssClass, out string lightColor)
         {
-            return Application.Current.Resources[resourceKey] is SolidColorBrush brush
-                ? $"rgb({brush.Color.R}, {brush.Color.G}, {brush.Color.B})"
-                : null;
+            (cssClass, lightColor) = colorCode switch
+            {
+                UiLogColor.Trace or UiLogColor.RobotOperator or UiLogColor.Star1OperatorPotentialFull or UiLogColor.ExplorationAbandonedIS => ("log-trace", "#6e7681"),
+                UiLogColor.Text or UiLogColor.Message or UiLogColor.Star1Operator => ("log-text", "#26292f"),
+                UiLogColor.Info or UiLogColor.BoskyLegendIS or UiLogColor.EventIS => ("log-info", "#0b7285"),
+                UiLogColor.Success or UiLogColor.SuccessIS or UiLogColor.TraderIS or UiLogColor.BoskyOmissionsIS => ("log-success", "#1f883d"),
+                UiLogColor.Error or UiLogColor.BossIS or UiLogColor.EmergencyIS => ("log-error", "#cf222e"),
+                UiLogColor.Warning or UiLogColor.Star5Operator or UiLogColor.Star5OperatorPotentialFull or UiLogColor.TruthIS or UiLogColor.BoskyDoubtsIS => ("log-warning", "#9a6700"),
+                UiLogColor.RareOperator or UiLogColor.Star6Operator or UiLogColor.Star6OperatorPotentialFull or UiLogColor.Rainbow or UiLogColor.CombatIS or UiLogColor.BoskyOldShopIS or UiLogColor.BoskyPlaytimeIS => ("log-rare", "#c25900"),
+                UiLogColor.Download or UiLogColor.Star4Operator or UiLogColor.Star4OperatorPotentialFull or UiLogColor.LdSpecialScreenshot or UiLogColor.BoskySchemeIS => ("log-purple", "#6f42c1"),
+                UiLogColor.Star2Operator or UiLogColor.Star2OperatorPotentialFull => ("log-lime", "#5c8a00"),
+                UiLogColor.Star3Operator or UiLogColor.Star3OperatorPotentialFull or UiLogColor.MuMuSpecialScreenshot or UiLogColor.SafehouseIS => ("log-blue", "#0969da"),
+                _ => (null, null),
+            };
+
+            return cssClass is not null;
         }
     }
 
-    public async Task<bool> SendAsync(string title, string content)
-    {
-        content = ProcessContent(content);
+    public Task<bool> SendAsync(string title, string content) => SendAsync(title, content, null);
 
+    public async Task<bool> SendAsync(string title, string content, NotificationKind? kind)
+    {
         var smtpServer = smtp.Server;
         var smtpPortValid = int.TryParse(smtp.Port, out var smtpPort);
         var smtpUser = smtp.Username;
@@ -109,9 +137,9 @@ public partial class SmtpNotificationProvider(SmtpConfig smtp) : IExternalNotifi
             return false;
         }
 
-        title = title.Replace("\r", string.Empty).Replace("\n", string.Empty);
-        content = content.Replace("\r", string.Empty).Replace("\n", "<br/>");
-        string body = BuildEmailBody(title, content);
+        title = (title ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
+        content = ProcessContent((content ?? string.Empty).Replace("\r", string.Empty)).Replace("\n", "<br/>");
+        string body = BuildEmailBody(title, content, kind);
 
         try
         {
@@ -119,7 +147,7 @@ public partial class SmtpNotificationProvider(SmtpConfig smtp) : IExternalNotifi
             message.From.Add(MailboxAddress.Parse(emailFrom));
             message.To.AddRange(InternetAddressList.Parse(emailTo));
             message.Subject = title;
-            message.Body = new BodyBuilder { HtmlBody = body }.ToMessageBody();
+            message.Body = BuildMessageBody(body);
 
             using var client = new SmtpClient();
             await client.ConnectAsync(smtpServer, smtpPort, smtpUseSsl);
@@ -142,81 +170,89 @@ public partial class SmtpNotificationProvider(SmtpConfig smtp) : IExternalNotifi
         return false;
     }
 
-    private static string BuildEmailBody(string title, string content) =>
-        _emailTemplate
-            .Replace("{greeting}", LocalizationHelper.GetString("ExternalNotification.Email.Hello"))
-            .Replace("{title}", title)
-            .Replace("{content}", content)
-            .Replace("{footerLineOne}", LocalizationHelper.GetString("ExternalNotification.Email.FooterLineOne"))
-            .Replace("{footerLineTwo}", LocalizationHelper.GetString("ExternalNotification.Email.FooterLineTwo"))
-            .Replace("{officialSite}", LocalizationHelper.GetString("ExternalNotification.Email.LinkOfficialSite"))
-            .Replace("{copilotSite}", LocalizationHelper.GetString("ExternalNotification.Email.LinkCopilotSite"));
+    private static string BuildEmailBody(string title, string content, NotificationKind? kind)
+    {
+        var (chipColor, chipText) = kind switch
+        {
+            NotificationKind.TaskComplete => ("#1f883d", LocalizationHelper.GetString("ExternalNotification.Email.ChipTaskComplete")),
+            NotificationKind.TaskError or NotificationKind.TaskCompleteWithErrors => ("#d1242f", LocalizationHelper.GetString("ExternalNotification.Email.ChipTaskError")),
+            NotificationKind.Stalled => ("#9a6700", LocalizationHelper.GetString("ExternalNotification.Email.ChipStalled")),
+            _ => ("#111214", LocalizationHelper.GetString("ExternalNotification.Email.ChipNotification")),
+        };
 
-    private static readonly string _emailTemplate =
-    $$"""
-    <html lang="zh">
-    <style>
-        .title {
-        font-size: xx-large;
-        font-weight: bold;
-        color: black;
-        text-align: center;
+        var lang = WebUtility.HtmlEncode(LocalizationHelper.CurrentCulture ?? "en-us");
+        var pageTitle = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.PageTitle"));
+        var encodedChipText = WebUtility.HtmlEncode(chipText);
+        var time = WebUtility.HtmlEncode(DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+        var greeting = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.Hello"));
+        var encodedTitle = WebUtility.HtmlEncode(title);
+        var footerLineOne = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.FooterLineOne"));
+        var footerLineTwo = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.FooterLineTwo"));
+        var officialSite = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.LinkOfficialSite"));
+        var copilotSite = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.LinkCopilotSite"));
+        var externalNotification = WebUtility.HtmlEncode(LocalizationHelper.GetString("ExternalNotification.Email.ExternalNotification"));
+
+        return TemplateTokenRegex().Replace(_emailTemplate, match => match.Groups[1].Value switch
+        {
+            "lang" => lang,
+            "pageTitle" => pageTitle,
+            "chipColor" => chipColor,
+            "chipText" => encodedChipText,
+            "time" => time,
+            "greeting" => greeting,
+            "title" => encodedTitle,
+            "content" => content,
+            "footerLineOne" => footerLineOne,
+            "footerLineTwo" => footerLineTwo,
+            "officialSite" => officialSite,
+            "copilotSite" => copilotSite,
+            "externalNotification" => externalNotification,
+            _ => match.Value,
+        });
+    }
+
+    private static MimeEntity BuildMessageBody(string htmlBody)
+    {
+        var bodyBuilder = new BodyBuilder
+        {
+            HtmlBody = htmlBody,
+        };
+        if (_logoBytes.Length > 0)
+        {
+            var logo = bodyBuilder.LinkedResources.Add("maa-logo.png", _logoBytes, ContentType.Parse("image/png"));
+            logo.ContentId = "maa-logo";
+            logo.ContentDisposition = new ContentDisposition(ContentDisposition.Inline);
         }
-      
-        .heading {
-        font-size: large;
+
+        return bodyBuilder.ToMessageBody();
+    }
+
+    private static string LoadEmailTemplate()
+    {
+        var assembly = typeof(SmtpNotificationProvider).Assembly;
+        using var stream = assembly.GetManifestResourceStream(typeof(SmtpNotificationProvider), "SmtpEmailTemplate.html");
+        if (stream is null)
+        {
+            _logger.Error("Failed to load embedded SMTP email template resource");
+            return FallbackEmailTemplate;
         }
-      
-        .notification h1 {
-        font-size: large;
-        font-weight: bold;
+
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+
+    private static byte[] LoadLogoBytes()
+    {
+        var assembly = typeof(SmtpNotificationProvider).Assembly;
+        using var stream = assembly.GetManifestResourceStream(typeof(SmtpNotificationProvider), "SmtpEmailLogo.png");
+        if (stream is null)
+        {
+            _logger.Error("Failed to load embedded SMTP email logo resource");
+            return [];
         }
-      
-        .notification p {
-        font-size: medium;
-        }
-      
-        .footer {
-        font-size: small;
-        }
-      
-        .space {
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
-        }
-    </style>
-      
-    <h1 class="title">Maa Assistant Arknights</h1>
-      
-    <div class="heading">
-        <p>{greeting}</p>
-    </div>
-      
-    <hr />
-      
-    <div class="notification">
-        <h1>{title}</h1>
-        <p>{content}</p>
-    </div>
-      
-    <hr />
-      
-    <div class="footer">
-        <p>
-        {footerLineOne}
-        </p>
-        <p>{footerLineTwo}</p>
-        <p>
-        <a class="space" href="https://github.com/MaaAssistantArknights">
-            GitHub
-        </a>
-        <a class="space" href="https://space.bilibili.com/3493274731940507">
-            Bilibili
-        </a>
-        <a class="space" href="https://maa.plus">{officialSite}</a>
-        <a class="space" href="https://prts.plus">{copilotSite}</a>
-        </p>
-    </div>
-    </html>
-    """;
+
+        using var memoryStream = new MemoryStream();
+        stream.CopyTo(memoryStream);
+        return memoryStream.ToArray();
+    }
 }

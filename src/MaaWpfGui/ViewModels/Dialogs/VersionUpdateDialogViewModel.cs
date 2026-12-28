@@ -382,8 +382,9 @@ public partial class VersionUpdateDialogViewModel : Screen
             {
                 return FormatUpdateInfo(_updateInfo);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Debug(ex, "Failed to format update info");
                 return _updateInfo;
             }
         }
@@ -1808,8 +1809,9 @@ public partial class VersionUpdateDialogViewModel : Screen
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to download update package {AssetName} from GitHub", assetsObject["name"]?.ToString());
             return new(false);
         }
     }
@@ -1838,8 +1840,9 @@ public partial class VersionUpdateDialogViewModel : Screen
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to download update package {Filename} from MirrorChyan", filename);
             return new(false);
         }
     }
@@ -1928,9 +1931,13 @@ public partial class VersionUpdateDialogViewModel : Screen
         return delay;
     }
 
-    public static void OutputDownloadProgress(long value = 0, long maximum = 1, int len = 0, double ts = 1, string? toolTip = null)
+    public static void OutputDownloadProgress(long value = 0, long? maximum = null, int len = 0, double ts = 1, string? toolTip = null)
     {
-        string progress = $"[{value / 1048576.0:F}MiB/{maximum / 1048576.0:F}MiB ({value * 100.0 / maximum:F}%)";
+        string progress = $"{value / 1048576.0:F}MiB";
+        if (maximum is > 0)
+        {
+            progress += $"/{maximum.Value / 1048576.0:F}MiB ({value * 100.0 / maximum.Value:F}%)";
+        }
 
         double speedInKiBPerSecond = len / ts / 1024.0;
 
@@ -1938,7 +1945,7 @@ public partial class VersionUpdateDialogViewModel : Screen
             ? $"{speedInKiBPerSecond / 1024.0:F} MiB/s"
             : $"{speedInKiBPerSecond:F} KiB/s";
 
-        OutputDownloadProgress(progress + $" {speedDisplay}", toolTip: toolTip);
+        OutputDownloadProgress($"[{progress} {speedDisplay}]", toolTip: toolTip);
     }
 
     private static bool _globalSource = true;

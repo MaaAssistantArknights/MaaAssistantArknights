@@ -11,7 +11,7 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
-using MaaWpfGui.Configuration.Factory;
+using MaaWpfGui.Helper;
 
 namespace MaaWpfGui.Constants;
 
@@ -61,7 +61,7 @@ public static class MaaUrls
     public const string MaaApi = "https://api.maa.plus/MaaAssistantArknights/api/";
     public const string MaaApi2 = "https://api2.maa.plus/MaaAssistantArknights/api/";
 
-    public const string QqGroups = "https://api.maa.plus/MaaAssistantArknights/api/qqgroup/index.html";
+    public const string QqGroups = "https://api.maa.plus/MaaAssistantArknights/api/qqgroup/index.html?platform=windows";
 
     public const string QqChannel = "https://pd.qq.com/s/4j1ju9z47";
 
@@ -70,7 +70,7 @@ public static class MaaUrls
     public const string AdbMaaMirror2DownloadUrl = "https://api2.maa.plus/MaaAssistantArknights/api/binaries/adb-windows.zip";
     public const string GoogleAdbFilename = "adb-windows.zip";
 
-    private static string Language => ConfigFactory.Root.Gui.Localization;
+    private static string Language => LocalizationHelper.CurrentCulture;
 
     private const string MaaDocs = "https://docs.maa.plus";
 

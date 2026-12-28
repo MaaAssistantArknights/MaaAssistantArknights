@@ -80,7 +80,7 @@ public static class OperBoxAssistHelper
         }
         catch (Exception e)
         {
-            _logger.Warning("Failed to check OperBox data usability: {Message}", e.Message);
+            _logger.Warning(e, "Failed to check OperBox data usability");
             return (false, null);
         }
     }

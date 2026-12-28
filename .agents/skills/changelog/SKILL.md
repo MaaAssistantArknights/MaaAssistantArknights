@@ -1,11 +1,11 @@
 ---
 name: changelog
-description: 依据 git 提交、diff、现有 CHANGELOG 与 tag，生成符合 MAA 规范、可直接写入 CHANGELOG.md 的最终 Markdown。用户提到发版、整理/生成 changelog、写更新日志、发布正式版或 beta 时均应使用本 skill，即使用户没有明确说出 "changelog" 一词。
+description: 为 MAA 编写或核对 CHANGELOG 和发布说明，依据待发布范围内的提交、diff、现有 CHANGELOG 与 tag。仅询问版本、发版状态或 CI 进度时不使用。
 ---
 
 # MAA Changelog Skill
 
-读取待发布范围内的 commit、diff、现有 CHANGELOG 与 tag，输出可直接写入 `CHANGELOG.md` 的最终 Markdown。**只输出最终 Markdown**，不输出分析过程或代码围栏。
+读取待发布范围内的 commit、diff、现有 CHANGELOG 与 tag，产出可直接写入 `CHANGELOG.md` 的最终 Markdown。定稿只输出最终 Markdown，不输出分析过程或代码围栏；Highlights 须先按候选全量表交用户点名，对齐期间只给文字稿、不写入文件（见记忆 changelog-wording-alignment）。
 
 **必要输入**：目标版本号、提交范围（由 tag/PR/分支推导）、当前 CHANGELOG 内容。
 
@@ -34,7 +34,7 @@ description: 依据 git 提交、diff、现有 CHANGELOG 与 tag，生成符合 
 
 仅保留有内容的模块，空模块省略。
 
-**MaaMacGui 区块的判定**：本地子模块目录 `src/MaaMacGui` 通常未 clone（空目录，`git -C src/MaaMacGui log` 不可用），且主仓库的 submodule 指针更新提交都带 `[skip changelog]`，看不出实际内容。判断版本范围内 MaaMacGui 是否有合并 PR，用 `gh pr list --repo MaaAssistantArknights/MaaMacGui --state merged` 按 `mergedAt` 对照版本 tag 日期，不要依赖本地子模块历史。
+**MaaMacGui 区块的判定**：本地子模块目录 `src/MaaMacGui` 通常未 clone（空目录，`git -C src/MaaMacGui log` 不可用），且主仓库 bot 的 submodule 指针更新提交带 `[skip changelog]`，看不出实际内容（手动 PR 的指针更新自带 PR 描述，按净变更正常处理）。判断版本范围内 MaaMacGui 是否有合并 PR，用 `gh pr list --repo MaaAssistantArknights/MaaMacGui --state merged` 按 `mergedAt` 对照版本 tag 日期，不要依赖本地子模块历史。
 
 ## 3. 排序与文案
 
@@ -43,10 +43,10 @@ description: 依据 git 提交、diff、现有 CHANGELOG 与 tag，生成符合 
 - 列表前缀统一 `*`；中英文与数字间留空格（如"修复 3 个 bug"）。
 - 术语统一大小写：WPF、Json、Markdown、CSV、Info。
 - 保留作者与 PR 引用，格式 `([#12345](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12345)) @author`；多条合并时引用合并括注。
-- **作者归属**：从 commit 的 `%an`（author）字段获取，**不要**用 `%cn`（committer）——squash merge 的 committer 通常是 GitHub 或执行合并的人，而非贡献者。对于多贡献者 PR（squash 后协作者信息丢失），需访问 PR 页面确认发起人与协作者，全部列出（用空格分隔，如 `@author1 @author2`）。
+- **作者归属**：`@作者` 的取法与协作者核对见 §9。
 - **显示名 → GitHub login 映射**：条目里的 `@作者` 必须是 GitHub login，而 `%an` 给出的常是显示名。已确认的映射：墨染 → @moranfanhua、Ziyi Huang → @yali-hzy、uye → @ABA2396、status102 / Status102 → @status102、Rin → @ZiyinLin、HY → @momomochi987、H2O_MERO → @H2O-MERO、Zian Wen → @wzacolemak；Constrat、youzibigg 与 login 同名。表外名字用 `gh pr view <N> --json author` 核实；`gh` 间歇性 TLS handshake timeout 时，用 commit 的 `%ae` 邮箱前缀、`Co-authored-by` trailer、以及历史 CHANGELOG 中同一 PR 的既有归属相互印证。
 - **条件生效的功能把限定写进条目**：功能若依赖输入方式、截图方式、连接类型、服务器等条件才生效（如仅在 PC 端 win32 连接下生效、仅特定截图方式下行为不同），条目必须写明限定，不能只写笼统效果；拿不准时查 squash commit 信息与最终代码里的实际分支逻辑再落笔。
-- **功能与机制名称用 UI 正式名称，不用开发者别称**：条目里出现的功能名、界面项、游戏机制名，以本地化资源 key 的实际值或游戏内 UI 术语为准（如任务 `OperProgress` 的 UI 名是 ｢干员培养｣ 就不写 ｢培养计划｣；训练室协助专精的干员游戏内叫 ｢协助者｣，就不沿用代码注释/PR 描述里的 ｢导师｣｢助教｣）。拿不准时查 `src/MaaWpfGui/Res/Localizations/zh-cn.xaml` 或问作者，不从 Sourcery 总结、代码注释脑补。
+- **功能与机制名称用 UI 正式名称，不用开发者别称**：条目里出现的功能名、界面项、游戏机制名，以本地化资源 key 的实际值或游戏内 UI 术语为准（如任务 `OperProgress` 的 UI 名是 ｢干员培养｣ 就不写 ｢培养计划｣；训练室协助专精的干员游戏内叫 ｢协助者｣，就不沿用代码注释/PR 描述里的 ｢导师｣ ｢助教｣）。拿不准时查 `src/MaaWpfGui/Res/Localizations/zh-cn.xaml` 或问作者，不从 Sourcery 总结、代码注释脑补。
 - **Sourcery 总结仅作线索，不作事实依据**：PR body 里的 ｢## Sourcery 摘要 / Summary by Sourcery｣ 是低思考等级的 AI 生成内容，常见术语俗称、界面归属错乱、行为概括失真。它只用于快速定位 PR 改动范围；条目事实必须落到 diff、作者手写的 PR 正文、issue 标题或作者口述上，Sourcery 与 diff 冲突时一律以 diff 为准。
 
 ## 4. 版本历史与折叠块
@@ -63,7 +63,7 @@ description: 依据 git 提交、diff、现有 CHANGELOG 与 tag，生成符合 
 **禁止**在发布正式版时从 git 历史全量重新分析提交/阅读 diff。正式版详细内容**直接合并已发布各测试版 changelog 的条目**：
 
 1. 读取同次版本号所有测试版区块（beta.1 … beta.N），按模块汇总去重——同一条目只保留最新表述，被覆盖的保留修正后结果。
-2. **唯一增量**：「最后一个测试版 tag → HEAD」的小段提交，逐一检查后补充（有用户可感知效果才补）。
+2. **唯一增量**：｢最后一个测试版 tag → HEAD｣ 的小段提交，逐一检查后补充（有用户可感知效果才补）。
 3. 合并后统一排序、统一文案。
 
 ## 5. Highlights
@@ -90,14 +90,14 @@ description: 依据 git 提交、diff、现有 CHANGELOG 与 tag，生成符合 
 
 ## 7. 翻译判断
 
-判断依据是「该条目的目标读者是谁」。
+判断依据是 ｢该条目的目标读者是谁｣。
 
-**用中文（默认）**：国服（CN）、繁中服（txwy）、跨服/全服通用改动、行为描述（`add support for X` → 「新增支持 X」）、含糊/玩梗的英文 commit 标题改写。
+**用中文（默认）**：国服（CN）、繁中服（txwy）、跨服/全服通用改动、行为描述（`add support for X` → ｢新增支持 X｣）、含糊/玩梗的英文 commit 标题改写。
 
 **整条保留英文**——仅针对 YostarEN/JP/KR 等外服且不涉及国服的改动。整条描述（含动词）均保留英文，**不要**只保留专有名词而把描述译成中文。原因：外服条目目标读者是玩该外服的用户，能看懂英文；外服关卡/活动/主题名（如 `lone trail`、`JieGarden`）在中服可能不存在或译名不同，翻译会误导。
 
 - ✅ `YostarEN preload lone trail + fix JieGarden themes`
-- ❌ `YostarEN/JP/KR 更新落叶逐火与界园主题`（整条译成中文，且「落叶逐火」是中服译名）
+- ❌ `YostarEN/JP/KR 更新落叶逐火与界园主题`（整条译成中文，且 ｢落叶逐火｣ 是中服译名）
 
 **混合**：同一 commit/PR 同时含国服与外服改动 → 按 §1 拆为多条，国服用中文，外服保留英文。
 
@@ -109,7 +109,7 @@ description: 依据 git 提交、diff、现有 CHANGELOG 与 tag，生成符合 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; git -c core.quotepath=false -c i18n.logoutputencoding=utf-8 -c i18n.commitencoding=utf-8 log --encoding=utf-8 --format="%H %s" RANGE | ForEach-Object { [System.Text.Encoding]::UTF8.GetString([System.Text.Encoding]::Default.GetBytes($_)) }
 ```
 
-如仍乱码：`| Out-File -Encoding utf8 -FilePath "$env:TEMP\commits.txt"` 后用 read_file 读取。
+如仍乱码：`| Out-File -Encoding utf8 -FilePath "$env:TEMP\commits.txt"` 后用文件读取工具读取该临时文件。
 
 ## 9. Squash PR 作者归属
 
@@ -192,17 +192,15 @@ English paragraph.
 
 ### patch / 测试版
 
-确定发布边界 → 读 CHANGELOG 与 diff → 过滤噪音 → 合并同类提交（必要时从 diff 改写）→ 分类 → 排序/术语/中英文整理 → 处理 Highlights：**新次版本第一个测试版从零编写；后续测试版以前驱版本为基础，无重大变化直接复用、有重大变化补充新亮点后合并精简（禁止丢弃已有 curation 仅保留当前增量）** → 输出完整 Markdown。
+确定发布边界 → 读 CHANGELOG 与 diff → 过滤噪音 → 合并同类提交（必要时从 diff 改写）→ 分类 → 排序/术语/中英文整理 → 处理 Highlights（按 §5 执行，新次版本第一个测试版从零编写，其余以前驱为基础合并精简）→ 输出完整 Markdown。
 
 ### 正式版（由测试版晋升）
 
-不做全量重分析，而是「合并已有测试版 changelog + 补少量增量 + 复用 Highlights」：
+详细内容按 §4 合并测试版 changelog，不做全量重分析：
 
-1. 读取同次版本号所有测试版区块。
-2. 判定「最后一个测试版 tag → HEAD」是否有用户可感知变化（一般仅 CI/chore → 增量为空）。
-3. **Highlights**：复用最后一个测试版的（仅改版本号标题）。
-4. **详细内容**：各测试版条目按模块汇总去重，补入增量，排序。
-5. 跨次版本号不保留历史折叠块；patch 正式版保留。
+1. **详细内容**：按 §4 汇总去重各测试版条目，补入 ｢最后一个测试版 tag → HEAD｣ 的增量后排序。
+2. **Highlights**：复用最后一个测试版的（仅改版本号标题）。
+3. 跨次版本号不保留历史折叠块；patch 正式版保留。
 
 ### 测试版发布后的增量补充（常见循环）
 
@@ -212,7 +210,7 @@ beta 的 CHANGELOG 已写入并推送、但版本尚未发布期间，dev-v2 会
 2. 新提交照常走 §6 过滤/收录、§1 合并、§9 作者核对（trailer 逐 PR 查）。
 3. 条目叠加进当前版本的对应分类区块，统一排序；新增亮点按 §5 累计规则处理，是否进 Highlights 交用户裁定。
 4. 用户过程中的逐条裁定（如某功能入口未开放暂不写、某条目定性）在后续增量轮次中继续沿用，不得悄悄回退；功能状态发生变化（如入口开放）时按新裁定重新定性，并按 §1 ｢首次可见功能｣ 规则合并。
-5. 推送若被拒（远端又进了新提交，多为 bot），`git pull --rebase` 后重推。
+5. 推送仅限用户已明确授权推送的场合；被拒（远端又进了新提交，多为 bot）时 `git pull --rebase` 后重推。
 
 ## 常见错误
 
@@ -222,9 +220,9 @@ beta 的 CHANGELOG 已写入并推送、但版本尚未发布期间，dev-v2 会
 - ❌ 无重大变化却重写 Highlights / 有重大变化时整体丢弃前驱版本 curation 仅保留当前增量 / 正式版全量重分析而非合并测试版
 - ❌ 详细内容插入到 Highlights 与历史区块之间，破坏结构 / 历史区块重复 Highlights 或引导语
 - ❌ chore/perf 默认当噪音过滤（应判断用户可感知效果）
-- ❌ 从 git tag 自行推测版本号（应从 PR 标题/用户输入获取；`gh` 失败时用 URL 访问 PR 页面）
+- ❌ 从 git tag 自行推测版本号（见顶部 ⚠️）
 - ❌ 外服专有条目整条译成中文 / git 历史未指定编码导致乱码
-- ❌ squash PR 作者取 `%cn`（committer/合并者）而非 `%an`（author/发起人）；多贡献者 PR 未核对 contributor（默认单作者直接落笔——应逐 PR 查 trailer）
+- ❌ squash PR 作者归属有误或未核对协作者（见 §9）
 - ❌ 条件生效的功能写成无条件生效（应查代码把输入/截图/连接方式等限定写进条目）
 - ❌ 首次可见功能的中间打磨/修复条目单列罗列（应并入功能本体条目）
 - ❌ 内部维护提交按 ｢用户不可感知｣ 一律过滤（应收录进 Other——详细内容面向开发者；Highlights 才是用户精选层）

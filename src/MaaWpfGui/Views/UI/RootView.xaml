@@ -165,11 +165,23 @@
             RenderOptions.BitmapScalingMode="LowQuality"
             RenderOptions.CachingHint="Cache"
             Source="{c:Binding BackgroundImage}"
-            Stretch="{c:Binding BackgroundImageStretchMode}">
+            Stretch="{c:Binding BackgroundImageStretchMode}"
+            Visibility="{c:Binding !IsInteractiveBackgroundActive}">
             <Image.Effect>
                 <BlurEffect Radius="{Binding BackgroundBlurEffectRadius}" />
             </Image.Effect>
         </Image>
+        <controls:GazeBackgroundControl
+            x:Name="InteractiveBgControl"
+            DataContext="{Binding Source={x:Static ui_vms:SettingsViewModel.BackgroundSettings}}"
+            IsTrackingEnabled="True"
+            Opacity="{c:Binding 'BackgroundOpacity / 100.0'}"
+            StyleId="{Binding ActiveInteractiveBackgroundId}"
+            Visibility="{c:Binding IsInteractiveBackgroundActive}">
+            <controls:GazeBackgroundControl.Effect>
+                <BlurEffect Radius="{Binding BackgroundBlurEffectRadius}" />
+            </controls:GazeBackgroundControl.Effect>
+        </controls:GazeBackgroundControl>
         <DockPanel>
             <local:NotifyIcon x:Name="NotifyIcon" Visibility="Hidden" />
             <Grid>

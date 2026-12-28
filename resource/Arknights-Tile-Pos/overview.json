@@ -14570,6 +14570,96 @@
         "stageId": "act39side_tr01",
         "width": 9
     },
+    "act3autochess_m01-activities/act3autochess/level_act3autochess_m01": {
+        "code": "Unknown",
+        "filename": "act3autochess_m01-activities-act3autochess-level_act3autochess_m01.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m01",
+        "name": "Unknown",
+        "stageId": "act3autochess_m01",
+        "width": 55
+    },
+    "act3autochess_m02-activities/act3autochess/level_act3autochess_m02": {
+        "code": "Unknown",
+        "filename": "act3autochess_m02-activities-act3autochess-level_act3autochess_m02.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m02",
+        "name": "Unknown",
+        "stageId": "act3autochess_m02",
+        "width": 55
+    },
+    "act3autochess_m03-activities/act3autochess/level_act3autochess_m03": {
+        "code": "Unknown",
+        "filename": "act3autochess_m03-activities-act3autochess-level_act3autochess_m03.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m03",
+        "name": "Unknown",
+        "stageId": "act3autochess_m03",
+        "width": 55
+    },
+    "act3autochess_m04-activities/act3autochess/level_act3autochess_m04": {
+        "code": "Unknown",
+        "filename": "act3autochess_m04-activities-act3autochess-level_act3autochess_m04.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m04",
+        "name": "Unknown",
+        "stageId": "act3autochess_m04",
+        "width": 55
+    },
+    "act3autochess_m05-activities/act3autochess/level_act3autochess_m05": {
+        "code": "Unknown",
+        "filename": "act3autochess_m05-activities-act3autochess-level_act3autochess_m05.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m05",
+        "name": "Unknown",
+        "stageId": "act3autochess_m05",
+        "width": 55
+    },
+    "act3autochess_m06-activities/act3autochess/level_act3autochess_m06": {
+        "code": "Unknown",
+        "filename": "act3autochess_m06-activities-act3autochess-level_act3autochess_m06.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m06",
+        "name": "Unknown",
+        "stageId": "act3autochess_m06",
+        "width": 55
+    },
+    "act3autochess_m09-activities/act3autochess/level_act3autochess_m09": {
+        "code": "Unknown",
+        "filename": "act3autochess_m09-activities-act3autochess-level_act3autochess_m09.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m09",
+        "name": "Unknown",
+        "stageId": "act3autochess_m09",
+        "width": 55
+    },
+    "act3autochess_m10-activities/act3autochess/level_act3autochess_m10": {
+        "code": "Unknown",
+        "filename": "act3autochess_m10-activities-act3autochess-level_act3autochess_m10.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m10",
+        "name": "Unknown",
+        "stageId": "act3autochess_m10",
+        "width": 55
+    },
+    "act3autochess_m11-activities/act3autochess/level_act3autochess_m11": {
+        "code": "Unknown",
+        "filename": "act3autochess_m11-activities-act3autochess-level_act3autochess_m11.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m11",
+        "name": "Unknown",
+        "stageId": "act3autochess_m11",
+        "width": 55
+    },
+    "act3autochess_m12-activities/act3autochess/level_act3autochess_m12": {
+        "code": "Unknown",
+        "filename": "act3autochess_m12-activities-act3autochess-level_act3autochess_m12.json",
+        "height": 36,
+        "levelId": "activities/act3autochess/level_act3autochess_m12",
+        "name": "Unknown",
+        "stageId": "act3autochess_m12",
+        "width": 55
+    },
     "act3bossrush_01-activities/act3bossrush/level_bossrush3_01": {
         "code": "TN-1",
         "filename": "act3bossrush_01-activities-act3bossrush-level_bossrush3_01.json",
@@ -19356,6 +19446,231 @@
         "levelId": "activities/act55side/level_act55side_tr01",
         "name": "战争的艺术",
         "stageId": "act55side_tr01",
+        "width": 9
+    },
+    "act56side_01-activities/act56side/level_act56side_01": {
+        "code": "DS-1",
+        "filename": "act56side_01-activities-act56side-level_act56side_01.json",
+        "height": 6,
+        "levelId": "activities/act56side/level_act56side_01",
+        "name": "小仙女",
+        "stageId": "act56side_01",
+        "width": 10
+    },
+    "act56side_02-activities/act56side/level_act56side_02": {
+        "code": "DS-2",
+        "filename": "act56side_02-activities-act56side-level_act56side_02.json",
+        "height": 6,
+        "levelId": "activities/act56side/level_act56side_02",
+        "name": "藏宝屋",
+        "stageId": "act56side_02",
+        "width": 9
+    },
+    "act56side_03-activities/act56side/level_act56side_03": {
+        "code": "DS-3",
+        "filename": "act56side_03-activities-act56side-level_act56side_03.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_03",
+        "name": "兔子洞",
+        "stageId": "act56side_03",
+        "width": 11
+    },
+    "act56side_04-activities/act56side/level_act56side_04": {
+        "code": "DS-4",
+        "filename": "act56side_04-activities-act56side-level_act56side_04.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_04",
+        "name": "忘忧乡",
+        "stageId": "act56side_04",
+        "width": 12
+    },
+    "act56side_05-activities/act56side/level_act56side_05": {
+        "code": "DS-5",
+        "filename": "act56side_05-activities-act56side-level_act56side_05.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_05",
+        "name": "告别日",
+        "stageId": "act56side_05",
+        "width": 11
+    },
+    "act56side_06-activities/act56side/level_act56side_06": {
+        "code": "DS-6",
+        "filename": "act56side_06-activities-act56side-level_act56side_06.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_06",
+        "name": "旧回忆",
+        "stageId": "act56side_06",
+        "width": 10
+    },
+    "act56side_07-activities/act56side/level_act56side_07": {
+        "code": "DS-7",
+        "filename": "act56side_07-activities-act56side-level_act56side_07.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_07",
+        "name": "冒险记",
+        "stageId": "act56side_07",
+        "width": 10
+    },
+    "act56side_08-activities/act56side/level_act56side_08": {
+        "code": "DS-8",
+        "filename": "act56side_08-activities-act56side-level_act56side_08.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_08",
+        "name": "奇妙夜",
+        "stageId": "act56side_08",
+        "width": 12
+    },
+    "act56side_ex01#f#-activities/act56side/level_act56side_ex01": {
+        "code": "DS-EX-1",
+        "filename": "act56side_ex01#f#-activities-act56side-level_act56side_ex01.json",
+        "height": 9,
+        "levelId": "activities/act56side/level_act56side_ex01",
+        "name": "坏巫婆",
+        "stageId": "act56side_ex01#f#",
+        "width": 11
+    },
+    "act56side_ex01-activities/act56side/level_act56side_ex01": {
+        "code": "DS-EX-1",
+        "filename": "act56side_ex01-activities-act56side-level_act56side_ex01.json",
+        "height": 9,
+        "levelId": "activities/act56side/level_act56side_ex01",
+        "name": "坏巫婆",
+        "stageId": "act56side_ex01",
+        "width": 11
+    },
+    "act56side_ex02#f#-activities/act56side/level_act56side_ex02": {
+        "code": "DS-EX-2",
+        "filename": "act56side_ex02#f#-activities-act56side-level_act56side_ex02.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_ex02",
+        "name": "空心洞",
+        "stageId": "act56side_ex02#f#",
+        "width": 12
+    },
+    "act56side_ex02-activities/act56side/level_act56side_ex02": {
+        "code": "DS-EX-2",
+        "filename": "act56side_ex02-activities-act56side-level_act56side_ex02.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_ex02",
+        "name": "空心洞",
+        "stageId": "act56side_ex02",
+        "width": 12
+    },
+    "act56side_ex03#f#-activities/act56side/level_act56side_ex03": {
+        "code": "DS-EX-3",
+        "filename": "act56side_ex03#f#-activities-act56side-level_act56side_ex03.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_ex03",
+        "name": "红纽扣",
+        "stageId": "act56side_ex03#f#",
+        "width": 11
+    },
+    "act56side_ex03-activities/act56side/level_act56side_ex03": {
+        "code": "DS-EX-3",
+        "filename": "act56side_ex03-activities-act56side-level_act56side_ex03.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_ex03",
+        "name": "红纽扣",
+        "stageId": "act56side_ex03",
+        "width": 11
+    },
+    "act56side_ex04#f#-activities/act56side/level_act56side_ex04": {
+        "code": "DS-EX-4",
+        "filename": "act56side_ex04#f#-activities-act56side-level_act56side_ex04.json",
+        "height": 9,
+        "levelId": "activities/act56side/level_act56side_ex04",
+        "name": "硬纸箱",
+        "stageId": "act56side_ex04#f#",
+        "width": 11
+    },
+    "act56side_ex04-activities/act56side/level_act56side_ex04": {
+        "code": "DS-EX-4",
+        "filename": "act56side_ex04-activities-act56side-level_act56side_ex04.json",
+        "height": 9,
+        "levelId": "activities/act56side/level_act56side_ex04",
+        "name": "硬纸箱",
+        "stageId": "act56side_ex04",
+        "width": 11
+    },
+    "act56side_ex05#f#-activities/act56side/level_act56side_ex05": {
+        "code": "DS-EX-5",
+        "filename": "act56side_ex05#f#-activities-act56side-level_act56side_ex05.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_ex05",
+        "name": "碎弹珠",
+        "stageId": "act56side_ex05#f#",
+        "width": 13
+    },
+    "act56side_ex05-activities/act56side/level_act56side_ex05": {
+        "code": "DS-EX-5",
+        "filename": "act56side_ex05-activities-act56side-level_act56side_ex05.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_ex05",
+        "name": "碎弹珠",
+        "stageId": "act56side_ex05",
+        "width": 13
+    },
+    "act56side_ex06#f#-activities/act56side/level_act56side_ex06": {
+        "code": "DS-EX-6",
+        "filename": "act56side_ex06#f#-activities-act56side-level_act56side_ex06.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_ex06",
+        "name": "厚毛衣",
+        "stageId": "act56side_ex06#f#",
+        "width": 11
+    },
+    "act56side_ex06-activities/act56side/level_act56side_ex06": {
+        "code": "DS-EX-6",
+        "filename": "act56side_ex06-activities-act56side-level_act56side_ex06.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_ex06",
+        "name": "厚毛衣",
+        "stageId": "act56side_ex06",
+        "width": 11
+    },
+    "act56side_ex07#f#-activities/act56side/level_act56side_ex07": {
+        "code": "DS-EX-7",
+        "filename": "act56side_ex07#f#-activities-act56side-level_act56side_ex07.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_ex07",
+        "name": "旧挎包",
+        "stageId": "act56side_ex07#f#",
+        "width": 11
+    },
+    "act56side_ex07-activities/act56side/level_act56side_ex07": {
+        "code": "DS-EX-7",
+        "filename": "act56side_ex07-activities-act56side-level_act56side_ex07.json",
+        "height": 8,
+        "levelId": "activities/act56side/level_act56side_ex07",
+        "name": "旧挎包",
+        "stageId": "act56side_ex07",
+        "width": 11
+    },
+    "act56side_ex08#f#-activities/act56side/level_act56side_ex08": {
+        "code": "DS-EX-8",
+        "filename": "act56side_ex08#f#-activities-act56side-level_act56side_ex08.json",
+        "height": 9,
+        "levelId": "activities/act56side/level_act56side_ex08",
+        "name": "待继章",
+        "stageId": "act56side_ex08#f#",
+        "width": 12
+    },
+    "act56side_ex08-activities/act56side/level_act56side_ex08": {
+        "code": "DS-EX-8",
+        "filename": "act56side_ex08-activities-act56side-level_act56side_ex08.json",
+        "height": 9,
+        "levelId": "activities/act56side/level_act56side_ex08",
+        "name": "待继章",
+        "stageId": "act56side_ex08",
+        "width": 12
+    },
+    "act56side_tr01-activities/act56side/level_act56side_tr01": {
+        "code": "DS-TR-1",
+        "filename": "act56side_tr01-activities-act56side-level_act56side_tr01.json",
+        "height": 7,
+        "levelId": "activities/act56side/level_act56side_tr01",
+        "name": "幻想集",
+        "stageId": "act56side_tr01",
         "width": 9
     },
     "act5bossrush_01-activities/act5bossrush/level_bossrush5_01": {

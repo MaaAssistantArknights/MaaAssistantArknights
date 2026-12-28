@@ -44,7 +44,7 @@ const asst::RoguelikeOperInfo&
         RoguelikeOperInfo info;
         info.role = oper_tag.role;
         info.name = oper_tag.name;
-        info.group_id = get_group_ids_of_oper(theme, oper_tag.name);
+        info.group_id = get_group_ids_of_oper(theme, oper_tag);
         opers.emplace(oper_tag, std::move(info));
         return opers.at(oper_tag);
     }
@@ -103,18 +103,15 @@ std::vector<int> asst::RoguelikeRecruitConfig::get_group_ids_of_oper(
     const battle::OperNameTag& oper_tag) const noexcept
 {
     auto& opers = m_all_opers.at(theme);
-
-    if (oper_tag.role != battle::Role::Unknown) {
-        const auto& find_iter = std::ranges::find_if(opers, [&](const auto& pair) { return pair.first == oper_tag; });
-        if (find_iter != opers.end()) {
-            return find_iter->second.group_id;
-        }
+    if (opers.contains(oper_tag)) {
+        return opers.at(oper_tag).group_id;
     }
-
-    const auto& find_iter =
-        std::ranges::find_if(opers, [&](const auto& pair) { return pair.first.name == oper_tag.name; });
-    if (find_iter != opers.end()) {
-        return find_iter->second.group_id;
+    const auto& it = std::ranges::find_if(opers, [&](const auto& pair) {
+        return (pair.first.role == battle::Role::Unknown || pair.first.role == oper_tag.role) &&
+               pair.first.name == oper_tag.name;
+    }); // 配置中要求的为 unk 或者与实际干员职业相等
+    if (it != opers.end()) {
+        return it->second.group_id;
     }
     else {
         const auto& role =
@@ -158,8 +155,6 @@ const std::string
 
 bool asst::RoguelikeRecruitConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     // 肉鸽名字
     const std::string theme = json.at("theme").as_string();
     clear(theme);
@@ -186,7 +181,12 @@ bool asst::RoguelikeRecruitConfig::parse(const json::value& json)
                 role = battle::parse_role_type(role_str, battle::Role::Unknown);
             }
             else {
-                const auto& roles = BattleData.get_roles(name);
+                // 优先按真实干员匹配，避免活动同名 TRAP 装置把单职业干员误判为多职业；
+                // 若非干员（纯召唤物或装置），再回退全表以保留 Role::Drone
+                auto roles = BattleData.get_roles(name, true);
+                if (roles.empty()) {
+                    roles = BattleData.get_roles(name, false);
+                }
                 if (roles.size() == 1) {
                     role = *roles.cbegin();
                 }

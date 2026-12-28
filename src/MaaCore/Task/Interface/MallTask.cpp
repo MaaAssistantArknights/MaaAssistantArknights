@@ -38,6 +38,19 @@ bool asst::MallTask::set_params(const json::value& params)
 {
     LogTraceFunction;
 
+    // 先校验并更新信用作战参数，失败时不修改访问与购物子任务的既有状态
+    int formation_index = params.get("formation_index", 0);
+    if (!params.contains("formation_index") && params.contains("select_formation")) {
+        Log.warn("================  DEPRECATED  ================");
+        Log.warn("`select_formation` has been deprecated since v5.23.3; Please use 'formation_index'");
+        Log.warn("================  DEPRECATED  ================");
+        formation_index = params.get("select_formation", 0);
+    }
+
+    if (!m_credit_fight_task_ptr->set_params(formation_index)) {
+        return false;
+    }
+
     bool visit_friends = params.get("visit_friends", true);
     bool shopping = params.get("shopping", true);
 
@@ -112,18 +125,6 @@ bool asst::MallTask::set_params(const json::value& params)
     // ————————————————————————————————————————————————————————————————
     bool credit_fight = params.get("credit_fight", false);
     m_credit_fight_task_ptr->set_enable(credit_fight);
-
-    int formation_index = params.get("formation_index", 0);
-    if (!params.contains("formation_index") && params.contains("select_formation")) {
-        Log.warn("================  DEPRECATED  ================");
-        Log.warn("`select_formation` has been deprecated since v5.23.3; Please use 'formation_index'");
-        Log.warn("================  DEPRECATED  ================");
-        formation_index = params.get("select_formation", 0);
-    }
-
-    if (!m_credit_fight_task_ptr->set_params(formation_index)) {
-        return false;
-    }
     // ————————————————————————————————————————————————————————————————
 
     return true;

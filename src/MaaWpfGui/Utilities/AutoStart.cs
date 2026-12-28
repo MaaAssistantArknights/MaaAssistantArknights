@@ -56,7 +56,7 @@ public static class AutoStart
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to check startup: " + e.Message);
+            _logger.Error(e, "Failed to check startup");
             return false;
         }
     }
@@ -102,19 +102,19 @@ public static class AutoStart
         catch (UnauthorizedAccessException uae)
         {
             error = "Unauthorized access: " + uae.Message;
-            _logger.Error("{ErrorMessage}", error);
+            _logger.Error(uae, "{ErrorMessage}", error);
             return false;
         }
         catch (SecurityException se)
         {
             error = "Security error: " + se.Message;
-            _logger.Error("{ErrorMessage}", error);
+            _logger.Error(se, "{ErrorMessage}", error);
             return false;
         }
         catch (Exception e)
         {
             error = "Failed to set startup: " + e.Message;
-            _logger.Error("{ErrorMessage}", error);
+            _logger.Error(e, "{ErrorMessage}", error);
             return false;
         }
     }

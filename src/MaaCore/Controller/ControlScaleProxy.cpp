@@ -41,9 +41,27 @@ asst::ControlScaleProxy::ControlScaleProxy(
         throw std::runtime_error("Unsupported resolution");
     }
 
+    update_scale(width, height, true);
+
+    info["what"] = "ResolutionInfo";
+    info["why"] = "Normal";
+    callback(info);
+}
+
+void asst::ControlScaleProxy::update_scale(int width, int height, bool strict)
+{
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+    if (strict && (width < WindowWidthDefault || height < WindowHeightDefault)) {
+        return;
+    }
+
     /* calc ratio */
     constexpr double DefaultRatio = static_cast<double>(WindowWidthDefault) / static_cast<double>(WindowHeightDefault);
     double cur_ratio = static_cast<double>(width) / static_cast<double>(height);
+
+    m_screen_res = { width, height };
 
     if (cur_ratio >= DefaultRatio // 说明是宽屏或默认16:9，按照高度计算缩放
         || std::fabs(cur_ratio - DefaultRatio) < DoubleDiff) {
@@ -56,10 +74,27 @@ asst::ControlScaleProxy::ControlScaleProxy(
         m_scale_size = std::make_pair(WindowWidthDefault, scale_height);
         m_control_scale = static_cast<double>(width) / static_cast<double>(WindowWidthDefault);
     }
+}
 
-    info["what"] = "ResolutionInfo";
-    info["why"] = "Normal";
-    callback(info);
+bool asst::ControlScaleProxy::refresh_screen_res()
+{
+    if (!m_controller) {
+        return false;
+    }
+
+    const auto res = m_controller->get_screen_res();
+    if (res.first <= 0 || res.second <= 0 || res == m_screen_res) {
+        return false;
+    }
+
+    LogInfo << "ControlScaleProxy refresh screen res" << VAR(m_screen_res.first) << VAR(m_screen_res.second)
+            << VAR(res.first) << VAR(res.second) << VAR(m_control_scale);
+
+    // 运行期不抛错：即使尺寸暂时不达标（例如窗口正在被拖动），也要保持一套能用的缩放
+    update_scale(res.first, res.second, false);
+    LogInfo << "ControlScaleProxy new scale" << VAR(m_scale_size.first) << VAR(m_scale_size.second)
+            << VAR(m_control_scale);
+    return true;
 }
 
 bool asst::ControlScaleProxy::click(const Point& p)

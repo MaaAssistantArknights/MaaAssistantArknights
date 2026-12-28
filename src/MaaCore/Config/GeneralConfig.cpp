@@ -14,8 +14,6 @@ void asst::GeneralConfig::set_connection_extras(const std::string& name, const j
 
 bool asst::GeneralConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     m_version = json.at("version").as_string();
 
     {
@@ -91,6 +89,11 @@ bool asst::GeneralConfig::parse(const json::value& json)
         adb.chmod_minitouch = cfg_json.get("chmodMinitouch", base_cfg.chmod_minitouch);
         adb.call_minitouch = cfg_json.get("callMinitouch", base_cfg.call_minitouch);
         adb.call_maatouch = cfg_json.get("callMaatouch", base_cfg.call_maatouch);
+        adb.hash_arps = cfg_json.get("hashArps", base_cfg.hash_arps);
+        adb.push_arps = cfg_json.get("pushArps", base_cfg.push_arps);
+        adb.reverse_arps = cfg_json.get("reverseArps", base_cfg.reverse_arps);
+        adb.remove_reverse_arps = cfg_json.get("removeReverseArps", base_cfg.remove_reverse_arps);
+        adb.call_arps = cfg_json.get("callArps", base_cfg.call_arps);
         adb.event_id = cfg_json.get("eventId", base_cfg.event_id);
         adb.back_to_home = cfg_json.get("back_to_home", base_cfg.back_to_home);
         adb.fps = cfg_json.get("fps", base_cfg.fps);

@@ -187,26 +187,26 @@ bool asst::RoguelikeTask::run()
         m_run_started = false;
     };
 
-    if (use_blackflow_map) {
-        std::string error;
-        if (!m_blackflow_map_source_ptr->prepare(&error)) {
-            Log.error("BlackFlow map perception preparation failed:", error);
-            if (m_blackflow_session_ptr != nullptr) {
-                m_blackflow_session_ptr->fail(
-                    "perception_port_missing",
-                    error.empty() ? "BlackFlow map recognition component failed to initialize" : error,
-                    blackflow::FailureDisposition::StopTask);
-                if (m_blackflow_session_ptr->claim_result_report()) {
-                    auto info = basic_info_with_what("BlackFlowStrategyResult");
-                    info["details"] = m_blackflow_session_ptr->result()->to_json();
-                    callback(AsstMsg::SubTaskExtraInfo, info);
-                }
-            }
-            finish_run();
-            return false;
-        }
-    }
     try {
+        if (use_blackflow_map) {
+            std::string error;
+            if (!m_blackflow_map_source_ptr->prepare(&error)) {
+                Log.error("BlackFlow map perception preparation failed:", error);
+                if (m_blackflow_session_ptr != nullptr) {
+                    m_blackflow_session_ptr->fail(
+                        "perception_port_missing",
+                        error.empty() ? "BlackFlow map recognition component failed to initialize" : error,
+                        blackflow::FailureDisposition::StopTask);
+                    if (m_blackflow_session_ptr->claim_result_report()) {
+                        auto info = basic_info_with_what("BlackFlowStrategyResult");
+                        info["details"] = m_blackflow_session_ptr->result()->to_json();
+                        callback(AsstMsg::SubTaskExtraInfo, info);
+                    }
+                }
+                finish_run();
+                return false;
+            }
+        }
         const bool result = InterfaceTask::run();
         finish_run();
         return result;
@@ -226,7 +226,6 @@ bool asst::RoguelikeTask::set_params(const json::value& params)
         return false;
     }
     if (!m_config_ptr->verify_and_load_params(params)) {
-        m_roguelike_task_ptr->set_tasks({ "Stop" });
         return false;
     }
 
@@ -272,22 +271,6 @@ bool asst::RoguelikeTask::set_params(const json::value& params)
         m_roguelike_task_ptr->set_times_limit(theme + "@Roguelike@StageDreadfulFoe-5", INT_MAX);
     }
 
-    if (theme == RoguelikeTheme::Sami) {
-        if (auto opt = params.find<json::array>("start_foldartal_list"); opt) {
-            std::vector<std::string> list;
-            for (const auto& name : *opt) {
-                if (std::string name_str = name.as_string(); !name_str.empty()) {
-                    list.emplace_back(name_str);
-                }
-            }
-            /* 由于插件 load_param返回值仅决定自身是否启用，二次读取参数进行验证 */
-            if (list.empty()) {
-                Log.error(__FUNCTION__, "| Empty start_foldartal_list");
-                return false;
-            }
-        }
-    }
-
     m_roguelike_task_ptr->set_times_limit(theme + "@Roguelike@StartExplore", params.get("starts_count", INT_MAX));
     // 通过 exceededNext 禁用投资系统，进入商店购买逻辑
     m_roguelike_task_ptr->set_times_limit(
@@ -296,6 +279,10 @@ bool asst::RoguelikeTask::set_params(const json::value& params)
     m_roguelike_task_ptr->set_times_limit(
         "StageTraderRefreshWithDice",
         params.get("refresh_trader_with_dice", false) ? INT_MAX : 0);
+    // 月度小队不用构想刷新作战节点
+    m_roguelike_task_ptr->set_times_limit(
+        theme + "@Roguelike@StageRefresh",
+        mode == RoguelikeMode::Squad ? 0 : INT_MAX);
 
     for (const auto& plugin : m_roguelike_task_ptr->get_plugins()) {
         if (const auto& p_ptr = std::dynamic_pointer_cast<AbstractRoguelikeTaskPlugin>(plugin); p_ptr != nullptr) {

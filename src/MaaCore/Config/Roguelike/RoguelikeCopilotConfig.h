@@ -14,11 +14,14 @@ public:
 
     virtual bool load(const std::filesystem::path& path) override;
 
+    std::size_t last_loaded_count() const noexcept { return m_last_loaded_count; }
+
     std::optional<battle::roguelike::CombatData> get_stage_data(const std::string& stage_name) const;
 
 protected:
     virtual bool parse(const json::value& json) override;
     std::unordered_map<std::string, battle::roguelike::CombatData> m_stage_data;
+    std::size_t m_last_loaded_count = 0;
 };
 
 inline static auto& RoguelikeCopilot = RoguelikeCopilotConfig::get_instance();

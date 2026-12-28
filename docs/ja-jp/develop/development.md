@@ -13,6 +13,12 @@ icon: iconoir:developer
 [DeepWiki に質問して](https://deepwiki.com/MaaAssistantArknights/MaaAssistantArknights)、MAA プロジェクトの全体的なアーキテクチャを概要的に理解することができます。  
 :::
 
+::: caution  
+Pull request の cover letter や commit message に、明らかに AI 生成の特徴を持つテキストを使用すると、pull request が無視されるか、あるいは即座にクローズされる可能性があります。
+
+Pull request は中国語または英語のみ受け付けておりますので、AI 生成の特徴の例については、中国語または英語のドキュメントをご参照ください。
+:::
+
 ## プログラミングの仕方がわからないので、JSONファイルやドキュメントなどを少し変更したいのですが、どうすればいいですか？
 
 [｢パラスちゃん｣ も理解できるGitHubのPull Requestの使用ガイド](./pr-tutorial.md)へようこそ（純WebサイトのPRチュートリアル）
@@ -84,9 +90,9 @@ icon: iconoir:developer
    - F5 キーを押して実行
 
    ::: tip  
-   Win32Controller（Windows ウィンドウ制御）/ MaaFwAdbController（MaaFramework のタッチモード）関連機能を実行する場合は、`python tools/maafw-control-unit-download.py` を実行すると、対応プラットフォームの `MaaWin32ControlUnit.dll` / `MaaAdbControlUnit.dll` をビルド出力ディレクトリ（デフォルトでは `build/bin` 配下の最新ディレクトリ、`--output-dir` で指定可）に自動で配置します。
+   Win32Controller（Windows ウィンドウ制御）関連機能を実行する場合は、`python tools/maafw-control-unit-download.py` を実行すると、`MaaWin32ControlUnit.dll` をビルド出力ディレクトリ（デフォルトでは `build/bin` 配下の最新ディレクトリ、`--output-dir` で指定可）に自動で配置します。
 
-   関連機能をデバッグする場合は、[MaaFramework の Debug バージョンを自分でコンパイル](https://maafw.com/docs/4.1-BuildGuide)し、対応する DLL ファイルを使用する必要があります。そうしないと、ブレークポイントデバッグ中に謎のクラッシュが発生します。  
+   関連機能をデバッグする場合は、[MaaFramework の Debug バージョンを自分でコンパイル](https://maafw.com/en/docs/4.1-BuildGuide)し、対応する DLL ファイルを使用する必要があります。そうしないと、ブレークポイントデバッグ中に謎のクラッシュが発生します。  
    :::
 
 9. これで自由に ~~改造~~ 開発を始められます

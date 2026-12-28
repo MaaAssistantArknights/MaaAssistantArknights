@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <boost/regex.hpp>
+#include <chrono>
 #include <meojson/json.hpp>
 
 #ifdef ASST_DEBUG
@@ -42,9 +43,28 @@ asst::TaskDerivedConstPtr asst::TaskData::get_raw(const std::string& name)
     return nullptr;
 }
 
+bool asst::TaskData::has(std::string_view name_view) const
+{
+    return m_json_all_tasks_info.contains(std::string(name_view));
+}
+
 asst::TaskPtr asst::TaskData::get(std::string_view name_view)
 {
     std::string name(name_view);
+    {
+        std::shared_lock lock(m_mutex);
+        // 生成过的任务
+        if (auto it = m_all_tasks_info.find(name); it != m_all_tasks_info.cend()) {
+            return it->second;
+        }
+    }
+
+    std::unique_lock lock(m_mutex);
+    return get_locked(name);
+}
+
+asst::TaskPtr asst::TaskData::get_locked(const std::string& name)
+{
     // 生成过的任务
     if (auto it = m_all_tasks_info.find(name); it != m_all_tasks_info.cend()) {
         return it->second;
@@ -69,8 +89,12 @@ asst::TaskPtr asst::TaskData::get(std::string_view name_view)
 
 bool asst::TaskData::lazy_parse(const json::value& json)
 {
-    LogTraceFunction;
+    std::unique_lock lock(m_mutex);
+    return lazy_parse_locked(json);
+}
 
+bool asst::TaskData::lazy_parse_locked(const json::value& json)
+{
     if (!json.is_object()) {
         Log.error("parameter json is not a json::object");
         return false;
@@ -101,11 +125,11 @@ bool asst::TaskData::lazy_parse(const json::value& json)
         }
     }
 
-    clear_tasks();
+    clear_tasks_locked();
 
 #ifdef ASST_DEBUG
     {
-        LogTraceScope("syntax_check");
+        const auto check_start = std::chrono::steady_clock::now();
         bool validity = true;
         std::queue<std::string> task_queue;
         std::unordered_set<std::string> checking_task_set;
@@ -120,11 +144,11 @@ bool asst::TaskData::lazy_parse(const json::value& json)
             validity &= syntax_check(name, task_json);
         }
 
-        const size_t MAX_CHECKING_SIZE = 10'000;
+        const size_t MAX_CHECKING_SIZE = 20'000;
         while (!task_queue.empty() && checking_task_set.size() <= MAX_CHECKING_SIZE) {
             std::string name = std::move(task_queue.front());
             task_queue.pop();
-            auto task = get(name);
+            auto task = get_locked(name);
             if (task == nullptr) [[unlikely]] {
                 Log.error("Task", name, "not successfully generated");
                 validity = false;
@@ -146,7 +170,7 @@ bool asst::TaskData::lazy_parse(const json::value& json)
                             validity = false;
                         }
 
-                        if (auto ptr = get(task_name); ptr == nullptr) [[unlikely]] {
+                        if (auto ptr = get_locked(task_name); ptr == nullptr) [[unlikely]] {
                             LogError << task_name << " in " << ((std::string(name) += "->") += list_type) << " is null";
                             validity = false;
                             continue;
@@ -211,9 +235,12 @@ bool asst::TaskData::lazy_parse(const json::value& json)
             Log.warn("Generating exceeded limit when syntax_check.");
         }
         else {
-            Log.trace(checking_task_set.size(), "tasks checked.");
+            const auto check_ms =
+                std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - check_start)
+                    .count();
+            LogTrace << "TaskData::syntax_check" << checking_task_set.size() << "tasks," << check_ms << "ms";
         }
-        clear_tasks();
+        clear_tasks_locked();
         if (!validity) {
             return false;
         }
@@ -225,7 +252,8 @@ bool asst::TaskData::lazy_parse(const json::value& json)
 
 bool asst::TaskData::load(const std::filesystem::path& path)
 {
-    LogTraceScope("TaskData::load");
+    const auto load_start = std::chrono::steady_clock::now();
+    std::size_t file_count = 0;
 
     json::object merged;
 
@@ -237,6 +265,7 @@ bool asst::TaskData::load(const std::filesystem::path& path)
             return false;
         }
         merged = std::move(ret->as_object());
+        file_count = 1;
     }
     else if (is_directory(path)) {
         std::vector<std::filesystem::path> json_files;
@@ -246,6 +275,7 @@ bool asst::TaskData::load(const std::filesystem::path& path)
                 json_files.push_back(entry.path());
             }
         }
+        file_count = json_files.size();
         for (const auto& file : json_files) {
             // Log.debug("TaskData::load", "Loading json file:", file);
             auto ret = json::open(file, true, true);
@@ -276,11 +306,12 @@ bool asst::TaskData::load(const std::filesystem::path& path)
         return false;
     }
 
+    bool parsed = false;
 #ifdef ASST_DEBUG
-    return parse(merged);
+    parsed = parse(merged);
 #else
     try {
-        return parse(merged);
+        parsed = parse(merged);
     }
     catch (const json::exception& e) {
         Log.error("TaskData::load", "Json parse failed:", path, e.what());
@@ -291,13 +322,26 @@ bool asst::TaskData::load(const std::filesystem::path& path)
         return false;
     }
 #endif
+
+    if (parsed) {
+        std::size_t task_count = 0;
+        {
+            std::shared_lock lock(m_mutex);
+            task_count = m_json_all_tasks_info.size();
+        }
+        const auto cost_ms =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - load_start)
+                .count();
+        LogInfo << __FUNCTION__ << "path:" << format_log_path(path) << "files:" << file_count << "tasks:" << task_count
+                << "cost:" << cost_ms << "ms";
+    }
+    return parsed;
 }
 
 bool asst::TaskData::parse(const json::value& json)
 {
-    LogTraceFunction;
-
-    if (!lazy_parse(json)) {
+    std::unique_lock lock(m_mutex);
+    if (!lazy_parse_locked(json)) {
         return false;
     }
 
@@ -314,6 +358,12 @@ bool asst::TaskData::parse(const json::value& json)
 
 void asst::TaskData::clear_tasks()
 {
+    std::unique_lock lock(m_mutex);
+    clear_tasks_locked();
+}
+
+void asst::TaskData::clear_tasks_locked()
+{
     // 注意：这会导致已经通过 get 获取的任务指针内容不会更新
     // 即运行期修改对已经获取的任务指针无效，但是不会导致崩溃；要想更新，需要重新获取任务指针
     m_all_tasks_info.clear();
@@ -325,8 +375,9 @@ void asst::TaskData::clear_tasks()
 
 void asst::TaskData::set_task_base(const std::string& task_name, std::string base_task_name)
 {
+    std::unique_lock lock(m_mutex);
     m_json_all_tasks_info[task_name_view(task_name)]["baseTask"] = std::move(base_task_name);
-    clear_tasks();
+    clear_tasks_locked();
 }
 
 bool asst::TaskData::generate_raw_task_info(
@@ -474,7 +525,7 @@ asst::TaskPtr asst::TaskData::generate_task_info(const std::string& name)
 
     TaskConstPtr base = default_task_info_ptr;
     if (!raw->base.empty()) {
-        base = get(raw->base);
+        base = get_locked(raw->base);
         if (!base) [[unlikely]] {
             Log.error("Base task", raw->base, "of task", name, "not found");
             return nullptr;
@@ -794,13 +845,21 @@ asst::TaskPtr asst::TaskData::generate_ocr_task_info(
     auto ocr_task_info_ptr = std::make_shared<OcrTaskInfo>();
 
     // text 不允许为字符串，必须是字符串数组，不能用 utils::get_value_or
-    auto array_opt = task_json.find<json::array>("text");
-    ocr_task_info_ptr->text = array_opt ? to_string_list(array_opt.value()) : default_ptr->text;
+    if (auto text_opt = task_json.find("text"); !text_opt) {
+        ocr_task_info_ptr->text = default_ptr->text;
 #ifdef ASST_DEBUG
-    if (!array_opt && default_ptr == default_ocr_task_info_ptr) {
-        Log.warn("Ocr task", name, "has implicit empty text.");
-    }
+        if (default_ptr == default_ocr_task_info_ptr) {
+            Log.warn("Ocr task", name, "has implicit empty text.");
+        }
 #endif
+    }
+    else if (!text_opt->is_array() || !std::ranges::all_of(text_opt->as_array(), &json::value::is_string)) {
+        LogError << "Invalid text type in task" << name << ", should be string array";
+        return nullptr;
+    }
+    else {
+        ocr_task_info_ptr->text = to_string_list(text_opt->as_array());
+    }
     utils::get_and_check_value_or(name, task_json, "fullMatch", ocr_task_info_ptr->full_match, default_ptr->full_match);
     utils::get_and_check_value_or(name, task_json, "isAscii", ocr_task_info_ptr->is_ascii, default_ptr->is_ascii);
     std::string order_by_str;
@@ -940,7 +999,7 @@ asst::ResultOrError<asst::TaskData::RawCompileResult> asst::TaskData::compile_ra
             tasks_set.emplace(ret.symbols.emplace_back(task).name());
         }
 
-        tasks_set.emplace(task_name_view(task_expr));
+        tasks_set.emplace(task_expr);
     }
 
     return ret;
@@ -1167,7 +1226,7 @@ bool asst::TaskData::syntax_check(const std::string& task_name, const json::valu
     }
 
     bool validity = true;
-    auto task_ptr = get(task_name);
+    auto task_ptr = get_locked(task_name);
     if (task_ptr == nullptr) {
         Log.error("TaskData::syntax_check | Task", task_name, "has not been generated.");
         return false;

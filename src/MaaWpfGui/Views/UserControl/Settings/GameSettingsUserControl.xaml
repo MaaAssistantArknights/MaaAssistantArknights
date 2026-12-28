@@ -109,30 +109,50 @@
             <controls:TooltipBlock VerticalAlignment="Center" TooltipText="{DynamicResource Settings.Game.DeploymentWithPause.Tip}" />
         </StackPanel>
 
-        <hc:TextBox
-            Grid.Row="7"
-            Width="300"
-            Height="30"
-            Margin="10"
-            hc:InfoElement.Placeholder="{DynamicResource Settings.Game.StartsWithScript.Placeholder}"
-            hc:TitleElement.Title="{DynamicResource Settings.Game.StartsWithScript}"
-            hc:TitleElement.TitlePlacement="Left"
-            AllowDrop="True"
-            Drop="StartsWithScript_Drop"
-            PreviewDragOver="TextBox_PreviewDragOver"
-            Text="{Binding StartsWithScript}" />
-        <hc:TextBox
-            Grid.Row="8"
-            Width="300"
-            Height="30"
-            Margin="10"
-            hc:InfoElement.Placeholder="{DynamicResource Settings.Game.EndsWithScript.Placeholder}"
-            hc:TitleElement.Title="{DynamicResource Settings.Game.EndsWithScript}"
-            hc:TitleElement.TitlePlacement="Left"
-            AllowDrop="True"
-            Drop="EndsWithScript_Drop"
-            PreviewDragOver="TextBox_PreviewDragOver"
-            Text="{Binding EndsWithScript}" />
+        <Grid HorizontalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <CheckBox
+                Margin="10,0,0,0"
+                VerticalAlignment="Center"
+                Content="{DynamicResource Settings.Game.StartsWithScript}"
+                IsChecked="{Binding EnablePreRunScript}" />
+            <hc:TextBox
+                Grid.Column="1"
+                Width="235"
+                Height="30"
+                Margin="10"
+                hc:InfoElement.Placeholder="{DynamicResource Settings.Game.StartsWithScript.Placeholder}"
+                AllowDrop="True"
+                Drop="StartsWithScript_Drop"
+                IsEnabled="{Binding EnablePreRunScript}"
+                PreviewDragOver="TextBox_PreviewDragOver"
+                Text="{Binding StartsWithScript}" />
+            <CheckBox
+                Grid.Row="1"
+                Margin="10,0,0,0"
+                VerticalAlignment="Center"
+                Content="{DynamicResource Settings.Game.EndsWithScript}"
+                IsChecked="{Binding EnablePostRunScript}" />
+            <hc:TextBox
+                Grid.Row="1"
+                Grid.Column="1"
+                Width="235"
+                Height="30"
+                Margin="10"
+                hc:InfoElement.Placeholder="{DynamicResource Settings.Game.EndsWithScript.Placeholder}"
+                AllowDrop="True"
+                Drop="EndsWithScript_Drop"
+                IsEnabled="{Binding EnablePostRunScript}"
+                PreviewDragOver="TextBox_PreviewDragOver"
+                Text="{Binding EndsWithScript}" />
+        </Grid>
 
         <StackPanel
             HorizontalAlignment="Center"

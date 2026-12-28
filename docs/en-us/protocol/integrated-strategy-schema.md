@@ -26,6 +26,7 @@ Please note that JSON files do not support comments. Comments are for demonstrat
       - `deposit.json` investing mode
     - `recruitment.json` operators recruitment logic
     - `shopping.json` trade store purchasing logic
+    - `monthly_squad.json` Monthly Squad task logic
 
 - Specifically, in `Sami/`:
   - `foldartal.json` defines the usage logic for Sami's Foldartals
@@ -754,7 +755,7 @@ Each successful selection still reports the actual option separately, and page c
         {
             "name": "Miss.Christine摸摸券",                     // ("Miss.Christine摸摸券" = "Miss.Christine Touch coupon")
             "promotion": 2,                                   // When not 0, purchased only if there are operators awaiting promotion in the team; default is 0, no requirement
-            "promotion_rarity": 6,                            // Upper limit of the rarity of operators awaiting promotion to count; only operators with a rarity lower than this value are counted; optional, default is 6 (i.e., no limit)
+            "promotion_rarity": 6,                            // Upper limit of the rarity of operators awaiting promotion to count; only operators with a rarity of this value or lower are counted; optional, default is 6 (i.e., no limit)
             "effect": "立即进阶两个干员（不消耗希望）",           // ("Immediate promote two operators (Does not consume Hope)")
             "No": 15
         },
@@ -813,6 +814,45 @@ The BlackFlow strategy module supports `shopping_rules`. When a page is dispatch
 If multiple rules match, the rule with the lowest `rank` is selected; ties are resolved by the lexicographical order of `id`, as with `encounter_rules`. Both tables come from the same rule; fields from different rules are not combined. If no rule matches, the `default` buy table is used and nothing is sold. Tables are selected again for every page dispatch, so the previous page's selection is not carried over.
 
 `when` cannot access candidate route facts. Referenced table names must exist in BlackFlow's `shopping.json`; otherwise, the strategy configuration fails to parse. The shopping plugin uses the selected buy table, while 秘境行商 (scrap trader) cultivation uses the selected sell table to filter items for sale.
+
+## Monthly Squad tasks
+
+`resource/roguelike/theme_name/monthly_squad.json` describes the task assigned to each Monthly Squad. Top-level keys may be squad indices from `1` to `8`. Use `default` as the fallback when an index has no dedicated entry or cannot be recognized.
+
+```json
+{
+    "1": {
+        "type": "DeployOperator",
+        "operator": "年",
+        "count": 10
+    },
+    "2": {
+        "type": "DeployOperatorSummon",
+        "operator": "令",
+        "count": 20
+    },
+    "default": {
+        "type": "ReachThirdFloor"
+    }
+}
+```
+
+The following task types are supported:
+
+| `type` | Required fields | Description |
+| ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReachThirdFloor` | None | End the run upon entering the third floor |
+| `DeployOperator` | `operator`, `count` | Deploy the specified operator, then abandon the battle |
+| `DeployOperatorSummon` | `operator`, `count` | Deploy the specified operator, then deploy and immediately retreat each summon; abandon the battle after `count` summons in that battle |
+| `UseOperatorSkill` | `operator`, `count`, `skill` | Select the specified operator's first, second, or third skill and use it whenever it is ready in battle |
+
+Whether a task is complete is decided by the reward completion mark on the squad screen; MAA does not keep a count across runs. Before each exploration, if the reward is complete and automatic squad rotation is off, MAA ends the current Integrated Strategies task and continues with the next task in the queue. With rotation on, MAA moves to the next squad once the reward is complete and, if communications checks are enabled, all of the current squad's communications are unlocked.
+
+`count` must be a positive integer. `skill` must be from `1` to `3`.
+
+When a monthly squad task requires skill 3, MAA selects skill 3 only after the recruitment record confirms Elite 2, and then uses it whenever it is ready; before that, the operator's skill selection and usage follow its existing configuration.
+
+A `UseOperatorSkill` task that requires skill 3 reserves Hope to promote the target operator to Elite 2. While saving Hope, MAA can recruit operators of 3 stars or lower. In `JieGarden` and `Sarkaz`, it can also recruit a 4-star operator for the first time at zero Hope. It skips promotions for 4-star operators already on the roster and other higher-rarity recruits, including temporary recruits.
 
 ## Integrated Strategy Special Mechanisms
 

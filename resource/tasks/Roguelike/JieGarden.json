@@ -347,7 +347,8 @@
             ["花-圣迢封神", "花-圣诏封神"],
             ["衡-军.*", "衡-军屯垦"],
             ["衡-早热", "衡-旱热"],
-            ["厉[-—一]+字落", "厉-一字落"]
+            ["厉[-—一]+字落", "厉-一字落"],
+            ["衡-雾[凇淞淋]?", "衡-雾凇"]
         ]
     },
     "JieGarden@Roguelike@CoppersOpenBox": {
@@ -665,9 +666,18 @@
         "template": "Roguelike@CommsCompleted.png",
         "roi": [390, 480, 160, 50]
     },
+    "JieGarden@Roguelike@MonthlySquadIndex": {
+        "Doc": "识别当前月度小队序号",
+        "algorithm": "OcrDetect",
+        "roi": [99, 431, 22, 30],
+        "text": ["1", "2", "3", "4", "5", "6", "7", "8"],
+        "fullMatch": true,
+        "isAscii": true,
+        "withoutDet": true
+    },
     "JieGarden@Roguelike@MonthlySquadRewardCompleted": {
         "template": "Roguelike@RewardCompleted.png",
-        "specificRect": [490, 530, 45, 55]
+        "specificRect": [500, 536, 25, 45]
     },
     "JieGarden@Roguelike@NextLevel": {
         "Doc": "截图时间过长可能会识别不到，所以其他地方用到了#next，跳过点击，感觉其他肉鸽也可以这样",

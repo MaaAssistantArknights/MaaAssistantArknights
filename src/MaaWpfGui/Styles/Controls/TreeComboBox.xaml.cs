@@ -127,6 +127,21 @@ public partial class TreeComboBox : UserControl
     }
 
     /// <summary>
+    /// The is read-only property.
+    /// </summary>
+    public static readonly DependencyProperty IsReadOnlyProperty = DependencyProperty.Register(
+        nameof(IsReadOnly), typeof(bool), typeof(TreeComboBox), new PropertyMetadata(false));
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 文本框是否只读（仅禁止编辑文本，不影响右侧下拉选择）。
+    /// </summary>
+    public bool IsReadOnly
+    {
+        get => (bool)GetValue(IsReadOnlyProperty);
+        set => SetValue(IsReadOnlyProperty, value);
+    }
+
+    /// <summary>
     /// The items source property.
     /// </summary>
     public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(

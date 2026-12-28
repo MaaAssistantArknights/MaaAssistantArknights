@@ -18,6 +18,7 @@ public enum NotificationKind
 {
     TaskError,
     TaskComplete,
+    TaskCompleteWithErrors,
     Stalled,
 }
 

@@ -779,6 +779,7 @@
     "BlackFlow@Roguelike@InventoryCleanupItems": {
         "algorithm": "OcrDetect",
         "roi": [338, 243, 888, 376],
+        "text": [],
         "fullMatch": true
     },
     "BlackFlow@Roguelike@InventoryCleanupOnMap": {
@@ -840,6 +841,7 @@
         "Doc": "选卡后每隔一个 taskDelay 观察确认按钮，连续约 2 秒未出现则重新选卡，最多选四次。每次选卡清零观察与确认次数；下一张卡和新一局分别由 LastRewardNext、Squad-EnterPoint 清零选卡次数。",
         "maxTimes": 4,
         "next": [
+            "BlackFlow@Roguelike@LastReward-EnterPoint@(BlackFlow@Roguelike@CloseCollection)",
             "BlackFlow@Roguelike@LastRewardConfirm",
             "BlackFlow@Roguelike@LastRewardSelectObserve",
             "BlackFlow@Roguelike@AbandonConfirm#next"
@@ -887,12 +889,13 @@
     },
     "BlackFlow@Roguelike@LastRewardConfirm": {
         "Doc": [
-            "开局奖励确认。点击后每隔一个 taskDelay（500ms）识别一次确认按钮；任一次没识别到就离开，连续四次（约 2 秒）都还在才再次点击。",
+            "开局奖励确认。点击后先等 500ms，避开最后一张卡离场的画面，再每隔一个 taskDelay（500ms）识别一次确认按钮；任一次没识别到就离开，连续四次（约 2.5 秒）都还在才再次点击。",
             "确认按钮要先选中奖励才出现。带襁褓三头犬时，确认后仍停在开局奖励页但确认按钮消失，经 LastRewardNext 等待卡片重排后再选一张；点击没生效时确认按钮还在，不会被当成第二次选择。",
             "maxTimes 只计点击；每次点击都把 LastRewardConfirmObserve 的执行次数清零。点击四次仍未生效时进入 RecoveryFailed 并停在当前画面。"
         ],
         "template": "BlackFlow@Roguelike@LastRewardConfirm.png",
         "roi": [0, 474, 1280, 205],
+        "postDelay": 500,
         "maxTimes": 4,
         "next": [
             "BlackFlow@Roguelike@LastRewardConfirmLeave@(BlackFlow@Roguelike@CloseCollection)",
@@ -914,7 +917,7 @@
         ]
     },
     "BlackFlow@Roguelike@LastRewardConfirmObserve": {
-        "Doc": "maxTimes 为 2，第三次识别到时进入 exceededNext，再隔一个 taskDelay 由 LastRewardConfirm 识别并点击；默认配置下两次点击间隔约 2 秒。",
+        "Doc": "maxTimes 为 2，第三次识别到时进入 exceededNext，再隔一个 taskDelay 由 LastRewardConfirm 识别并点击；默认配置下两次点击间隔约 2.5 秒。",
         "template": "BlackFlow@Roguelike@LastRewardConfirm.png",
         "roi": [0, 474, 1280, 205],
         "maxTimes": 2,
@@ -977,6 +980,12 @@
     "BlackFlow@Roguelike@LegacyCompletion-NodePage": {
         "algorithm": "JustReturn",
         "next": ["BlackFlow@Roguelike@Event-NodeCompleted"]
+    },
+    "BlackFlow@Roguelike@MapNodeName": {
+        "Doc": "地图节点名称 OCR 的替换表，外服在此将当地名称替换为 manifest.json 中的中文节点名称。",
+        "algorithm": "OcrDetect",
+        "ocrReplace": [],
+        "text": []
     },
     "BlackFlow@Roguelike@MapPrepare": {
         "algorithm": "JustReturn",
@@ -1490,7 +1499,7 @@
     },
     "BlackFlow@Roguelike@Page-Employ": {
         "algorithm": "JustReturn",
-        "next": ["BlackFlow@Roguelike@EmployLeave"]
+        "next": ["BlackFlow@Roguelike@EmployLeave", "BlackFlow@Roguelike@EmployLeaveConfirm"]
     },
     "BlackFlow@Roguelike@Page-Encounter": {
         "baseTask": "BlackFlow@Roguelike@StageEncounterJudgeClick"
@@ -1555,6 +1564,10 @@
     "BlackFlow@Roguelike@Page-Shop": {
         "algorithm": "JustReturn",
         "next": ["BlackFlow@Roguelike@StageTraderLeave"]
+    },
+    "BlackFlow@Roguelike@Page-ShopInvestment": {
+        "algorithm": "JustReturn",
+        "next": ["BlackFlow@Roguelike@StageTraderInvestSystem", "BlackFlow@Roguelike@StageTraderLeave"]
     },
     "BlackFlow@Roguelike@RecoverMap": {
         "baseTask": "BlackFlow@Roguelike@RecoverMap-Exit",
@@ -1682,9 +1695,25 @@
         "template": "BlackFlow@Roguelike@CultivateBuyConfirm.png",
         "next": ["#self", "BlackFlow@Roguelike@ScrapTradeDecision"]
     },
-    "BlackFlow@Roguelike@ScrapTradeBuyConfirm-Enter": {
+    "BlackFlow@Roguelike@ScrapTradeBuyOffer": {
+        "Doc": "BlackFlowScrapTradeTaskPlugin 在此点选中的商品卡片。",
         "algorithm": "JustReturn",
-        "next": ["BlackFlow@Roguelike@ScrapTradeBuyConfirm"]
+        "maxTimes": 3,
+        "next": ["BlackFlow@Roguelike@ScrapTradeBuyConfirm", "BlackFlow@Roguelike@ScrapTradeBuyOfferWait"],
+        "exceededNext": ["BlackFlow@Roguelike@ScrapTradeBuyConfirm", "BlackFlow@Roguelike@ScrapTradePurchaseFailed"],
+        "reduceOtherTimes": ["BlackFlow@Roguelike@ScrapTradeBuyOfferWait*2"]
+    },
+    "BlackFlow@Roguelike@ScrapTradeBuyOffer-Enter": {
+        "algorithm": "JustReturn",
+        "next": ["BlackFlow@Roguelike@ScrapTradeBuyOffer"],
+        "reduceOtherTimes": ["BlackFlow@Roguelike@ScrapTradeBuyOffer*3", "BlackFlow@Roguelike@ScrapTradeBuyOfferWait*2"]
+    },
+    "BlackFlow@Roguelike@ScrapTradeBuyOfferWait": {
+        "Doc": "确认框连续四轮没出现才再点卡片，默认配置下两次点击间隔约为两秒。",
+        "algorithm": "JustReturn",
+        "maxTimes": 2,
+        "next": ["BlackFlow@Roguelike@ScrapTradeBuyConfirm", "#self"],
+        "exceededNext": ["BlackFlow@Roguelike@ScrapTradeBuyConfirm", "BlackFlow@Roguelike@ScrapTradeBuyOffer"]
     },
     "BlackFlow@Roguelike@ScrapTradeContinue": {
         "algorithm": "JustReturn",
@@ -1748,11 +1777,17 @@
     },
     "BlackFlow@Roguelike@ScrapTradeItems": {
         "baseTask": "BlackFlow@Roguelike@CultivateSellItems",
-        "roi": [395, 159, 857, 325]
+        "roi": [395, 159, 857, 325],
+        "rectMove": [25, 25, 25, 25]
     },
     "BlackFlow@Roguelike@ScrapTradeLeave-Enter": {
         "algorithm": "JustReturn",
         "next": ["BlackFlow@Roguelike@StageTraderLeave"]
+    },
+    "BlackFlow@Roguelike@ScrapTradePurchaseFailed": {
+        "Doc": "BlackFlowScrapTradeTaskPlugin 在此停下报错。",
+        "algorithm": "JustReturn",
+        "next": ["BlackFlow@Roguelike@ScrapTradeAction"]
     },
     "BlackFlow@Roguelike@ScrapTradeRefresh": {
         "baseTask": "BlackFlow@Roguelike@CultivateRefresh",
@@ -1900,12 +1935,12 @@
     "BlackFlow@Roguelike@SquadConfirm": {
         "Doc": [
             "开局分队确认，之后可能出现藏品弹窗、干员选择或招募界面。",
-            "点击后每隔一个 taskDelay=500ms 观察确认栏是否依旧存在；任一观察点未识别到即离开分队页，确认栏持续存在四次=2000ms 才允许再次点击。",
+            "点击后每隔一个 taskDelay=500ms 观察确认栏是否依旧存在；任一观察点未识别到即离开分队页，确认栏持续存在四次=2000ms（+400ms postDelay，正常路径下确保选择支援页页面稳定）才允许再次点击。",
             "确认栏要先点选卡片才出现，支援页、职业页刚进入时没有，所以观察沿用同一模板不会把后续页面当成分队页。",
             "Confirm 的 maxTimes 只统计真实点击；每次点击将 Observe 的两次执行计数恢复为零。四次点击仍未离开分队页时进入 RecoveryFailed 并停在当前画面。"
         ],
         "template": "BlackFlow@Roguelike@LastRewardConfirm.png",
-        "postDelay": 0,
+        "postDelay": 400,
         "maxTimes": 4,
         "next": [
             "BlackFlow@Roguelike@SquadConfirmRewardPopup",
@@ -2218,7 +2253,8 @@
     "BlackFlow@Roguelike@StartRunSerpentRewardNames": {
         "Doc": "刷开局目标局有羽蛇时的选择支援页，读取第一张蓝色卡的奖励名称；候选名称由生命周期插件传入。",
         "algorithm": "OcrDetect",
-        "roi": [82, 364, 548, 201]
+        "roi": [82, 364, 548, 201],
+        "text": []
     },
     "BlackFlow@Roguelike@StrategyTerminalAction": {
         "baseTask": "BlackFlow@Roguelike@ExitThenAbandon-Enter"

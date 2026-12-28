@@ -82,6 +82,12 @@ public class DepotMaintainTask : BaseTask
     /// </summary>
     public bool UseExpiringMedicine { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 活动结束前 48 小时内使用当周过期的理智药。
+    /// 默认关闭；开启后当前活动剩余不足 2 天时，所有 Plan 的临期药天数延长到本周结束（与 <see cref="UseExpiringMedicine"/> 取较大值）。
+    /// </summary>
+    public bool UseExpireMedicineForActivity { get; set; }
+
     public List<Plan> PlanList { get; set; } = [];
 
     public record class Plan(string Stage = "", string DropId = "", int DropCount = 0, bool UseMedicine = false, int MedicineCount = 0, bool UseStone = false, int StoneCount = 0, [property: JsonIgnore] int TaskId = 0);

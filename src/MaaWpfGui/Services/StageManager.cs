@@ -56,6 +56,21 @@ public class StageManager
     private static readonly Regex TipPlaceholderRegex = new(@"(\{\d+\})", RegexOptions.Compiled);
 
     /// <summary>
+    /// 匹配五类常规资源关的精确编号代号（CE/LS 限 1–6，CA/AP/SK 限 1–5）。
+    /// </summary>
+    private static readonly Regex ResourceStageRegex = new(@"^(?:(?:CE|LS)-[1-6]|(?:CA|AP|SK)-[1-5])$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// 匹配 SideStory 普通关卡代号（两位字母加短横线加 1 到 2 位 ASCII 数字，如 UR-5、DS-4）。
+    /// </summary>
+    private static readonly Regex SideStoryStageRegex = new(@"^[A-Za-z]{2}-[0-9]{1,2}$", RegexOptions.Compiled);
+
+    /// <summary>
+    /// 匹配 SideStory 复刻代理代号（如 SSReopen-UR，忽略大小写）。
+    /// </summary>
+    private static readonly Regex SideStoryReopenRegex = new(@"^SSReopen-([A-Za-z]{2})$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>
     /// 刷新关卡列表的本地化文本。
     /// </summary>
     private void RefreshStageLocalization()
@@ -164,8 +179,9 @@ public class StageManager
                     File.Delete(file);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to delete stage cache file {File}", file);
                 continue;
             }
         }
@@ -346,10 +362,15 @@ public class StageManager
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.SsStore"), DisplayKey = "Toolbox.MiniGame.Name.SsStore", Value = "SS@Store@Begin", TipKey = "Toolbox.MiniGame.Name.SsStore.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.GreenTicketStore"), DisplayKey = "Toolbox.MiniGame.Name.GreenTicketStore", Value = "GreenTicket@Store@Begin", TipKey = "Toolbox.MiniGame.Name.GreenTicketStore.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.YellowTicketStore"), DisplayKey = "Toolbox.MiniGame.Name.YellowTicketStore", Value = "YellowTicket@Store@Begin", TipKey = "Toolbox.MiniGame.Name.YellowTicketStore.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
+            new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.YellowTicketModuleDataBlock"), DisplayKey = "Toolbox.MiniGame.Name.YellowTicketModuleDataBlock", Value = "YellowTicketModuleDataBlock@Store@Begin", TipKey = "Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
+            new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.RedTicketStore"), DisplayKey = "Toolbox.MiniGame.Name.RedTicketStore", Value = "Monthly@RedTicket@Store@Begin", TipKey = "Toolbox.MiniGame.Name.RedTicketStore.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Name.RAStore"), DisplayKey = "Toolbox.MiniGame.Name.RAStore", Value = "RA@Store@Begin", TipKey = "Toolbox.MiniGame.Name.RAStore.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.AutoRaisePotential"), DisplayKey = "Toolbox.MiniGame.AutoRaisePotential", Value = "MiniGame@AutoRaisePotential@Begin", TipKey = "Toolbox.MiniGame.AutoRaisePotential.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.MaterialSynthesis"), DisplayKey = "Toolbox.MiniGame.MaterialSynthesis", Value = "MiniGame@MaterialSynthesis@Begin", TipKey = "Toolbox.MiniGame.MaterialSynthesis.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
             new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.CursedRelic"), DisplayKey = "Toolbox.MiniGame.CursedRelic", Value = "MiniGame@CursedRelic@Begin", TipKey = "Toolbox.MiniGame.CursedRelic.Tip", CategoryKey = "Toolbox.MiniGame.Category.PermanentFeature" },
+
+            // 卫戍协议常驻化后的极速模拟任务（刷角标 / 放生速通刷分），走 StrongholdProtocol 独立任务 + StrongholdProtocolTaskPlugin
+            new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol"), DisplayKey = "Toolbox.MiniGame.StrongholdProtocol", Value = "StrongholdProtocol@Farm@Begin", CategoryKey = "Toolbox.MiniGame.Category.Permanent" },
         };
 
         return entries;
@@ -425,8 +446,9 @@ public class StageManager
                 {
                     utcStart = ParseDateTime(token, "UtcStartTime");
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to parse mini-game UtcStartTime {Value}", startStr);
                     utcStart = DateTime.MinValue;
                 }
             }
@@ -437,8 +459,9 @@ public class StageManager
                 {
                     utcExpire = ParseDateTime(token, "UtcExpireTime");
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to parse mini-game UtcExpireTime {Value}", expireStr);
                     utcExpire = DateTime.MinValue;
                 }
             }
@@ -457,8 +480,9 @@ public class StageManager
                 UtcExpireTime = utcExpire,
             };
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to parse mini-game entry");
             return null;
         }
     }
@@ -657,6 +681,10 @@ public class StageManager
             ? LocalizationHelper.GetString("VersionUpdate.LowVersion") + '\n' + LocalizationHelper.GetString("VersionUpdate.MinimumRequirements") + minRequiredObj
             : stageObj?["Drop"]?.ToString();
 
+        var orundumEfficiency = unsupportedStages
+            ? null
+            : SideStoryActivity.ParseOrundumEfficiency(stageObj?["OrundumEfficiency"] ?? stageObj?["orundumEfficiency"]);
+
         DateTime utcStart = DateTime.MinValue;
         DateTime utcExpire = DateTime.MinValue;
         if (activityToken != null)
@@ -669,8 +697,9 @@ public class StageManager
                 {
                     utcStart = ParseDateTime(activityToken, "UtcStartTime");
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to parse activity UtcStartTime {Value}", startStr);
                     utcStart = DateTime.MinValue;
                 }
             }
@@ -681,8 +710,9 @@ public class StageManager
                 {
                     utcExpire = ParseDateTime(activityToken, "UtcExpireTime");
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Warning(ex, "Failed to parse activity UtcExpireTime {Value}", expireStr);
                     utcExpire = DateTime.MinValue;
                 }
             }
@@ -697,7 +727,7 @@ public class StageManager
 
         var (resolvedDisplay, displayKey) = ResolveStageDisplay(display);
 
-        return new StageInfo(resolvedDisplay, value, drop, activity) { DisplayKey = displayKey };
+        return new StageInfo(resolvedDisplay, value, drop, activity) { DisplayKey = displayKey, OrundumEfficiency = orundumEfficiency };
     }
 
     private static void AddPermanentStages(Dictionary<string, StageInfo> tempStage, StageActivityInfo resourceCollection)
@@ -709,12 +739,12 @@ public class StageManager
             { "R8-11", new() { Display = "R8-11", Value = "R8-11" } },
             { "12-17-HARD", new() { Display = "12-17-HARD", Value = "12-17-HARD" } },
 
-            // 资源本
-            { "CE-6", new("CE-6", "TaskQueue.Stage.CE.Tip", [DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.CE-6") },
-            { "AP-5", new("AP-5", "TaskQueue.Stage.AP.Tip", [DayOfWeek.Monday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.AP-5") },
-            { "CA-5", new("CA-5", "TaskQueue.Stage.CA.Tip", [DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Sunday], resourceCollection, [["3301", "3302", "3303"]], null, ["StageItemBrush.SkillBook1", "StageItemBrush.SkillBook2", "StageItemBrush.SkillBook3"], localizationKey: "TaskQueue.Stage.CA-5") },
-            { "LS-6", new("LS-6", "TaskQueue.Stage.LS.Tip", [], resourceCollection, localizationKey: "TaskQueue.Stage.LS-6") },
-            { "SK-5", new("SK-5", "TaskQueue.Stage.SK.Tip", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Saturday], resourceCollection, localizationKey: "TaskQueue.Stage.SK-5") },
+            // 资源本（无编号代号自动寻找最高可代理关，精确编号可通过手动输入指定）
+            { "CE", new("CE", "TaskQueue.Stage.CE.Tip", [DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.CE") },
+            { "AP", new("AP", "TaskQueue.Stage.AP.Tip", [DayOfWeek.Monday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.AP") },
+            { "CA", new("CA", "TaskQueue.Stage.CA.Tip", [DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Sunday], resourceCollection, [["3301", "3302", "3303"]], null, ["StageItemBrush.SkillBook1", "StageItemBrush.SkillBook2", "StageItemBrush.SkillBook3"], localizationKey: "TaskQueue.Stage.CA") },
+            { "LS", new("LS", "TaskQueue.Stage.LS.Tip", [], resourceCollection, localizationKey: "TaskQueue.Stage.LS") },
+            { "SK", new("SK", "TaskQueue.Stage.SK.Tip", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Saturday], resourceCollection, localizationKey: "TaskQueue.Stage.SK") },
 
             // 剿灭模式
             { "Annihilation", new() { Display = LocalizationHelper.GetString("TaskQueue.Annihilation.Mode"), DisplayKey = "TaskQueue.Annihilation.Mode", Value = "Annihilation" } },
@@ -747,26 +777,111 @@ public class StageManager
     /// <returns>Stage info</returns>
     public StageInfo GetStageInfo(string stage)
     {
-        if (_stages.TryGetValue(stage, out var stageInfo))
+        var stages = _stages;
+        if (stages.TryGetValue(stage, out var stageInfo))
         {
             return stageInfo;
         }
 
-        // If stage matches pattern of two letters + '-' + 1-2 digits (e.g. "UR-5", "AD-10"),
-        // treat it as an expired activity stage instead of a permanent stage.
-        if (!string.IsNullOrEmpty(stage) && Regex.IsMatch(stage, "^[A-Za-z]{2}-\\d{1,2}$"))
+        if (!string.IsNullOrEmpty(stage))
         {
-            var expiredActivity = new StageActivityInfo {
+            var matchedExact = stages
+                .Where(kvp =>
+                    string.Equals(kvp.Key, stage, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrEmpty(kvp.Value.Value) &&
+                     string.Equals(kvp.Value.Value, stage, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(kvp => kvp.Value.Activity?.BeingOpen ?? true)
+                .ThenByDescending(kvp => kvp.Value.Activity?.UtcExpireTime ?? DateTime.MaxValue)
+                .FirstOrDefault();
+            if (matchedExact.Value != null)
+            {
+                return matchedExact.Value;
+            }
+        }
+
+        // 五类常规资源关的合法精确编号按前缀复用对应资源本的开放星期与资源全开放活动
+        if (!string.IsNullOrEmpty(stage) && ResourceStageRegex.IsMatch(stage))
+        {
+            var normalized = stage.ToUpperInvariant();
+            if (stages.TryGetValue(normalized[..2], out var baseResource))
+            {
+                var (display, displayKey) = ResolveStageDisplay(normalized);
+                return new StageInfo {
+                    Display = display,
+                    DisplayKey = displayKey,
+                    Value = normalized,
+                    OpenDaysOfWeek = baseResource.OpenDaysOfWeek,
+                    Activity = baseResource.Activity,
+                };
+            }
+        }
+
+        // 两位字母加数字形态的关卡（如 UR-5、DS-4）先按同前缀复用 StageActivityV2 中对应 SideStory 活动的开放时间，
+        // 优先选取进行中的活动；未出现在 API 中的活动前缀则按已过期活动处理，避免被误当成常驻关放行
+        if (!string.IsNullOrEmpty(stage) && SideStoryStageRegex.IsMatch(stage))
+        {
+            var normalized = stage.ToUpperInvariant();
+            var activity = FindSideStoryActivityByPrefix(stages, normalized[..2]) ?? new StageActivityInfo {
                 UtcStartTime = DateTime.MinValue,
                 UtcExpireTime = DateTime.MinValue,
             };
-            var (display, displayKey) = ResolveStageDisplay(stage);
-            return new StageInfo(display, stage, null, expiredActivity) { DisplayKey = displayKey };
+            var (display, displayKey) = ResolveStageDisplay(normalized);
+            return new StageInfo(display, normalized, null, activity) { DisplayKey = displayKey };
+        }
+
+        // 未直接出现在 _stages 中的 SSReopen-XX 同样优先按同前缀复用对应 SideStory 活动开放时间，
+        // 找不到对应活动时按已过期处理，避免穿透到常驻关兜底阻塞备选关卡
+        if (!string.IsNullOrEmpty(stage))
+        {
+            var reopenMatch = SideStoryReopenRegex.Match(stage);
+            if (reopenMatch.Success)
+            {
+                var prefix = reopenMatch.Groups[1].Value.ToUpperInvariant();
+                var normalized = $"SSReopen-{prefix}";
+                var activity = FindSideStoryActivityByPrefix(stages, prefix) ?? new StageActivityInfo {
+                    UtcStartTime = DateTime.MinValue,
+                    UtcExpireTime = DateTime.MinValue,
+                };
+                var (display, displayKey) = ResolveStageDisplay(normalized);
+                return new StageInfo(display, normalized, null, activity) { DisplayKey = displayKey };
+            }
         }
 
         // Fallback: treat as permanent stage
         var (fallbackDisplay, fallbackDisplayKey) = ResolveStageDisplay(stage);
         return new() { Display = fallbackDisplay, DisplayKey = fallbackDisplayKey, Value = stage };
+    }
+
+    private static StageActivityInfo? FindSideStoryActivityByPrefix(Dictionary<string, StageInfo> stages, string twoLetterPrefix)
+    {
+        var prefix = $"{twoLetterPrefix}-";
+        var reopenValue = $"SSReopen-{twoLetterPrefix}";
+        return stages.Values
+            .Where(s =>
+                s.Activity is { IsResourceCollection: false } &&
+                !string.IsNullOrEmpty(s.Value) &&
+                (s.Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(s.Value, reopenValue, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(s => s.Activity!.BeingOpen)
+            .ThenByDescending(s => s.Activity!.UtcExpireTime)
+            .FirstOrDefault()?.Activity;
+    }
+
+    /// <summary>
+    /// 规范化关卡代号（如小写 annihilation、ce-6、ds-4、ssreopen-ur、avemujica-8），
+    /// 保证传给 Core 的任务名、剿灭判定与理智消耗查表口径一致。
+    /// </summary>
+    /// <param name="stage">原始关卡代号。</param>
+    /// <returns>规范化后的关卡代号；空串或无对应规范值时返回原串。</returns>
+    public string NormalizeStage(string stage)
+    {
+        if (string.IsNullOrEmpty(stage))
+        {
+            return stage;
+        }
+
+        var resolvedValue = GetStageInfo(stage).Value;
+        return !string.IsNullOrEmpty(resolvedValue) ? resolvedValue : stage;
     }
 
     public bool IsStageInStageList(string stage)
@@ -849,7 +964,18 @@ public class StageManager
             }
 
             // Side story Drop item tips
-            if (!string.IsNullOrEmpty(stage.Drop))
+            if (stage.OrundumEfficiency is > 0)
+            {
+                if (inlines.Count > 0)
+                {
+                    inlines.Add(new LineBreak());
+                }
+
+                var efficiency = stage.OrundumEfficiency.Value.ToString("0.############################", CultureInfo.InvariantCulture);
+                var efficiencyText = LocalizationHelper.GetStringFormat("TaskQueue.Stage.Label.OrundumEfficiency", efficiency);
+                inlines.Add(new Run($"{stage.Value}: {efficiencyText}"));
+            }
+            else if (!string.IsNullOrEmpty(stage.Drop))
             {
                 if (inlines.Count > 0)
                 {

@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/ci.yml"
       - "3rdparty/include/**"
+      - "3rdparty/lz4/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "CMakePresets.json"
@@ -24,6 +25,7 @@ on:
     paths:
       - ".github/workflows/ci.yml"
       - "3rdparty/include/**"
+      - "3rdparty/lz4/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "CMakePresets.json"
@@ -176,7 +178,6 @@ jobs:
       - name: Copy ControlUnits
         run: |
           cp MaaFramework-temp/bin/*Win32ControlUnit* install/
-          cp MaaFramework-temp/bin/*AdbControlUnit* install/
 
       - name: Upload MaaCore runtime for downstream jobs
         uses: actions/upload-artifact@v7
@@ -326,14 +327,14 @@ jobs:
         uses: robinraju/release-downloader@v1
         with:
           repository: MaaXYZ/MaaFramework
-          latest: true
+          tag: v5.13.0
           fileName: '*linux-${{ matrix.arch }}*.zip'
           extract: true
           out-file-path: MaaFramework-temp
 
       - name: Copy ControlUnits
         run: |
-          cp MaaFramework-temp/bin/*AdbControlUnit* install/
+          cp MaaFramework-temp/bin/*LinuxControlUnit* install/
 
       - name: Upload MaaCore runtime for downstream jobs
         uses: actions/upload-artifact@v7
@@ -461,7 +462,7 @@ jobs:
         uses: robinraju/release-downloader@v1
         with:
           repository: MaaXYZ/MaaFramework
-          latest: true
+          tag: v5.13.0
           fileName: "*android-${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}*.zip"
           extract: true
           out-file-path: MaaFramework-temp
@@ -524,19 +525,6 @@ jobs:
           cmake -B build --preset ${{ matrix.arch == 'x86_64' && 'macos-publish-x64' || 'macos-publish-arm64' }} -DMAA_HASH_VERSION='${{ needs.meta.outputs.tag }}'
           cmake --build --preset ${{ matrix.arch == 'x86_64' && 'macos-publish-x64' || 'macos-publish-arm64' }} --parallel $(sysctl -n hw.logicalcpu)
           cmake --install build --config RelWithDebInfo
-
-      - name: Download MaaFramework
-        uses: robinraju/release-downloader@v1
-        with:
-          repository: MaaXYZ/MaaFramework
-          latest: true
-          fileName: ${{ matrix.arch == 'x86_64' && '*macos-x86_64*.zip' || '*macos-aarch64*.zip' }}
-          extract: true
-          out-file-path: MaaFramework-temp
-
-      - name: Copy ControlUnits
-        run: |
-          cp MaaFramework-temp/bin/*AdbControlUnit* install/
 
       - name: Upload MAA to GitHub
         uses: actions/upload-artifact@v7
@@ -878,7 +866,7 @@ jobs:
           find . -type f | while read f; do mv -fvt . $f; done
 
       - name: Publish release to GitHub
-        uses: softprops/action-gh-release@v3.0.3
+        uses: softprops/action-gh-release@v3.1.0
         with:
           body_path: CHANGELOG.md
           files: |

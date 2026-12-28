@@ -15,11 +15,14 @@
 
 using System;
 using System.Runtime.InteropServices;
+using Serilog;
 
 namespace MaaWpfGui.WineCompat;
 
 internal unsafe class MaaDesktopIntegration
 {
+    private static readonly ILogger _logger = Log.ForContext<MaaDesktopIntegration>();
+
     public static bool Available { get; }
 
     static MaaDesktopIntegration()
@@ -32,9 +35,9 @@ internal unsafe class MaaDesktopIntegration
                 AppDomain.CurrentDomain.ProcessExit += (sender, args) => glib_default_main_loop_stop();
                 Available = true;
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore
+                _logger.Warning(ex, "Failed to initialize MaaDesktopIntegration under Wine");
             }
         }
     }

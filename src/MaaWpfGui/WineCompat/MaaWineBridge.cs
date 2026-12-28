@@ -13,12 +13,16 @@
 
 #pragma warning disable SA1300 // P/Invoke 函数名镜像导出的 C 符号
 
+using System;
 using System.Runtime.InteropServices;
+using Serilog;
 
 namespace MaaWpfGui.WineCompat;
 
 internal static class MaaWineBridge
 {
+    private static readonly ILogger _logger = Log.ForContext(typeof(MaaWineBridge));
+
     // MaaWineBridge
     [DllImport("MaaCore.dll", CallingConvention = CallingConvention.Cdecl)]
     private static extern int dl_has_maacore();
@@ -44,8 +48,9 @@ internal static class MaaWineBridge
                 Availability = WineBridgeAvailability.Faulted;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to probe MaaWineBridge under Wine");
             Availability = WineBridgeAvailability.NotAvailable;
         }
     }

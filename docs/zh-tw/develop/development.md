@@ -13,6 +13,20 @@ icon: iconoir:developer
 您可以 [向 DeepWiki 詢問](https://deepwiki.com/MaaAssistantArknights/MaaAssistantArknights)，以初步了解 MAA 專案的整體架構。  
 :::
 
+::: caution  
+在 Pull Request 的 cover letter 或 commit message 中使用具有明顯 AI 生成特徵的文字可能會導致該 Pull Request 被忽略或直接關閉。
+
+「AI 生成特徵」包括但不限於：
+
+- 不是……而是……
+- 列出不重要的具體數字
+- 連續的極短句子
+- 過於口語化的表述
+- 使用錯誤的術語翻譯（如使用「連接埠」代替「移植」）
+- `Co-Authored-By` 及類似標記
+
+:::
+
 ## 我不懂程式設計，只想改一點點 JSON 檔案 / 文件等，要怎麼操作？
 
 歡迎收看 [牛牛也能看懂的 GitHub Pull Request 使用指南](./pr-tutorial.md) （純網頁端操作 github.com）
@@ -78,7 +92,7 @@ icon: iconoir:developer
    - 按 F5 執行。
 
    ::: tip  
-   若需執行 Win32Controller（Windows 視窗控制）/ MaaFwAdbController（MaaFramework 觸控模式）相關功能，執行 `python tools/maafw-control-unit-download.py` 即可自動下載對應平台的 `MaaWin32ControlUnit.dll` / `MaaAdbControlUnit.dll` 到建置輸出目錄（預設取 `build/bin` 下最新產生的目錄，也可用 `--output-dir` 指定）。
+   若需執行 Win32Controller（Windows 視窗控制）相關功能，執行 `python tools/maafw-control-unit-download.py` 即可自動下載 `MaaWin32ControlUnit.dll` 到建置輸出目錄（預設取 `build/bin` 下最新產生的目錄，也可用 `--output-dir` 指定）。
 
    若需針對相關功能進行除錯，則需要[自行編譯 MaaFramework](https://maafw.com/docs/4.1-BuildGuide) 的 Debug 版本，使用對應的 DLL 檔案，否則在斷點除錯時會神秘閃退。  
    :::

@@ -13,6 +13,12 @@ icon: iconoir:developer
 [DeepWiki에 문의하여](https://deepwiki.com/MaaAssistantArknights/MaaAssistantArknights) MAA 프로젝트의 전체적인 아키텍처를 개략적으로 이해할 수 있습니다.  
 :::
 
+::: caution  
+Pull request 의 cover letter 또는 commit message 에 AI 가 생성한 것으로 명백히 드러나는 텍스트를 사용하면 해당 pull request 가 무시되거나 바로 닫힐 수 있습니다.
+
+저희는 중국어 또는 영어로 작성된 PR 만 접수하므로, AI 생성 특성의 예시는 중국어 또는 영어 문서를 참조해 주시기 바랍니다.
+:::
+
 ## 프로그래밍을 잘 모르지만, json 파일과 docs 문서를 수정하고싶어요. 어떻게 해야하나요?
 
 [웹 기반 PR 가이드](./pr-tutorial.md)를 참고하세요! (GitHub.com 웹사이트에서만 가능합니다)
@@ -83,9 +89,9 @@ icon: iconoir:developer
    - F5 키를 눌러 실행
 
    ::: tip  
-   Win32Controller(Windows 창 제어) / MaaFwAdbController(MaaFramework 터치 수행 방식) 관련 기능을 실행하려면 `python tools/maafw-control-unit-download.py`를 실행하면 해당 플랫폼의 `MaaWin32ControlUnit.dll` / `MaaAdbControlUnit.dll`을 빌드 출력 디렉터리(기본값: `build/bin` 아래 최신 디렉터리, `--output-dir`로 지정 가능)에 자동으로 배치합니다.
+   Win32Controller(Windows 창 제어) 관련 기능을 실행하려면 `python tools/maafw-control-unit-download.py`를 실행하면 `MaaWin32ControlUnit.dll`을 빌드 출력 디렉터리(기본값: `build/bin` 아래 최신 디렉터리, `--output-dir`로 지정 가능)에 자동으로 배치합니다.
 
-   관련 기능을 디버깅하려면 [MaaFramework의 Debug 버전을 직접 컴파일](https://maafw.com/docs/4.1-BuildGuide)하여 해당 DLL 파일을 사용해야 합니다. 그렇지 않으면 중단점 디버깅 시 원인을 알 수 없는 크래시가 발생합니다.  
+   관련 기능을 디버깅하려면 [MaaFramework의 Debug 버전을 직접 컴파일](https://maafw.com/en/docs/4.1-BuildGuide)하여 해당 DLL 파일을 사용해야 합니다. 그렇지 않으면 중단점 디버깅 시 원인을 알 수 없는 크래시가 발생합니다.  
    :::
 
 9. 이제 자유롭게 ~~개조~~ 개발 시작!

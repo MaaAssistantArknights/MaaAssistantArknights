@@ -38,6 +38,20 @@ public class RecruitTaskUserControlModel : TaskSettingsViewModel, RecruitTaskUse
         LocalizationHelper.LanguageChanged += Instance.RefreshLocalization;
     }
 
+    public RecruitTaskUserControlModel()
+        : this(attachGlobalEvents: true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RecruitTaskUserControlModel"/> class.
+    /// </summary>
+    /// <param name="attachGlobalEvents">是否订阅全局任务状态事件。短生命周期派生模型传 false 以隔离静态引用。</param>
+    protected RecruitTaskUserControlModel(bool attachGlobalEvents)
+        : base(attachGlobalEvents)
+    {
+    }
+
     public static RecruitTaskUserControlModel Instance { get; }
 
     private static readonly List<string> _autoRecruitTagList = ["近战位", "远程位", "先锋干员", "近卫干员", "狙击干员", "重装干员", "医疗干员", "辅助干员", "术师干员", "治疗", "费用回复", "输出", "生存", "群攻", "防护", "减速",];
@@ -294,7 +308,7 @@ public class RecruitTaskUserControlModel : TaskSettingsViewModel, RecruitTaskUse
     /// <summary>
     /// 刷新构造时缓存的本地化列表文本。
     /// </summary>
-    private void RefreshLocalization()
+    internal void RefreshLocalization()
     {
         AutoRecruitSelectExtraTagsList.RefreshLocalization();
     }

@@ -11,6 +11,7 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,12 +24,14 @@ using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Constants;
 using MaaWpfGui.WineCompat;
 using Microsoft.Win32;
+using Serilog;
 using Stylet;
 
 namespace MaaWpfGui.Helper;
 
 public static class ThemeHelper
 {
+    private static readonly ILogger _logger = Log.ForContext(typeof(ThemeHelper));
     #region Swith Theme
 
     private static void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
@@ -313,8 +316,9 @@ public static class ThemeHelper
                 return color;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Debug(ex, "Failed to parse color string {ColorString}, using default color", str);
             return DefaultColor;
         }
 

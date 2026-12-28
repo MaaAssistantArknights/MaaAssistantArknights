@@ -101,13 +101,15 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (ConnectConfig.LDPlayer, "Connection.Config.LDPlayer"),
         (ConnectConfig.Androws, "Connection.Config.Androws"),
         (ConnectConfig.AVD, "Connection.Config.AVD"),
+        (ConnectConfig.ModAVD, "Connection.Config.ModAVD"),
         (ConnectConfig.Nox, "Connection.Config.Nox"),
         (ConnectConfig.XYAZ, "Connection.Config.XYAZ"),
         (ConnectConfig.PC, "Connection.Config.PC"),
         (ConnectConfig.WSA, "Connection.Config.WSA"),
         (ConnectConfig.Compatible, "Connection.Config.Compatible"),
         (ConnectConfig.SecondResolution, "Connection.Config.SecondResolution"),
-        (ConnectConfig.GeneralWithoutScreencapErr, "Connection.Config.GeneralWithoutScreencapErr"));
+        (ConnectConfig.GeneralWithoutScreencapErr, "Connection.Config.GeneralWithoutScreencapErr"),
+        (ConnectConfig.ARPS, "Connection.Config.ARPS"));
 
     public static string TouchModeVideoPath => Path.Combine(PathsHelper.BaseDir, "Res", "Video", "TouchMode.mp4");
 
@@ -238,29 +240,52 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.AdbPath;
 
+    private ConnectConfig _connectConfig = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+
     /// <summary>
     /// Gets or sets the connection config.
     /// </summary>
     public ConnectConfig ConnectConfig
     {
-        get;
-        set {
-            Instances.AsstProxy.Connected = false;
-            SetAndNotify(ref field, value);
-            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
-            Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
+        get => _connectConfig;
+        set => SetConnectConfig(value, promptOnLdPlayerMaaTouch: true);
+    }
 
-            // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
-            var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
-            OnMuMuExtrasEnableChanged(mumuEnabled);
+    private void SetConnectConfig(ConnectConfig value, bool promptOnLdPlayerMaaTouch)
+    {
+        var changed = _connectConfig != value;
+        Instances.AsstProxy.Connected = false;
+        SetAndNotify(ref _connectConfig, value, nameof(ConnectConfig));
+        ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
+        Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
+
+        // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
+        var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
+        OnMuMuExtrasEnableChanged(mumuEnabled);
+
+        if (promptOnLdPlayerMaaTouch && changed && value == ConnectConfig.LDPlayer && TouchMode == TouchMode.MaaTouch)
+        {
+            var result = MessageBoxHelper.Show(
+                LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch"),
+                LocalizationHelper.GetString("Common.Warning"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                defaultResult: MessageBoxResult.Yes);
+            if (result == MessageBoxResult.Yes)
+            {
+                TouchMode = TouchMode.MiniTouch;
+            }
         }
-    } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+    }
 
     [PropertyDependsOn(nameof(ConnectConfig))]
     public ExtraConfig? ExtraConfig => ConnectConfig switch {
         ConnectConfig.LDPlayer => _extras.LdPlayer,
         ConnectConfig.MuMuEmulator12 => _extras.Mumu12,
         ConnectConfig.PC => _extras.Win32,
+        ConnectConfig.ModAVD => _extras.ModAvd,
+        ConnectConfig.WSA => _extras.Wsa,
+        ConnectConfig.ARPS => _extras.Arps,
         _ => null,
     };
 
@@ -273,6 +298,12 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         public MuMu12Extra Mumu12 { get; set; } = new();
 
         public Models.EmulatorConnectionExtra.Win32Extra Win32 { get; set; } = new();
+
+        public ModAvdExtra ModAvd { get; set; } = new();
+
+        public WsaExtra Wsa { get; set; } = new();
+
+        public ArpsExtra Arps { get; set; } = new();
 
         public Bluestacks BluestacksExtra { get; set; } = new();
 
@@ -385,13 +416,17 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         {
             { "General", [string.Empty] },
             { "MuMuArm", [] },
+            { "ARPS", [string.Empty] },
             { "BlueStacks", ["127.0.0.1:5555", "127.0.0.1:5556", "127.0.0.1:5565", "127.0.0.1:5575", "127.0.0.1:5585", "127.0.0.1:5595", "127.0.0.1:5554"] },
             { "MuMuEmulator12", ["127.0.0.1:16384", "127.0.0.1:16416", "127.0.0.1:16448", "127.0.0.1:16480", "127.0.0.1:16512", "127.0.0.1:16544", "127.0.0.1:16576"] },
             { "LDPlayer", ["emulator-5554", "emulator-5556", "emulator-5558", "emulator-5560", "127.0.0.1:5555", "127.0.0.1:5557", "127.0.0.1:5559", "127.0.0.1:5561"] },
             { "Nox", ["127.0.0.1:62001", "127.0.0.1:59865"] },
             { "XYAZ", ["127.0.0.1:21503"] },
             { "Androws", ["127.0.0.1:5555"] },
-            { "WSA", ["127.0.0.1:58526"] },
+            { "WSA", ["127.0.0.1:58526", "127.0.0.1:55826"] },
+
+            // ModAVD 默认端口段：控制台 20000 + 10 × 编号，adb = 控制台 + 1
+            { "ModAVD", ["127.0.0.1:20001", "127.0.0.1:20011", "127.0.0.1:20021"] },
         };
 
     /// <summary>
@@ -442,6 +477,10 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             {
                 emulators.RemoveAll(emulator => emulator.EmulatorName != ConnectConfig.MuMuArm);
             }
+            else if (ConnectConfig == ConnectConfig.ModAVD && emulators.Any(emulator => emulator.EmulatorName == ConnectConfig.ModAVD))
+            {
+                emulators.RemoveAll(emulator => emulator.EmulatorName != ConnectConfig.ModAVD);
+            }
         }
         catch (Exception e)
         {
@@ -470,13 +509,13 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                     }
 
                     selectedEmulator = emulators.First(emulator => emulator.SelectionDisplayText == selectedEmulatorDisplayText);
-                    ConnectConfig = selectedEmulator.EmulatorName;
+                    SetConnectConfig(selectedEmulator.EmulatorName, promptOnLdPlayerMaaTouch: false);
                     break;
                 }
 
             default:
                 selectedEmulator = emulators.First();
-                ConnectConfig = selectedEmulator.EmulatorName;
+                SetConnectConfig(selectedEmulator.EmulatorName, promptOnLdPlayerMaaTouch: false);
                 break;
         }
 
@@ -497,6 +536,29 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 return false;
             }
 
+            ConnectAddress = selectedEmulator.Address;
+            return true;
+        }
+
+        // Use the selected ModAVD process's endpoint instead of an unrelated device from `adb devices`.
+        if (selectedEmulator?.EmulatorName == ConnectConfig.ModAVD && !string.IsNullOrEmpty(selectedEmulator.Address))
+        {
+            ConnectAddress = selectedEmulator.Address;
+            var root = selectedEmulator.RootPath;
+            if (!string.IsNullOrEmpty(root) && root != _extras.ModAvd.RootPath &&
+                File.Exists(Path.Combine(root, "extras", "modavd_extras.dll")))
+            {
+                _extras.ModAvd.RootPath = root;
+            }
+
+            return true;
+        }
+
+        // Use the selected WSA instance's endpoint instead of an unrelated device from `adb devices`.
+        // WSA 允许用户自定义端口（如 55826），该地址未必出现在 `adb devices` 里；
+        // 若在这里丢弃，后续会一路回退到默认端口（58526）而连不上。
+        if (selectedEmulator?.EmulatorName == ConnectConfig.WSA && !string.IsNullOrEmpty(selectedEmulator.Address))
+        {
             ConnectAddress = selectedEmulator.Address;
             return true;
         }
@@ -692,6 +754,24 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 }
 
                 break;
+
+            case ConnectConfig.ModAVD:
+                if (ExtraConfig is ModAvdExtra { RootPath: not "" } && ScreencapMethod != "ModAvdExtras")
+                {
+                    TestLinkInfo = $"{LocalizationHelper.GetString("Connection.ModAVD.ExtrasNotEnabledMessage")}\n{ScreencapTestCost}";
+                    return;
+                }
+
+                break;
+
+            case ConnectConfig.ARPS:
+                if (ScreencapMethod != "ARPS")
+                {
+                    TestLinkInfo = $"{LocalizationHelper.GetString("Connection.ARPS.NotEnabledMessage")}\n{ScreencapTestCost}";
+                    return;
+                }
+
+                break;
         }
 
         TestLinkInfo = ScreencapTestCost;
@@ -802,23 +882,57 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     /// <summary>
     /// Gets the list of touch modes.
     /// MuMu 触控选项仅在 MuMu 截图增强启用时动态加入列表。
+    /// ModAVD 触控常驻：非 ModAVD 连接或库不支持时 Core 自动降级为 MaaTouch。
     /// </summary>
     public LocalizedObservableList<TouchMode> TouchModeList { get; } = new(
         (TouchMode.MiniTouch, "Connection.TouchMode.MiniTouch"),
         (TouchMode.MaaTouch, "Connection.TouchMode.MaaTouch"),
         (TouchMode.Adb, "Connection.TouchMode.AdbInput"),
-        (TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb"));
+        (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"),
+        (TouchMode.WsaExtras, "Connection.TouchMode.WsaExtras"));
 
     public bool IsAdbTouchMode() => TouchMode == TouchMode.Adb;
 
     public TouchMode TouchMode
     {
         get; set {
-            if (!SetAndNotify(ref field, value))
+            if (field == value)
             {
                 return;
             }
 
+            if (value == TouchMode.Adb)
+            {
+                var result = MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.AdbInput.Warning"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Confirm"),
+                    cancel: LocalizationHelper.GetString("Common.Cancel"),
+                    defaultResult: MessageBoxResult.Cancel);
+                if (result != MessageBoxResult.OK)
+                {
+                    return;
+                }
+            }
+            else if (value == TouchMode.MaaTouch && ConnectConfig == ConnectConfig.LDPlayer)
+            {
+                var result = MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.Confirm"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Confirm"),
+                    cancel: LocalizationHelper.GetString("Common.Cancel"),
+                    defaultResult: MessageBoxResult.Cancel);
+                if (result != MessageBoxResult.OK)
+                {
+                    return;
+                }
+            }
+
+            SetAndNotify(ref field, value);
             UpdateInstanceSettings();
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode = value;
 
@@ -923,7 +1037,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             }
             catch (Exception ex)
             {
-                _logger.Error("An error occurred while deleting directory: {Type}: {ExMessage}", ex.GetType(), ex.Message);
+                _logger.Error(ex, "An error occurred while deleting ADB directory");
                 ToastNotification.ShowDirect(LocalizationHelper.GetString("Connection.AdbDeletionFailed.Message"));
                 return;
             }

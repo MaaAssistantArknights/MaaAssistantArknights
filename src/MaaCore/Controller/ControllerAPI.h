@@ -17,14 +17,16 @@ enum class ControllerType
     MacPlayTools,
 #ifdef _WIN32
     Win32,
+    Wsa,
 #endif
-    MaaFwAdb,
+    ModAvd,
 #if ASST_WITH_EMULATOR_EXTRAS
     Mumu,
 #endif
 #ifdef __ANDROID__
     MaaFwAndroidNative,
 #endif
+    MaaFw,
 };
 
 class ControllerAPI

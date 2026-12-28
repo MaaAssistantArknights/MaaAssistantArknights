@@ -147,8 +147,7 @@ B服：`张三`，可输入 `张三`、`张`、`三`
 目前支持导航的关卡有：
 
 - 全部主线关卡。可在关卡末尾添加 `-NORMAL` 或 `-HARD` 切换难度：10-14 章对应标准/磨难，15 章及以后对应常规/险地。
-- 龙门币、作战记录的 5 / 6 关，但必须输入 `CE-6` / `LS-6`。MAA 会在第六关无法代理的情况下自动切换至第五关。
-- 技能书、采购凭证、碳本第 5 关，必须输入 `CA-5` / `AP-5` / `SK-5`。
+- 全部常规资源收集关卡（龙门币 `CE-1`–`CE-6`、作战记录 `LS-1`–`LS-6`、技能书 `CA-1`–`CA-5`、采购凭证 `AP-1`–`AP-5`、碳本 `SK-1`–`SK-5`）。输入具体编号（如 `CE-5`、`AP-4`）将精确刷取该关；仅输入无编号前缀（`CE`、`LS`、`CA`、`AP`、`SK`）会自动寻找开放且可代理的最高关卡。
 - 所有芯片本。必须输入完整关卡编号，如 `PR-A-1`。
 - 剿灭模式支持以下传入值，必须使用对应的 Value：
   - 当期剿灭：Annihilation
@@ -156,8 +155,8 @@ B服：`张三`，可输入 `张三`、`张`、`三`
   - 龙门外环：LungmenOutskirts@Annihilation
   - 龙门市区：LungmenDowntown@Annihilation
 - 别传中的 OF-1 / OF-F3。
-- 当期 SS 活动 后三关。可访问 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 获取支持的关卡列表。需额外加载 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 文件中的活动关卡导航。
-- 复刻的 SS 活动。输入 `SSReopen-<关卡前缀>` ，可一次性刷完 XX-1 ~ XX-9 关，如 `SSReopen-IC`。
+- 当期 SS 活动的全部普通关（第一期关卡）。可访问 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) 查看当期活动与推荐关卡列表。新活动若未随本体发版，需额外加载 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 文件中的活动入口导航。
+- 复刻的 SS 活动。输入 `SSReopen-<关卡前缀>` ，可一次性刷完该活动的全部普通关，如 `SSReopen-IC`。
 
 :::  
 ::: field medicine  
@@ -208,9 +207,9 @@ B服：`张三`，可输入 `张三`、`张`、`三`
 <br>
 
 - 新列表（国服 2026/8/1 后主资源，无该 flag）：接受 `-1~10`
-- 旧列表（外服资源带该 flag）：仅接受 `-1~6`，更大值会被拒绝
+- 旧列表（仅繁中服资源仍带该 flag）：仅接受 `-1~6`，更大值会被拒绝
 
-外服预计约半年后跟进，届时上限随资源变为 10。Windows GUI 的代理倍率下拉目前固定提供到 10；外服若手动选择 7~10，任务下发时会被 Core 拒绝。  
+日服、美服与韩服已于 2026/12/17 的资源更新中改用新列表，上限变为 10。Windows GUI 的代理倍率下拉目前固定提供到 10；繁中服若手动选择 7~10，任务下发时会被 Core 拒绝。  
 :::  
 ::: field drops  
 @type object  
@@ -760,7 +759,45 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 ::: field name="signinevent" type="boolean" optional default="false"  
 领取限时签到活动奖励（仅支持常见横向版型）。  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所绿票商店（资质凭证区）第一层的全部物品。不支持运行中设置。  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+购买绿票商店第二层的寻访凭证。第二层每月需先买空第一层才会解锁，未解锁时不购买。不支持运行中设置。  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+购买绿票商店第二层的招聘许可。解锁条件同上。不支持运行中设置。  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所黄票商店（高级凭证区）的寻访凭证（含十连），每月买空共需 258 张高级凭证，不足 258 张（单抽已买完时为 190 张）时不购买。不保留黄票余额。不支持运行中设置。  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+购买黄票商店的模组数据块，每个 20 张高级凭证，每月最多 4 个（共 80 张）。与 `yellow_ticket_headhunting_permit` 同时启用时，寻访凭证买空后才会购买。不保留黄票余额，凭证不足时能买几个买几个。不支持运行中设置。  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+购买凭证交易所红票商店（采购凭证区）的模组数据块，每月限购 4 个，凭证不足时能买几个买几个。不支持运行中设置。  
+:::  
 ::::
+
+每次执行按绿票、黄票、红票的顺序进入已启用的商店。商店启用的物品全部售罄时会触发 `SubTaskCompleted`，其 `details.task` 分别为 `MonthlyGreenTicketCompleted`、`MonthlyYellowTicketCompleted`、`MonthlyRedTicketCompleted`。调用方可据此分别记录各商店的完成状态，当月跳过已完成的商店。凭证不足时，请保留对应选项供下次继续兑换。
 
 <details>
 <summary>Example</summary>
@@ -774,7 +811,13 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 
@@ -855,7 +898,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 <br>
 `5` - 刷坍缩范式；仅适用于 Sami 主题；通过战斗漏怪等方式加快坍缩值积累，若遇到的第一个的坍缩范式在 `expected_collapsal_paradigms` 列表中则停止任务，否则重开。
 <br>
-`6` - 刷月度小队蚊子腿，除了针对模式的适配以外和模式 0 相同。
+`6` - 刷月度小队蚊子腿，按当前小队的任务调整：`DeployOperator`、`DeployOperatorSummon` 任务完成本场部署后放弃战斗，`ReachThirdFloor` 任务进入第三层时结束本次探索（`monthly_squad_check_comms` 为 true 且通讯未全部解锁时继续探索），Sarkaz 主题不使用构想刷新作战节点；其余与模式 0 相同。月度小队使用游戏预设的开局职业组和干员，忽略 `roles`、`core_char_list` 及旧版 `core_char` 参数。
 <br>
 `7` - 刷深入调查蚊子腿，除了针对模式的适配以外和模式 0 相同。
 <br>
@@ -1525,6 +1568,56 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 
 </details>
 
+- `StrongholdProtocol`  
+  调用 `AsstAppendTask` 时，将 `type` 设为 `StrongholdProtocol`，通过 `params.mode` 选择刷分或刷角标。各模式的起始界面见[卫戍协议使用说明](../manual/introduction/tools.md#卫戍协议)。
+
+刷分只需传入以下 `params`，任务会直接运行刷分流程。
+
+```json
+{ "mode": "score" }
+```
+
+:::: field-group  
+::: field enable  
+@type boolean  
+@default true  
+@optional  
+是否启用本任务。  
+:::  
+::: field mode  
+@type string  
+@default badge  
+@optional  
+`score` 表示刷分（放生速通），`badge` 表示刷角标（完整通关）。`theme`、`target`、`runs` 和 `attempts` 仅对刷角标生效。  
+:::  
+::: field theme  
+@type string  
+@default Regulation  
+@optional  
+`Regulation` 为第 3 期 ｢规程｣。第 2 期 ｢盟约｣（`Alliance`）尚未开放，传入该值仍可添加任务，运行时直接结束。  
+:::  
+::: field target  
+@type number  
+@default 3  
+@optional  
+每个策略需要达到的累计通过次数。`3` 为金色角标，`6` 为彩色角标。若确认所有策略都已达标，任务会提前结束。  
+:::  
+::: field runs  
+@type number  
+@default 60  
+@optional  
+本次任务的目标胜场数，须为正整数。每通关一局计一场，达到目标后结束。  
+:::  
+::: field attempts  
+@type number  
+@default 0  
+@optional  
+本次任务最多尝试的局数，须为非负整数。胜负均计入，`0` 表示不限。达到上限时任务正常结束，即使胜场数尚未达到 `runs`。  
+:::  
+::::
+
+若 `mode` 取值无效，`AsstAppendTask` 返回 `0`。在 `badge` 模式下，指定未知 `theme`，或为 `Regulation` 指定超出上述范围的 `target`、`runs` 或 `attempts`，也会返回 `0`。
+
 - `Custom`  
   自定义任务
 
@@ -1806,7 +1899,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-触控模式设置。可选值：minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras。默认 minitouch。枚举值：2。  
+触控模式设置。可选值：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw（`MaaFwAdb` 已弃用，传入时自动回退至 `maatouch`）。选择 MaaFw 时必须相应调用 `AsstSetConnectionExtras`；选择 MumuExtras 或 ModAvdExtras 时启用增强触控需调用 `AsstSetConnectionExtras`，未设置或不可用时分别自动降级为 `minitouch` / `maatouch`。默认 minitouch。枚举值：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1829,3 +1922,117 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 客户端类型（游戏渠道）。大多数连接配置不需要设置。仅当传给 `AsstConnect` / `AsstAsyncConnect` 的 `config` 在连接阶段命令里使用 `[PackageName]` 时，才需要在连接前调用 `AsstSetInstanceOption(..., ClientType, ...)`。当前内置配置仅 `Androws` 和 `WSA` 的 `displayId` 查询依赖该值。该选项不替代 StartUp / CloseDown 等任务参数里的 `client_type`。枚举值：6。  
 :::  
 ::::
+
+### `AsstSetConnectionExtras`
+
+#### 接口原型
+
+```cpp
+void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
+```
+
+#### 接口说明
+
+设置额外连接参数（进程级）
+
+#### 返回值
+
+- `void`
+
+#### 参数说明
+
+:::: field-group  
+::: field name  
+@type const char*  
+@required  
+键  
+:::  
+::: field extras  
+@type const char*  
+@required  
+JSON 值  
+:::  
+::::
+
+##### 键值一览
+
+- `MuMuEmulator12`  
+  MuMu 模拟器截图增强和触控增强参数
+
+  请参考 [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs)
+
+- `LDPlayer`  
+  雷电模拟器截图增强参数
+
+  请参考 [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs)
+
+- `ModAVD`  
+  ModAVD 截图增强和触控参数
+
+  请参考 [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs)
+
+- `ARPS`  
+  ARPS 截图参数
+
+  请参考 [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs)
+
+- `MaaFw`  
+  MaaFw 触控模式参数
+
+  :::: field-group  
+  ::: field control_unit  
+  @type string  
+  @required  
+  控制单元动态库名。可选值：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  :::  
+  ::: field target_is_pc  
+  @type boolean  
+  @default false  
+  @optional  
+  启用 PC 端优化（截图前先移动鼠标到不影响识别的位置）。  
+  :::  
+  ::::
+
+  - 仅在 `control_unit = MaaAndroidNativeControlUnit` 时生效：
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Android Native 控制器配置 JSON，参见 [MaaAndroidNativeControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate)  
+    :::  
+    ::::
+
+  - 仅在 `control_unit = MaaLinuxControlUnit` 时生效：
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Linux 控制器配置 JSON，参见 [MaaLinuxControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
+    :::  
+    ::::
+
+::: info MaaFw 触控模式与 `AsstConnect`  
+MaaFw 触控模式下的所有控制单元都会无视传递给 `AsstConnect` 的参数。  
+:::
+
+<details>
+<summary>Example</summary>
+
+- `MaaLinuxControlUnit`
+
+```cpp
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
+AsstSetConnectionExtras("MaaFw",
+    R"({
+        "control_unit": "MaaLinuxControlUnit",
+        "target_is_pc": true,
+        "screencap_method": 1,
+        "input_method": 1,
+        "wlr_socket_path": "/run/user/1000/wayland-1"
+    })");
+AsstConnect(handle, "N/A", "N/A", "N/A");
+```
+
+</details>

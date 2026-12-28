@@ -71,7 +71,7 @@ public static class SimpleEncryptionHelper
         catch (Exception e)
         {
             ToastNotification.ShowDirect(caller + LocalizationHelper.GetString("ExternalNotification.EncryptionError"));
-            _logger.Error("Failed to encrypt text: " + e.Message);
+            _logger.Error(e, "Failed to encrypt text");
             return false;
         }
     }
@@ -105,7 +105,7 @@ public static class SimpleEncryptionHelper
         catch (Exception e)
         {
             ToastNotification.ShowDirect(caller + LocalizationHelper.GetString("ExternalNotification.EncryptionError"));
-            _logger.Error("Failed to decrypt text: " + e.Message);
+            _logger.Error(e, "Failed to decrypt text");
             return encryptedText;
         }
     }

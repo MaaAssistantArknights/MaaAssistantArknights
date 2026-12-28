@@ -16,6 +16,33 @@
     d:DesignWidth="550"
     s:View.ActionTarget="{Binding}"
     mc:Ignorable="d">
+    <UserControl.Resources>
+        <DataTemplate x:Key="BackgroundFolderThumbnailTemplate">
+            <Path
+                Width="14"
+                Height="14"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Data="{StaticResource FolderOpen20Regular}"
+                Fill="{DynamicResource SecondaryTextBrush}"
+                Stretch="Uniform" />
+        </DataTemplate>
+        <DataTemplate x:Key="BackgroundImageThumbnailTemplate">
+            <Image
+                Margin="1"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                RenderOptions.BitmapScalingMode="HighQuality"
+                Source="{Binding Thumbnail}"
+                Stretch="UniformToFill" />
+        </DataTemplate>
+        <DataTemplate x:Key="BackgroundInteractiveThumbnailTemplate">
+            <controls:GazeBackgroundControl
+                Margin="1"
+                IsTrackingEnabled="False"
+                StyleId="{Binding InteractiveBackgroundId}" />
+        </DataTemplate>
+    </UserControl.Resources>
     <StackPanel>
         <StackPanel Margin="5">
             <controls:TextBlock
@@ -36,12 +63,13 @@
                     Grid.Column="0"
                     CornerRadius="4,0,0,4"
                     DropDownOpening="BackgroundImageTreeBox_DropDownOpening"
+                    IsReadOnly="{Binding IsInteractiveBackgroundActive}"
                     ItemsSource="{Binding BackgroundImageItems}"
                     PopupPlacementRectangle="0,30,0,0"
                     PopupPlacementTarget="{Binding ElementName=BackgroundPathRow}"
                     PopupWidth="{Binding ActualWidth, ElementName=BackgroundPathRow}"
                     SelectionChanged="BackgroundImageTreeBox_SelectionChanged"
-                    Text="{Binding BackgroundImagePath}">
+                    Text="{Binding BackgroundDisplayText}">
                     <controls:TreeComboBox.ItemTemplate>
                         <HierarchicalDataTemplate ItemsSource="{Binding Children}">
                             <StackPanel
@@ -58,25 +86,23 @@
                                     BorderThickness="1"
                                     CornerRadius="3"
                                     SnapsToDevicePixels="True">
-                                    <Grid>
-                                        <Path
-                                            Width="14"
-                                            Height="14"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            Data="{StaticResource FolderOpen20Regular}"
-                                            Fill="{DynamicResource SecondaryTextBrush}"
-                                            Stretch="Uniform"
-                                            Visibility="{c:Binding IsFolder}" />
-                                        <Image
-                                            Margin="1"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            RenderOptions.BitmapScalingMode="HighQuality"
-                                            Source="{Binding Thumbnail}"
-                                            Stretch="UniformToFill"
-                                            Visibility="{c:Binding !IsFolder}" />
-                                    </Grid>
+                                    <ContentControl Content="{Binding}" Focusable="False">
+                                        <ContentControl.Style>
+                                            <Style TargetType="ContentControl">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                                                        <Setter Property="ContentTemplate" Value="{StaticResource BackgroundFolderThumbnailTemplate}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsImageFile}" Value="True">
+                                                        <Setter Property="ContentTemplate" Value="{StaticResource BackgroundImageThumbnailTemplate}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsInteractiveBackground}" Value="True">
+                                                        <Setter Property="ContentTemplate" Value="{StaticResource BackgroundInteractiveThumbnailTemplate}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ContentControl.Style>
+                                    </ContentControl>
                                 </Border>
                                 <controls:TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
                             </StackPanel>

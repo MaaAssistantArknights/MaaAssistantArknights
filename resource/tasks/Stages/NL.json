@@ -1,22 +1,16 @@
 {
-    "NL-10": {
+    "NL-OpenOpt": {
         "algorithm": "JustReturn",
-        "sub": ["NL-Open"],
-        "next": ["NL-10@SideStoryStage", "NL-10@SwipeToStage"]
-    },
-    "NL-9": {
-        "algorithm": "JustReturn",
-        "sub": ["NL-Open"],
-        "next": ["NL-9@SideStoryStage", "NL-9@SwipeToStage"]
-    },
-    "NL-8": {
-        "algorithm": "JustReturn",
-        "sub": ["NL-Open"],
-        "next": ["NL-8@SideStoryStage", "NL-8@SwipeToStage"]
+        "next": ["NL-OpenOcr", "NL-Open"]
     },
     "NL-Open": {
-        "action": "ClickSelf",
-        "roi": [471, 0, 530, 711],
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["NLChapterToNL"]
+    },
+    "NL-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["长夜临光", "零号地块", "城市霓虹"],
         "next": ["NLChapterToNL"]
     },
     "NLChapterToNL": {
@@ -25,15 +19,6 @@
         "text": ["大骑士领"],
         "postDelay": 2000,
         "roi": [998, 346, 282, 191],
-        "next": ["NLChapterToNL", "ChapterSwipeToTheRight"]
-    },
-    "NL-10@SideStoryStage": {
-        "text": ["NL-10"]
-    },
-    "NL-9@SideStoryStage": {
-        "text": ["NL-9"]
-    },
-    "NL-8@SideStoryStage": {
-        "text": ["NL-8"]
+        "next": ["#self", "Stop"]
     }
 }

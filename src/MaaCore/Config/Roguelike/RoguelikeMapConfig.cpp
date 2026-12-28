@@ -36,8 +36,6 @@ static const std::unordered_map<std::string, RoguelikeNodeType> NODE_TYPE_MAPPIN
 
 bool RoguelikeMapConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     const std::string theme = json.at("theme").as_string();
     m_templ_type_mappings.erase(theme);
 

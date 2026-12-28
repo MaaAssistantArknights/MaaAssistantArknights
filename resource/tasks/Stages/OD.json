@@ -1,22 +1,16 @@
 {
-    "OD-8": {
+    "OD-OpenOpt": {
         "algorithm": "JustReturn",
-        "sub": ["OD-OpenOcr"],
-        "next": ["OD-8@SideStoryStage", "OD-8@SwipeToStage"]
+        "next": ["OD-OpenOcr", "OD-Open"]
     },
-    "OD-7": {
-        "algorithm": "JustReturn",
-        "sub": ["OD-OpenOcr"],
-        "next": ["OD-7@SideStoryStage", "OD-7@SwipeToStage"]
-    },
-    "OD-6": {
-        "algorithm": "JustReturn",
-        "sub": ["OD-OpenOcr"],
-        "next": ["OD-6@SideStoryStage", "OD-6@SwipeToStage"]
+    "OD-Open": {
+        "baseTask": "SS-Open",
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["ODChapterToOD"]
     },
     "OD-OpenOcr": {
         "baseTask": "SS-OpenOcr",
-        "text": ["源石尘行动", "源石", "石尘", "尘行"],
+        "text": ["源石尘行动", "源石", "石尘", "尘行", "备战训练"],
         "next": ["ODChapterToOD"]
     },
     "ODChapterToOD": {
@@ -24,16 +18,8 @@
         "action": "ClickSelf",
         "text": ["行动记录", "行动", "动记", "记录"],
         "preDelay": 1000,
+        "postDelay": 2000,
         "roi": [129, 235, 204, 131],
-        "next": ["#self", "ChapterSwipeToTheRight"]
-    },
-    "OD-8@SideStoryStage": {
-        "text": ["OD-8"]
-    },
-    "OD-7@SideStoryStage": {
-        "text": ["OD-7"]
-    },
-    "OD-6@SideStoryStage": {
-        "text": ["OD-6"]
+        "next": ["#self", "Stop"]
     }
 }

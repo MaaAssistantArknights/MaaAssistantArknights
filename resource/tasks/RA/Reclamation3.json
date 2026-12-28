@@ -160,11 +160,14 @@
         "next": ["RelaunchAnchor@RA@RA1-DoubleSpeed", "#self"]
     },
     "RelaunchAnchor@RA@RA1-DoubleSpeed": {
-        "doc": "步骤 11：开启二倍速",
+        "doc": "步骤 11：开启二倍速；按钮底板半透明，用纯色匹配只看白字，不受关卡背景影响",
         "template": "RelaunchAnchor@RA@DoubleSpeed.png",
+        "method": "RGBCount",
+        "pureColor": true,
+        "colorScales": [[220, 255]],
+        "colorWithClose": false,
         "action": "ClickSelf",
         "roi": [1060, 20, 80, 70],
-        "maskRange": [220, 255],
         "next": ["#self", "RelaunchAnchor@RA@RA1-DeployGatheringBaseWait"]
     },
     "RelaunchAnchor@RA@RA1-DeployGatheringBaseWait": {
@@ -515,6 +518,7 @@
         "algorithm": "OcrDetect",
         "action": "ClickSelf",
         "text": ["维什", "什戴", "戴尔"],
+        "roi": [138, 577, 1077, 30],
         "next": ["RelaunchAnchor@RA@RA4-EW-Skill"]
     },
     "RelaunchAnchor@RA@RA4-EW1": {
@@ -646,11 +650,14 @@
         "next": ["RelaunchAnchor@RA@RA4-DoubleSpeed", "#self"]
     },
     "RelaunchAnchor@RA@RA4-DoubleSpeed": {
-        "doc": "步骤 12：识别到二倍速并点击",
+        "doc": "步骤 12：识别到二倍速并点击；按钮底板半透明，用纯色匹配只看白字，不受关卡背景影响",
         "algorithm": "MatchTemplate",
         "template": "RelaunchAnchor@RA@DoubleSpeed.png",
+        "method": "RGBCount",
+        "pureColor": true,
+        "colorScales": [[220, 255]],
+        "colorWithClose": false,
         "roi": [1060, 20, 80, 70],
-        "maskRange": [220, 255],
         "action": "ClickSelf",
         "preDelay": 500,
         "next": ["RelaunchAnchor@RA@RA4-ClickStone"]
@@ -1219,6 +1226,7 @@
         "algorithm": "OcrDetect",
         "action": "ClickSelf",
         "text": ["圣聆初雪"],
+        "roi": [138, 577, 1077, 30],
         "next": ["RelaunchAnchor@RA@RA15-CX-Skill"]
     },
     "RelaunchAnchor@RA@RA15-CX1": {
@@ -1352,11 +1360,14 @@
         "next": ["RelaunchAnchor@RA@RA15-DoubleSpeed", "#self"]
     },
     "RelaunchAnchor@RA@RA15-DoubleSpeed": {
-        "doc": "步骤 19：开启二倍速",
+        "doc": "步骤 19：开启二倍速；按钮底板半透明，用纯色匹配只看白字，不受关卡背景影响",
         "template": "RelaunchAnchor@RA@DoubleSpeed.png",
+        "method": "RGBCount",
+        "pureColor": true,
+        "colorScales": [[220, 255]],
+        "colorWithClose": false,
         "action": "ClickSelf",
         "roi": [1060, 20, 80, 70],
-        "maskRange": [220, 255],
         "next": ["#self", "RelaunchAnchor@RA@RA15-WaitCost"]
     },
     "RelaunchAnchor@RA@RA15-WaitCost": {

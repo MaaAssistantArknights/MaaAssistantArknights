@@ -1,21 +1,25 @@
 #include "SideStoryReopenTask.h"
 
+#include <algorithm>
+#include <cctype>
+
 #include "Config/GeneralConfig.h"
+#include "Config/Miscellaneous/TilePack.h"
 #include "Config/TaskData.h"
 #include "Task/Fight/FightTimesTaskPlugin.h"
 #include "Task/Fight/MedicineCounterTaskPlugin.h"
+#include "Task/Fight/SideStoryStageNavigator.h"
 #include "Task/Fight/StageQueueMissionCompletedTaskPlugin.h"
 #include "Task/ProcessTask.h"
-#include "Task/StageNavigationHelper.h"
 #include "Utils/Logger.hpp"
 
 void asst::SideStoryReopenTask::set_sidestory_name(std::string sidestory_name)
 {
     std::string upper_prefix = std::move(sidestory_name);
-    std::ranges::transform(upper_prefix, upper_prefix.begin(), [](char ch) -> char {
-        return static_cast<char>(::toupper(ch));
+    std::ranges::transform(upper_prefix, upper_prefix.begin(), [](const char ch) -> char {
+        return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
     });
-    m_sidestory_name = upper_prefix;
+    m_sidestory_name = std::move(upper_prefix);
 }
 
 void asst::SideStoryReopenTask::set_medicine(int medicine)
@@ -72,52 +76,85 @@ bool asst::SideStoryReopenTask::_run()
         return false;
     }
 
-    ProcessTask(*this, { "ChapterSwipeToTheLeft" }).run();
-
-    /*
-    const auto& m_sidestory_reopen_task = m_sidestory_name + "ChapterTo" + m_sidestory_name;
-    if (!Task.get(m_sidestory_reopen_task)) {
-        Log.error(__FUNCTION__, m_sidestory_reopen_task, "task not exists");
-
-        json::value task_not_exists = basic_info_with_what("SideStoryReopenTaskNotExists");
-        callback(AsstMsg::SubTaskExtraInfo, task_not_exists);
-        return false;
+    // 选择关卡并依次配置Task信息
+    constexpr int FallbackMaxStageIndex = 12;
+    const auto make_stage_code = [this](int index) {
+        return m_sidestory_name + "-" + std::to_string(index);
+    };
+    const auto has_stage_in_tile = [](const std::string& code) {
+        return Tile.find(TilePack::LevelKey { .stageId = {}, .code = code, .levelId = {}, .name = {} }).has_value();
+    };
+    const bool has_tile_data = has_stage_in_tile(make_stage_code(1));
+    if (!has_tile_data) {
+        LogWarn << __FUNCTION__ << "TilePack does not contain" << make_stage_code(1)
+                << ", fallback to bounded stage navigation";
     }
 
-    if (!at_normal_page() && !navigate_to_normal_page()) {
-        Log.error(__FUNCTION__, "cound not navigate to normal page");
-        return false;
-    }*/
-
-    // 选择关卡并依次配置Task信息
-    for (int stage_index = 1; stage_index < 10; stage_index++) {
+    bool need_close_detail = false;
+    for (int stage_index = 1;; ++stage_index) {
         if (need_exit()) {
             return false;
         }
 
+        const auto stage_code = make_stage_code(stage_index);
+
+        if (stage_index > 1) {
+            if (has_tile_data) {
+                if (!has_stage_in_tile(stage_code)) {
+                    break;
+                }
+            }
+            else if (stage_index > FallbackMaxStageIndex) {
+                LogWarn << __FUNCTION__ << "Reached fallback max stage index" << FallbackMaxStageIndex << "for"
+                        << m_sidestory_name;
+                break;
+            }
+        }
+
+        // 上一关（无论跳过不可代理还是战斗结束）右侧详情面板仍处于展开状态，选下一关前先收起，
+        // 避免遮挡右侧地图、命中残留 StartButton1 或因右上角旧关号静止而误判抵边界
+        if (need_close_detail) {
+            if (!close_stage_detail()) {
+                return false;
+            }
+            need_close_detail = false;
+        }
+
         // 如果无法选中则结束任务，如果不是第一关则认为已完成
-        if (!select_stage(stage_index)) {
+        const auto select_result = select_stage(stage_index);
+        if (select_result == SelectStageResult::Failed) {
+            return false;
+        }
+        if (select_result == SelectStageResult::NotFound) {
             if (stage_index == 1) {
                 json::value battle_info = basic_info_with_what("StageQueueStageNotFound");
-                battle_info["details"]["stage_code"] = m_sidestory_name + "-" + (char)(stage_index + '0');
+                battle_info["details"]["stage_code"] = stage_code;
 
                 callback(AsstMsg::SubTaskExtraInfo, battle_info);
                 return false;
             }
             else {
-                // 已打至index-1关
+                // 未在地图上找到后续关卡（如回退模式下已打完最后一关，或玩家尚未解锁该关）
+                LogInfo << __FUNCTION__ << "Stage not found on map, stop before" << stage_code;
                 return true;
             }
         }
-        // 检查 / 激活代理，代不了就下一关
+        // 检查 / 激活代理，代不了则标记待收起详情面板再进下一关
         if (!activate_prts()) {
+            if (need_exit()) {
+                return false;
+            }
             json::value battle_info = basic_info_with_what("StageQueueUnableToAgent");
-            battle_info["details"]["stage_code"] = m_sidestory_name + "-" + (char)(stage_index + '0');
+            battle_info["details"]["stage_code"] = stage_code;
             callback(AsstMsg::SubTaskExtraInfo, battle_info);
+            need_close_detail = true;
             continue;
         }
 
         auto result = fight(false, false);
+        if (need_exit()) {
+            return false;
+        }
         if (!result) {
             if (m_sanity_not_enough) {
                 if (m_medicine > m_cur_medicine) {
@@ -134,10 +171,11 @@ bool asst::SideStoryReopenTask::_run()
                 }
             }
         }
-        if (!result) {
-            // 遇到掉线、意外情况，结束任务
+        if (!result || need_exit()) {
+            // 遇到掉线、用户中断或其他意外情况，结束任务
             return false;
         }
+        need_close_detail = true;
     }
     return true;
 }
@@ -174,24 +212,31 @@ bool asst::SideStoryReopenTask::navigate_to_normal_page()
 /// 点选关卡
 /// </summary>
 /// <param name="stage_index">第几关，从1开始</param>
-bool asst::SideStoryReopenTask::select_stage(int stage_index)
+asst::SideStoryReopenTask::SelectStageResult asst::SideStoryReopenTask::select_stage(int stage_index)
 {
     LogTraceFunction;
 
-    const auto& m_stage_code = m_sidestory_name + "-" + std::to_string(stage_index);
-
-    // 优先检查是否存在对应活动关卡名的模板资源，如果存在则走模板匹配
-    std::string templ_path = StageNavigationHelper::get_stage_template_path(m_stage_code);
-    if (!templ_path.empty()) {
-        Log.info("Stage template found, using template matching for", m_stage_code, ", templ:", templ_path);
-        Task.get<MatchTaskInfo>(m_stage_code + "@ClickStageByTemplate")->templ_names = { templ_path + ".png" };
-        Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStageByTemplateOrSwipe")->text = { m_stage_code };
-        return ProcessTask(*this, { m_stage_code + "@StageNavigationByTemplateMatchBegin" }).run();
+    SideStoryStageNavigator navigator(m_callback, m_inst, m_task_chain);
+    navigator.set_task_id(m_task_id);
+    const auto res = navigator.select(m_sidestory_name, stage_index, false);
+    switch (res) {
+    case SideStoryStageNavigator::SelectResult::Selected:
+        return SelectStageResult::Selected;
+    case SideStoryStageNavigator::SelectResult::NotFound:
+        return SelectStageResult::NotFound;
+    case SideStoryStageNavigator::SelectResult::Failed:
+    default:
+        return SelectStageResult::Failed;
     }
+}
 
-    Task.get<OcrTaskInfo>(m_stage_code + "@ClickStageName")->text = { m_stage_code };
-    Task.get<OcrTaskInfo>(m_stage_code + "@ClickedCorrectStage")->text = { m_stage_code };
-    return ProcessTask(*this, { m_stage_code + "@StageNavigationBegin" }).run();
+bool asst::SideStoryReopenTask::close_stage_detail()
+{
+    LogTraceFunction;
+
+    SideStoryStageNavigator navigator(m_callback, m_inst, m_task_chain);
+    navigator.set_task_id(m_task_id);
+    return navigator.close_stage_detail(m_sidestory_name);
 }
 
 /// <summary>
@@ -200,7 +245,7 @@ bool asst::SideStoryReopenTask::select_stage(int stage_index)
 bool asst::SideStoryReopenTask::activate_prts()
 {
     LogTraceFunction;
-    return ProcessTask(*this, { "StageQueue@CheckPrts" }).run();
+    return ProcessTask(*this, { "StageQueue@CheckPrts" }).run() && !need_exit();
 }
 
 bool asst::SideStoryReopenTask::fight(bool use_medicine, bool use_stone)
@@ -229,7 +274,7 @@ bool asst::SideStoryReopenTask::fight(bool use_medicine, bool use_stone)
     plugin->set_server(m_server);
     plugin->set_penguin_id(m_penguin_id);
     auto result = fight_task.run();
-    if (!result) {
+    if (!result || need_exit()) {
         return false;
     }
     if (fight_task.get_last_task_name() == "StageQueue@CloseStonePage") {

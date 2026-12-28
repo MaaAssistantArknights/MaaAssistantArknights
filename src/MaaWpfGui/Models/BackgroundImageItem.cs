@@ -18,6 +18,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Serilog;
 
 namespace MaaWpfGui.Models;
 
@@ -26,6 +27,8 @@ namespace MaaWpfGui.Models;
 /// </summary>
 public class BackgroundImageItem
 {
+    private static readonly ILogger _logger = Log.ForContext<BackgroundImageItem>();
+
     /// <summary>
     /// 缩略图解码宽度（像素）。仅缩小解码，不保留原图像素。
     /// </summary>
@@ -40,12 +43,27 @@ public class BackgroundImageItem
 
     public string? RelativePath { get; set; }
 
+    /// <summary>
+    /// Gets or sets 交互式动态背景标识；非空表示该项为商城兑换的动态背景。
+    /// </summary>
+    public string? InteractiveBackgroundId { get; set; }
+
     public bool IsFolder { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether 该项是否为交互式动态背景。
+    /// </summary>
+    public bool IsInteractiveBackground => !string.IsNullOrEmpty(InteractiveBackgroundId);
+
+    /// <summary>
+    /// Gets a value indicating whether 该项是否为普通静态图片文件。
+    /// </summary>
+    public bool IsImageFile => !IsFolder && !IsInteractiveBackground;
 
     public ObservableCollection<BackgroundImageItem> Children { get; set; } = [];
 
     /// <summary>
-    /// 图片项的小预览图；文件夹或加载失败时为 null。懒加载，首次绑定时解码。
+    /// 图片项的小预览图；文件夹、动态背景或加载失败时为 null。懒加载，首次绑定时解码。
     /// </summary>
     public ImageSource? Thumbnail
     {
@@ -57,7 +75,7 @@ public class BackgroundImageItem
             }
 
             _thumbnailLoaded = true;
-            if (!IsFolder && !string.IsNullOrEmpty(FullPath))
+            if (IsImageFile && !string.IsNullOrEmpty(FullPath))
             {
                 _thumbnail = LoadThumbnail(FullPath);
             }
@@ -86,8 +104,9 @@ public class BackgroundImageItem
             bitmap.Freeze();
             return bitmap;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to load background thumbnail from {Path}", path);
             return null;
         }
     }

@@ -266,6 +266,16 @@
     <system:String x:Key="Achievement.ScheduleMaster2.Conditions">Use {key=Settings.Schedule.Title} 100 times</system:String>
     <system:String x:Key="Achievement.ScheduleMaster2.Description">You are familiar with PRTS's automated deployment.</system:String>
     <system:String x:Key="Achievement.ScheduleMaster2.Title">Universal Automation Solution 0.3.2.9f2</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal.Description">"You have completed a great number of Simulation Space stages. Thank you for your passion for industrial knowledge."</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal1.Conditions">Complete 5 stages in ｢{key=Toolbox.TutorialChallenge.Title}｣</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal1.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal1.Title">Simulation Space Medal I</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal2.Conditions">Complete 10 stages in ｢{key=Toolbox.TutorialChallenge.Title}｣</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal2.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal2.Title">Simulation Space Medal II</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal3.Conditions">Complete 20 stages in ｢{key=Toolbox.TutorialChallenge.Title}｣</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal3.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal3.Title">Simulation Space Medal III</system:String>
     <system:String x:Key="Achievement.SlackingOff.Conditions">Launch {key=Toolbox.MiniGame.Title} once</system:String>
     <system:String x:Key="Achievement.SlackingOff.Description">Done with serious business, time to play something else.</system:String>
     <system:String x:Key="Achievement.SlackingOff.Title">Slacking Off</system:String>
@@ -376,7 +386,7 @@
     <system:String x:Key="Asst.Connection.ReconnectSuccess">Reconnection succeeded. Continuing the task</system:String>
     <system:String x:Key="Asst.Connection.ResolutionAcquisitionFailure">Failed to obtain emulator resolution. It is recommended to restart the emulator and ADB, or restart the computer, or consider switching to another emulator</system:String>
     <system:String x:Key="Asst.Connection.ResolutionChanged">Emulator resolution has changed, connection closed. Please restart the task to apply the new resolution</system:String>
-    <system:String x:Key="Asst.Connection.ResolutionNotSupported">Emulator resolution not supported, please set a resolution of at least 1280x720 with a 16:9 aspect ratio; 1280x720 or 1920x1080 is recommended</system:String>
+    <system:String x:Key="Asst.Connection.ResolutionNotSupported">Emulator resolution not supported, please set a resolution of at least 1280x720 with a 16:9 aspect ratio; 1920x1080 is the only YoStarEN maintained resolution</system:String>
     <system:String x:Key="Asst.Connection.ScreencapCost">Screencap Cost min/avg/max(ms): {0:#,#} / {1:#,#} / {2:#,#} ({3})</system:String>
     <system:String x:Key="Asst.Connection.ScreencapFailed">Screencap failed. If it happens repeatedly, try to restart or change the emulator!</system:String>
     <system:String x:Key="Asst.Connection.TouchModeNotAvailable">Touch mode is not available, please go to ｢{key=Settings.Title} - {key=Settings.Connection.Title}｣ to switch to a different touch mode.</system:String>
@@ -587,19 +597,13 @@
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomePlanningFailed">Route planning failed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomePlanningRetryExhausted">Route replanning limit reached</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomePostMoveValidationFailed">Post-move state validation failed</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeScrapTradeAborted">Trade at 秘境行商 (scrap trader) aborted</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeStateMachineDeadEnd">Internal state machine error</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeStrategyCompleted">Run objective completed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeTaskEventFailed">Failed to process the node result</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeTransactionProposalFailed">Failed to prepare the move</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeUnknown">Roguelike encountered an error</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.RoutingDecision">Floor {0} | AP {1}→{2} | {3} to {4} | Safety margin {5}</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.ScrapTradeAbortedInventoryIncomplete">Could not count holdings at 秘境行商 (scrap trader); stopping the trade and leaving</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.ScrapTradeAbortedMarketUnavailable">Item data for 秘境行商 (scrap trader) is unavailable; skipping the trade and leaving</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.ScrapTradeAbortedPageSwitchFailed">Could not switch between the buy and sell pages at 秘境行商 (scrap trader); stopping the trade and leaving</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.ScrapTradeAbortedSaleFailed">Selling "{0}" at 秘境行商 (scrap trader) was not confirmed; stopping the trade and leaving</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.ScrapTradeAbortedSaleSearchFailed">Could not search the sell list at 秘境行商 (scrap trader); stopping the trade and leaving</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.ScrapTradeAbortedSellBackSearchFailed">Could not find "{0}" to sell back at 秘境行商 (scrap trader); stopping the trade and leaving</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.ScrapTradeAbortedUnknown">The trade at 秘境行商 (scrap trader) ran into an error; stopping the trade and leaving</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunCompleted">Starting conditions met; exited and kept this run</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunPrepared">Preparation complete</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunPreparedReason">Floor 3 reached; the next run will use the target difficulty and squad</system:String>
@@ -636,6 +640,13 @@
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationPlanningRetryExhausted">Preview changes exhausted the route replanning limit</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationRecoveryPortUnavailable">Map recovery interface is unavailable</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapShopNeverReached">No scrap trader was reached; this run has ended</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradeInventoryIncomplete">Could not count holdings</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradeMarketUnavailable">Item data is unavailable</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradePageSwitchFailed">Could not switch between the buy and sell pages</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradePurchaseFailed">The purchase confirmation did not appear</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradeSaleFailed">The sale was not confirmed</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradeSaleSearchFailed">Could not search the sell list</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradeSellBackSearchFailed">Could not find the item to sell back</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationStrategyTerminalReached">Reached the strategy destination</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationUnknown">To submit feedback, go to "{key=Settings.Title} - {key=Settings.IssueReport.Title}"</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.WarningIdentityConflict">The previewed node identity conflicts with the current map</system:String>
@@ -759,6 +770,15 @@ Click "{key=Common.Confirm}" to attempt installing/updating VC++ runtime and exi
     <system:String x:Key="Common.Tip">Tip</system:String>
     <system:String x:Key="Common.Warning">Warning</system:String>
     <system:String x:Key="Common.Yes">Yes</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode">Screen after disconnect</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.KeepOn">Keep on</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">Restore previous state</system:String>
+    <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">Turn off</system:String>
+    <system:String x:Key="Connection.ARPS.KeepScreenOn">Keep screen on</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS screenshot backend is not active. Make sure the device is a physical device running Android 12 or later and check the USB debugging connection</system:String>
+    <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">Wake screen if off</system:String>
+    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">For physical devices running Android 12 or later.
+A USB debugging connection is recommended.</system:String>
     <system:String x:Key="Connection.AccountSwitch">Account Switch</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">Switch now</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">Fill in the account that needs to be switched to, leave blank to close the account switching.
@@ -820,7 +840,7 @@ If you do need to use it, please ensure:
 3. For some screencap methods, the game window cannot be minimized
 4. Arknights Settings → Game → UI Scaling is set to 100%
 5. Lower the mouse pointer scale in Arknights settings to reduce obstruction of recognition areas
-6. Game resolution must be 16:9; recommended settings: 1280x720 or 1920x1080</system:String>
+6. Game resolution must be 16:9; resolution should be 1920x1080 for YoStarEN</system:String>
     <system:String x:Key="Connection.AttachWindow.WarningRecommendation" xml:space="preserve">7. We recommend using PostMsg-WindowPos as the mouse input method; it can greatly reduce recognition errors and freezing issues on the PC client</system:String>
     <system:String x:Key="Connection.AutoDetectConnection">Auto detect connection</system:String>
     <system:String x:Key="Connection.AutoDetectConnection.NotSupported">Automatic connection detection is not supported for this configuration, please try manually entering the port number</system:String>
@@ -829,6 +849,7 @@ Only check the "{key=Connection.AlwaysAutoDetectConnection}" option when the por
 Please ensure only the target emulator is running during detection. Running multiple emulators simultaneously may result in connecting to the wrong target.</system:String>
     <system:String x:Key="Connection.CheckSettings">Please ｢Check connection settings｣ → ｢Try restarting the emulator and ADB｣ → ｢Restart the computer｣</system:String>
     <system:String x:Key="Connection.Config">Connection Preset</system:String>
+    <system:String x:Key="Connection.Config.ARPS">ARPS (Experimental)</system:String>
     <system:String x:Key="Connection.Config.AVD">Android Virtual Device (AVD)</system:String>
     <system:String x:Key="Connection.Config.Androws">Androws</system:String>
     <system:String x:Key="Connection.Config.BlueStacks">BlueStacks</system:String>
@@ -836,12 +857,13 @@ Please ensure only the target emulator is running during detection. Running mult
     <system:String x:Key="Connection.Config.General">General Mode</system:String>
     <system:String x:Key="Connection.Config.GeneralWithoutScreencapErr">General Mode (Blocked exception output)</system:String>
     <system:String x:Key="Connection.Config.LDPlayer">LD Player</system:String>
+    <system:String x:Key="Connection.Config.ModAVD">ModAVD</system:String>
     <system:String x:Key="Connection.Config.MuMu">MuMu Emulator</system:String>
     <system:String x:Key="Connection.Config.MuMuArm">MuMu Player (Windows ARM)</system:String>
     <system:String x:Key="Connection.Config.Nox">Nox</system:String>
     <system:String x:Key="Connection.Config.PC">Arknights PC Client (Community-maintained)</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">2nd Resolution</system:String>
-    <system:String x:Key="Connection.Config.WSA">Old version of WSA</system:String>
+    <system:String x:Key="Connection.Config.WSA">WSA</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">Connection Failed</system:String>
     <system:String x:Key="Connection.Connecting">Connecting to emulator……</system:String>
@@ -878,6 +900,13 @@ If the game is launched in portrait mode and then switched to landscape, it may 
     <system:String x:Key="Connection.LdPlayer.ManualSetIndex">Manually enter ｢{key=Connection.LdPlayer.Index}｣</system:String>
     <system:String x:Key="Connection.LdPlayer.OpenglMissing">ldopengl64.dll was not found in the selected LDPlayer path. Please verify the installation directory.</system:String>
     <system:String x:Key="Connection.Lost">Connection lost</system:String>
+    <system:String x:Key="Connection.ModAVD.ExtrasNotEnabledMessage">ModAVD screenshot enhancement is not working. Check the ModAVD root and the connection address in ｢{key=Settings.Title} - {key=Settings.Connection.Title} - {key=Connection.Config}｣</system:String>
+    <system:String x:Key="Connection.ModAVD.LibraryMissing" xml:space="preserve">extras\modavd_extras.dll was not found under the selected ModAVD root.
+ModAVD release packages include this library since 0.39.0, so update ModAVD first; or download modavd_extras.dll from https://github.com/ModAVD/ModAVDExtras/releases and put it in the extras folder of the ModAVD root (the folder that contains ModAVD.exe).</system:String>
+    <system:String x:Key="Connection.ModAVD.RootPath">ModAVD root</system:String>
+    <system:String x:Key="Connection.ModAVD.RootPath.Tip" xml:space="preserve">The ModAVD root is the folder that contains ModAVD.exe. MAA reads the emulator screen directly through extras\modavd_extras.dll in it, without ADB.
+The instance is taken from the connection address, e.g. 127.0.0.1:20001 or emulator-20000 (adb port = console port + 1); no instance index is needed.
+Leave it empty to take screenshots through ADB only. Touch still uses the touch mode selected below.</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection">MuMu Network Bridge Connection</system:String>
     <system:String x:Key="Connection.MuMu.BridgeConnection.Tip">Unless you know what you are doing, do not enable this option</system:String>
     <system:String x:Key="Connection.MuMu.EmulatorPath">MuMu Installation Path</system:String>
@@ -928,15 +957,30 @@ Note:
     <system:String x:Key="Connection.SelectItem">Select Item</system:String>
     <system:String x:Key="Connection.TouchMode">Touch Mode</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (Deprecated)</system:String>
-    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb (Experimental)</system:String>
+    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;Switch to ADB Input anyway?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch to MaaTouch anyway?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch touch mode back to the default Minitouch?</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">Using LDPlayer with MaaTouch touch mode is known to cause abnormally slow swipe operations (the actual swipe duration far exceeds the configured value), which may cause subsequent actions to execute before a swipe finishes, leading to various issues.</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch (Default)</system:String>
+    <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD Touch (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu Touch (Experimental)</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input is only for physical devices running an older OS version. Do not use it if other modes work.&#10;ADB Input swipes tend to drift, so swipe speed is set very slow and swipe distances differ from other modes; it cannot be used in scenarios requiring precise coordinate control.&#10;&#10;MaaFwAdb does not support extra swipe, so pages that rely on extra swipe to prevent overshooting will overshoot in this mode.&#10;An extra swipe is a short "brake" swipe appended perpendicular to the end of the main swipe (tracing an L-shaped 90° turn) to counteract list inertia.</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">Unless no other touch mode works, ADB Input is not recommended (it is only for physical devices running an older OS version).&#10;ADB Input swipes tend to drift, so swipe speed is set very slow and swipe distances differ from other modes; it cannot be used in scenarios requiring precise coordinate control.</system:String>
+    <system:String x:Key="Connection.TouchMode.WsaExtras">WSA Touch (Experimental)</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">Attempting to reconnect</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">Trying to start the emulator</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">Trying to start the PC client</system:String>
     <system:String x:Key="Connection.UnzipFailed.Message">Unable to unzip the file, an unexpected error occurred. Please check the logs for more information.</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasEnabled">Enable WSA Window Screencap Enhanced</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">Captures the WSA game window directly via Windows Graphics Capture (FramePool) without ADB screencap, compatible with Android 11/12L/13/16 WSA.
+Supports running multiple server clients in separate windows without stretching the game across the entire virtual display.</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled">Enable WSA Win32 Host Input (Experimental)</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">When checked with "WSA Touch", sends Win32 input messages directly to the WSA window.
+When unchecked, uses MaaTouch with automatic WSA freeform window coordinate mapping.</system:String>
+    <system:String x:Key="Connection.WSA.WindowName">WSA Window Title (Optional)</system:String>
+    <system:String x:Key="Connection.WSA.WindowName.Placeholder">Leave blank to auto-match by package / AUMID</system:String>
+    <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">Usually left blank; MAA automatically locates the WSA window for the selected client package.
+Fill this in only if multiple windows share the same title or auto-matching fails.</system:String>
     <system:String x:Key="Connection.WindowMinimize">Minimize window</system:String>
     <system:String x:Key="Connection.WindowRestore">Window restore</system:String>
     <system:String x:Key="Copilot.Action.BulletTime">Enter Bullet Time</system:String>
@@ -1096,8 +1140,8 @@ When ｢{key=Copilot.UseList}｣ is enabled, individual jobs will be automatical
     <system:String x:Key="Error.BadModules.Confirmation.Text" xml:space="preserve">If you choose to suppress this warning, MAA will use software rendering instead of hardware rendering, which can mitigate rendering-related issues but does not guarantee resolving all problems (such as dialog crashes). This will also cause:&#x0a;&#x0a;• Performance degradation&#x0a;• UI lag&#x0a;• Increased CPU usage&#x0a;&#x0a;Do you confirm to suppress the warning and accept these consequences?</system:String>
     <system:String x:Key="Error.BadModules.ResetSuccess">Hardware rendering mode has been restored. Restart MAA to apply changes. Restart now?</system:String>
     <system:String x:Key="Error.BadModules.ResetWarning">Software rendering mode is now enabled. Restart MAA to apply this setting.</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering">Use Software Rendering</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip">When enabled, bad module warnings will be suppressed and software rendering mode will be used. This causes performance degradation, UI lag, and increased CPU usage. Uncheck to restore hardware rendering.</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering">Use Software Rendering for UI</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip" xml:space="preserve">Only affects MAA UI rendering and is unrelated to GPU inference.&#10;When enabled, bad module warnings are suppressed and the UI uses software rendering, which may cause performance degradation, UI lag, and higher CPU usage.&#10;Uncheck to restore hardware rendering.</system:String>
     <system:String x:Key="Error.BadModules.Warning.DoNotShowAgain">Do not show this warning again</system:String>
     <system:String x:Key="Error.BadModules.Warning.Epilog" xml:space="preserve">It is recommended to block injection at the system level via Windows Security: App &amp; browser control → Exploit protection → Exploit protection settings → Program settings → Add MAA.exe → Set "Disable extension points" to "Override system settings - On", then restart MAA.&#x0a;&#x0a;You may also try adding MAA to the exclusion list of the relevant software, or uninstall the related software and check if the problem persists.</system:String>
     <system:String x:Key="Error.BadModules.Warning.Fallback">Additionally, the system's dialog component has been damaged and crashed — all subsequent dialogs may fail to display, and other system functionality may also be affected. Click "Yes" to suppress this warning, or "No" to dismiss for now.</system:String>
@@ -1137,11 +1181,10 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="Error.Solution">Solution</system:String>
     <system:String x:Key="Error.Solution.Crash">Please refer to the documentation: ｢FAQ - Crashes｣ to solve.</system:String>
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">This is usually caused by a transient graphics driver issue that disables DWM desktop composition. MAA will try to keep running. If the UI displays abnormally, please restart MAA manually, and check/update your graphics driver.</system:String>
-    <system:String x:Key="Error.Solution.DragDrop">This is usually an occasional crash caused by repeated dragging while a drag operation is in progress. It does not affect functionality and can be ignored. If it happens frequently, please avoid repeated dragging during the operation.</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">The file is occupied, please restart the computer and try again.</system:String>
+    <system:String x:Key="Error.Solution.FileLockedByProcess">The file {0} is currently held by:\n{1}\n\nPlease close the program(s) above and try again. If security software is the cause, {key=VersionUpdate.SecurityWhitelist.Tip} Restarting your computer may also help.</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">Do not move the MAA.exe file alone. If you need to change the software location, please move the entire folder, or create a shortcut for MAA.exe in this folder and then drag the shortcut to another location.</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">Open link failure, please go to ｢Windows Settings｣ and select the default browser.</system:String>
-    <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">Failed to extract the update package. Please try restarting MAA.exe first. If the issue persists, restart your computer and try again. Do not extract the update package manually, as this may skip necessary file deletions.</system:String>
     <system:String x:Key="Error.UnknownErrorOccurs">Unknown error occurred</system:String>
     <system:String x:Key="ExternalNotification.AddConfig">Add Notification</system:String>
     <system:String x:Key="ExternalNotification.Bark.SendKey">Bark Send Key</system:String>
@@ -1165,11 +1208,17 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="ExternalNotification.Discord.BotToken">Bot Token</system:String>
     <system:String x:Key="ExternalNotification.Discord.UserId">User ID</system:String>
     <system:String x:Key="ExternalNotification.Discord.WebhookUrl">Webhook URL</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipNotification">NOTIFICATION</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipStalled">STALLED</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskComplete">COMPLETED</system:String>
+    <system:String x:Key="ExternalNotification.Email.ChipTaskError">ERROR</system:String>
+    <system:String x:Key="ExternalNotification.Email.ExternalNotification">EXTERNAL NOTIFICATION</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineOne">You receive this message because you have set up an SMTP server in MAA and have the email notification service turned on.</system:String>
     <system:String x:Key="ExternalNotification.Email.FooterLineTwo">This email is sent automatically, please do not reply.</system:String>
     <system:String x:Key="ExternalNotification.Email.Hello">Doctor, there's a new notification!</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkCopilotSite">MAA Copilot (Chinese)</system:String>
     <system:String x:Key="ExternalNotification.Email.LinkOfficialSite">Official website</system:String>
+    <system:String x:Key="ExternalNotification.Email.PageTitle">MAA Notification</system:String>
     <system:String x:Key="ExternalNotification.Enable">Enable External Notifications</system:String>
     <system:String x:Key="ExternalNotification.EncryptionError">Encryption and decryption failed, please reconfigure the relevant settings, otherwise the encrypted content will be stored in plain text in the configuration file.</system:String>
     <system:String x:Key="ExternalNotification.FilterPreviousLogs">Filter attached log content</system:String>
@@ -1578,7 +1627,7 @@ If this tech is not unlocked, do not select difficulty N3 or above (including �
 To enable this mechanism, make sure the selected difficulty is N3 or higher (excluding ｢{key=TaskQueue.NotSwitch} (-1)｣).</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.AutoIterate">Monthly Squad Auto-Switch</system:String>
     <system:String x:Key="Roguelike.MonthlySquad.CheckComms">Monthly Squad Communication</system:String>
-    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">When enabled, MAA checks whether all communications for the current squad have been unlocked and only switches to the next Monthly Squad once they are all unlocked.&#10;If you only want the rewards, disable this option to reduce repeated exploration.&#10;MAA will not end the current exploration early just because this option is disabled.</system:String>
+    <system:String x:Key="Roguelike.MonthlySquad.CheckComms.Tip" xml:space="preserve">When enabled, MAA checks whether all communications for the current squad have been unlocked and only switches to the next Monthly Squad once they are all unlocked.&#10;If you only want the rewards, disable this option to reduce repeated exploration.&#10;MAA keeps exploring until all communications are unlocked: a squad task of reaching the third floor does not end the exploration there, and other squad tasks no longer end it early once the reward is claimed.</system:String>
     <system:String x:Key="Roguelike.OnlyStartWithEliteTwo">Only Repeat for ｢{key=Roguelike.StartingCoreChar}｣ Elite 2, No Battle</system:String>
     <system:String x:Key="Roguelike.Playtime.Ling">Ling - Resounding Words</system:String>
     <system:String x:Key="Roguelike.Playtime.Nian">Nian - Mahjong Trio</system:String>
@@ -1673,7 +1722,7 @@ To enable this mechanism, make sure the selected difficulty is N3 or higher (exc
     <system:String x:Key="Roguelike.Strategy.FindPlaytime">Farm playtime nodes, enter the cave on the first floor, restart if target node not found</system:String>
     <system:String x:Key="Roguelike.Strategy.Gold">Invests ingots, exits automatically after investment completes</system:String>
     <system:String x:Key="Roguelike.Strategy.LastReward">Grind to obtain Hot Water Kettle or Elite 2 {key=Game.Operator}s</system:String>
-    <system:String x:Key="Roguelike.Strategy.MonthlySquad">Grind Monthly Squad, clear as far as possible</system:String>
+    <system:String x:Key="Roguelike.Strategy.MonthlySquad">Grind Monthly Squad, end runs early per squad task</system:String>
     <system:String x:Key="Roguelike.Theme">I.S. Theme</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow">黑流树海 (BlackFlow)</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow.Tip" xml:space="preserve">{key=Roguelike.Theme.BlackFlow} recommended configuration:
@@ -1812,11 +1861,54 @@ When difficulty ≥ N6, 6★ Hope cost +1; some squads may be unable to recruit 
     <system:String x:Key="Settings.Language.SwitchNow">Switch</system:String>
     <system:String x:Key="Settings.Language.Title">Language</system:String>
     <system:String x:Key="Settings.Notification.Title">Notifications</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">The selected GPU ({0}) for inference acceleration has known compatibility issues, which may cause recognition errors, misalignment, or other unexpected results.\nIt is recommended to switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DefaultDeprecatedMessage">The system default GPU ({0}) for inference acceleration has known compatibility issues, so GPU acceleration is turned off and CPU inference is used instead.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DefaultUnavailableMessage">The system default GPU ({0}) for inference acceleration is unavailable, so GPU acceleration is turned off and CPU inference is used instead.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">The selected GPU ({0}) for inference acceleration has known compatibility issues, which may cause recognition errors, misalignment, or other unexpected results.\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedSuffix">Compatibility issues</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">Don’t use</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">The driver information of the selected GPU ({0}) for inference acceleration cannot be read. The driver may not be installed correctly or may be in an abnormal state, which may cause compatibility issues.\nIt is recommended to update or reinstall the graphics driver, or switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">The driver version ({1}, release date: {2}) of the selected GPU ({0}) for inference acceleration is over {3} years old, which may cause compatibility issues.\nIt is recommended to update the graphics driver or switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">It is recommended to switch to a different GPU in ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣.</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">System default GPU</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">Unavailable</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Cpu">CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.DirectML">DirectML</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Unknown">Unknown</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.WebGPU">WebGPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button">Test OCR Compatibility</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button.Tip" xml:space="preserve">Verify OCR recognition compatibility on the selected GPU and inference backend using built-in test images.&#10;Only the test runs without restarting; switching the GPU or inference backend for actual tasks still requires restarting MAA.&#10;Tests run in an isolated process without affecting the current UI.</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Cancel">Cancel Test</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Actual">Actual</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ActualBackend">Actual Backend</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CaseFailed">Failed</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CasePassed">Passed</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Cases">Test Cases</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ClientType">Client Type</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Close">Close</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CopyReport">Copy Diagnostic Info</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Device">GPU Device</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Driver">Driver Info</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.EmptyText">(No text)</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Expected">Expected</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.FallbackReason">Fallback Reason</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.RequestedBackend">Selected Backend</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Score">Score</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Title">OCR Compatibility Test Details</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Char">Char OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.WithoutDet">No Det</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Word">Word OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Preparing">Initializing OCR test...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Progress">Testing OCR compatibility ({0}/{1})...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Cancelled">Test cancelled</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Crashed">Test failed: worker process crashed (exit code: {0})</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.FallbackToCpu">Test failed: GPU initialization failed and fell back to CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Passed">Test passed ({0}/{1}, backend: {2})</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.RecognitionFailed">Test failed: {0}/{1} case(s) had recognition issues (backend: {2})</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.SetupError">Unable to start test: {0}</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.TimedOut">Test failed: timed out</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.CpuFailed">OCR recognition failed in CPU mode. Please verify that program files and resources are intact.</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.SwitchBackendOrDisableGpu">The selected GPU or driver has compatibility issues with this backend. Try switching to another inference backend, updating the graphics driver, or setting ｢{key=Settings.Performance.UseGpuForInference}｣ to ｢{key=Settings.Performance.Gpu.Disable}｣.</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.ViewDetails">View Details</system:String>
     <system:String x:Key="Settings.Performance.Title">Performance</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">Use GPU for inference acceleration</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">Using GPU inference can significantly reduce CPU load with minimal GPU usage</system:String>
@@ -1991,6 +2083,17 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.Annihilation.Stage">Annihilation Stage</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">Custom {key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">Auto Reload Resource</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">Buy everything on the 1st floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">Headhunting Permits on the 2nd floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">Recruitment Permits on the 2nd floor</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">Monthly Green Ticket Store exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}: could not read the certificate count, nothing was exchanged this time</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}: monthly exchange complete</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">Green Ticket Store</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">Red Ticket Store</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}: already exchanged this month, skipped</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}: not enough certificates, the next run will continue the exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">Yellow Ticket Store</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">Collect daily/weekly mission rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">Collect all mail rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">Collect daily Orundum reward from the provisional mining permit</system:String>
@@ -1998,6 +2101,11 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">Collect Sign-In Event rewards</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">Only standard horizontal layouts are supported; other layouts are unsupported and may not work correctly</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">Collect Special Access rewards</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">Monthly Module Data Block exchange in the Red Ticket Store</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">Headhunting Permits</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">Module Data Blocks</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">Monthly Yellow Ticket Store exchange</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">Buying out the Headhunting Permits takes 258 yellow tickets each month. Module Data Blocks cost 20 each, up to 4 per month (80 yellow tickets).&#10;MAA buys the permits first, then the blocks. If there aren’t enough yellow tickets to buy out the permits, it buys neither.&#10;MAA won’t keep any tickets in reserve. Enable monthly exchange?</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">This option is effective once</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">This option only takes effect once when right-clicked</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">This option only skips once when right-clicked</system:String>
@@ -2008,7 +2116,8 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAA is running tasks</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">Task Name(s)</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">Manual entry of stage names</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">Support most main stage names + stage names from the original list (e.g. 4-10, AP-5, H10-1-Hard, etc.)
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">Supports most mainline stages, all resource stages, and all normal stages of current SS events (e.g. 4-10, CE-5, AP-4, H10-1-Hard)
+Enter a resource stage prefix alone (CE/LS/CA/AP/SK) to automatically select the highest open auto-deployable stage
 At the end of the stage, enter ｢Normal/Hard｣ to switch difficulty: Chapters 10-14 use Standard/Adverse, Chapters 15+ use Normal/Raid
 Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS rerun events</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">Bars</system:String>
@@ -2065,6 +2174,7 @@ Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS r
     <system:String x:Key="TaskQueue.DepotMaintain.CountDualChipAsChipPack.Tip" xml:space="preserve">When counting chip pack inventory, dual chips of the matching class are converted at the synthesis ratio (each dual chip counts as 2 chip packs).&#10;The plan summary shows raw (+converted), and completion checks use the converted count.&#10;This only changes the counting method; no synthesis is performed automatically.</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseMedicine">Enable "{key=TaskQueue.Fight.UseSanityPotion}" checkbox</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.EnableUseStone">Enable "{key=TaskQueue.Fight.UseOriginitePrime}" checkbox</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition">Plans without a budget are only skipped for insufficient sanity when a fight task in this queue run has already used up its expiring potions and still ended short of its target inventory, and every expiring potion this plan may use was also usable by that task.</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupSanityRecovery">Sanity Recovery</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupStageAndBattle">Stage &amp; Battle</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.GroupTaskBehavior">Task Behavior</system:String>
@@ -2103,8 +2213,9 @@ Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS r
     <system:String x:Key="TaskQueue.DepotMaintain.UpdateBeforeStart.Tip" xml:space="preserve">When the task starts, MAA first checks each plan's shortfall against the inventory data cached at that moment; this step is called the pre-check. Plans already meeting their targets are not added to this run's farming list and will not be re-evaluated afterwards.&#10;Each plan is re-checked against the latest cache when it starts, and drops from earlier stages are added to the cache in real time.&#10;When enabled, a depot recognition runs before the plans and corrects the cache to the actual inventory.&#10;If a skipped plan turns out to be insufficient after recognition, it cannot be added while running; it is only logged, and re-running the task farms it.</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries">Auto Series</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseAutoSeries.Tip" xml:space="preserve">When unchecked, runs at 1×; when checked, runs at the highest series multiplier allowed by current sanity, so drops from a single run may exceed the target inventory limit.</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpireMedicineForActivity.Tip" xml:space="preserve">Applies to all plans, including those without a potion budget.&#10;When the current event has less than 48 hours left, sanity potions expiring this week will be used; if "{key=TaskQueue.DepotMaintain.UseExpiringMedicine}" is also enabled, potions covered by either option will be used.&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine">Use expiring sanity potions (within 48 hours)</system:String>
-    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">Applies to all plans, including those without a potion budget.&#10;When enabled, plans without a budget will also try to use sanity potions expiring within 48 hours.&#10;Such plans are only skipped for insufficient sanity after some fight task in this queue run has ended due to insufficient sanity, with an expiring-medicine window not smaller than this setting (i.e., potions within this window are used up).</system:String>
+    <system:String x:Key="TaskQueue.DepotMaintain.UseExpiringMedicine.Tip" xml:space="preserve">Applies to all plans, including those without a potion budget.&#10;When enabled, plans without a budget will also try to use sanity potions expiring within 48 hours.&#10;{key=TaskQueue.DepotMaintain.ExpiringMedicineSkipCondition}</system:String>
     <system:String x:Key="TaskQueue.Farming">Farming</system:String>
     <system:String x:Key="TaskQueue.Fight.AddCandidateStage">Add</system:String>
     <system:String x:Key="TaskQueue.Fight.AllowUseStoneSave">Save ｢Use Originium｣</system:String>
@@ -2250,12 +2361,12 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">Restart MAA and switch the configuration two minutes before the scheduled start</system:String>
     <system:String x:Key="TaskQueue.SelectAll">Select All</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP-5">AP-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP-5: Purchase Certificate</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA-5">CA-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA-5: Skill Summary</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE-6">CE-6</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE-6: LMD</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP">AP</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP: Purchase Certificate</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA">CA</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA: Skill Summary</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE">CE</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE: LMD</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Caster">Cst</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Defender">Def</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Guard">Grd</system:String>
@@ -2264,12 +2375,13 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Stage.ChipShort.Specialist">Spc</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Supporter">Sup</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Vanguard">Pio</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS-6">LS-6</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS-6: Battle Record</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS">LS</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS: Battle Record</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.DaysLeftOpen" xml:space="preserve">Days left open:&#160;</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Default">Cur/Last</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">Inv:</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.LessThanOneDay">Less than 1 day</system:String>
+    <system:String x:Key="TaskQueue.Stage.Label.OrundumEfficiency">{0} Orundum/Sanity</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt1">It's Monday: time to clear the Annihilation</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt2">It's Sunday: don't forget about Annihilation</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-A-1">Med/Def Ⅰ</system:String>
@@ -2284,8 +2396,8 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Stage.PR-D-1">Grd/Spc Ⅰ</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D-2">Grd/Spc Ⅱ</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D.Tip">PR-D-1/2: {0}&amp;{1} Chip</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK-5">SK-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK-5: Carbon</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK">SK</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK: Carbon</system:String>
     <system:String x:Key="TaskQueue.Stage.TodaysStage.Tip" xml:space="preserve">Today's open stages:&#160;</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutEnabled">Detect stalled log updates</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutMinutes">Log output stall timeout (min)</system:String>
@@ -2409,9 +2521,13 @@ Then delete the entries corresponding to the paths.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">Buy everything on the 1st floor.&#10;Buy Headhunting Permits and Recruitment Permits on the 2nd floor.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">Reclamation Algorithm Shop</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">Please start from the event shop page.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">Red Ticket Store</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">Buys only Module Data Blocks.&#10;Up to 4 per month.&#10;Buys as many as you can afford.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">Event Shop</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">Please start from the event shop page.&#10;Won't buy items with unlimited purchase quantities.</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">Yellow Ticket Store</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">Yellow Ticket Module Data Block</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">Each costs 20 yellow tickets.&#10;Up to 4 per month.&#10;Buys as many as you can afford.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">Yellow Ticket Headhunting Permit</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">Please ensure you have at least 258 yellow tickets.</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">Select a mini-game from above to start running.</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-Karlan Trade R&amp;D</system:String>
@@ -2505,7 +2621,9 @@ Prerequisite:
 
 Open RA-4 on the map and start the task when &quot;Start &quot; appears at the bottom-right to loop automatically
 
-Note: Please dismantle the buildings in the base that cause starting with extra items, such as Supply Stations and Corrals...
+Note:
+1. Please dismantle the buildings in the base that cause starting with extra items, such as Supply Stations and Corrals...
+2. Keep both the game and the emulator at 60 FPS, otherwise swipes may misbehave and cause the task to fail.
 
 Task flow: Use the Gold from Strategy Business Management to unlock areas, and use Wis'adel to complete the boss elimination mission.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.TalesInSave.Tip" xml:space="preserve">With save file: farm points through crafting:
@@ -2537,10 +2655,117 @@ Only level rewards can be farmed; to get the Engraved Medal, all ｢Key Objectiv
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Event2">Knight-errant</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Event3">Sly Shadows</system:String>
     <system:String x:Key="Toolbox.MiniGame.SecretFront.Tip" xml:space="preserve">Start from the squad selection screen;&#10;If there is a saved game, please delete it manually.&#10;Close the tutorial after playing it for the first time.&#10;Recommended to enable in-game ｢Inherit previous squad's data｣.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol">{key=Toolbox.MiniGame.SPA}</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Alliance.Tip">This season is not available yet.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Cleared">Run cleared</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.ClosedTheme">The event is not open</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Failed">Run failed</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode">Mode</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Badge">Farm badges (full clear)</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Mode.Score">Farm score (idle rush)</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.PC.Tip">On PC, also go to ｢Keys｣ in the game settings and turn off shortcut key display for ｢Special Gameplay Keys｣ (name TBD).</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Badge" xml:space="preserve">Use the default Stronghold Protocol theme UI and start from the main event screen with the ｢Express Simulation｣ option (name TBD). Manually abandon any saved run first.
+MAA picks a strategy that still needs clears (excluding strategies unavailable in ｢Express Simulation｣) and plays each run to the end.
+
+You can borrow up to 30 support units in this mode.
+For a better chance of clearing, borrow everyone on the shop priority list (see below) first, then all tier VI damage dealers. Fill any remaining slots with tier V damage dealers.
+
+From the custom squad, MAA picks 2 six-star operators per tier, in this order:
+{0}
+
+Once the shop reaches its highest level, MAA buys these operators first, in order:
+{1}
+For other operators, the purchase order is:
+Custom squad tier VI → custom squad tier V → regular tier VI → substitutes the game provides for unfilled roster slots → regular tier V.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Score" xml:space="preserve">Start the task from the main event screen (where ｢Express Simulation｣ (name TBD) is located)
+The default Stronghold Protocol theme UI must be used
+If there is a saved game, you need to manually abandon it first
+Leaves the run alone and quickly clears rounds for level rewards</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Runs">Clears</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.SettlementLog">{0}, cleared {1}/{2}</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.StrategyLog">{0}: passed {1}/{2}</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Target">Badge goal</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Target.Color">Colored badge (6 clears)</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Target.Gold">Gold badge (3 clears)</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme">Stronghold Protocol Theme</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme.Alliance">Alliance</system:String>
+    <system:String x:Key="Toolbox.MiniGame.StrongholdProtocol.Theme.Regulation">Regulation</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee">Wartime Press Committee</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee.Tip" xml:space="preserve">Please start from the event newspaper selection screen where the paper name is visible.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Title">Useful Tasks</system:String>
     <system:String x:Key="Toolbox.Title">Toolbox</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Coin">Moo Coin</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Completed">Completed</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Difficulty.High">High</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Difficulty.Low">Low</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Difficulty.Medium">Medium</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Enter">Enter</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Filter.All">All</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Filter.Completed">{key=Toolbox.TutorialChallenge.Completed}</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Filter.Uncompleted">Incomplete</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Goal">Need a task to burn my Sanity.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Title">{key=TaskQueue.Task.Fight}</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Goal">Top up every chip to {0} and every chip pack to {1}. Give it a try: what is the minimum number of tasks you need?</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Tip">There is an easier way: use a single ｢{key=TaskQueue.Task.DepotMaintain}｣ task and import the ｢{key=TaskQueue.DepotMaintain.PresetChip1}｣ and ｢{key=TaskQueue.DepotMaintain.PresetChip2}｣ presets to cover all targets.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Title">Full Chip Stock</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Goal">Leave Auto I.S. running overnight (e.g. from 23:00 to 08:00 the next day); the game briefly disconnects when crossing 04:00. Make the queue automatically restart the game at that time and finish the run.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Tip">The game announced a 04:00-04:10 flash update window; filling in 04:10 is safer.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Title">Overnight Reconnect</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.AdminBlocked">Running as administrator: Windows blocks file drops into elevated windows, so this level cannot be completed by dragging.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.AlreadyIdentified">This type is already recognized. Drag the next one.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.FullPackage">Full update package</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.OtaPackage">OTA delta package (optional)</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.ResourcePackage">Resource update package</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.Tip">Drag update packages anywhere into this window</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Goal" xml:space="preserve">Drop a full update package and a resource update package to complete the challenge. The OTA delta package is optional.
+For a full package named MAA-vX.Y.Z-win-{arch}.zip, the target version vX.Y.Z must match your installed MAA version.
+The resource package can have any filename. The resource version inside the archive must match your installed resource version.
+When importing an OTA delta package named MAAComponent-OTA-vA_vB-win-{arch}.zip for an actual update, the starting version vA must match your installed MAA version. This challenge checks that the target version vB matches your installed version so you can practice even if MAA is already up to date.
+In both the full and OTA package filenames, {arch} must match your system architecture.
+You can also drop update packages into the main MAA window to install updates. Windows blocks file drops when you run MAA as administrator.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Identified.FullPackage">Recognized as a full update package. In real usage it would be registered and prompt a restart.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Identified.OtaPackage">Recognized as an OTA delta package. In real usage it would be registered and prompt a restart.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Identified.ResourcePackage">Recognized as a resource update package. In real usage it would be imported and reloaded directly.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Title">Drag &amp; Drop Update</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Unknown">Not a recognizable update package.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongArchitecture">This package is for a different architecture. Use a package built for {0}.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongVersion">The package version does not match the installed version.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.EmptyPackageNote">(Tutorial demo: the archive is empty)</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Generating">Generating…</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Goal">Hit a bug and want to report it? Generate an error report.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Title">Export Logs</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Goal">Getting ready to craft Orundum. Head to 1-7 and stock Orirock Cubes up to 100.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Title">Inventory Target</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Goal">Spotted the Robot tag in recruitment and want to save it for a Robot? Have the ｢{key=TaskQueue.Task.Recruiting}｣ task keep Robot tags.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Title">Robot Tag</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Goal">Want the game to start automatically every day at 5 PM. Set up a 17:00 scheduled start.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Title">Scheduled Start</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Goal">Too many settings to find? Use the search box to filter every setting item containing "maa" and check them all.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Title">Settings Search</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.WrongPick">That's not an MAA-related setting. Keep looking.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">I want to farm ｢{key=TaskQueue.Stage.AP}｣ first, then ｢{key=TaskQueue.Stage.CE}｣ when it is closed, and 1-7 when both are closed.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Title">Candidate Stage Priority</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Goal">Want 10 Orirock Cubes, so head to 1-7 to farm 10.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Title">Specified Drops</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TimerOnce.Goal">Suppose the game is under maintenance from 10:00 to 16:00, so the 12:00 timer can't run. Add another timer at 16:00; maybe the checkbox has another state you can use.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TimerOnce.Title">One-Time Timer</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.NoSimulatedPanel">This task type has no simulated settings</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Reset">Reset</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.SelectTaskHint">Toggle a task's gear button to view its settings</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Apply">Apply</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Disable">Disable</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.InUse">In Use</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.InsufficientCoins">Insufficient {key=Toolbox.TutorialChallenge.Coin}</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Desc">Interactive background. A pair of giant eyes that follow your mouse wherever it goes.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">The Gaze</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">Interactive background. An abstract close-up of Pallas whose teal eyes follow your mouse.</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">Pallas's Gaze</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint">Switch anytime in ｢{key=Settings.Background}｣</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">Owned</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">Redeemed ｢{0}｣</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Redeem">Redeem</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Title">{key=Toolbox.TutorialChallenge.Coin} Shop</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Title">Newbie</system:String>
     <system:String x:Key="Tray.Exit">Exit</system:String>
     <system:String x:Key="Tray.ForceShow">Force display of MAA</system:String>
     <system:String x:Key="Tray.Hide">Disable Tray Icon</system:String>
@@ -2554,6 +2779,7 @@ Only level rewards can be farmed; to get the Engraved Medal, all ｢Key Objectiv
     <system:String x:Key="VersionUpdate.CheckNetworking">Please check your network connection or proxy.</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.Detected">The last automatic update failed and the current installation may be incomplete, so resource loading was skipped for this launch. Please choose how to proceed in the next dialog.\n\nFailure reason: {0}</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLocked">Moving files failed during the update. The files may have been scanned, blocked, or locked by security software, or held by another program. If security software is the cause, {key=VersionUpdate.SecurityWhitelist.Tip} Restarting your computer may also help.</system:String>
+    <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLockedByProcess">Moving files failed during the update. The file {0} is currently held by:\n{1}\n\nPlease close the program(s) above and try again. If security software is the cause, {key=VersionUpdate.SecurityWhitelist.Tip} Restarting your computer may also help.</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonPackageError">The update package or its extracted files may be corrupted or incomplete.</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonUnknown">Unknown reason. See gui.log in the debug folder for details.</system:String>
     <system:String x:Key="VersionUpdate.FullPackageUpgrade.Tip">Please download the full package and extract it into a new folder. Do not overwrite the existing installation folder.\nYou may copy the original config, data, and debug folders into the new folder to retain your existing settings and logs.</system:String>

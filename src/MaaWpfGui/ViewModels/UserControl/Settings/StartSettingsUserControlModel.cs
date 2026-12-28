@@ -463,9 +463,10 @@ public class StartSettingsUserControlModel : PropertyChangedBase
                 arguments);
             process.Start();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             _logger.Information(
+                ex,
                 "Start {TargetName} error, try to start using the shell:\npath: {Path}\narguments: {Arguments}",
                 settings.LogName,
                 settings.Path,
@@ -479,11 +480,11 @@ public class StartSettingsUserControlModel : PropertyChangedBase
                 if (e is Win32Exception { NativeErrorCode: 740 })
                 {
                     Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString(settings.StartFailedTextKey), UiLogColor.Warning);
-                    _logger.Warning("Insufficient permissions to start the {TargetName}: {Path}", settings.LogName, settings.Path);
+                    _logger.Warning(e, "Insufficient permissions to start the {TargetName}: {Path}", settings.LogName, settings.Path);
                 }
                 else
                 {
-                    _logger.Warning("{TargetName} start failed with error: {ErrorMessage}", settings.LogName, e.Message);
+                    _logger.Warning(e, "{TargetName} start failed", settings.LogName);
                 }
 
                 return;
@@ -603,13 +604,13 @@ public class StartSettingsUserControlModel : PropertyChangedBase
                 }
                 catch (Exception ex)
                 {
-                    _logger.Error("Error in HardRestartAdb: {ExMessage}", ex.Message);
+                    _logger.Error(ex, "Error in HardRestartAdb while stopping process");
                 }
             }
         }
         catch (Exception ex)
         {
-            _logger.Error("Error in HardRestartAdb: {ExMessage}", ex.Message);
+            _logger.Error(ex, "Error in HardRestartAdb");
         }
     }
 

@@ -1,6 +1,7 @@
 #include "OperBoxRecognitionTask.h"
 
 #include <future>
+#include <memory>
 #include <ranges>
 
 #include "Config/Miscellaneous/BattleDataConfig.h"
@@ -30,9 +31,13 @@ bool asst::OperBoxRecognitionTask::swipe_and_analyze()
     while (!need_exit()) {
         OperBoxImageAnalyzer analyzer(ctrler()->get_image());
 
-        auto future = std::async(std::launch::async, [&]() { swipe_page(); });
+        // 在主线程先构造 ProcessTask，避免异步线程与主线程并发读写 *this（如 m_basic_info_cache）
+        auto swipe_task = std::make_unique<ProcessTask>(*this, TaskList { "OperBoxSlowlySwipeToTheRight" });
+        auto future = std::async(std::launch::async, [task = std::move(swipe_task)]() { task->run(); });
 
-        if (!analyzer.analyze()) {
+        const bool analyzed = analyzer.analyze();
+        future.wait();
+        if (!analyzed) {
             break;
         }
         const auto& opers_result = analyzer.get_result();
@@ -48,14 +53,8 @@ bool asst::OperBoxRecognitionTask::swipe_and_analyze()
             m_own_opers.emplace(box_info.name, box_info);
         }
         callback_analyze_result(false);
-        future.wait();
     }
     return !m_own_opers.empty();
-}
-
-void asst::OperBoxRecognitionTask::swipe_page()
-{
-    ProcessTask(*this, { "OperBoxSlowlySwipeToTheRight" }).run();
 }
 
 void asst::OperBoxRecognitionTask::callback_analyze_result(bool done)

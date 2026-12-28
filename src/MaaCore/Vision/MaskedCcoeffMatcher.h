@@ -43,8 +43,8 @@ private:
 
     std::shared_ptr<const TemplatePlan> get_or_build_template_plan(
         const std::string& cache_key,
-        const cv::Mat& templ_f32,
-        const cv::Mat& mask_f32,
+        const cv::Mat& templ_rgb,
+        const cv::Mat& mask_u8,
         int mask_pixels);
 
     static constexpr size_t k_max_cache_bytes = 64ULL * 1024 * 1024; // 64 MB

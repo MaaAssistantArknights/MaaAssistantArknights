@@ -48,6 +48,7 @@ using Newtonsoft.Json.Linq;
 using ObservableCollections;
 using Serilog;
 using Stylet;
+using Season = MaaWpfGui.Configuration.Single.Settings.StrongholdProtocolSeason;
 using Timer = System.Timers.Timer;
 
 namespace MaaWpfGui.ViewModels.UI;
@@ -89,6 +90,13 @@ public class ToolboxViewModel : Screen
             PixelPaintDitherModeList.RefreshLocalization();
             SecretFrontEventList.RefreshLocalization();
             EventShopBlackListItems.RefreshLocalization();
+            StrongholdProtocolSeasonList.RefreshLocalization();
+            StrongholdProtocolModeList.RefreshLocalization();
+            StrongholdProtocolTargetList.RefreshLocalization();
+            if (SelectedMiniGameItem?.IsStrongholdProtocol == true && IsStrongholdProtocolParamsVisible)
+            {
+                MiniGameTip = GetMiniGameTip(MiniGameTaskName);
+            }
 
             // CheckComboBox 未设 DisplayMemberPath（WPF 禁止与 ItemTemplate 并存），选中 tag 显示的是
             // ToString 快照；重赋选中数组触发 tag 重建，使 tag 文字跟随切换后的语言
@@ -97,17 +105,23 @@ public class ToolboxViewModel : Screen
             OperBoxExportOptionList.RefreshLocalization();
             Application.Current.Dispatcher.InvokeAsync(
                 () => {
-                    LoadDepotDetails();
-                    ClearOperBoxRecognitionData();
-                    LoadOperBoxDetails();
+                    RefreshDepotLocalization();
+                    RefreshOperBoxLocalization(refreshStatusText: true);
                 },
                 DispatcherPriority.Loaded);
         };
+
+        // 卫戍协议提示含仅 PC 连接显示的设置要求，切换连接方式后重新生成
+        SettingsViewModel.ConnectSettings.PropertyChanged += (_, e) => {
+            if (e.PropertyName == nameof(SettingsViewModel.ConnectSettings.IsPCConnectConfig))
+            {
+                MiniGameTip = GetMiniGameTip(MiniGameTaskName);
+            }
+        };
         SettingsViewModel.GuiSettings.OperNameLanguageChanged += () => {
-            Application.Current.Dispatcher.InvokeAsync(() => {
-                ClearOperBoxRecognitionData();
-                LoadOperBoxDetails();
-            }, DispatcherPriority.Loaded);
+            Application.Current.Dispatcher.InvokeAsync(
+                () => RefreshOperBoxLocalization(refreshStatusText: false),
+                DispatcherPriority.Loaded);
         };
         _peepImageTimer.Interval = 1000d / PeepTargetFps;
         _gachaTimer.Tick += RefreshGachaTip;
@@ -475,14 +489,54 @@ public class ToolboxViewModel : Screen
     #region Depot
 
     private string _depotInfo = string.Empty;
+    private string? _depotInfoLocalizationKey;
 
     /// <summary>
-    /// Gets or sets the depot info.
+    /// Gets the depot info.
     /// </summary>
     public string DepotInfo
     {
         get => _depotInfo;
-        set => SetAndNotify(ref _depotInfo, value);
+        private set => SetAndNotify(ref _depotInfo, value);
+    }
+
+    private void SetLocalizedDepotInfo(string localizationKey)
+    {
+        _depotInfoLocalizationKey = localizationKey;
+        DepotInfo = LocalizationHelper.GetString(localizationKey);
+    }
+
+    private void SetCustomDepotInfo(string message)
+    {
+        _depotInfoLocalizationKey = null;
+        DepotInfo = message;
+    }
+
+    private void RefreshDepotLocalization()
+    {
+        if (_depotInfoLocalizationKey is not null)
+        {
+            DepotInfo = LocalizationHelper.GetString(_depotInfoLocalizationKey);
+        }
+
+        NotifyOfPropertyChange(nameof(LastDepotSyncTimeText));
+
+        if (DepotResult.Count == 0)
+        {
+            return;
+        }
+
+        // 原地更新现有集合实例，既保住外部面板对 CollectionChanged 的订阅，也避免从磁盘重载旧存档覆盖 ｢正在识别｣ 状态或触发多余写盘
+        var refreshed = DepotResult.Select(item => new DepotResultDate {
+            Id = item.Id,
+            Name = ItemListHelper.GetItemName(item.Id),
+            Image = item.Image ?? ItemListHelper.GetItemImage(item.Id),
+            Count = item.Count,
+        }).OrderBy(r => r).ToList();
+
+        DepotResult.Clear();
+        DepotResult.AddRange(refreshed);
+        InvalidateDepotCache();
     }
 
     /// <summary>
@@ -824,7 +878,7 @@ public class ToolboxViewModel : Screen
         {
             _pendingDepotSyncTimeResetTaskIds.Remove(taskId);
             _logger.Warning("Depot recognition returned no items, keep existing depot data");
-            DepotInfo = LocalizationHelper.GetString("Depot.EmptyResult");
+            SetLocalizedDepotInfo("Depot.EmptyResult");
             return true;
         }
 
@@ -878,7 +932,7 @@ public class ToolboxViewModel : Screen
             }
         }
 
-        DepotInfo = LocalizationHelper.GetString("Recognition.Completed");
+        SetLocalizedDepotInfo("Recognition.Completed");
         SaveDepotDetails();
         Instances.TaskQueueViewModel.UpdateDatePrompt();
 
@@ -1203,7 +1257,7 @@ public class ToolboxViewModel : Screen
         bool ret = Instances.AsstProxy.AsstStartDepot(startImmediately);
         if (ret && startImmediately)
         {
-            DepotInfo = LocalizationHelper.GetString("Recognition.Identifying");
+            SetLocalizedDepotInfo("Recognition.Identifying");
         }
 
         return ret;
@@ -1219,17 +1273,17 @@ public class ToolboxViewModel : Screen
     {
         if (Bootstrapper.TryGetTaskBlockReason() is { } reason)
         {
-            DepotInfo = reason;
+            SetCustomDepotInfo(reason);
             return;
         }
 
         _runningState.BeginRun(RunOwner.Toolbox);
         string errMsg = string.Empty;
-        DepotInfo = LocalizationHelper.GetString("Connection.Connecting");
+        SetLocalizedDepotInfo("Connection.Connecting");
         bool caught = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         if (!caught)
         {
-            DepotInfo = errMsg;
+            SetCustomDepotInfo(errMsg);
             _runningState.SetIdle(true);
             return;
         }
@@ -1270,12 +1324,94 @@ public class ToolboxViewModel : Screen
         set => SetAndNotify(ref _operBoxSelectedIndex, value);
     }
 
+    private enum OperBoxInfoKind
+    {
+        Tip,
+        Connecting,
+        Identifying,
+        FetchingFromYituliu,
+        Completed,
+        Custom,
+    }
+
+    private OperBoxInfoKind _operBoxInfoKind = OperBoxInfoKind.Tip;
     private string _operBoxInfo = LocalizationHelper.GetString("OperBox.Tip");
 
     public string OperBoxInfo
     {
         get => _operBoxInfo;
-        set => SetAndNotify(ref _operBoxInfo, value);
+        private set => SetAndNotify(ref _operBoxInfo, value);
+    }
+
+    private void SetOperBoxInfo(OperBoxInfoKind kind)
+    {
+        _operBoxInfoKind = kind;
+        OperBoxInfo = FormatOperBoxInfo(kind);
+    }
+
+    private void SetCustomOperBoxInfo(string message)
+    {
+        _operBoxInfoKind = OperBoxInfoKind.Custom;
+        OperBoxInfo = message;
+    }
+
+    private static string FormatOperBoxInfo(OperBoxInfoKind kind)
+    {
+        return kind switch {
+            OperBoxInfoKind.Tip => LocalizationHelper.GetString("OperBox.Tip"),
+            OperBoxInfoKind.Connecting => LocalizationHelper.GetString("Connection.Connecting"),
+            OperBoxInfoKind.Identifying => LocalizationHelper.GetString("Recognition.Identifying"),
+            OperBoxInfoKind.FetchingFromYituliu => LocalizationHelper.GetString("OperBox.FetchingFromYituliu"),
+            OperBoxInfoKind.Completed => $"{LocalizationHelper.GetString("Recognition.Completed")}  {LocalizationHelper.GetString("OperBox.Tip")}",
+            _ => string.Empty,
+        };
+    }
+
+    private void RefreshOperBoxLocalization(bool refreshStatusText)
+    {
+        if (refreshStatusText)
+        {
+            if (_operBoxInfoKind != OperBoxInfoKind.Custom)
+            {
+                OperBoxInfo = FormatOperBoxInfo(_operBoxInfoKind);
+            }
+
+            NotifyOfPropertyChange(nameof(LastOperBoxSyncTimeText));
+        }
+
+        // 仅按内存现有条目重建展示名，保留正在进行中的去重集合与识别进度，避免从磁盘重载旧数据导致后续回调重复追加
+        if (OperBoxHaveList.Count == 0 && OperBoxNotHaveList.Count == 0)
+        {
+            return;
+        }
+
+        var operators = DataHelper.Operators;
+        if (OperBoxHaveList.Count > 0)
+        {
+            OperBoxHaveList = [.. OperBoxHaveList.Select(op => RecreateLocalizedOperator(op, operators))];
+        }
+
+        if (OperBoxNotHaveList.Count > 0)
+        {
+            OperBoxNotHaveList = [.. OperBoxNotHaveList.Select(op => RecreateLocalizedOperator(op, operators))];
+        }
+    }
+
+    private static Operator RecreateLocalizedOperator(Operator op, IReadOnlyDictionary<string, DataHelper.CharacterInfo> operators)
+    {
+        operators.TryGetValue(op.Id, out var operInfo);
+        var name = DataHelper.GetLocalizedCharacterName(operInfo) ?? "???";
+        return new Operator(
+            op.Id,
+            name,
+            op.Rarity,
+            op.Elite,
+            op.Level,
+            op.Potential,
+            op.MainSkillLevel,
+            op.Skills,
+            op.Equips,
+            op.Owned);
     }
 
     /// <summary>
@@ -1305,7 +1441,13 @@ public class ToolboxViewModel : Screen
                 return _operBoxPotential;
             }
 
-            _operBoxPotential = OperBoxHaveList.ToDictionary(oper => oper.Id, oper => oper.Potential);
+            Dictionary<string, int> potentialMap = new(OperBoxHaveList.Count);
+            foreach (var oper in OperBoxHaveList)
+            {
+                potentialMap[oper.Id] = oper.Potential;
+            }
+
+            _operBoxPotential = potentialMap;
             return _operBoxPotential;
         }
     }
@@ -1513,6 +1655,7 @@ public class ToolboxViewModel : Screen
     {
         get => _operBoxHaveList;
         set {
+            _operBoxPotential = null;
             if (ReferenceEquals(_operBoxHaveList, value))
             {
                 RefreshOperBoxHaveRows();
@@ -1578,6 +1721,7 @@ public class ToolboxViewModel : Screen
 
     private void OperBoxHaveListCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        _operBoxPotential = null;
         RefreshOperBoxHaveRows();
         ScheduleOperBoxAvatarWarmUp();
     }
@@ -1726,14 +1870,20 @@ public class ToolboxViewModel : Screen
                 OperBoxParse(details, updateSyncTime: false);
             }
         }
-        catch
+        catch (Exception ex)
         {
             // 兼容老数据或异常时忽略
+            _logger.Warning(ex, "Failed to load saved operator box details");
         }
 
         void LoadOperBoxList(List<OperBoxData.OperData> ownOpers)
         {
-            var operDataMap = ownOpers.ToDictionary(o => o.Id);
+            Dictionary<string, OperBoxData.OperData> operDataMap = new(ownOpers.Count);
+            foreach (var operData in ownOpers)
+            {
+                operDataMap[operData.Id] = operData;
+            }
+
             foreach (var (id, oper) in DataHelper.Operators)
             {
                 if (!DataHelper.IsCharacterAvailableInClient(oper, SettingsViewModel.GameSettings.ClientType.ToCustomString()))
@@ -1830,9 +1980,22 @@ public class ToolboxViewModel : Screen
             return false;
         }
 
+        var operators = DataHelper.Operators;
+
+        // 若外部在未清空列表的情况下再次进入解析，补齐去重集合以避免向 OperBoxHaveList 追加重复 ID
+        if (_tempOperHaveSet.Count == 0 && OperBoxHaveList.Count > 0)
+        {
+            foreach (var existing in OperBoxHaveList)
+            {
+                _tempOperHaveSet.Add(existing.Id);
+                operators.TryGetValue(existing.Id, out var existingInfo);
+                _tempOperHaveNames.Add(existingInfo?.Name ?? existing.Name);
+            }
+        }
+
         foreach (var oper in ownOpers)
         {
-            var operInfo = DataHelper.Operators.FirstOrDefault(i => i.Key == oper.Id).Value;
+            operators.TryGetValue(oper.Id, out var operInfo);
             var name = DataHelper.GetLocalizedCharacterName(operInfo) ?? "???";
             if (_tempOperHaveSet.Add(oper.Id))
             {
@@ -1854,17 +2017,20 @@ public class ToolboxViewModel : Screen
             return true;
         }
 
-        foreach (var (id, oper) in DataHelper.Operators)
+        ObservableCollection<Operator> notHaveList = [];
+        foreach (var (id, oper) in operators)
         {
             // 未拥有判定走名字集合（见上方注释）；升变形态条目额外跳过，避免未拥有时每个形态各冒一条
             if (!_tempOperHaveNames.Contains(oper.Name!) && !DataHelper.IsPromotedOperId(id) && DataHelper.IsCharacterAvailableInClient(oper, SettingsViewModel.GameSettings.ClientType.ToCustomString()))
             {
                 var name = DataHelper.GetLocalizedCharacterName(oper) ?? "???";
-                OperBoxNotHaveList.Add(new Operator(id, name, oper.Rarity, owned: false));
+                notHaveList.Add(new Operator(id, name, oper.Rarity, owned: false));
             }
         }
 
-        SortOperBoxLists();
+        OperBoxHaveList = SortOperBoxList(OperBoxHaveList);
+        OperBoxNotHaveList = SortOperBoxList(notHaveList);
+        ScheduleOperBoxAvatarWarmUp();
 
         if (OperBoxNotHaveList.Count > 0)
         {
@@ -1885,7 +2051,7 @@ public class ToolboxViewModel : Screen
             }
         }
 
-        OperBoxInfo = $"{LocalizationHelper.GetString("Recognition.Completed")}  {LocalizationHelper.GetString("OperBox.Tip")}";
+        SetOperBoxInfo(OperBoxInfoKind.Completed);
         SaveOperBoxDetails(ownOpers, _operBoxDataSource);
         _tempOperHaveSet = [];
         _tempOperHaveNames = [];
@@ -1911,7 +2077,7 @@ public class ToolboxViewModel : Screen
         bool ret = Instances.AsstProxy.AsstStartOperBox(startImmediately);
         if (ret && startImmediately)
         {
-            OperBoxInfo = LocalizationHelper.GetString("Recognition.Identifying");
+            SetOperBoxInfo(OperBoxInfoKind.Identifying);
         }
 
         return ret;
@@ -1977,7 +2143,7 @@ public class ToolboxViewModel : Screen
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to load operator box from yituliu open-api: {Message}", e.Message);
+            _logger.Error(e, "Failed to load operator box from yituliu open-api");
             return (YituliuFetchResult.NetworkError, 0);
         }
     }
@@ -1997,7 +2163,7 @@ public class ToolboxViewModel : Screen
     /// <returns>是否成功。</returns>
     public async Task<bool> StartOperBoxFromYituliuApiAsync()
     {
-        OperBoxInfo = LocalizationHelper.GetString("OperBox.FetchingFromYituliu");
+        SetOperBoxInfo(OperBoxInfoKind.FetchingFromYituliu);
 
         var (result, _) = await FetchAndSaveYituliuOperBoxAsync();
         if (result == YituliuFetchResult.Success)
@@ -2005,13 +2171,13 @@ public class ToolboxViewModel : Screen
             return true;
         }
 
-        OperBoxInfo = result switch {
+        SetCustomOperBoxInfo(result switch {
             YituliuFetchResult.TokenEmpty => LocalizationHelper.GetString("Settings.ThirdParty.Yituliu.TokenEmpty"),
             YituliuFetchResult.WriteOnly => LocalizationHelper.GetStringFormat("OperBox.YituliuFetchFailed", LocalizationHelper.GetString("Settings.ThirdParty.Yituliu.TokenWriteOnly")),
             YituliuFetchResult.Invalid => LocalizationHelper.GetStringFormat("OperBox.YituliuFetchFailed", LocalizationHelper.GetString("Settings.ThirdParty.Yituliu.TokenInvalid")),
             YituliuFetchResult.NoData => LocalizationHelper.GetString("OperBox.YituliuNoOperBoxData"),
             _ => LocalizationHelper.GetString("Settings.ThirdParty.Yituliu.TokenNetworkError"),
-        };
+        });
         Instances.TaskQueueViewModel.AddLog(OperBoxInfo, UiLogColor.Error);
         return false;
     }
@@ -2025,9 +2191,10 @@ public class ToolboxViewModel : Screen
     private static JObject ConvertYituliuDataToDetails(List<YituliuApiService.OperatorInfo> data)
     {
         var ownOpers = new JArray();
+        var operators = DataHelper.Operators;
         foreach (var oper in data)
         {
-            if (!DataHelper.Operators.TryGetValue(oper.Id, out var charInfo))
+            if (!operators.TryGetValue(oper.Id, out var charInfo))
             {
                 _logger.Information("Skipped unknown operator from yituliu open-api: {Id}", oper.Id);
                 continue;
@@ -2075,7 +2242,7 @@ public class ToolboxViewModel : Screen
         var useYituliuApi = SettingsViewModel.ThirdPartyServiceSettings.EnableOperBoxYituliuApi;
         if (!useYituliuApi && Bootstrapper.TryGetTaskBlockReason() is { } reason)
         {
-            OperBoxInfo = reason;
+            SetCustomOperBoxInfo(reason);
             return;
         }
 
@@ -2100,11 +2267,11 @@ public class ToolboxViewModel : Screen
     {
         ResetOperBoxRecognitionState();
         string errMsg = string.Empty;
-        OperBoxInfo = LocalizationHelper.GetString("Connection.Connecting");
+        SetOperBoxInfo(OperBoxInfoKind.Connecting);
         bool caught = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         if (!caught)
         {
-            OperBoxInfo = errMsg;
+            SetCustomOperBoxInfo(errMsg);
             _runningState.SetIdle(true);
             return;
         }
@@ -2163,15 +2330,21 @@ public class ToolboxViewModel : Screen
         }
 
         var exportList = new List<OperBoxData.OperData>();
-        var userOperMap = OperBoxHaveList.ToDictionary(op => op.Id);
+        Dictionary<string, Operator> userOperMap = new(OperBoxHaveList.Count);
+        foreach (var op in OperBoxHaveList)
+        {
+            userOperMap[op.Id] = op;
+        }
+
+        var operators = DataHelper.Operators;
 
         // 同名归一用基准中文名（Id 反查）：条目展示名跟随干员名语言设置，外文名下与全表 operInfo.Name 永不相等
         var ownedNames = OperBoxHaveList
-            .Select(op => DataHelper.Operators.TryGetValue(op.Id, out var info) ? info.Name : null)
+            .Select(op => operators.TryGetValue(op.Id, out var info) ? info.Name : null)
             .OfType<string>()
             .ToHashSet();
 
-        foreach (var (operId, operInfo) in DataHelper.Operators)
+        foreach (var (operId, operInfo) in operators)
         {
             if (!DataHelper.IsCharacterAvailableInClient(operInfo, SettingsViewModel.GameSettings.ClientType.ToCustomString()))
             {
@@ -2584,9 +2757,9 @@ public class ToolboxViewModel : Screen
         {
             await RefreshPeepImageAsync();
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "PeepImageTimerElapsed failed");
         }
     }
 
@@ -2769,6 +2942,8 @@ public class ToolboxViewModel : Screen
         public bool IsEventShop => Value == "SS@Store@Begin";
 
         public bool IsReclamation => Value == "Reclamation";
+
+        public bool IsStrongholdProtocol => Value == "StrongholdProtocol@Farm@Begin";
     }
 
     public static string MaterialSynthesisVideoPath => Path.Combine(PathsHelper.BaseDir, "Res", "Video", "MaterialSynthesis.mp4");
@@ -2879,7 +3054,100 @@ public class ToolboxViewModel : Screen
         set => SetAndNotify(ref _miniGameTip, value);
     }
 
-    private static string GetMiniGameTip(string name)
+    private string GetMiniGameTip(string name)
+    {
+        if (name == "StrongholdProtocol@Farm@Begin")
+        {
+            return GetStrongholdProtocolTip();
+        }
+
+        return GetMiniGameTipCore(name);
+    }
+
+    // 卫戍协议提示按赛季区分：盟约未开放只显示未开放提示，规程刷角标与刷分各用各的操作说明，
+    // PC 连接时在操作说明后追加 PC 端的设置要求
+    private string GetStrongholdProtocolTip()
+    {
+        switch (StrongholdProtocolSeason)
+        {
+            case Season.Alliance:
+
+                return LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol.Alliance.Tip");
+
+            case Season.Regulation:
+
+                var tip = IsStrongholdProtocolBadgeMode
+                    ? GetRegulationBadgeTip()
+                    : LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Score");
+                if (SettingsViewModel.ConnectSettings.IsPCConnectConfig)
+                {
+                    tip += Environment.NewLine + Environment.NewLine + LocalizationHelper.GetString("Toolbox.MiniGame.StrongholdProtocol.Regulation.PC.Tip");
+                }
+
+                return tip;
+        }
+
+        return string.Empty;
+    }
+
+    private static string GetRegulationBadgeTip()
+    {
+        // 基础文件替换整份配置。资源根目录的自定义文件仅覆盖已声明的字段，旧版姓名数组沿用基础名单。
+        JArray priority = [];
+        priority = ReadRegulationPriority(Path.Combine(PathsHelper.ResourceDir, "stronghold_protocol", "regulation", "purchase.json"), custom: false) ?? priority;
+        priority = ReadRegulationPriority(Path.Combine(PathsHelper.ResourceDir, "purchase_custom.json"), custom: true) ?? priority;
+
+        List<string> squad = [];
+        List<string> shop = [];
+        foreach (var entry in priority)
+        {
+            var oper = DataHelper.GetCharacterById(entry.Value<string>("id")!);
+            var name = DataHelper.GetLocalizedCharacterName(oper, LocalizationHelper.CurrentCulture);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                continue;
+            }
+
+            shop.Add(name);
+            if (entry.Value<bool>("squad"))
+            {
+                squad.Add(name);
+            }
+        }
+
+        return LocalizationHelper.GetStringFormat(
+            "Toolbox.MiniGame.StrongholdProtocol.Regulation.Tip.Badge",
+            squad.Count > 0 ? string.Join(" → ", squad) : "—",
+            shop.Count > 0 ? string.Join(" → ", shop) : "—");
+    }
+
+    private static JArray? ReadRegulationPriority(string path, bool custom)
+    {
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var config = JObject.Parse(File.ReadAllText(path));
+            if (!config.TryGetValue("priority", out var token))
+            {
+                return custom ? null : [];
+            }
+
+            return token is JArray entries && entries.All(entry => entry is JObject obj
+                && obj["id"]?.Type == JTokenType.String
+                && obj["squad"] is null or { Type: JTokenType.Boolean }) ? entries : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            _logger.Warning(ex, "Failed to read Stronghold Protocol priorities from {Path}", path);
+            return null;
+        }
+    }
+
+    private static string GetMiniGameTipCore(string name)
     {
         if (string.IsNullOrEmpty(name))
         {
@@ -2944,6 +3212,72 @@ public class ToolboxViewModel : Screen
     /// Gets or sets 自动提升潜能：中坚信物不足时是否消耗普通信物继续提升（不勾选时点 × 跳过该次提升）。
     /// </summary>
     public bool MiniGameUseNormalToken { get; set => SetAndNotify(ref field, value); }
+
+    /// <summary>卫戍协议赛季主题。盟约（第 2 期）当前未开放，条目带未开放后缀。</summary>
+    public LocalizedObservableList<Season> StrongholdProtocolSeasonList { get; } = new(
+        (Season.Alliance, "Toolbox.MiniGame.StrongholdProtocol.Theme.Alliance")
+            .WithSecondaryKey("Toolbox.MiniGame.StrongholdProtocol.ClosedTheme"),
+        (Season.Regulation, "Toolbox.MiniGame.StrongholdProtocol.Theme.Regulation"));
+
+    public Season StrongholdProtocolSeason
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolSeason = value;
+            MiniGameTip = GetMiniGameTip(MiniGameTaskName);
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolSeason;
+
+    /// <summary>盟约（第 2 期）未开放，所有参数不会生效。</summary>
+    [PropertyDependsOn(nameof(StrongholdProtocolSeason))]
+    public bool IsStrongholdProtocolAlliance => StrongholdProtocolSeason == Season.Alliance;
+
+    /// <summary>角标目标与通关局数仅在刷角标模式且规程期生效（score 速通不传参数，盟约空跑）。</summary>
+    [PropertyDependsOn(nameof(StrongholdProtocolSeason), nameof(StrongholdProtocolMode))]
+    public bool IsStrongholdProtocolParamsVisible => IsStrongholdProtocolBadgeMode && !IsStrongholdProtocolAlliance;
+
+    /// <summary>卫戍协议极速模拟运行模式。</summary>
+    public LocalizedObservableList<string> StrongholdProtocolModeList { get; } = new(
+        ("badge", "Toolbox.MiniGame.StrongholdProtocol.Mode.Badge"),
+        ("score", "Toolbox.MiniGame.StrongholdProtocol.Mode.Score"));
+
+    public string StrongholdProtocolMode
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolMode = value;
+            MiniGameTip = GetMiniGameTip(MiniGameTaskName);
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolMode;
+
+    /// <summary>卫戍协议角标目标。</summary>
+    public LocalizedObservableList<int> StrongholdProtocolTargetList { get; } = new(
+        (3, "Toolbox.MiniGame.StrongholdProtocol.Target.Gold"),
+        (6, "Toolbox.MiniGame.StrongholdProtocol.Target.Color"));
+
+    public int StrongholdProtocolTarget
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolTarget = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolTarget;
+
+    public int StrongholdProtocolRuns
+    {
+        get;
+        set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolRuns = value;
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.StrongholdProtocolRuns;
+
+    /// <summary>刷角标模式才有角标目标选项，放生速通时隐藏。</summary>
+    [PropertyDependsOn(nameof(StrongholdProtocolMode))]
+    public bool IsStrongholdProtocolBadgeMode => StrongholdProtocolMode == "badge";
 
     public LocalizedObservableList<string> EventShopBlackListItems { get; } = new(
         (DataSupplementInstrumentItemId, "Toolbox.MiniGame.EventShop.DataSupplementInstrument"),
@@ -3244,17 +3578,18 @@ public class ToolboxViewModel : Screen
                 return DecodeDibAsBmp(dib);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Debug(ex, "Failed to decode DIB image from clipboard, falling back to Clipboard.GetImage");
         }
 
         try
         {
             return Clipboard.GetImage();
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to read image from clipboard");
             return null;
         }
     }
@@ -3621,7 +3956,19 @@ public class ToolboxViewModel : Screen
             return StartEventShop();
         }
 
+        if (SelectedMiniGameItem?.IsStrongholdProtocol == true)
+        {
+            return StartStrongholdProtocol();
+        }
+
         return Instances.AsstProxy.AsstMiniGame(GetMiniGameTask());
+    }
+
+    /// <summary>卫戍协议极速模拟启动：badge 走 StrongholdProtocol 独立任务，score 走 Custom 通道的 SPA 挂机链。</summary>
+    /// <returns>任务是否成功提交。</returns>
+    private bool StartStrongholdProtocol()
+    {
+        return Instances.AsstProxy.AsstStrongholdProtocol(StrongholdProtocolMode, StrongholdProtocolSeason, StrongholdProtocolTarget, StrongholdProtocolRuns);
     }
 
     /// <summary>活动商店启动：提交自定义及游戏客户端语言下的预设黑名单关键词。</summary>

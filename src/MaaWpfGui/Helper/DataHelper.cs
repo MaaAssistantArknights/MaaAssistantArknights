@@ -24,11 +24,13 @@ using MaaWpfGui.ViewModels.UI;
 using MaaWpfGui.ViewModels.UserControl.Settings;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Serilog;
 
 namespace MaaWpfGui.Helper;
 
 public static class DataHelper
 {
+    private static readonly ILogger _logger = Log.ForContext(typeof(DataHelper));
     public static readonly Dictionary<string, ClientType> ClientDirectoryMapper = new()
     {
         { "zh-tw", ClientType.Txwy },
@@ -178,8 +180,9 @@ public static class DataHelper
                 MapData = [.. jObj.Values];
             }
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to load map data from {Path}", path);
         }
     }
 

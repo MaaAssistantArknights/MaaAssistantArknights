@@ -12,6 +12,7 @@
 // </copyright>
 
 using System.Threading.Tasks;
+using MaaWpfGui.Services.Notification;
 
 namespace MaaWpfGui.Services.ExternalNotification;
 
@@ -24,4 +25,13 @@ public interface IExternalNotificationProvider
     /// <param name="content">The content of the notification</param>
     /// <returns>True for success, False for fail</returns>
     public Task<bool> SendAsync(string title, string content);
+
+    /// <summary>
+    ///     Send notification
+    /// </summary>
+    /// <param name="title">The title of the notification</param>
+    /// <param name="content">The content of the notification</param>
+    /// <param name="kind">The kind of the notification, when the producer provides one</param>
+    /// <returns>True for success, False for fail</returns>
+    public Task<bool> SendAsync(string title, string content, NotificationKind? kind) => SendAsync(title, content);
 }

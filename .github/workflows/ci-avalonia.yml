@@ -43,10 +43,14 @@ jobs:
         shell: bash
         run: bash ./.github/scripts/sync-optional-submodules.sh --init --depth 1 src/MAAUnified
 
+      - name: Use the MAAUnified SDK pin from the repository root
+        shell: bash
+        run: cp src/MAAUnified/global.json global.json
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          global-json-file: global.json
 
       - name: Restore tests
         run: dotnet restore src/MAAUnified/Tests/MAAUnified.Tests.csproj

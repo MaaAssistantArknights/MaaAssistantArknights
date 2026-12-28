@@ -70,6 +70,7 @@ enum class SubRole
     Sniper_Hunter,            // 猎手; 攻击消耗子弹, 攻击力提升至120%, 莱伊, 冰酿
     Sniper_LoopShooter,       // 回环射手; 持有回旋投射物时才能攻击, 娜仁图亚, 水灯心
     Sniper_SkyBreaker,        // 裂空炮手; 起飞后只攻击空中敌人, 天空盒
+    Sniper_MechRifleman,      // 阵地射手; 部署射击机关并以其攻击范围攻击, 罗兰
 
     Caster_CoreCaster,        // 中坚术师; 攻击造成法术伤害, 艾雅法拉, 刻俄柏
     Caster_SplashCaster,      // 扩散术师; 攻击造成群体法术伤害, 夕, 莫斯提马

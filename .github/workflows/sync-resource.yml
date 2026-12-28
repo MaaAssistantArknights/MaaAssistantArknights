@@ -8,6 +8,19 @@ on:
       - ".github/workflows/sync-resource.yml"
       - "resource/**"
   workflow_dispatch:
+    inputs:
+      bump_version:
+        description: "Bump resource/version.json last_updated"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.ref == 'refs/heads/dev-v2' && github.workflow || format('{0}-invalid-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   sync-resource:
@@ -16,37 +29,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Verify target ref
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/dev-v2" ]; then
+              echo "Resource Sync must run on refs/heads/dev-v2 (got $GITHUB_REF)" >&2
+              exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           show-progress: false
-
-      - name: Configure git
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git show -s
-
-      # 国服与各外服 tasks/hotfix 下的数据体随资源更新分发，但客户端按 version.json 的 last_updated 判断有无更新；
-      # 这些目录变化时先把主仓库 version.json bump 并 push 回 dev-v2，再继续下方的正常同步。
-      # bump commit 由 GITHUB_TOKEN push，不会再触发本工作流（GitHub 防循环规则），第二跳不存在
-      - name: Bump resource version on hotfix changes
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          changed=""
-          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
-              git fetch origin "$BEFORE" --depth=1 --no-tags || true
-              changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- resource/tasks/hotfix/ ":(glob)resource/global/*/resource/tasks/hotfix/**" || true)
-          fi
-          if [ -n "$changed" ]; then
-              ts=$(date -u '+%Y-%m-%d %H:%M:%S.000')
-              jq --indent 4 --arg ts "$ts" '.last_updated = $ts' resource/version.json > resource/version.tmp.json
-              mv resource/version.tmp.json resource/version.json
-              git add resource/version.json
-              git commit -m "chore: bump resource version"
-              git push
-          fi
 
       - name: Checkout MaaResource
         uses: actions/checkout@v7
@@ -56,18 +49,150 @@ jobs:
           ssh-key: ${{secrets.MAA_RESOURCE_DEPLOY}}
           path: MaaResource
 
-      - name: Update MaaResource
+      - name: Configure git
         run: |
-          export commit_msg=$(git show -s --format=%s)
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+
+      # 国服与各外服 tasks/hotfix 下的数据体随资源更新分发，但客户端按 version.json 的 last_updated 判断有无更新；
+      # 直接比对最新 dev-v2 与 MaaResource 对应 hotfix 目录的实际内容差异，避免并发排队取消、force push 或重跑导致的漏检与重复 bump。
+      # bump commit 由 GITHUB_TOKEN push，不会再触发本工作流（GitHub 防循环规则），第二跳不存在；
+      # 每次同步前拉取远端最新 dev-v2 并在推送冲突时重试，避免合并间隙有新提交导致 non-fast-forward 或旧 run 倒退覆盖 MaaResource。
+      - name: Bump resource version on hotfix changes
+        id: bump
+        env:
+          BUMP_VERSION: ${{ inputs.bump_version }}
+          TARGET_BRANCH: dev-v2
+        run: |
+          has_hotfix_changes() {
+              local rel src dst
+              local -A hotfix_dirs=()
+
+              if [ -d "resource/tasks/hotfix" ] || [ -d "MaaResource/resource/tasks/hotfix" ]; then
+                  hotfix_dirs["tasks/hotfix"]=1
+              fi
+
+              shopt -s nullglob
+              for dir in resource/global/*/resource/tasks/hotfix MaaResource/resource/global/*/resource/tasks/hotfix; do
+                  rel="${dir#MaaResource/}"
+                  rel="${rel#resource/}"
+                  hotfix_dirs["$rel"]=1
+              done
+              shopt -u nullglob
+
+              for rel in "${!hotfix_dirs[@]}"; do
+                  src="resource/$rel"
+                  dst="MaaResource/resource/$rel"
+                  if [ -d "$src" ] && [ -d "$dst" ]; then
+                      if ! diff -qr "$src" "$dst" >/dev/null; then
+                          return 0
+                      fi
+                  elif [ -d "$src" ] || [ -d "$dst" ]; then
+                      return 0
+                  fi
+              done
+              return 1
+          }
+
+          pushed=false
+          for attempt in 1 2 3; do
+              git fetch origin "refs/heads/$TARGET_BRANCH" --depth=1 --no-tags
+              git checkout -f -B "$TARGET_BRANCH" FETCH_HEAD
+              git show -s
+
+              if ! has_hotfix_changes && [ "$BUMP_VERSION" != "true" ]; then
+                  pushed=true
+                  break
+              fi
+
+              old_ts=$(jq -r '.last_updated // ""' resource/version.json)
+              maa_ts=$(jq -r '.last_updated // ""' MaaResource/resource/version.json 2>/dev/null || true)
+              next_epoch=$(date -u +%s)
+              for existing_ts in "$old_ts" "$maa_ts"; do
+                  if [ -n "$existing_ts" ] && existing_epoch=$(date -u -d "${existing_ts%.*}" +%s 2>/dev/null); then
+                      if [ "$existing_epoch" -ge "$next_epoch" ]; then
+                          next_epoch=$((existing_epoch + 1))
+                      fi
+                  fi
+              done
+              ts=$(date -u -d "@$next_epoch" '+%Y-%m-%d %H:%M:%S.000')
+              jq --indent 4 --arg ts "$ts" '.last_updated = $ts' resource/version.json > resource/version.tmp.json
+              mv resource/version.tmp.json resource/version.json
+              git add resource/version.json
+              if git diff --cached --quiet; then
+                  echo "resource/version.json was not updated (last_updated=$ts)" >&2
+                  exit 1
+              fi
+
+              git commit -m "chore: bump resource version"
+              if git push origin "HEAD:refs/heads/$TARGET_BRANCH"; then
+                  pushed=true
+                  break
+              fi
+
+              if [ "$attempt" -lt 3 ]; then
+                  echo "Push rejected on attempt $attempt, retrying..."
+                  sleep 2
+              fi
+          done
+
+          if [ "$pushed" != "true" ]; then
+              echo "Failed to push bumped resource/version.json after 3 attempts" >&2
+              exit 1
+          fi
+
+          commit_msg=$(git show -s --format=%s)
+          if [ -z "$commit_msg" ]; then
+              commit_msg="chore: sync resource"
+          fi
+          delimiter="__MAA_COMMIT_MSG_$(date -u +%s)_${RANDOM}__"
+          {
+              printf 'commit_msg<<%s\n' "$delimiter"
+              printf '%s\n' "$commit_msg"
+              printf '%s\n' "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Update MaaResource
+        env:
+          COMMIT_MSG: ${{ steps.bump.outputs.commit_msg }}
+        run: |
           cd MaaResource
-          shopt -s extglob
+          target_branch=$(git symbolic-ref --short HEAD)
+          pushed=false
+          for attempt in 1 2 3; do
+              if [ "$attempt" -gt 1 ]; then
+                  git fetch origin "refs/heads/$target_branch" --depth=1 --no-tags
+                  git reset --hard FETCH_HEAD
+              fi
 
-          cd resource
-          rm -rf !(".gitignore")
-          cp -rf ../../resource/* .
-          cd ..
+              mkdir -p resource
+              (
+                  cd resource
+                  find . -mindepth 1 -maxdepth 1 ! -name '.gitignore' -exec rm -rf -- {} +
+                  find ../../resource -mindepth 1 -maxdepth 1 ! -name '.gitignore' -exec cp -rf -t . -- {} +
+              )
 
-          git add .
-          git status
-          git commit -m "$commit_msg" || exit 0
-          git push
+              git add -A
+              git status
+              if git diff --cached --quiet; then
+                  echo "No changes to sync to MaaResource"
+                  pushed=true
+                  break
+              fi
+
+              git commit -m "$COMMIT_MSG"
+              if git push origin "HEAD:refs/heads/$target_branch"; then
+                  pushed=true
+                  break
+              fi
+
+              if [ "$attempt" -lt 3 ]; then
+                  echo "MaaResource push rejected on attempt $attempt, retrying..."
+                  sleep 2
+              fi
+          done
+
+          if [ "$pushed" != "true" ]; then
+              echo "Failed to push synced resources to MaaResource after 3 attempts" >&2
+              exit 1
+          fi

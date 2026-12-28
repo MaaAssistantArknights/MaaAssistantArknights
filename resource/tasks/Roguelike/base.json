@@ -38,6 +38,10 @@
         "text": ["选择助战"],
         "roi": [1011, 9, 177, 47]
     },
+    "RoguelikeControlTaskPlugin-Error": {
+        "Doc": "本任务注册了插件 RoguelikeControlTaskPlugin，执行后使任务链报错结束",
+        "algorithm": "JustReturn"
+    },
     "RoguelikeControlTaskPlugin-ExitThenStop": {
         "Doc": "本任务注册了插件 RoguelikeControlTaskPlugin",
         "algorithm": "JustReturn"
@@ -851,7 +855,8 @@
         "algorithm": "JustReturn",
         "postDelay": 5000,
         "maxTimes": 5,
-        "next": ["Roguelike@InBattleFlag#next"]
+        "next": ["Roguelike@InBattleFlag#next"],
+        "exceededNext": ["RoguelikeControlTaskPlugin-Error"]
     },
     "Roguelike@InitialDrop": {
         "Doc": "base_task",
@@ -935,7 +940,8 @@
         "template": "Roguelike@MonthlySquad.png",
         "action": "ClickSelf",
         "roi": [520, 630, 270, 85],
-        "maskRange": [1, 255]
+        "maskRange": [1, 255],
+        "postDelay": 800
     },
     "Roguelike@MonthlySquadComms": {
         "Doc": "base_task 月度小队通信",
@@ -1059,7 +1065,8 @@
         "Doc": "本任务注册了插件 RoguelikeFormationTaskPlugin",
         "action": "ClickSelf",
         "roi": [817, 0, 402, 146],
-        "next": ["Roguelike@FormationConfirm"],
+        "next_Doc": "点击未生效、面板没打开时，重新识别并点击快捷编队",
+        "next": ["Roguelike@FormationConfirm", "Roguelike@QuickFormation"],
         "preDelay": 100,
         "postDelay": 2000
     },
@@ -1312,6 +1319,7 @@
             ["祠堂(口)?", "祠堂口"],
             ["见字祠立于际山之", "祠堂口"],
             [".*地有声", "掷地有声"],
+            ["^(蕴”?)?而生$", "应“蕴”而生"],
             ["入暂.*", "入暂亭"],
             [".*海的遗产", "大海的遗产"],
             ["狗眼婆.*", "狗眼婆娑"],
@@ -1678,7 +1686,8 @@
         "algorithm": "JustReturn",
         "postDelay": 5000,
         "maxTimes": 20,
-        "next": ["Roguelike@StartAction#next"]
+        "next": ["Roguelike@StartAction#next"],
+        "exceededNext": ["RoguelikeControlTaskPlugin-Error"]
     },
     "Roguelike@StartExplore": {
         "Doc": "base_task",
@@ -1762,6 +1771,10 @@
     "Roguelike@StrategyChange": {
         "Doc": "RoguelikeStrategyChangeTaskPlugin",
         "baseTask": "Roguelike@StrategyChange_default"
+    },
+    "Roguelike@StrategyChange_ReachThirdFloor": {
+        "baseTask": "Roguelike@StrategyChange_default",
+        "text": ["_default", "_restart"]
     },
     "Roguelike@StrategyChange_default": {
         "algorithm": "OcrDetect",

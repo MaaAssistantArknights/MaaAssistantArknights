@@ -1,0 +1,26 @@
+{
+    "DS-OpenOpt": {
+        "algorithm": "JustReturn",
+        "next": ["DS-OpenOcr", "DS-Open"]
+    },
+    "DS-Open": {
+        "baseTask": "SS-Open",
+        "postDelay": 5000,
+        "template": ["StageSideStory.png", "StageActivity.png"],
+        "next": ["DSChapterToDS"]
+    },
+    "DS-OpenOcr": {
+        "baseTask": "SS-OpenOcr",
+        "text": ["星星不愿入睡", "嬉闹惊梦"],
+        "postDelay": 5000,
+        "next": ["DSChapterToDS"]
+    },
+    "DSChapterToDS": {
+        "algorithm": "OcrDetect",
+        "action": "ClickSelf",
+        "text": ["美梦时间"],
+        "roi": [1000, 630, 115, 45],
+        "postDelay": 2000,
+        "next": ["#self", "Stop"]
+    }
+}

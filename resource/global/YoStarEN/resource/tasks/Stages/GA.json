@@ -1,6 +1,6 @@
 {
-    "GA-Open": {
-        "text": ["Event <Guide Ahead", "Rerun> is now", "open"]
+    "GA-OpenOcr": {
+        "text": ["Guide Ahead"]
     },
     "GAChapterToGA": {
         "text": ["SUMMIT", "OF", "NATIONS"]

@@ -6,10 +6,6 @@
         "algorithm": "JustReturn",
         "baseTask": "#none"
     },
-    "FightSeries-OldMethodFlag": {
-        "algorithm": "JustReturn",
-        "doc": "whether to use old series method"
-    },
     "ClickChapter1": {
         "text": ["覚醒"]
     },
@@ -75,27 +71,6 @@
     },
     "AnnihilationSwitchButton": {
         "text": ["切替"]
-    },
-    "FightSeries-Opened": {
-        "maskRange": [1, 255],
-        "templThreshold": 0.9,
-        "template": "FightSeries-Indicator.png",
-        "roi": [940, 190, 80, 380],
-        "method": "Ccoeff"
-    },
-    "FightSeries-Close": {
-        "baseTask": "FightSeries-Icon",
-        "template": "FightSeries-Icon.png",
-        "action": "ClickSelf",
-        "next": ["FightSeries-CloseList"]
-    },
-    "FightSeries-List-Multiply": {
-        "Doc": "代理倍率列表每个选项的乘号, rectMove到次数, 灰度低于150为碎石才能打",
-        "action": "ClickRect",
-        "roi": [970, 200, 40, 360],
-        "rectMove": [25, 10, 20, 25],
-        "specificRect": [0, 0, 55, 40],
-        "specialParams": [150]
     },
     "StartButton1": {
         "ocrReplace": [["行重動", "行動"]],
@@ -198,6 +173,7 @@
     },
     "RecruitTags": {
         "ocrReplace": [
+            ["擊", "撃"],
             ["上級エ(リ|火).*", "上級エリート"],
             ["^エリ.*", "エリート"],
             ["前衛.*イ.*", "前衛タイプ"],
@@ -253,7 +229,7 @@
         "text": ["COST"]
     },
     "BattleQuickFormationOCR": {
-        "specialParams": [160, 4, 0, 0, 3, 13]
+        "specialParams": [160, 4, 0, 0, 3, 14]
     },
     "BattleStartPre": {
         "ocrReplace": [["算.*", ""]],
@@ -267,11 +243,11 @@
     },
     "BattleOperName": {
         "roi": [5, 177, 280, 37],
-        "specialParams": [160, 4, 0, 0, 0, 13]
+        "specialParams": [160, 4, 0, 0, 0, 14]
     },
     "SSSBattleOperName": {
         "roi": [0, 105, 300, 31],
-        "specialParams": [160, 4, 0, 0, 0, 13]
+        "specialParams": [160, 4, 0, 0, 0, 14]
     },
     "DepotMaterialTab": {
         "Doc": "This task should be removed when updating the Depot UI. da5ccfe4edcc3fae14d8a91ec2e19ea6b8241bf2",

@@ -63,32 +63,49 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     }
 
     public FightTaskUserControlModel()
+        : this(attachGlobalEvents: true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="FightTaskUserControlModel"/> class.
+    /// </summary>
+    /// <param name="attachGlobalEvents">是否订阅全局事件（core 任务回调、仓库识别、语言切换）。
+    /// 默认单例构造传 true；短生命周期派生 Model（如教程沙盒）传 false 以隔离真实任务事件与静态引用。</param>
+    protected FightTaskUserControlModel(bool attachGlobalEvents)
+        : base(attachGlobalEvents)
     {
         _runningState = RunningState.Instance;
-        _runningState.StateChanged += OnRunningStateChanged;
-        Instances.AsstProxy.OnTaskStatusChanged += OnTaskStatusChanged;
-        Instances.AsstProxy.AsstSubTaskMsgEvent += ProcSubTaskMsg;
 
-        if (Instances.ToolboxViewModel is { } toolboxViewModel)
+        if (attachGlobalEvents)
         {
-            toolboxViewModel.DepotResult.CollectionChanged += OnDepotResultCollectionChanged;
+            _runningState.StateChanged += OnRunningStateChanged;
+            Instances.AsstProxy.OnTaskStatusChanged += OnTaskStatusChanged;
+            Instances.AsstProxy.AsstSubTaskMsgEvent += ProcSubTaskMsg;
+
+            if (Instances.ToolboxViewModel is { } toolboxViewModel)
+            {
+                toolboxViewModel.DepotResult.CollectionChanged += OnDepotResultCollectionChanged;
+            }
+
+            LocalizationHelper.LanguageChanged += () => {
+                RefreshLocalization();
+                DepotMaintainTaskUserControlModel.Instance.OnLanguageChanged();
+            };
         }
 
         foreach (var i in WeeklyScheduleSource)
         {
             i.PropertyChanged += (_, __) => SaveWeeklySchedule();
         }
-        var item = new StagePlanItem();
-        item.PropertyChanged += (_, __) => SaveStagePlan();
-        StagePlan.Add(item);
-        InitDrops();
 
-        // 本类型为 Instance 单例，构造仅执行一次，订阅后无需取消订阅
-        LocalizationHelper.LanguageChanged += RefreshLocalization;
+        AddStageToPlan();
+        InitDrops(attachGlobalEvents ? ConfigFactory.CurrentConfig.TaskQueue : []);
     }
 
-    private void RefreshLocalization()
+    internal void RefreshLocalization()
     {
+        using var refresh = new UiRefreshingScope(this);
         RebuildDropsList();
         SeriesList.RefreshLocalization();
         AnnihilationModeList.RefreshLocalization();
@@ -144,10 +161,8 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
                 !string.IsNullOrEmpty(completedFight.DropId) &&
                 (completedFight.EnableTimesLimit == false || completedFight.TimesLimit == int.MaxValue))
             {
-                UpdateProvenExhaustedMedicineDays(
-                    completedFight.UseExpiringMedicine ? completedFight.MedicineExpireDays : 0,
-                    completedFight.DropId,
-                    completedFight.DropCount);
+                // 运行中修改的设置会同步给 core，按结束时的配置计算即 core 最后使用的临期药天数
+                UpdateProvenExhaustedMedicineDays(GetMedicineExpireDays(completedFight), completedFight.DropId, completedFight.DropCount);
             }
 
             return;
@@ -225,18 +240,13 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         {
             { "AN", AnnihilationName },
             { "剿灭", AnnihilationName },
-            { "CE", "CE-6" },
-            { "龙门币", "CE-6" },
-            { "LS", "LS-6" },
-            { "经验", "LS-6" },
-            { "狗粮", "LS-6" },
-            { "CA", "CA-5" },
-            { "技能", "CA-5" },
-            { "AP", "AP-5" },
-            { "红票", "AP-5" },
-            { "SK", "SK-5" },
-            { "碳", "SK-5" },
-            { "炭", "SK-5" },
+            { "龙门币", "CE" },
+            { "经验", "LS" },
+            { "狗粮", "LS" },
+            { "技能", "CA" },
+            { "红票", "AP" },
+            { "碳", "SK" },
+            { "炭", "SK" },
         };
 
     /* private readonly StageSourceItem InvalidStage = new() { Display = LocalizationHelper.GetString("InvalidStage"), Value = "__INVALID__", IsOpen = false, IsVisible = false };*/
@@ -247,7 +257,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     [UsedImplicitly]
     public void AddStageToPlan()
     {
-        var item = new StagePlanItem();
+        var item = new StagePlanItem(this);
         item.PropertyChanged += (_, __) => SaveStagePlan();
         StagePlan.Add(item);
     }
@@ -346,14 +356,12 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             bool ret = SetTaskConfig<FightTask>(t => t.IsStageManually == value, t => t.IsStageManually = value);
             if (ret && !value)
             {
-                var stagePlan = GetTaskConfig<FightTask>().StagePlan;
+                var stageList = Instances.StageManager.GetStageList().ToList();
+                var stagePlan = GetTaskConfig<FightTask>().StagePlan.ToList();
                 for (int i = 0; i < stagePlan.Count; i++)
                 {
-                    var stage = stagePlan[i];
-                    if (!Instances.StageManager.GetStageList().Any(p => p.Value == stage))
-                    {
-                        stagePlan[i] = string.Empty;
-                    }
+                    var normalized = Instances.StageManager.NormalizeStage(stagePlan[i]);
+                    stagePlan[i] = stageList.Any(p => p.Value == normalized) ? normalized : string.Empty;
                 }
                 SetTaskConfig<FightTask>(t => t.StagePlan.SequenceEqual(stagePlan), t => t.StagePlan = stagePlan);
                 RefreshCurrentStagePlan();
@@ -553,7 +561,8 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     {
         get => GetTaskConfig<FightTask>().IsInventoryTarget;
         set {
-            if (!_runningState.Idle)
+            // 走 IsQueueIdle 而非直读 RunningState：沙盒覆写恒空闲，主窗口挂机时沙盒内仍可切换模式
+            if (!IsQueueIdle)
             {
                 return;
             }
@@ -568,7 +577,8 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
     }
 
-    public bool IsSpecifiedInventoryLocked => UseInventoryTarget && !_runningState.Idle;
+    [PropertyDependsOn(nameof(IsQueueIdle))]
+    public bool IsSpecifiedInventoryLocked => UseInventoryTarget && !IsQueueIdle;
 
     public bool UseDropQuantityMode
     {
@@ -605,8 +615,10 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     /// <summary>
     /// 获取当前选中作战任务绑定的第一个 core task id。
+    /// 短生命周期派生 Model（如教程沙盒）可覆写返回 null，使库存显示不命中真实任务的运行时库存缓存，恒走快照数据源。
     /// </summary>
-    private static int? GetCurrentFightTaskId()
+    /// <returns>绑定的第一个 core task id；当前任务非作战任务或未绑定 core 任务时为 null。</returns>
+    protected virtual int? GetCurrentFightTaskId()
     {
         if (TaskSettingVisibilityInfo.CurrentTask is not FightTask fight)
         {
@@ -675,6 +687,17 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     }
 
     /// <summary>
+    /// 获取仓库库存快照（物品 ID 到数量的映射），供目标库存模式的界面显示（当前库存、实际刷取数量）。
+    /// 默认读全局仓库识别缓存；短生命周期派生 Model（如教程沙盒）可覆写指向伪造库存，隔离真实账号仓库数据。
+    /// 任务执行链路（append 序列化的运行时捕获、开始时缺口重算、临期药耗尽证明）不经本方法，恒读真实识别数据。
+    /// </summary>
+    /// <returns>itemId 到数量的映射；没有任何库存数据时为 null。</returns>
+    protected virtual Dictionary<string, int>? GetDepotSnapshot()
+    {
+        return Instances.ToolboxViewModel?.GetDepotSnapshot();
+    }
+
+    /// <summary>
     /// 获取指定掉落目标显示的库存数量。任务开始后，该显示值会被冻结。
     /// </summary>
     private int? GetSpecifiedDropsInventoryCount(FightTask fight, int? taskId = null)
@@ -689,7 +712,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             return runtimeState.StartInventory;
         }
 
-        var currentInventoryCounts = Instances.ToolboxViewModel?.GetDepotSnapshot();
+        var currentInventoryCounts = GetDepotSnapshot();
         if (currentInventoryCounts == null)
         {
             return null;
@@ -792,8 +815,11 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         "30165", // 重相位对映体
     ];
 
-    private void InitDrops()
+    private void InitDrops(IEnumerable<BaseTask> taskQueue)
     {
+        var taskList = taskQueue as IReadOnlyCollection<BaseTask> ?? taskQueue.ToList();
+        var fightTasks = taskList.OfType<FightTask>();
+
         AllDrops.Add(new() { Display = LocalizationHelper.GetString("Common.NotSelected"), Value = string.Empty });
         foreach (var (val, value) in ItemListHelper.ArkItems)
         {
@@ -814,6 +840,45 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
 
         AllDrops.Sort((a, b) => string.Compare(a.Value, b.Value, StringComparison.Ordinal));
+
+        // 物品表为空（如资源文件缺失或解析失败）时只更新空选项文案，并为已配置的非空 DropId 补齐占位项，
+        // 避免冷启动或热切换期间开合下拉框时误清空用户配置
+        if (ItemListHelper.ArkItems.Count == 0)
+        {
+            var notSelectedDisplay = AllDrops[0].Display;
+            if (DropsList.Count == 0)
+            {
+                DropsList.Add(AllDrops[0]);
+            }
+            else if (DropsList.FirstOrDefault(i => string.IsNullOrEmpty(i.Value)) is { } emptyItem)
+            {
+                emptyItem.Display = notSelectedDisplay;
+            }
+
+            var existingDrops = DropsList.ToDictionary(i => i.Value, i => i.Display);
+            var configuredDropIds = fightTasks
+                .Select(t => t.DropId)
+                .Concat(taskList.OfType<DepotMaintainTask>().SelectMany(t => t.PlanList).Select(p => p.DropId))
+                .Where(id => !string.IsNullOrEmpty(id))
+                .Distinct();
+
+            foreach (var dropId in configuredDropIds)
+            {
+                if (!existingDrops.TryGetValue(dropId, out var display))
+                {
+                    display = dropId;
+                    existingDrops[dropId] = display;
+                    DropsList.Add(new() { Display = display, Value = dropId });
+                }
+
+                if (AllDrops.All(i => i.Value != dropId))
+                {
+                    AllDrops.Add(new() { Display = display, Value = dropId });
+                }
+            }
+
+            return;
+        }
 
         // 原地更新 DropsList：只更新 Display 不增删项，避免 ComboBox SelectedValue 丢失
         // 首次构建时 DropsList 为空，需要完整 Add；后续语言切换时只更新 Display
@@ -853,9 +918,9 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             }
         }
 
-        foreach (var task in ConfigFactory.CurrentConfig.TaskQueue.OfType<FightTask>())
+        foreach (var task in fightTasks)
         {
-            if (AllDrops.FirstOrDefault(i => i.Value == task.DropId) is not { } item)
+            if (task.DropId is null || !allDropsDict.ContainsKey(task.DropId))
             {
                 task.DropId = string.Empty;
             }
@@ -873,10 +938,10 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     private void RebuildDropsList()
     {
         // 提前记录当前选中的掉落 ID，避免重建后丢失
-        var savedDropId = GetTaskConfig<FightTask>().DropId;
+        var savedDropId = GetCurrentTaskConfigOrNull<FightTask>()?.DropId;
         ItemListHelper.Reload();
         AllDrops.Clear();
-        InitDrops();
+        InitDrops(TaskConfigQueue);
 
         // 恢复选中状态
         if (!string.IsNullOrEmpty(savedDropId) && AllDrops.Any(i => i.Value == savedDropId))
@@ -885,9 +950,6 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
 
         RefreshDropName();
-
-        // 通知 DepotMaintain 刷新各 plan 的 DropName
-        DepotMaintainTaskUserControlModel.Instance.OnLanguageChanged();
     }
 
     /// <summary>
@@ -1043,7 +1105,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
                 var list = StagePlan;
                 if (list.Count == 0)
                 {
-                    var item = new StagePlanItem();
+                    var item = new StagePlanItem(this);
                     item.PropertyChanged += (_, __) => SaveStagePlan();
                     StagePlan.Add(item);
                 }
@@ -1170,7 +1232,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     public ObservableCollection<WeeklyScheduleItem> WeeklyScheduleSource { get; set; } = [.. Enum.GetValues<DayOfWeek>().Select(i => new WeeklyScheduleItem(i))];
 
-    private static string ToUpperAndCheckStage(string value)
+    private string ToUpperAndCheckStage(string value)
     {
         if (string.IsNullOrEmpty(value))
         {
@@ -1183,14 +1245,16 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             return stage;
         }
 
-        if (Instance.StageListSource == null)
+        foreach (var item in StageListSource)
         {
-            return value;
-        }
+            // 仅与 item.Value 大小写不同时保留原始输入，避免 TextBox 回写导致光标归零（如逐字键入 ce-4）；
+            // 大小写规范化统一交由 StageManager.GetStageInfo / NormalizeStage 处理
+            if (value.Equals(item.Value, StringComparison.OrdinalIgnoreCase))
+            {
+                return value;
+            }
 
-        foreach (var item in Instance.StageListSource)
-        {
-            if (upperValue.Equals(item.Value, StringComparison.CurrentCultureIgnoreCase) || upperValue.Equals(item.Display, StringComparison.CurrentCultureIgnoreCase))
+            if (upperValue.Equals(item.Display, StringComparison.CurrentCultureIgnoreCase))
             {
                 return item.Value;
             }
@@ -1207,9 +1271,9 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     }
 
     /// <summary>
-    /// 战斗任务正常结束但未达库存目标时，记录其临期药窗口为已耗尽。
-    /// 无次数上限的任务未达标即结束只可能是理智不足，且结束前已尝试用尽窗口内的临期药；
-    /// 运行内药剂库存只减不增，故窗口取历史最大值，供后续任务判定是否可跳过。
+    /// 战斗任务正常结束但未达库存目标时，记录其临期药天数内的理智药已吃完。
+    /// 无次数上限的任务未达标即结束只可能是理智不足，且结束前已尝试吃完该天数内过期的理智药；
+    /// 运行内药剂库存只减不增，故取历史最大值，供后续任务判定是否可跳过。
     /// </summary>
     /// <param name="expireDays">该任务的临期药天数（未启用传 0，无证明力）。</param>
     /// <param name="dropId">指定掉落材料 ID。</param>
@@ -1239,7 +1303,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     /// <summary>
     /// 任务开始时用最新库存重算指定掉落材料的缺口：达标则 times=0 跳过整个任务（核心侧不进终端不导航）；
-    /// 否则更新 drops，并在理智不足且无药剂/源石预算、临期药窗口已证明耗尽（或未启用）时同样 times=0 跳过。
+    /// 否则更新 drops，并在理智不足且无药剂/源石预算、本任务可吃的临期药已被证明吃完（或未启用）时同样 times=0 跳过。
     /// 库存数据为空（从未成功识别过库存）时同样 times=0 跳过并记录警告，按 0 计缺口会把目标量全额下发。
     /// 供理智作战和库存保持任务统一调用。
     /// </summary>
@@ -1293,7 +1357,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             _logger.Information("FightTask {taskId} ({label}) re-calculated: {dropName} need {need} (current {current} / target {target})",
                 taskId, logLabel, dropName, need, currentCount, dropCount);
 
-            // 理智不足且无药剂/源石预算、临期药窗口已证明耗尽（或未启用）时，跳过整个任务，不再导航进图查看
+            // 理智不足且无药剂/源石预算、本任务可吃的临期药已被证明吃完（或未启用）时，跳过整个任务，不再导航进图查看
             if (task.Medicine <= 0 && task.Stone <= 0 &&
                 (task.MedicineExpireDays <= 0 || task.MedicineExpireDays <= ProvenExhaustedMedicineDays) &&
                 SanityReport is { } sanity)
@@ -1328,7 +1392,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     /// <summary>
     /// 按理智作战配置构建核心 Fight 任务参数，append 序列化与任务开始时的重算共用，保证两处参数一致。
-    /// 含活动临期药窗口扩展（把窗口拉长到本周结束）与剿灭自定义关卡替换；次数上限由调用方决定，掉落目标由调用方追加。
+    /// 含活动临期药天数扩展（延长到本周结束）与剿灭自定义关卡替换；次数上限由调用方决定，掉落目标由调用方追加。
     /// </summary>
     /// <param name="fight">理智作战任务配置。</param>
     /// <param name="stage">已解析的关卡。</param>
@@ -1336,28 +1400,13 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     /// <returns>核心 Fight 任务参数。</returns>
     private static AsstFightTask BuildAsstFightTask(FightTask fight, string stage, int maxTimes)
     {
-        var time = DateTimeOffset.Now;
-        var activityExpireIn2Days = false;
-        var activityList = Instances.StageManager.ActivityList
-            .Where(ss => ss.Value.Info.StartTimeUtc <= time && time <= ss.Value.Info.ExpireTimeUtc);
-        if (activityList.Any())
-        {
-            var activity = activityList.First();
-            activityExpireIn2Days = (activity.Value.Info.ExpireTimeUtc - time).Days < 2;
-        }
-
-        var expireDays = fight.UseExpiringMedicine ? fight.MedicineExpireDays : 0;
-        var yjTime = DateTimeOffset.Now.ToYjDateTime().ToLocalTime();
-        var daysUntilEndOfWeek = ((7 - (int)yjTime.DayOfWeek + 7) % 7) + 1; // 距离本周结束的天数, 用鹰历计算
-        var activityExpireDays = activityExpireIn2Days && fight.UseExpireMedicineForActivity ? daysUntilEndOfWeek : 0;
-
         var task = new AsstFightTask() {
-            Stage = stage,
+            Stage = Instances.StageManager.NormalizeStage(stage),
             Medicine = fight.UseMedicine != false ? fight.MedicineCount : 0,
             Stone = fight.UseStone != false ? fight.StoneCount : 0,
             Series = fight.Series,
             MaxTimes = maxTimes,
-            MedicineExpireDays = Math.Max(expireDays, activityExpireDays),
+            MedicineExpireDays = GetMedicineExpireDays(fight),
             IsDrGrandet = fight.IsDrGrandet,
             ReportToPenguin = SettingsViewModel.ThirdPartyServiceSettings.EnablePenguin,
             ReportToYituliu = SettingsViewModel.ThirdPartyServiceSettings.EnableYituliu,
@@ -1372,6 +1421,36 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
 
         return task;
+    }
+
+    /// <summary>
+    /// 计算理智作战下发的临期药天数，取 ｢无限吃 N 天内过期的理智药｣ 与活动临期药天数的较大值。
+    /// </summary>
+    /// <param name="fight">理智作战任务配置。</param>
+    /// <returns>临期药天数，均未启用时为 0。</returns>
+    public static int GetMedicineExpireDays(FightTask fight)
+    {
+        return Math.Max(
+            fight.UseExpiringMedicine ? fight.MedicineExpireDays : 0,
+            fight.UseExpireMedicineForActivity ? GetActivityExpireMedicineDays() : 0);
+    }
+
+    /// <summary>
+    /// 计算 ｢活动结束前 48H 吃当周过期理智药｣ 的临期药天数。当前活动剩余不足 2 天时为距本周结束的天数（鹰历），否则为 0。
+    /// </summary>
+    /// <returns>临期药天数。</returns>
+    public static int GetActivityExpireMedicineDays()
+    {
+        var time = DateTimeOffset.Now;
+        var activityList = Instances.StageManager.ActivityList
+            .Where(ss => ss.Value.Info.StartTimeUtc <= time && time <= ss.Value.Info.ExpireTimeUtc);
+        if (!activityList.Any() || (activityList.First().Value.Info.ExpireTimeUtc - time).Days >= 2)
+        {
+            return 0;
+        }
+
+        var yjTime = time.ToYjDateTime().ToLocalTime();
+        return ((7 - (int)yjTime.DayOfWeek + 7) % 7) + 1; // 距离本周结束的天数, 用鹰历计算
     }
 
     /// <summary>
@@ -1394,7 +1473,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         {
             return;
         }
-        using var refresh = new UiRefreshingScope();
+        using var refresh = new UiRefreshingScope(this);
         if (!UseAlternateStage && fight.StagePlan.Count == 0)
         {
             fight.StagePlan.Add(string.Empty);
@@ -1407,7 +1486,11 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         Refresh();
     }
 
-    private bool? SetFightParams()
+    /// <summary>
+    /// 任务参数变化后按当前任务重新序列化并下发 core。子类可覆写拦截（如教程沙盒不向 core 下发）。
+    /// </summary>
+    /// <returns>序列化结果，未触发时为 null。</returns>
+    protected virtual bool? SetFightParams()
     {
         if (IsRefreshingUI || TaskSettingVisibilityInfo.CurrentTask is not FightTask fight)
         {
@@ -1442,22 +1525,8 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             using var log = new LogScope(_logger);
             var stageList = Instances.StageManager.GetStageList();
             await TaskQueueViewModel.TaskQueueSerializingLock.WaitAsync();
-            var time = DateTimeOffset.Now;
-            var activityList = Instances.StageManager.ActivityList.Where(ss => ss.Value.Info.StartTimeUtc <= time && time <= ss.Value.Info.ExpireTimeUtc);
-            if (activityList.Any())
-            {
-                var activity = activityList.First();
-                var timeLeft = activity.Value.Info.ExpireTimeUtc - time;
-                var day = timeLeft.Days > 0 ? $"{timeLeft.Days}+" : LocalizationHelper.GetString("TaskQueue.Stage.Label.LessThanOneDay");
-                ActivityExpireIn2Days = timeLeft.Days < 2;
-                ActivityInfo = $"｢{activity.Value.Info.StageName}｣ {LocalizationHelper.GetString("TaskQueue.Stage.Label.DaysLeftOpen")}{day}";
-            }
-            else
-            {
-                ActivityInfo = LocalizationHelper.GetString("TaskQueue.Fight.NoActivity");
-                ActivityExpireIn2Days = false;
-            }
-            using (var refresh = new UiRefreshingScope())
+            RefreshActivityInfo();
+            using (var refresh = new UiRefreshingScope(this))
             {
                 RefreshStageList();
                 foreach (var task in ConfigFactory.CurrentConfig.TaskQueue.OfType<FightTask>().Where(i => !i.IsStageManually))
@@ -1498,9 +1567,32 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         });
     }
 
+    /// <summary>
+    /// 按当前时间从全局活动表刷新理智面板的活动信息行（活动名与剩余天数，无进行中活动时回落到暂无活动文案）。
+    /// 数据源为全局共享只读活动表，不触碰任务队列，教程沙盒 Model 也可在构造时直接调用。
+    /// </summary>
+    protected void RefreshActivityInfo()
+    {
+        var time = DateTimeOffset.Now;
+        var activityList = Instances.StageManager.ActivityList.Where(ss => ss.Value.Info.StartTimeUtc <= time && time <= ss.Value.Info.ExpireTimeUtc);
+        if (activityList.Any())
+        {
+            var activity = activityList.First();
+            var timeLeft = activity.Value.Info.ExpireTimeUtc - time;
+            var day = timeLeft.Days > 0 ? $"{timeLeft.Days}+" : LocalizationHelper.GetString("TaskQueue.Stage.Label.LessThanOneDay");
+            ActivityExpireIn2Days = timeLeft.Days < 2;
+            ActivityInfo = $"｢{activity.Value.Info.StageName}｣ {LocalizationHelper.GetString("TaskQueue.Stage.Label.DaysLeftOpen")}{day}";
+        }
+        else
+        {
+            ActivityInfo = LocalizationHelper.GetString("TaskQueue.Fight.NoActivity");
+            ActivityExpireIn2Days = false;
+        }
+    }
+
     private void RefreshStageList()
     {
-        if (TaskSettingVisibilityInfo.CurrentTask is not FightTask current)
+        if (GetCurrentTaskConfigOrNull<FightTask>() is not { } current)
         {
             return;
         }
@@ -1532,12 +1624,13 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
     private void RefreshCurrentStagePlan()
     {
-        if (TaskSettingVisibilityInfo.CurrentTask is not FightTask current)
+        if (GetCurrentTaskConfigOrNull<FightTask>() is not { } current)
         {
             return;
         }
+
         var plan = current.StagePlan.ToList();
-        var list = plan.Select((i, index) => new StagePlanItem(i)).ToList();
+        var list = plan.Select(i => new StagePlanItem(this, i)).ToList();
         foreach (var item in list)
         {
             item.PropertyChanged += (_, __) => SaveStagePlan();
@@ -1579,6 +1672,11 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         if (AllDrops.FirstOrDefault(i => i.Value == id) is { } item)
         {
             DropsItemName = item.Display;
+        }
+        else if (ItemListHelper.ArkItems.Count == 0 && !string.IsNullOrEmpty(id))
+        {
+            // 物品表为空时保留既有 DropId，避免资源异常或临时加载失败清空用户配置
+            DropsItemName = DropsList.FirstOrDefault(i => i.Value == id)?.Display ?? id;
         }
         else
         {
@@ -1638,20 +1736,16 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         public bool IsOutdated { get; set; } = false;
     }
 
-    public class StagePlanItem(string stage = "") : PropertyChangedBase
+    public class StagePlanItem(FightTaskUserControlModel owner, string stage = "") : PropertyChangedBase
     {
         public string Stage
         {
             get => field;
             set {
                 value ??= string.Empty;
-                if (TaskSettingVisibilityInfo.CurrentTask is FightTask task && task.UseOptionalStage)
+                if (owner.GetCurrentTaskConfigOrNull<FightTask>() is { UseOptionalStage: true })
                 {
-                    // 从后往前删
-                    if (value.Length != 3)
-                    {
-                        value = ToUpperAndCheckStage(value);
-                    }
+                    value = owner.ToUpperAndCheckStage(value);
                 }
 
                 if (!SetAndNotify(ref field, value))
@@ -1659,8 +1753,8 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
                     return;
                 }
 
-                IsOpen = Instances.StageManager.GetStageList().FirstOrDefault(p => p.Value == value)?.IsStageOpen(Instances.TaskQueueViewModel.CurDayOfWeek) ?? true;
-                Instance.SetFightParams();
+                IsOpen = Instances.TaskQueueViewModel.IsStageOpen(value);
+                owner.SetFightParams();
             }
         } = stage;
 
@@ -1794,22 +1888,25 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
     }
 
+    // UI 刷新嵌套深度按实例计数：真实与沙盒实例各自独立，跨实例嵌套刷新时互不影响对方的 IsRefreshingUI 生命周期
+    private int _uiRefreshDepth;
+
     private struct UiRefreshingScope : IDisposable
     {
-        private static int _depth = 0;
+        private readonly FightTaskUserControlModel _owner;
 
-        public UiRefreshingScope()
+        public UiRefreshingScope(FightTaskUserControlModel owner)
         {
-            ++_depth;
-            Instance.IsRefreshingUI = true;
+            _owner = owner;
+            ++_owner._uiRefreshDepth;
+            _owner.IsRefreshingUI = true;
         }
 
         readonly void IDisposable.Dispose()
         {
-            --_depth;
-            if (_depth == 0)
+            if (--_owner._uiRefreshDepth == 0)
             {
-                Instance.IsRefreshingUI = false;
+                _owner.IsRefreshingUI = false;
             }
         }
     }

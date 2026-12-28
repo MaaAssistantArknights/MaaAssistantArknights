@@ -52,7 +52,6 @@ bool BlackFlowMapPerceptionResource::load(
     const std::filesystem::path& path,
     const std::optional<std::filesystem::path>& model_path)
 {
-    LogTraceFunction;
     std::lock_guard lock(m_mutex);
 
     const auto template_manifest_path = path / "templates" / "manifest.json";
@@ -63,11 +62,6 @@ bool BlackFlowMapPerceptionResource::load(
     const bool runtime_manifest_available = std::filesystem::is_regular_file(runtime_manifest_path);
     const bool model_available = model_path.has_value() && std::filesystem::is_regular_file(*model_path);
     if (!template_manifest_available && !edge_config_available && !runtime_manifest_available && !model_available) {
-        Log.trace(
-            __FUNCTION__,
-            "BlackFlow map perception resource layer contains no applicable component",
-            "path",
-            path);
         return true;
     }
 
@@ -88,6 +82,9 @@ bool BlackFlowMapPerceptionResource::load(
         if (model_available) {
             update_current_path(m_model_path, m_pending_model_path, *model_path);
         }
+        LogInfo << __FUNCTION__ << "path:" << format_log_path(path) << "manifest:" << template_manifest_available
+                << "edge:" << edge_config_available << "runtime:" << runtime_manifest_available
+                << "model:" << model_available;
         return true;
     }
 

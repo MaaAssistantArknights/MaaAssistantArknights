@@ -22,6 +22,7 @@
 #include "Utils/Logger.hpp"
 #include "Utils/Platform.hpp"
 #include "Utils/StringMisc.hpp"
+#include "Utils/WorkingDir.hpp"
 
 #include <boost/regex.hpp>
 
@@ -391,6 +392,69 @@ void asst::AdbController::init_ld_extras(const AdbCfg& adb_cfg, const std::strin
 #endif
 }
 
+void asst::AdbController::init_modavd_extras(const AdbCfg& adb_cfg, const std::string& address)
+{
+    // ModAVD 的库自己从连接地址推出实例（adb 端口 = 控制台端口 + 1），这里只需要根目录
+    std::filesystem::path modavd_root = utils::path(adb_cfg.extras.get("root", ""));
+    if (modavd_root.empty()) {
+        LogWarn << "ModAVD root is empty, skip ModAvdExtras init";
+        return;
+    }
+    m_modavd_extras.init(modavd_root, address);
+}
+
+#ifdef _WIN32
+void asst::AdbController::init_wsa_extras(const AdbCfg& adb_cfg)
+{
+    bool enable = adb_cfg.extras.get("enable", true);
+    if (!enable) {
+        LogInfo << "WsaExtras disabled by config";
+        return;
+    }
+    std::string window_name = adb_cfg.extras.get("window_name", "");
+    bool enable_input = adb_cfg.extras.get("enable_input", false);
+    std::string package_name = m_conn_ctx.package_name;
+    if (package_name.empty()) {
+        package_name = Config.get_package_name("Official").value_or("com.hypergryph.arknights");
+    }
+    LogInfo << "Init WsaExtras" << VAR(package_name) << VAR(window_name) << VAR(enable_input);
+    m_wsa_extras.init(package_name, window_name, enable_input);
+}
+#endif
+
+void asst::AdbController::init_arps(const AdbCfg& adb_cfg)
+{
+    LogTraceFunction;
+    using namespace asst::utils::path_literals;
+
+    ArpsCapture::Config config;
+    const auto& extras = adb_cfg.extras;
+    config.compression = extras.get("compression", config.compression);
+    config.capture_mode = extras.get("capture_mode", config.capture_mode);
+    config.power_on_if_screen_off = extras.get("power_on_if_screen_off", config.power_on_if_screen_off);
+    config.keep_screen_on = extras.get("keep_screen_on", config.keep_screen_on);
+    config.exit_power_mode = extras.get("exit_power_mode", config.exit_power_mode);
+
+    const auto apk_path = ResDir.get() / "arps"_p / "arps-device.apk"_p;
+    auto arps_cmd_rep = [&](const std::string& cfg_cmd) {
+        return utils::string_replace_all(
+            m_conn_ctx.replace_cmd(cfg_cmd),
+            { { "[ArpsLocalPath]", utils::path_to_utf8_string(apk_path) } });
+    };
+    ArpsCapture::Commands commands {
+        .hash = arps_cmd_rep(adb_cfg.hash_arps),
+        .push = arps_cmd_rep(adb_cfg.push_arps),
+        .reverse = arps_cmd_rep(adb_cfg.reverse_arps),
+        .remove_reverse = arps_cmd_rep(adb_cfg.remove_reverse_arps),
+        .call = arps_cmd_rep(adb_cfg.call_arps),
+    };
+    if (!m_arps.init(apk_path, std::move(commands), std::move(config), m_platform_io.get(), [this] {
+            return need_exit();
+        })) {
+        LogError << __FUNCTION__ << "| ARPS init failed, fall back to standard screencap methods";
+    }
+}
+
 void asst::AdbController::close_socket() noexcept
 {
     m_platform_io->close_socket();
@@ -408,12 +472,16 @@ void asst::AdbController::clear_info() noexcept
     if (m_fps_future.valid()) {
         m_fps_future.wait();
     }
+    m_arps.uninit();
     m_adb = decltype(m_adb)();
     m_uuid.clear();
     m_width = 0;
     m_height = 0;
     m_screen_size = { 0, 0 };
     m_last_fps_check_time = {}; // 重置帧率检测计时，重连后立即检测一次
+#ifdef _WIN32
+    m_wsa_extras.uninit();
+#endif
 }
 
 bool asst::AdbController::inited() const noexcept
@@ -433,6 +501,11 @@ bool asst::AdbController::start_game(const std::string& client_type)
 
     std::string cur_cmd = utils::string_replace_all(m_adb.start, "[PackageName]", package_name.value());
     bool ret = call_command(cur_cmd).has_value();
+#ifdef _WIN32
+    if (m_wsa_extras.inited()) {
+        m_wsa_extras.set_package_name(package_name.value());
+    }
+#endif
 
     return ret;
 }
@@ -619,6 +692,7 @@ bool asst::AdbController::reprobe_screen_size()
 
 void asst::AdbController::release()
 {
+    m_arps.uninit();
     close_socket();
 
     if (m_kill_adb_on_exit && !m_adb.release.empty()) {
@@ -733,6 +807,28 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
     };
 
     image_payload = cv::Mat(); // 清空缓存
+    if (m_adb.screencap_method == AdbProperty::ScreencapMethod::UnknownYet && m_arps.inited()) {
+        // 用户显式选择了 ARPS，可用时直接使用，不参与测速；先建立并预热会话再计首帧耗时，避免将冷启动算入截图耗时
+        if (m_arps.ensure_session()) {
+            const auto start_time = steady_clock::now();
+            if (auto image = m_arps.screencap()) {
+                const auto cost = duration_cast<milliseconds>(steady_clock::now() - start_time).count();
+                image_payload = std::move(*image);
+                m_adb.screencap_method = AdbProperty::ScreencapMethod::ARPS;
+                m_inited = true;
+                LogInfo << __FUNCTION__ << "| use ARPS, cost:" << cost << "ms";
+                json::value info = json::object {
+                    { "uuid", m_uuid },
+                    { "what", "FastestWayToScreencap" },
+                    { "details", json::object { { "method", "ARPS" }, { "cost", cost } } },
+                };
+                callback(AsstMsg::ConnectionInfo, info);
+                return true;
+            }
+        }
+        LogWarn << __FUNCTION__ << "| ARPS is unavailable, try other screencap methods";
+    }
+
     if (m_adb.screencap_method == AdbProperty::ScreencapMethod::UnknownYet) {
         std::vector<std::pair<AdbProperty::ScreencapMethod, std::string>> all_methods_cost;
         auto fastest_method = AdbProperty::ScreencapMethod::UnknownYet;
@@ -793,6 +889,51 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::Encode, "???");
         }
 
+        if (m_modavd_extras.inited()) {
+            start_time = steady_clock::now();
+            if (auto image = m_modavd_extras.screencap()) {
+                auto duration = duration_cast<milliseconds>(steady_clock::now() - start_time);
+                if (duration < min_cost) {
+                    fastest_method = AdbProperty::ScreencapMethod::ModAvdExtras;
+                    m_inited = true;
+                    min_cost = duration;
+                    // 选中时交出这一帧：ADB 的几种都失败时，image_payload 不会是空的
+                    image_payload = std::move(*image);
+                }
+                LogInfo << "ModAvdExtras cost" << duration.count() << "ms";
+                all_methods_cost.emplace_back(
+                    AdbProperty::ScreencapMethod::ModAvdExtras,
+                    std::to_string(duration.count()));
+            }
+            else {
+                LogInfo << "ModAvdExtras is not supported";
+                all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::ModAvdExtras, "???");
+            }
+        }
+
+#ifdef _WIN32
+        if (m_wsa_extras.inited()) {
+            start_time = steady_clock::now();
+            if (auto image = m_wsa_extras.screencap()) {
+                auto duration = duration_cast<milliseconds>(steady_clock::now() - start_time);
+                if (duration < min_cost) {
+                    fastest_method = AdbProperty::ScreencapMethod::WsaExtras;
+                    m_inited = true;
+                    min_cost = duration;
+                    image_payload = std::move(*image);
+                }
+                LogInfo << "WsaExtras cost" << duration.count() << "ms";
+                all_methods_cost.emplace_back(
+                    AdbProperty::ScreencapMethod::WsaExtras,
+                    std::to_string(duration.count()));
+            }
+            else {
+                LogInfo << "WsaExtras is not supported (WSA target window not found yet)";
+                all_methods_cost.emplace_back(AdbProperty::ScreencapMethod::WsaExtras, "???");
+            }
+        }
+#endif
+
 #if ASST_WITH_EMULATOR_EXTRAS
         if (m_mumu_extras.inited()) {
             start_time = steady_clock::now();
@@ -839,10 +980,15 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             { AdbProperty::ScreencapMethod::RawByNc, "RawByNc" },
             { AdbProperty::ScreencapMethod::RawWithGzip, "RawWithGzip" },
             { AdbProperty::ScreencapMethod::Encode, "Encode" },
+            { AdbProperty::ScreencapMethod::ModAvdExtras, "ModAvdExtras" },
+#ifdef _WIN32
+            { AdbProperty::ScreencapMethod::WsaExtras, "WsaExtras" },
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
             { AdbProperty::ScreencapMethod::MumuExtras, "MumuExtras" },
             { AdbProperty::ScreencapMethod::LDExtras, "LDExtras" },
 #endif
+            { AdbProperty::ScreencapMethod::ARPS, "ARPS" },
         };
         Log.info("The fastest way is", MethodName.at(m_adb.screencap_method), ", cost:", min_cost.count(), "ms");
         if (m_adb.screencap_method != AdbProperty::ScreencapMethod::UnknownYet) {
@@ -880,6 +1026,36 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
         case AdbProperty::ScreencapMethod::Encode:
             screencap_result = screencap(m_adb.screencap_encode, decode_encode, allow_reconnect);
             break;
+        case AdbProperty::ScreencapMethod::ModAvdExtras: {
+            auto img_opt = m_modavd_extras.screencap();
+            screencap_result = img_opt.has_value() ? ScreencapResult::Success : ScreencapResult::Reprobe;
+
+            if (screencap_result != ScreencapResult::Success && allow_reconnect) {
+                m_modavd_extras.reload();
+                img_opt = m_modavd_extras.screencap();
+                screencap_result = img_opt.has_value() ? ScreencapResult::Success : ScreencapResult::Reprobe;
+            }
+
+            if (screencap_result == ScreencapResult::Success) {
+                image_payload = img_opt.value();
+            }
+        } break;
+#ifdef _WIN32
+        case AdbProperty::ScreencapMethod::WsaExtras: {
+            auto img_opt = m_wsa_extras.screencap();
+            screencap_result = img_opt.has_value() ? ScreencapResult::Success : ScreencapResult::Reprobe;
+
+            if (screencap_result != ScreencapResult::Success && allow_reconnect) {
+                m_wsa_extras.reload();
+                img_opt = m_wsa_extras.screencap();
+                screencap_result = img_opt.has_value() ? ScreencapResult::Success : ScreencapResult::Reprobe;
+            }
+
+            if (screencap_result == ScreencapResult::Success) {
+                image_payload = img_opt.value();
+            }
+        } break;
+#endif
 #if ASST_WITH_EMULATOR_EXTRAS
         case AdbProperty::ScreencapMethod::MumuExtras: {
             auto img_opt = m_mumu_extras.screencap();
@@ -910,6 +1086,20 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
             }
         } break;
 #endif
+        case AdbProperty::ScreencapMethod::ARPS: {
+            // 会话重建由 ArpsCapture 内部处理；ARPS 仍可用时先经 adb 重连流程确认连接再重试，被禁用后才重新探测
+            auto image = m_arps.screencap();
+            if (!image && allow_reconnect && m_arps.inited() && call_command(m_adb.version, 20'000, true)) {
+                image = m_arps.screencap();
+            }
+            if (image) {
+                screencap_result = ScreencapResult::Success;
+                image_payload = std::move(*image);
+            }
+            else {
+                screencap_result = m_arps.inited() ? ScreencapResult::Failed : ScreencapResult::Reprobe;
+            }
+        } break;
         default:
             break;
         }
@@ -927,7 +1117,8 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
         }
         if (m_screencap_times > 9) { // 每 10 次截图计算一次平均耗时
             m_screencap_times = 0;
-            auto filtered_cost = m_screencap_cost | std::views::filter([](auto num) { return num > 0; });
+            // 失败样本记 -1；0ms 成功样本也是有效用时，一并纳入统计，保证与下方有效次数口径一致
+            auto filtered_cost = m_screencap_cost | std::views::filter([](auto num) { return num >= 0; });
             if (filtered_cost.empty()) {
                 return screencap_ret;
             }
@@ -968,7 +1159,10 @@ bool asst::AdbController::screencap(cv::Mat& image_payload, bool allow_reconnect
                 image_payload.cols == m_last_screencap_size.second && image_payload.rows == m_last_screencap_size.first;
             if (m_last_screencap_size.first != 0) {
                 if (!rotated) {
-                    invalidate_connection("Screencap size changed", image_payload.cols, image_payload.rows);
+                    // 子类可接管尺寸变化（WSA：窗口缩放由自动 16:9 校正处理，不能把连接判死）
+                    if (!on_screencap_size_changed(image_payload.cols, image_payload.rows)) {
+                        invalidate_connection("Screencap size changed", image_payload.cols, image_payload.rows);
+                    }
                 }
                 else {
                     on_display_rotated();
@@ -1222,7 +1416,8 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
     }
     /* get android version */
     {
-        auto version_ret = call_command(m_conn_ctx.replace_cmd(adb_cfg.version));
+        m_adb.version = m_conn_ctx.replace_cmd(adb_cfg.version);
+        auto version_ret = call_command(m_adb.version);
         if (!version_ret) {
             json::value info = get_info_json() | json::object {
                 { "what", "ConnectFailed" },
@@ -1269,19 +1464,36 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
             m_conn_ctx.package_name);
         auto display_id_ret = call_command(display_id_cmd);
         if (!display_id_ret) {
-            return false;
+            if (config == "WSA") {
+                LogInfo << "WSA legacy virtual display query failed, fallback to display 0";
+                m_conn_ctx.display_id = "0";
+            }
+            else {
+                return false;
+            }
         }
-
-        auto& display_id_pipe_str = display_id_ret.value();
-        convert_lf(display_id_pipe_str);
-        auto last = display_id_pipe_str.rfind(':');
-        if (last == std::string::npos) {
-            return false;
+        else {
+            auto& display_id_pipe_str = display_id_ret.value();
+            convert_lf(display_id_pipe_str);
+            auto last = display_id_pipe_str.rfind(':');
+            if (last == std::string::npos) {
+                if (config == "WSA") {
+                    LogInfo << "WSA virtual display not present (modern freeform WSA), using display 0";
+                    m_conn_ctx.display_id = "0";
+                }
+                else {
+                    return false;
+                }
+            }
+            else {
+                m_conn_ctx.display_id = display_id_pipe_str.substr(last + 1);
+            }
         }
-
-        m_conn_ctx.display_id = display_id_pipe_str.substr(last + 1);
-        // 去掉换行
-        m_conn_ctx.display_id.pop_back();
+        // 去掉尾随换行/回车（注意回落为 "0" 时本身无换行，不可无条件 pop_back）
+        while (!m_conn_ctx.display_id.empty() &&
+               (m_conn_ctx.display_id.back() == '\n' || m_conn_ctx.display_id.back() == '\r')) {
+            m_conn_ctx.display_id.pop_back();
+        }
     }
 
     if (need_exit()) {
@@ -1386,6 +1598,17 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
     }
     else if (config == "LDPlayer") {
         init_ld_extras(adb_cfg, address);
+    }
+    else if (config == "ModAVD") {
+        init_modavd_extras(adb_cfg, address);
+    }
+#ifdef _WIN32
+    else if (config == "WSA") {
+        init_wsa_extras(adb_cfg);
+    }
+#endif
+    else if (config == "ARPS") {
+        init_arps(adb_cfg);
     }
     if (need_exit()) {
         return false;

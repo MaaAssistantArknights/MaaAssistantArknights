@@ -149,6 +149,7 @@ bool asst::ProcessTask::remove_override_next(std::string_view name)
 bool ProcessTask::run()
 {
     LogTraceFunction;
+    m_failed = false;
 
     if (!m_enable) {
         Log.info("task disabled, pass", basic_info().to_string());
@@ -383,6 +384,10 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
     };
 
     callback(AsstMsg::SubTaskStart, info);
+    if (m_failed) {
+        m_failed = false;
+        return NodeStatus::InternalError;
+    }
     // 允许插件停用ProcessTask
     if (!m_enable) {
         Log.info("task disabled after SubTaskStart callback, pass", basic_info().to_string());

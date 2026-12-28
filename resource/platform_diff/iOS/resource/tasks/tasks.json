@@ -1,0 +1,44 @@
+{
+    "AccountManagerOfficial": {
+        "roi": [590, 226, 102, 58]
+    },
+    "Logout": {
+        "roi": [660, 432, 100, 32]
+    },
+    "LogoutConfirm": {
+        "roi": [670, 436, 132, 36]
+    },
+    "VisitNextBlack": {
+        "templThreshold": 0.9
+    },
+    "InfrastOfficeMini": {
+        "templThreshold": 0.9
+    },
+    "InfrastSmiley": {
+        "templThreshold": 0.7
+    },
+    "BattleQuickFormationRole": {
+        "templThreshold": 0.65
+    },
+    "Roguelike@StageTraderInvestCancel": {
+        "templThreshold": 0.75
+    },
+    "Roguelike@StageTraderInvestSystemLeave": {
+        "templThreshold": 0.75
+    },
+    "Mizuki@Roguelike@MissionFailedFlag": {
+        "templThreshold": 0.75
+    },
+    "Sarkaz@Roguelike@ChooseBurdenOperatorAtStart": {
+        "templThreshold": 0.7
+    },
+    "Sarkaz@Roguelike@DecreaseBurdenAbandonThought": {
+        "templThreshold": 0.9
+    },
+    "Sarkaz@Roguelike@StageRefresh": {
+        "templThreshold": 0.7
+    },
+    "Sarkaz@RoguelikeRouting-RefreshNode": {
+        "templThreshold": 0.7
+    }
+}

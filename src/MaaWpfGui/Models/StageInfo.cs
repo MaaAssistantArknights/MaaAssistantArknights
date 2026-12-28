@@ -69,6 +69,11 @@ public class StageInfo : CombinedData
     public string? Drop { get; set; } = null;
 
     /// <summary>
+    /// Gets or sets the orundum farming efficiency (orundum per sanity); positive value takes precedence over <see cref="Drop"/> in stage tips.
+    /// </summary>
+    public decimal? OrundumEfficiency { get; set; } = null;
+
+    /// <summary>
     /// Gets or sets the stage drops grouped by stage (e.g. for chip stages PR-A-1 and PR-A-2)
     /// Each sub-list represents drops for one stage variant
     /// Example: [[drop1_stageA, drop2_stageA], [drop1_stageB, drop2_stageB]]

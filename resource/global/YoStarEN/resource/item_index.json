@@ -1381,6 +1381,14 @@
         "sortId": 40003,
         "usage": "A batch headhunting permit issued by the Rhodes Island HR Department; Can be used at a certain time to recruit talented Operators, 10 rolls at once."
     },
+    "LINKAGE_TKT_GACHA_10_7401": {
+        "classifyType": "NORMAL",
+        "description": "In order to ensure the available talent pool can be scaled upwards to satisfy the Doctor's emergency preparation request, this batch of headhunting items carries specificity, time-sensitivity, and of course, a degree of risk.",
+        "icon": "LINKAGE_TKT_GACHA_10_7401.png",
+        "name": "Song of the Bow, Leap to the Sky Headhunting Permit",
+        "sortId": 40003,
+        "usage": "A batch headhunting permit issued by the Rhodes Island HR Department; Can be used at a certain time to recruit talented Operators, 10 rolls at once."
+    },
     "LMTGS_COIN_1401": {
         "classifyType": "NORMAL",
         "description": "A long-term, stable relationship with the headhunting agency can effectively control our expenditures. However, we hope that this method will not be required every time.",
@@ -1682,6 +1690,22 @@
         "description": "In order to ensure the available talent pool can be scaled upwards to satisfy the Doctor's emergency preparation request, this batch of headhunting items carries specificity, time-sensitivity, and of course, a degree of risk.",
         "icon": "SINGLE_72_0_1_GACHA_10.png",
         "name": "Rage of the Many Ten-roll Headhunting Permit",
+        "sortId": 40003,
+        "usage": "A batch headhunting permit issued by the Rhodes Island HR Department; Can be used at a certain time to recruit talented Operators, 10 rolls at once."
+    },
+    "SINGLE_75_0_1_GACHA": {
+        "classifyType": "NORMAL",
+        "description": "In order to ensure the available talent pool can be scaled upwards to satisfy the Doctor's emergency preparation request, this batch of headhunting items carries specificity, time-sensitivity, and of course, a degree of risk.",
+        "icon": "SINGLE_75_0_1_GACHA.png",
+        "name": "Deterministic Chaos Headhunting Permit",
+        "sortId": 40003,
+        "usage": "A special permit from Rhodes Island HR for recruiting special talents at special points in time. Can be used to recruit one operator."
+    },
+    "SINGLE_75_0_1_GACHA_10": {
+        "classifyType": "NORMAL",
+        "description": "In order to ensure the available talent pool can be scaled upwards to satisfy the Doctor's emergency preparation request, this batch of headhunting items carries specificity, time-sensitivity, and of course, a degree of risk.",
+        "icon": "SINGLE_75_0_1_GACHA_10.png",
+        "name": "Deterministic Chaos Ten-roll Headhunting Permit",
         "sortId": 40003,
         "usage": "A batch headhunting permit issued by the Rhodes Island HR Department; Can be used at a certain time to recruit talented Operators, 10 rolls at once."
     },
@@ -2093,6 +2117,14 @@
         "sortId": -10000,
         "usage": "One of the more expensive Duel Channel gifts, and can be exchanged on the website for material rewards, with free shipping and home delivery."
     },
+    "act1football_milestone_point": {
+        "classifyType": "NONE",
+        "description": "Digital point tickets prepared for championship competitors by the competition committee, recording everything the players get up to on the field. Apparently, the tickets of the winners will have a special visual effect.",
+        "icon": "act1football_milestone_point.png",
+        "name": "Championship Point Ticket",
+        "sortId": -10000,
+        "usage": "Can be exchanged for all sorts of supplies in Positional Football Championship."
+    },
     "act1lock_point_reward": {
         "classifyType": "NONE",
         "description": "Points gained for taking down OpFor troops, awarded to competitors in the form of medals. Owing to it being forged by Minos smiths, in each medal's engraving is the proverb 'all heroes arise from normal people.'",
@@ -2292,6 +2324,14 @@
         "name": "Photocopies of 'Stranger Things'",
         "sortId": -10000,
         "usage": "Photocopies of a gaudy magazine, the contents preposterous, yet well-loved by Durin far and wide. Can be used at the Leaping Gloompincer Market to trade with the Durin for supplies."
+    },
+    "act21mini_token_shred": {
+        "classifyType": "NONE",
+        "description": "Dark light pierces a great hole through Its flesh, and so a black sun rises in Bolívar's rainforest, and oozing Blackflow infects its golden rivers. From this pain the pursuers are born, born to bite and tear at everything, to fill this wound that can never heal.",
+        "icon": "act21mini_token_shred.png",
+        "name": "Undigested Chyme",
+        "sortId": -10000,
+        "usage": "Upon dissecting a Hound that had attacked and consumed a human, we were astonished to discover no trace of the remains in its digestive system. In fact, all of its internal organs were like empty shells. Where does it obtain the energy it requires to live, and where did the mass it ate go?"
     },
     "act21side_token_permesso": {
         "classifyType": "NONE",
@@ -3325,6 +3365,14 @@
         "sortId": -10000,
         "usage": "HR resource pack for recruitment, allowing a large number of Operators to be recruited via public channels."
     },
+    "itempack_stickers_amiya2026": {
+        "classifyType": "NONE",
+        "description": "Blossoms sway beneath a gentle moon and night skies, blessing this wonderful hour we share together.",
+        "icon": "itempack_stickers_amiya2026.png",
+        "name": "Looseleaf/Auspicious Hour",
+        "sortId": -10000,
+        "usage": "Special Custom Looseleaf and Looseleaf Stickers for Fashion Collections usable as decorations."
+    },
     "itempack_stickers_rog1": {
         "classifyType": "NONE",
         "description": "A grand encompassing performance.",
@@ -3858,6 +3906,14 @@
         "description": null,
         "icon": "rogue_5_token_bp.png",
         "name": "Stray Geistlings",
+        "sortId": -10000,
+        "usage": null
+    },
+    "rogue_6_token_bp": {
+        "classifyType": "NONE",
+        "description": null,
+        "icon": "rogue_6_token_bp.png",
+        "name": "Stream Sample",
         "sortId": -10000,
         "usage": null
     },

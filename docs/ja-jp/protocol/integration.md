@@ -147,8 +147,7 @@ Bilibili：`张三`、入力可能：`张三`、`张`、`三`
 ナビゲーション対象のステージは以下の通りです：
 
 - すべてのメイン ストーリー ステージ。ステージ末尾に `-NORMAL` または `-HARD` を付けて難易度を切り替えできます（10〜14章は標準/厄難、15章以降は通常/険地）。
-- 龍門幣、作戦記録の 5/6 関。ただし `CE-6` / `LS-6` と入力する必要があります。MAA は 6 関が代理できない場合は自動的に 5 関に切り替わります。
-- スキル本、購買資格証、炭素材の第 5 関。`CA-5` / `AP-5` / `SK-5` と入力する必要があります。
+- すべての通常物資調達ステージ（龍門幣 `CE-1`〜`CE-6`、作戦記録 `LS-1`〜`LS-6`、アーツ学 `CA-1`〜`CA-5`、購買資格証 `AP-1`〜`AP-5`、炭素材 `SK-1`〜`SK-5`）。具体的な番号（例：`CE-5`、`AP-4`）を入力するとそのステージを正確に周回し、接頭辞のみ（`CE`、`LS`、`CA`、`AP`、`SK`）を入力すると開放済みかつ自動指揮可能な最高ステージを自動で探します。
 - すべてのチップ本。完全なステージ番号を入力する必要があります（例：`PR-A-1`）。
 - 殲滅モードは以下の入力値をサポートし、対応する Value を使用する必要があります：
   - 当期殲滅：Annihilation
@@ -156,8 +155,8 @@ Bilibili：`张三`、入力可能：`张三`、`张`、`三`
   - 龍門郊外：LungmenOutskirts@Annihilation
   - 龍門市街：LungmenDowntown@Annihilation
 - 別伝の OF-1 / OF-F3。
-- 当期 SS イベントの最後の 3 ステージ。[API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) にアクセスして、サポートされているステージ リストを取得できます。[tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) ファイルのイベント ステージ ナビゲーションを追加でロードする必要があります。
-- 復刻 SS イベント。`SSReopen-<ステージ プレフィックス>` と入力します。例えば `SSReopen-IC` と入力すると、XX-1～XX-9 ステージを一度に完了できます。
+- 当期 SS イベントのすべての通常ステージ（第 1 期ステージ）。[API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json) で開催中のイベントや推奨ステージ一覧を確認できます。本体に未収録の新イベントの場合は、[tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) からイベント入口ナビゲーションを追加でロードする必要があります。
+- 復刻 SS イベント。`SSReopen-<ステージ プレフィックス>` と入力します。例えば `SSReopen-IC` と入力すると、通常ステージを一度に完了できます。
 
 :::  
 ::: field medicine  
@@ -208,9 +207,9 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 <br>
 
 - 新リスト（中国版 2026/8/1 以降の主リソース、当該 flag なし）：`-1～10` を受け付け
-- 旧リスト（海外リソースに当該 flag あり）：`-1～6` のみ受け付け、それより大きい値は拒否
+- 旧リスト（繁体字中国語版のみ当該 flag あり）：`-1～6` のみ受け付け、それより大きい値は拒否
 
-海外サーバーは約半年後に追従予定で、その際に上限はリソースに合わせて 10 になります。Windows GUI の連戦回数ドロップダウンは現在固定で 10 まで表示されます。海外で手動で 7～10 を選ぶと、タスク投入時に Core に拒否されます。  
+日本版・グローバル版・韓国版は 2026/12/17 のリソース更新で新リストに切り替わり、上限は 10 になります。Windows GUI の連戦回数ドロップダウンは現在固定で 10 まで表示されます。繁体字中国語サーバーで手動で 7～10 を選ぶと、タスク投入時に Core に拒否されます。  
 :::  
 ::: field drops  
 @type object  
@@ -760,7 +759,45 @@ OF-1 実行時に使用する編成スロットのインデックス。
 ::: field name="signinevent" type="boolean" optional default="false"  
 期間限定スタンプイベント報酬を受け取るかどうか（横型レイアウトのみ対応）。  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+資格交換所の緑チケット商店（一般資格証エリア）の 1 階をすべて購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+緑チケット商店 2 階のスカウト券を購入します。2 階は毎月 1 階を買い切った後に解放され、解放前は購入しません。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+緑チケット商店 2 階の求人票を購入します。解放条件は上と同じです。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+資格交換所の黄チケット商店（上級資格証エリア）でスカウト券（10 回分を含む）を購入します。すべて購入するには毎月合計で上級資格証 258 枚が必要で、258 枚（単発分を買い切っている場合は 190 枚）に満たない場合は購入しません。資格証の取り置きはしません。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+黄チケット商店でモジュールデータを購入します。1 個につき上級資格証 20 枚、毎月 4 個（合計 80 枚）までです。`yellow_ticket_headhunting_permit` も有効な場合は、スカウト券が売り切れてから購入します。資格証の取り置きはせず、足りない場合は買える分だけ購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+資格交換所の赤チケット商店（購買資格証エリア）でモジュールデータを購入します。毎月 4 個まで、資格証が足りない場合は買える分だけ購入します。実行中の設定はサポートされていません。（機械翻訳）  
+:::  
 ::::
+
+実行のたびに有効な商店へ緑、黄、赤の順に入ります。有効にした商品がすべて売り切れると `SubTaskCompleted` が通知され、`details.task` は商店ごとに `MonthlyGreenTicketCompleted`、`MonthlyYellowTicketCompleted`、`MonthlyRedTicketCompleted` になります。呼び出し側はこれをもとに商店ごとの完了状況を記録し、交換が完了した商店をその月の残りの期間はスキップできます。資格証が足りない場合は、次回もその商店を有効にしてください。（機械翻訳）
 
 <details>
 <summary>Example</summary>
@@ -774,7 +811,13 @@ OF-1 実行時に使用する編成スロットのインデックス。
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 
@@ -855,7 +898,7 @@ OF-1 実行時に使用する編成スロットのインデックス。
 <br>
 `5` - パラダイムロストを稼ぎます。Sami テーマのみに対応します。戦闘漏れなどで崩壊値の蓄積を加速化し、最初に遭遇したパラダイムロストが `expected_collapsal_paradigms` リストにある場合はタスクを停止、そうでなければリセット。
 <br>
-`6` - 月次小隊を稼ぎ、モード 0 と同じですがモード固有の適応あり。
+`6` - 月次小隊を稼ぐ。現在の小隊の任務に合わせて調整し、`DeployOperator`・`DeployOperatorSummon` 任務はその戦闘での配置を終えると戦闘を放棄し、`ReachThirdFloor` 任務は第3層に到達した時点で探索を終了し（`monthly_squad_check_comms` が true で通信がすべて解放されていない場合は探索を続けます）、Sarkaz テーマでは構想で作戦ノードを更新しません。それ以外はモード 0 と同じです。月次小隊の初期職業とオペレーターはゲーム側で決まるため、`roles`、`core_char_list`、旧形式の `core_char` は無視されます。
 <br>
 `7` - 多面調査を稼ぎ、モード 0 と同じですがモード固有の適応あり。
 <br>
@@ -1525,6 +1568,56 @@ Sarkaz テーマ、Investment モード、 ｢破棘成金分隊｣ または �
 
 </details>
 
+- `StrongholdProtocol`  
+  堅守協定のどちらのモードでも `AsstAppendTask` の `type` に `StrongholdProtocol` を指定し、`params.mode` でモードを選びます。各モードの開始画面は[堅守協定の使い方](../manual/introduction/tools.md#堅守協定)を参照してください。
+
+スコア稼ぎの処理を直接実行するには、`params` に次の JSON を渡すだけです。
+
+```json
+{ "mode": "score" }
+```
+
+:::: field-group  
+::: field enable  
+@type boolean  
+@default true  
+@optional  
+このタスクを有効にするかどうか。  
+:::  
+::: field mode  
+@type string  
+@default badge  
+@optional  
+`score` は ｢スコア稼ぎ（放置速攻略）｣、`badge` は ｢バッジ収集（完全攻略）｣ を指定します。`theme`、`target`、`runs`、`attempts` はバッジ収集にのみ適用されます。  
+:::  
+::: field theme  
+@type string  
+@default Regulation  
+@optional  
+`Regulation` は第 3 期の ｢規程｣（仮訳）です。第 2 期の ｢盟約｣（`Alliance`）は未公開です。`Alliance` を指定してもタスクは追加されますが、実行すると試合を始めずに終了します。  
+:::  
+::: field target  
+@type number  
+@default 3  
+@optional  
+各戦略の累計クリア回数の目標。金色バッジは `3`、彩色バッジは `6` を指定します。すべての戦略が目標に達したことを確認すると、タスクはその時点で終了します。  
+:::  
+::: field runs  
+@type number  
+@default 60  
+@optional  
+今回のタスクで達成する勝利数。正の整数で指定します。勝利した試合だけを数え、目標に達した時点で終了します。  
+:::  
+::: field attempts  
+@type number  
+@default 0  
+@optional  
+今回のタスクで行う試合数の上限。勝敗にかかわらず数えます。0 以上の整数で指定し、`0` は無制限です。勝利数が `runs` に届いていなくても、試合数が上限に達すると正常終了します。  
+:::  
+::::
+
+未定義の `mode` を指定すると `AsstAppendTask` は `0` を返します。`badge` モードでは、未定義の `theme` を指定した場合や、`Regulation` で `target`、`runs`、`attempts` に範囲外の値を指定した場合も `0` を返します。
+
 - `Custom`  
   カスタム タスク
 
@@ -1806,7 +1899,7 @@ AsstBool ASSTAPI AsstSetInstanceOption(AsstHandle handle, AsstInstanceOptionKey 
 @type string  
 @default minitouch  
 @optional  
-タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras。デフォルト minitouch。列挙値：2。  
+タッチ モード設定。可能な値：minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | MaaFw（`MaaFwAdb` は廃止済みで、指定時は自動的に `maatouch` にフォールバックします）。MaaFw の場合は対応する `AsstSetConnectionExtras` の呼び出しが必須です。MumuExtras または ModAvdExtras で拡張タッチを有効にする場合も `AsstSetConnectionExtras` を呼び出す必要があり、未設定または利用不可時はそれぞれ `minitouch` / `maatouch` にフォールバックします。デフォルト minitouch。列挙値：2。  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1829,3 +1922,117 @@ AdbLite を使用するかどうか。可能な値："0" または "1"。列挙�
 クライアント種別（ゲームチャネル）。ほとんどの接続設定では不要です。`AsstConnect` / `AsstAsyncConnect` に渡す `config` が、接続時に実行するコマンド内で `[PackageName]` を使用する場合にのみ、接続前に `AsstSetInstanceOption(..., ClientType, ...)` を設定してください。現在の組み込み設定では、`Androws` と `WSA` の `displayId` 取得のみがこの値に依存します。このオプションは StartUp / CloseDown などのタスクパラメータ `client_type` を置き換えるものではありません。列挙値：6。  
 :::  
 ::::
+
+### `AsstSetConnectionExtras`
+
+#### インターフェース プロトタイプ
+
+```cpp
+void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
+```
+
+#### インターフェースの説明
+
+追加接続パラメータを設定します（プロセス レベル）
+
+#### 返回値
+
+- `void`
+
+#### パラメータ説明
+
+:::: field-group  
+::: field name  
+@type const char*  
+@required  
+キー  
+:::  
+::: field extras  
+@type const char*  
+@required  
+JSON 値  
+:::  
+::::
+
+##### キー値一覧
+
+- `MuMuEmulator12`  
+  MuMu スクリーンショット強化およびタッチ強化パラメータ
+
+  [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs) を参照してください
+
+- `LDPlayer`  
+  LDPlayer スクリーンショット強化パラメータ
+
+  [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) を参照してください
+
+- `ModAVD`  
+  ModAVD スクリーンショット強化およびタッチパラメータ
+
+  [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) を参照してください
+
+- `ARPS`  
+  ARPS スクリーンショットパラメータ
+
+  [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs) を参照してください
+
+- `MaaFw`  
+  MaaFw タッチモードパラメータ
+
+  :::: field-group  
+  ::: field control_unit  
+  @type string  
+  @required  
+  制御ユニット動的ライブラリ名。可能な値：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  :::  
+  ::: field target_is_pc  
+  @type boolean  
+  @default false  
+  @optional  
+  PC 向け最適化を有効化（スクリーンショット前に認識に影響しない位置へマウスを移動）。  
+  :::  
+  ::::
+
+  - `control_unit = MaaAndroidNativeControlUnit` の場合のみ有効：
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Android Native コントローラ設定 JSON。[MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate) を参照  
+    :::  
+    ::::
+
+  - `control_unit = MaaLinuxControlUnit` の場合のみ有効：
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Linux コントローラ設定 JSON。[MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) を参照  
+    :::  
+    ::::
+
+::: info MaaFw タッチモードと `AsstConnect`  
+MaaFw タッチモードのすべての制御ユニットは、`AsstConnect` に渡されたパラメータを無視します。  
+:::
+
+<details>
+<summary>Example</summary>
+
+- `MaaLinuxControlUnit`
+
+```cpp
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
+AsstSetConnectionExtras("MaaFw",
+    R"({
+        "control_unit": "MaaLinuxControlUnit",
+        "target_is_pc": true,
+        "screencap_method": 1,
+        "input_method": 1,
+        "wlr_socket_path": "/run/user/1000/wayland-1"
+    })");
+AsstConnect(handle, "N/A", "N/A", "N/A");
+```
+
+</details>
