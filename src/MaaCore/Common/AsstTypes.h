@@ -49,7 +49,7 @@ enum class InstanceOptionKey
     AdbLiteEnabled = 4,      // 是否使用 AdbLite， "0" | "1"
     KillAdbOnExit = 5,       // 退出时是否杀掉 Adb 进程， "0" | "1"
     ClientType = 6,          // 客户端类型（游戏渠道）。仅当连接配置在 connect 阶段需要 [PackageName] 时使用，
-                             // 当前内置配置为 Androws / WSA；不替代 StartUpTask 的 client_type 参数。
+                             // 当前内置配置为 Androws / WSA / WSAOld；不替代 StartUpTask 的 client_type 参数。
 };
 
 enum class TouchMode
@@ -63,7 +63,7 @@ enum class TouchMode
     MumuExtras = 6,   // MuMu external renderer IPC，不可用时自动降级为 Minitouch
     ModAvdExtras = 7, // ModAVD 的 modavd_extras 库（宿主侧点击），不可用时自动降级为 MaaTouch
     MaaFw = 8,        // MaaFramework ControlUnit 控制器，统一 AndroidNative / Linux
-    WsaExtras = 9,    // WSA 窗口级高速截图与输入增强（自动换算 freeform Task bounds），不可用时降级为 MaaTouch / ADB
+    WsaExtras = 9,    // WSA 窗口级高速截图与输入增强（自动换算 freeform Task bounds，优先 MaaTouch-WSA-extra，按需回退 AnchoredTouch，不回退 ADB）
 };
 
 // Swipe 任务 specialParams[1] 的额外滑动方向。json 协议层仍为 int：0 不启用，1/2/3/4 为上/下/左/右

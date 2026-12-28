@@ -45,6 +45,7 @@ asst::TaskDerivedConstPtr asst::TaskData::get_raw(const std::string& name)
 
 bool asst::TaskData::has(std::string_view name_view) const
 {
+    std::shared_lock lock(m_mutex);
     return m_json_all_tasks_info.contains(std::string(name_view));
 }
 

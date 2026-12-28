@@ -34,6 +34,8 @@ internal static class WsaConnection
     private const int AfInet6 = 23;
     private const int TcpTableOwnerPidListener = 3;
 
+    public static string DefaultWsaAdbAddress => $"127.0.0.1:{DefaultWsaAdbPort.ToString(CultureInfo.InvariantCulture)}";
+
     /// <summary>
     /// Ports that WSA builds are known to use for the ADB bridge, in preference order.
     /// WSA-AOSP16 (r45) exposes 55826 instead of the historical 58526.
@@ -44,15 +46,15 @@ internal static class WsaConnection
         processName.Equals("WsaClient", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Queries the listening TCP ports owned by WsaClient.exe and picks the most likely ADB bridge port.
+    /// Queries the listening TCP ports owned by a single WsaClient.exe process.
     /// WSA listens on a dual-stack socket, so both the IPv4 and the IPv6 TCP tables must be inspected.
     /// </summary>
     /// <param name="processId">The PID of WsaClient.exe.</param>
-    /// <returns>127.0.0.1:&lt;port&gt; for ADB connection.</returns>
-    public static string GetListeningAdbAddress(int processId)
+    /// <returns>127.0.0.1:&lt;port&gt; if the process owns a listening port; otherwise null.</returns>
+    public static string? TryGetListeningAdbAddress(int processId)
     {
-        var port = FindListeningPort(processId) ?? DefaultWsaAdbPort;
-        return $"127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}";
+        var port = FindListeningPort(processId);
+        return port.HasValue ? $"127.0.0.1:{port.Value.ToString(CultureInfo.InvariantCulture)}" : null;
     }
 
     /// <summary>
@@ -62,7 +64,11 @@ internal static class WsaConnection
     /// <returns>Full path of adb.exe, or null.</returns>
     public static string? FindAdbExecutable()
     {
-        var candidates = new List<string>();
+        var candidates = new List<string>
+        {
+            // 优先匹配 ｢强制替换 ADB｣ 解压到安装目录的内置 adb
+            Path.Combine(PathsHelper.BaseDir, "adb", "platform-tools", "adb.exe"),
+        };
 
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrEmpty(localAppData))

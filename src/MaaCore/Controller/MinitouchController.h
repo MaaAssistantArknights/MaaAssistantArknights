@@ -4,6 +4,7 @@
 
 #include "Config/GeneralConfig.h"
 
+#include <string_view>
 #include <thread>
 
 namespace asst
@@ -53,14 +54,18 @@ protected:
 
     bool probe_minitouch();
 
-    // 只做资源探测（push + chmod，minitouch 与 maatouch 两个程序都放好），**不启动任何进程**。
+    // 按当前 m_use_maa_touch 仅推送并授权对应触控后端，不启动任何进程。
     // 冷连时 WSA 窗口还没出现、Task 落在哪个 Display 上未知；这时起后端只会在 Display 0
     // 起一个错屏的进程，等首击再热切换，白白吃掉一次 interactive_shell。
     bool install_touch_backend();
+    bool install_minitouch_binary();
+    bool install_maatouch_binary();
 
-    // 触控后端（minitouch / MaaTouch）启动时追加的命令行参数，子类可覆盖。
-    // 例：WSA 的 freeform Task 跑在 Display #N 上时，minitouch 写的 virtual_touchscreen
-    // 只属于主屏，必须改用带 displayId 的 MaaTouch，这里就是那个 displayId。
+    // 本地 MaaTouch 资源子目录名（位于 resource/minitouch/<dir>/minitouch），子类可覆盖。
+    // 默认 "maatouch" 保持原版 MaaTouch 不受影响；WsaController 覆盖为独立的 "maatouch-wsa-extra"。
+    virtual std::string_view maatouch_program_dir() const noexcept { return "maatouch"; }
+
+    // 触控后端（minitouch / MaaTouch）启动时追加的命令行参数，子类可覆盖（如 WSA 追加 displayId）。
     virtual std::string touch_backend_args() const { return {}; }
 
     // 触控后端最近一次启动的设备回显（含 MaaTouch 的 "inject display id N"），供子类校验能力
@@ -68,7 +73,7 @@ protected:
 
     bool touch_backend_alive() const noexcept { return m_minitoucher != nullptr; }
 
-    // 按当前 m_use_maa_touch 选择程序并重启触控后端（不重复 push/chmod）
+    // 按当前 m_use_maa_touch 选择程序并重启触控后端（目标后端已安装时不重复 push/chmod）
     bool restart_touch_backend();
     // 把 touch_backend_args() 塞进 shell 命令行（落在最外层引号内）
     std::string with_touch_backend_args(std::string cmd) const;
@@ -89,8 +94,10 @@ protected:
     virtual void clear_info() noexcept override;
 
     bool m_minitouch_available = false;
-    // 触控程序是否已经 push/chmod 到设备上（Display 归属未知时只有它，没有进程）
+    // 至少有一个触控后端已 push/chmod 到设备上（Display 归属未知时只有它，没有进程）
     bool m_minitouch_installed = false;
+    bool m_minitouch_bin_installed = false;
+    bool m_maatouch_bin_installed = false;
     bool m_use_maa_touch = false;
     bool m_swipe_with_pause_enabled = false;
     // 子类若已经把坐标换算成 ｢设备/Display 绝对像素｣（如 WsaController 按 Task bounds 换算），

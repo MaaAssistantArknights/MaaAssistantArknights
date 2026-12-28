@@ -607,8 +607,9 @@ std::vector<OcrHit> RecognitionBridge::recognize_row(const cv::Mat& image, const
     asst::OCRer analyzer(image, asst::Rect(roi.x, roi.y, roi.width, roi.height));
     analyzer.set_without_det(false);
     analyzer.set_use_raw(true);
-    const auto& ocr_replace = asst::Task.get<asst::OcrTaskInfo>("BlackFlow@Roguelike@MapNodeName");
-    analyzer.set_replace(ocr_replace->replace_map, ocr_replace->replace_full);
+    if (const auto ocr_replace = asst::Task.get<asst::OcrTaskInfo>("BlackFlow@Roguelike@MapNodeName")) {
+        analyzer.set_replace(ocr_replace->replace_map, ocr_replace->replace_full);
+    }
     const auto results = analyzer.analyze();
     if (!results) {
         return hits;

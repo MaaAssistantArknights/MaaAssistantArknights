@@ -41,6 +41,11 @@ const fullySupport = [
     },
     ...shuffleArray([
         {
+            name: 'Windows Subsystem for Android™ (WSA)',
+            link: 'https://learn.microsoft.com/en-us/windows/android/wsa/',
+            note: 'Supports WSA 2211 and newer builds, compatible with official Android 11 / 12L / 13 WSA builds (Microsoft ended support for WSA on March 5, 2025), as well as select third-party builds.\n\n- See `WSA Window Screenshot Enhanced Mode` in [custom connection](../connection.html) for setup instructions.\n- In `Settings` - `Connection`, select `WSA` as `Connection Preset` (or use `Auto detect connection`), enable `Enable WSA Window Screencap Enhanced`, and set `Touch Mode` to `WSA Touch`; for WSA 2203 or earlier, keep using `WSA (Legacy)`.\n- If the game window is maximized, not 16:9, or smaller than `1280x720`, MAA automatically restores and resizes it to `1280x720` (skipping automatic resizing if the monitor work area cannot fit `1280x720`); windows already in 16:9 at 720p or higher keep their original size.\n- Avoid minimizing the game window or covering it with other Android apps during task execution.',
+        },
+        {
             name: 'Tencent App Store',
             link: 'https://sj.qq.com/',
             note: 'Supports versions after 5.10.56.xx. Select `Androws` connection configuration in `Settings` - `Connection Settings`. Known to be compatible with Hyper-V.\n\n- ADB port is `127.0.0.1:5555`.\n- ADB path example: `C:\\Program Files\\Tencent\\Androws\\Application\\<version>\\adb.exe`.\n\n- You need to first [enable ADB debugging](https://sj.qq.com/faq/3878) in the app.',
@@ -63,11 +68,6 @@ const partiallySupport = shuffleArray([
         name: 'MuMu Emulator 6',
         link: 'https://mumu.163.com/update/win/',
         note: 'Support has been dropped since MAA v5.1.0, and NetEase stopped maintaining it on August 15, 2023.\n\n- No longer supports automatic connection detection. You need to use general connection configuration and manually configure ADB path and connection address.\n- You need to run `Force Replace ADB` in `Settings` - `Connection Settings` to use efficient touch modes like Minitouch and MaaTouch.\n- You need to run MAA with administrator privileges to use the "Exit Emulator When Done" function.\n- MuMu 6\'s unusual default resolutions are not supported. You need to change it to standard 16:9 ratios like `1280x720` or `1920x1080`.\n- MuMu 6 multi-instance uses the same ADB port for all instances, so MAA cannot support multiple MuMu 6 instances.',
-    },
-    {
-        name: 'Windows Subsystem for Android™ (WSA)',
-        link: 'https://learn.microsoft.com/en-us/windows/android/wsa/',
-        note: 'Support has been dropped since MAA v5.2.0, and Microsoft stopped maintaining it on March 5, 2025.\n\n- Requires using [custom connection](../connection.html) method.\n- For WSA 2204 or later versions (version number can be found in subsystem settings under `About`), select `General Mode` for connection configuration.\n- For WSA 2203 or older versions (version number appears at the top of subsystem settings page), select `WSA Older Versions` for connection configuration.\n- Since MAA only properly supports `16:9` resolutions of 720p or higher, please manually adjust the window size to be as close to 16:9 ratio as possible. (If your monitor is 16:9, you can press `F11` for fullscreen).\n- During task execution, try to ensure Arknights remains in the foreground with no other Android apps running simultaneously, otherwise the game may pause or task recognition may fail.\n- WSA sometimes inexplicably captures white screens during screenshots, causing recognition issues. Not recommended for use.',
     },
     {
         name: 'AVD',

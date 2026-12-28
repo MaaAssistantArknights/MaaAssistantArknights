@@ -16,6 +16,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
@@ -30,6 +31,7 @@ namespace MaaWpfGui.Views.Dialogs;
 public partial class OcrCompatTestDialogView
 {
     private readonly string _diagnosticText;
+    private CancellationTokenSource? _copiedTipCts;
 
     public OcrCompatTestDialogView(
         OcrCompatTestService.TestReport report,
@@ -140,15 +142,35 @@ public partial class OcrCompatTestDialogView
         return TryFindResource(key) as Brush ?? fallback;
     }
 
-    private void CopyReportButton_Click(object sender, RoutedEventArgs e)
+    protected override void OnClosed(EventArgs e)
+    {
+        _copiedTipCts?.Cancel();
+        _copiedTipCts?.Dispose();
+        _copiedTipCts = null;
+        base.OnClosed(e);
+    }
+
+    private async void CopyReportButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            Clipboard.SetDataObject(_diagnosticText);
+            Clipboard.SetDataObject(_diagnosticText, true);
             CopiedTip.IsOpen = true;
-            Task.Delay(1800).ContinueWith(
-                _ => Dispatcher.Invoke(() => CopiedTip.IsOpen = false),
-                TaskScheduler.Default);
+
+            _copiedTipCts?.Cancel();
+            _copiedTipCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _copiedTipCts = cts;
+
+            await Task.Delay(1800, cts.Token);
+            if (ReferenceEquals(_copiedTipCts, cts) && IsLoaded)
+            {
+                CopiedTip.IsOpen = false;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 连续点击或窗口关闭时取消前一次定时隐藏
         }
         catch
         {

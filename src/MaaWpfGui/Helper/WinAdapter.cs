@@ -93,6 +93,9 @@ public class WinAdapter
         var allProcess = Process.GetProcesses();
         var emulators = new List<DetectedEmulatorInfo>();
         var detectedEmulators = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool hasWsaProcess = false;
+        bool hasWsaListeningPort = false;
+        string? wsaAdbPath = null;
         foreach (var process in allProcess)
         {
             if (ModAvdConnection.IsEmulatorProcessName(process.ProcessName))
@@ -108,13 +111,18 @@ public class WinAdapter
 
             if (WsaConnection.IsWsaProcessName(process.ProcessName))
             {
-                var wsaAddress = WsaConnection.GetListeningAdbAddress(process.Id);
-
-                // WSA 本身不附带 adb，必须外部解析；否则 DetectAdbConfig 会因 AdbPath 为空直接失败
-                var wsaAdbPath = WsaConnection.FindAdbExecutable();
-                if (detectedEmulators.Add($"{ConnectConfig.WSA}\n{wsaAdbPath}\n{wsaAddress}"))
+                hasWsaProcess = true;
+                var wsaAddress = WsaConnection.TryGetListeningAdbAddress(process.Id);
+                if (wsaAddress != null)
                 {
-                    emulators.Add(new DetectedEmulatorInfo(ConnectConfig.WSA, wsaAdbPath, wsaAddress));
+                    hasWsaListeningPort = true;
+
+                    // WSA 本身不附带 adb，必须外部解析；否则 DetectAdbConfig 会因 AdbPath 为空直接失败
+                    wsaAdbPath ??= WsaConnection.FindAdbExecutable();
+                    if (detectedEmulators.Add($"{ConnectConfig.WSA}\n{wsaAdbPath}\n{wsaAddress}"))
+                    {
+                        emulators.Add(new DetectedEmulatorInfo(ConnectConfig.WSA, wsaAdbPath, wsaAddress));
+                    }
                 }
 
                 continue;
@@ -134,6 +142,17 @@ public class WinAdapter
             if (detectedEmulators.Add(detectionKey))
             {
                 emulators.Add(new DetectedEmulatorInfo(emulatorId, adbPath, address));
+            }
+        }
+
+        // WSA 常驻多个 WsaClient.exe 进程且通常仅其一监听 ADB 端口；仅当全部进程均未查到监听端口时回退默认端口
+        if (hasWsaProcess && !hasWsaListeningPort)
+        {
+            wsaAdbPath ??= WsaConnection.FindAdbExecutable();
+            var fallbackAddress = WsaConnection.DefaultWsaAdbAddress;
+            if (detectedEmulators.Add($"{ConnectConfig.WSA}\n{wsaAdbPath}\n{fallbackAddress}"))
+            {
+                emulators.Add(new DetectedEmulatorInfo(ConnectConfig.WSA, wsaAdbPath, fallbackAddress));
             }
         }
 

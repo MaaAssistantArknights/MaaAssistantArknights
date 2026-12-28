@@ -1456,7 +1456,7 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
     if (!adb_cfg.display_id.empty()) {
         // [PackageName] 不参与 replace_cmd 的统一替换（保留为运行时参数）。
         // 只有 connect 阶段命令确实依赖包名的配置，才需要在连接前调用
-        // AsstSetInstanceOption(ClientType, ...)。当前内置配置仅 Androws / WSA 的
+        // AsstSetInstanceOption(ClientType, ...)。当前内置配置仅 Androws / WSA / WSAOld 的
         // displayId 查询走这里，因此其他连接配置不应被迫传入 client type。
         auto display_id_cmd = utils::string_replace_all(
             m_conn_ctx.replace_cmd(adb_cfg.display_id),
@@ -1464,7 +1464,7 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
             m_conn_ctx.package_name);
         auto display_id_ret = call_command(display_id_cmd);
         if (!display_id_ret) {
-            if (config == "WSA") {
+            if (config == "WSA" || config == "WSAOld") {
                 LogInfo << "WSA legacy virtual display query failed, fallback to display 0";
                 m_conn_ctx.display_id = "0";
             }
@@ -1477,7 +1477,7 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
             convert_lf(display_id_pipe_str);
             auto last = display_id_pipe_str.rfind(':');
             if (last == std::string::npos) {
-                if (config == "WSA") {
+                if (config == "WSA" || config == "WSAOld") {
                     LogInfo << "WSA virtual display not present (modern freeform WSA), using display 0";
                     m_conn_ctx.display_id = "0";
                 }
@@ -1602,11 +1602,6 @@ bool asst::AdbController::connect(const std::string& adb_path, const std::string
     else if (config == "ModAVD") {
         init_modavd_extras(adb_cfg, address);
     }
-#ifdef _WIN32
-    else if (config == "WSA") {
-        init_wsa_extras(adb_cfg);
-    }
-#endif
     else if (config == "ARPS") {
         init_arps(adb_cfg);
     }

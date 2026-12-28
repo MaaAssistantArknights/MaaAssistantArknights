@@ -46,6 +46,11 @@ const fullySupport = [
     },
     ...shuffleArray([
         {
+            name: 'Windows Subsystem for Android™ (WSA)',
+            link: 'https://docs.microsoft.com/zh-cn/windows/android/wsa/',
+            note: '支持 2211 及更新的 WSA 构建，兼容官方 Android 11 / 12L / 13 等 WSA 构建（微软已于 2025.3.5 停止对 WSA 的支持），以及部分第三方构建。\n\n- 详细配置见 [自定义连接](../connection.html) 中的 `WSA 窗口截图增强模式`。\n- 在 `设置` - `连接设置` 中选择连接配置 `WSA`（或使用 `自动检测连接`），开启 `启用 WSA 窗口截图增强` 并将 `触控模式` 设为 `WSA 增强触控`；WSA 2203 或更老版本可继续选择 `WSA 旧版本`。\n- 连接或操作时若游戏窗口不是 16:9、处于最大化或低于 `1280x720`，MAA 会自动退出最大化并调整为 `1280x720`（显示器工作区不足 `1280x720` 时跳过自动调整）；已经是 16:9 且不低于 720p 的窗口会保持原有尺寸。\n- 任务运行过程中请勿最小化游戏窗口，尽量避免被其他 Android 应用覆盖。',
+        },
+        {
             name: '腾讯应用宝',
             link: 'https://sj.qq.com/',
             note: '支持 5.10.56.xx之后的版本。在 `设置` - `连接设置` 中选择 `应用宝模拟器` 连接配置。已知兼容 Hyper-V。\n\n- ADB 端口为 `127.0.0.1:5555`，\n- ADB路径示例：`C:\\Program Files\\Tencent\\Androws\\Application\\版本号\\adb.exe`。\n\n- 需要先在应用宝中 [开启 ADB 调试](https://sj.qq.com/faq/3878)。',
@@ -68,11 +73,6 @@ const partiallySupport = shuffleArray([
         name: 'MuMu 模拟器 6',
         link: 'https://mumu.163.com/update/win/',
         note: '自 MAA v5.1.0 起放弃支持，网易已在 2023.8.15 停止维护。\n\n- 不再支持自动检测连接，需使用通用连接配置，并手动配置 ADB 路径和连接地址。\n- 需要在 `设置` - `连接设置` 中运行 `强制替换 ADB`，才能使用 Minitouch, MaaTouch 等高效的触控模式。\n- 需要使用管理员权限运行 MAA 才能使用“完成后退出模拟器”相关功能。\n- 不支持使用 MuMu 6 默认的几个奇葩分辨率，需要改成 `1280x720`、`1920x1080` 等 16:9 比例。\n- MuMu 6 多开使用的是同一个 ADB 端口，所以无法支持多开的 MuMu 6。',
-    },
-    {
-        name: 'Windows Subsystem for Android™ (WSA)',
-        link: 'https://docs.microsoft.com/zh-cn/windows/android/wsa/',
-        note: '自 MAA v5.2.0 起放弃支持，微软已在 2025.3.5 停止维护。\n\n- 需要使用 [自定义连接](../connection.html) 的方式来连接。\n- WSA 2204 或更高版本（版本号在子系统设置的 `关于` 页面中），连接配置选择 `通用模式`。\n- WSA 2203 或更老版本（版本号在子系统设置页面的上方），连接配置选择 `WSA 旧版本`。\n- 由于本软件仅对 720p 以上 `16:9` 分辨率支持较好，所以请手动拖动窗口大小，尽量贴近 16:9 比例。（如果你的显示器是 16:9 的，可以直接按 `F11` 全屏）。\n- 任务运行过程中请尽量保证明日方舟在前台且无其他安卓应用同时在前台运行，否则可能导致游戏暂停运行或任务识别错误。\n- WSA 的截图经常莫名其妙截出来一个白屏，导致识别异常，还是不推荐使用。',
     },
     {
         name: 'AVD',

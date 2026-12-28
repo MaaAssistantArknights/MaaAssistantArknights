@@ -366,6 +366,32 @@ public static class OcrCompatTestService
             catch (OperationCanceledException)
             {
                 TryKillProcess(process);
+                try
+                {
+                    // Kill 为异步请求，短暂等待进程退出以释放临时目录中的日志与句柄
+                    await process.WaitForExitAsync(CancellationToken.None)
+                        .WaitAsync(TimeSpan.FromSeconds(3))
+                        .ConfigureAwait(false);
+                }
+                catch
+                {
+                    // 超时或进程状态异常时继续收尾，不阻塞取消返回
+                }
+
+                try
+                {
+                    await stderrTask.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // 若仍未结束则挂接故障观察，避免进程释放后触发 UnobservedTaskException
+                    _ = stderrTask.ContinueWith(
+                        static t => _ = t.Exception,
+                        CancellationToken.None,
+                        TaskContinuationOptions.OnlyOnFaulted,
+                        TaskScheduler.Default);
+                }
+
                 string logExcerpt = ReadCoreLogExcerpt(workerUserDir);
                 bool isTimeout = !cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested;
                 return new TestReport

@@ -223,7 +223,9 @@ MAA 可以透過目前**正在執行中的單一模擬器**，自動偵測並填
 
 2. 勾選 `啟用 WSA 視窗截圖增強`（預設開啟）。通常無需填寫 `WSA 視窗標題`，MAA 會依目前客戶端套件名稱與視窗 AUMID 自動定位遊戲視窗；僅在多開同名視窗時手動指定標題。
 
-3. `觸控模式` 選擇 `WSA 增強觸控`：預設透過 `MaaTouch`（不可用時自動回退 ADB）並依 WSA 自由視窗的即時 `Task bounds` 自動換算座標，無需把遊戲拉伸鋪滿整個虛擬螢幕；勾選 `啟用 WSA 宿主 Win32 輸入` 後可改由宿主側直接向 WSA 視窗傳送 Win32 訊息。
+3. `觸控模式` 選擇 `WSA 增強觸控`：預設使用獨立的 [MaaTouch-WSA-extra](https://github.com/MaaAssistantArknights/MaaTouch-WSA-extra)（與一般模擬器的原版 `MaaTouch` 隔離；主螢幕不可用時自動回退 `minitouch`，不回退 ADB Input）並依 WSA 自由視窗所在的 Display 與即時 `Task bounds` 自動換算座標，無需把遊戲拉伸鋪滿整個虛擬螢幕；勾選 `啟用 WSA 宿主 Win32 輸入` 後，當 `MaaTouch` / `minitouch` 不可用時會啟用與 PC 端相同的 `AnchoredTouch` 合成觸控作為單指兜底（Win10 1809+，不搶滑鼠不挪視窗）。
+
+`WSA 視窗截圖增強` 僅在 `觸控模式` 為 `WSA 增強觸控` 時生效。連線或操作期間，若遊戲視窗不是 16:9 比例、處於最大化或內容區低於 `1280x720`，MAA 會自動退出最大化並將視窗調整為 `1280x720`（顯示器工作區不足 `1280x720` 時跳過自動調整）；已經是標準 16:9 且不低於 720p 的視窗會保持原有尺寸。使用 WSA 2203 或更舊版本時，可繼續選擇獨立的 `WSA 舊版本` 連線類型。
 
 ### ARPS 截圖模式
 
@@ -251,7 +253,7 @@ ARPS 未能生效時 MAA 會停止任務並提示，請檢查 Android 版本與 
 3. ADB Input：直接呼叫 ADB 執行 Android 內建的 `input` 指令來進行觸控操作，僅用於相容系統版本過低的實體機裝置，能用其他模式時不要選擇。ADB Input 的滑動容易拖飛，為避免此問題，滑動速度會設定得非常慢，且滑動距離與其他模式不同，在需要精確控制座標的場景下無法使用。（不推薦使用）
 4. MuMu 觸控增強：呼叫 MuMu 模擬器外部渲染處理程序的觸控介面，需勾選 `啟用 MuMu 截圖增強` 後才會出現在觸控模式下拉式選單中，不可用時自動回退為 Minitouch（實驗功能）。需官方版 MuMu V6.3.2 及以上，方舟專版與國際版暫不支援。支援 MuMu ｢應用保活｣（背景掛機）場景下操作。
 5. ModAVD 觸控：透過 ModAVD 內建的 `modavd_extras` 函式庫，經模擬器控制台把觸控送到模擬器自己的虛擬觸控螢幕，客體裡不用執行 MaaTouch。僅 `ModAVD` 連線設定可用，函式庫不支援或不可用時自動回退為 MaaTouch（實驗功能）。
-6. WSA 增強觸控：專為 `WSA` 自由視窗模式設計，自動在遊戲視窗客戶區與 WSA `Display 0` 自由視窗座標之間換算；預設經 MaaTouch（不可用時自動回退 ADB）執行背景點擊，勾選宿主 Win32 輸入後也可直接向 WSA 視窗傳送訊息（實驗功能）。
+6. WSA 增強觸控：專為 `WSA` 自由視窗模式設計，自動在遊戲視窗客戶區與 WSA 主螢幕/副螢幕自由視窗的即時 `Task bounds` 座標之間換算；預設經獨立的 [MaaTouch-WSA-extra](https://github.com/MaaAssistantArknights/MaaTouch-WSA-extra) 執行背景點擊與多指手勢（不影響其他連線類型使用的原版 `MaaTouch`，主螢幕不可用時回退 `minitouch`），不可用時可依需求回退 PC 端同款 `AnchoredTouch` 宿主輸入，不回退 ADB Input（實驗功能）。
 
 ## ADB Lite
 

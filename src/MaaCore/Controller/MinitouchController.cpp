@@ -1,5 +1,6 @@
 #include "MinitouchController.h"
 
+#include <filesystem>
 #include <future>
 
 #include "Common/AsstTypes.h"
@@ -129,6 +130,11 @@ bool asst::MinitouchController::restart_touch_backend()
     LogTraceFunction;
 
     release_minitouch(true);
+    const bool target_installed = m_use_maa_touch ? m_maatouch_bin_installed : m_minitouch_bin_installed;
+    if (!target_installed && !install_touch_backend()) {
+        m_use_maa_touch = false;
+        return false;
+    }
     const bool ok = call_and_hup_minitouch();
     if (!ok) {
         m_use_maa_touch = false;
@@ -365,6 +371,8 @@ void asst::MinitouchController::clear_info() noexcept
     AdbController::clear_info();
     m_minitouch_available = false;
     m_minitouch_installed = false;
+    m_minitouch_bin_installed = false;
+    m_maatouch_bin_installed = false;
     m_minitouch_props = decltype(m_minitouch_props)();
 }
 
@@ -390,9 +398,13 @@ void asst::MinitouchController::read_orientation()
     }
 }
 
-bool asst::MinitouchController::install_touch_backend()
+bool asst::MinitouchController::install_minitouch_binary()
 {
     LogTraceFunction;
+
+    if (m_minitouch_bin_installed) {
+        return true;
+    }
 
     const auto& adb_cfg = m_conn_ctx.adb_cfg;
 
@@ -405,8 +417,7 @@ bool asst::MinitouchController::install_touch_backend()
         }
     }
     if (abi.empty()) {
-        Log.error("no minitouch abi matched", abilist);
-        m_minitouch_installed = false;
+        LogError << __FUNCTION__ << "no minitouch abi matched" << VAR(abilist);
         return false;
     }
 
@@ -422,36 +433,80 @@ bool asst::MinitouchController::install_touch_backend()
             });
     };
 
-    // minitouch（Display #0）与 maatouch（Display #N）必须用两个不同的落地文件名：
-    // 共用一个 uuid 会让后 push 的把前一个覆盖掉，之后无论启动哪个拿到的都是错程序。
+    // minitouch 与 maatouch 使用不同的落地文件名，避免按需切换后端时互相覆盖。
     const std::string minitouch_file = m_uuid + "-mt";
-    const std::string maatouch_file = m_uuid + "-ma";
-
     bool ok = call_command(rep(adb_cfg.push_minitouch, abi, minitouch_file)).has_value();
     ok = call_command(rep(adb_cfg.chmod_minitouch, abi, minitouch_file)).has_value() && ok;
-    ok = call_command(rep(adb_cfg.push_minitouch, "maatouch", maatouch_file)).has_value() && ok;
-    ok = call_command(rep(adb_cfg.chmod_minitouch, "maatouch", maatouch_file)).has_value() && ok;
-
     if (!ok) {
-        Log.error("install touch backend failed", m_uuid, abi);
-        m_minitouch_installed = false;
+        LogError << __FUNCTION__ << "install minitouch failed" << VAR(m_uuid) << VAR(abi);
         return false;
     }
 
-    // 保留原始模板：displayId / injectMode 等参数在每次启动时由 with_touch_backend_args() 现算，
-    // 这样 Task 换 Display（或重连）后重启后端不会把参数叠加两次。
     m_adb.call_minitouch = rep(adb_cfg.call_minitouch, abi, minitouch_file);
-    m_adb.call_maatouch = rep(adb_cfg.call_maatouch, "maatouch", maatouch_file);
+    m_minitouch_bin_installed = true;
     m_minitouch_installed = true;
-    Log.info("touch backend installed", abi, minitouch_file, maatouch_file);
+    LogInfo << __FUNCTION__ << "minitouch installed" << VAR(abi) << VAR(minitouch_file);
     return true;
+}
+
+bool asst::MinitouchController::install_maatouch_binary()
+{
+    LogTraceFunction;
+
+    if (m_maatouch_bin_installed) {
+        return true;
+    }
+
+    using namespace asst::utils::path_literals;
+    std::string_view maatouch_dir = maatouch_program_dir();
+    if (maatouch_dir != "maatouch") {
+        const auto custom_path = ResDir.get() / "minitouch"_p / maatouch_dir / "minitouch"_p;
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(custom_path, ec)) {
+            LogWarn << __FUNCTION__ << "custom maatouch binary missing, fallback to default maatouch"
+                    << VAR(maatouch_dir) << VAR(utils::path_to_utf8_string(custom_path));
+            maatouch_dir = "maatouch";
+        }
+    }
+
+    const auto& adb_cfg = m_conn_ctx.adb_cfg;
+    auto rep = [&](const std::string& cfg_cmd, const std::string& working_file) -> std::string {
+        return utils::string_replace_all(
+            m_conn_ctx.replace_cmd(cfg_cmd),
+            {
+                { "[minitouchLocalPath]",
+                  utils::path_to_utf8_string(ResDir.get() / "minitouch"_p / maatouch_dir / "minitouch"_p) },
+                { "[minitouchWorkingFile]", working_file },
+            });
+    };
+
+    const std::string maatouch_file = maatouch_dir == "maatouch" ? (m_uuid + "-ma") : (m_uuid + "-ma-wsa");
+    bool ok = call_command(rep(adb_cfg.push_minitouch, maatouch_file)).has_value();
+    ok = call_command(rep(adb_cfg.chmod_minitouch, maatouch_file)).has_value() && ok;
+    if (!ok) {
+        LogError << __FUNCTION__ << "install maatouch failed" << VAR(m_uuid) << VAR(maatouch_dir);
+        return false;
+    }
+
+    // 保留原始命令模板，由 with_touch_backend_args() 在每次启动时现算附加参数，避免重连或切换后参数重复叠加。
+    m_adb.call_maatouch = rep(adb_cfg.call_maatouch, maatouch_file);
+    m_maatouch_bin_installed = true;
+    m_minitouch_installed = true;
+    LogInfo << __FUNCTION__ << "maatouch installed" << VAR(maatouch_dir) << VAR(maatouch_file);
+    return true;
+}
+
+bool asst::MinitouchController::install_touch_backend()
+{
+    return m_use_maa_touch ? install_maatouch_binary() : install_minitouch_binary();
 }
 
 bool asst::MinitouchController::probe_minitouch()
 {
     LogTraceFunction;
 
-    if (!m_minitouch_installed && !install_touch_backend()) {
+    const bool target_installed = m_use_maa_touch ? m_maatouch_bin_installed : m_minitouch_bin_installed;
+    if (!target_installed && !install_touch_backend()) {
         return false;
     }
 
@@ -461,7 +516,8 @@ bool asst::MinitouchController::probe_minitouch()
     else {
         read_orientation();
     }
-    Log.info("touch backend", m_use_maa_touch ? "maatouch" : "minitouch", "orientation", m_minitouch_props.orientation);
+    LogInfo << __FUNCTION__ << "touch backend" << (m_use_maa_touch ? "maatouch" : "minitouch")
+            << VAR(m_minitouch_props.orientation);
 
     if (!call_and_hup_minitouch()) {
         return false;

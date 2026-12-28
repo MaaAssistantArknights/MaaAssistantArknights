@@ -864,6 +864,7 @@ Please ensure only the target emulator is running during detection. Running mult
     <system:String x:Key="Connection.Config.PC">Arknights PC Client (Community-maintained)</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">2nd Resolution</system:String>
     <system:String x:Key="Connection.Config.WSA">WSA</system:String>
+    <system:String x:Key="Connection.Config.WSAOld">WSA (Legacy)</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">Connection Failed</system:String>
     <system:String x:Key="Connection.Connecting">Connecting to emulator……</system:String>
@@ -957,8 +958,6 @@ Note:
     <system:String x:Key="Connection.SelectItem">Select Item</system:String>
     <system:String x:Key="Connection.TouchMode">Touch Mode</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (Deprecated)</system:String>
-    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;Switch to ADB Input anyway?</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch to MaaTouch anyway?</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch touch mode back to the default Minitouch?</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">Using LDPlayer with MaaTouch touch mode is known to cause abnormally slow swipe operations (the actual swipe duration far exceeds the configured value), which may cause subsequent actions to execute before a swipe finishes, leading to various issues.</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (Experimental)</system:String>
@@ -973,10 +972,11 @@ Note:
     <system:String x:Key="Connection.UnzipFailed.Message">Unable to unzip the file, an unexpected error occurred. Please check the logs for more information.</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled">Enable WSA Window Screencap Enhanced</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">Captures the WSA game window directly via Windows Graphics Capture (FramePool) without ADB screencap, compatible with Android 11/12L/13/16 WSA.
-Supports running multiple server clients in separate windows without stretching the game across the entire virtual display.</system:String>
+Supports running multiple server clients in separate windows without stretching the game across the entire virtual display.
+Takes effect only when Touch Mode is set to "WSA Touch".</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled">Enable WSA Win32 Host Input (Experimental)</system:String>
-    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">When checked with "WSA Touch", sends Win32 input messages directly to the WSA window.
-When unchecked, uses MaaTouch with automatic WSA freeform window coordinate mapping.</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">Single-touch fallback under "WSA Touch" when MaaTouch / minitouch is unavailable.
+Uses PC-style AnchoredTouch synthetic touch injection (Win10 1809+, no cursor capture or window move, falling back to PostMessage); normally uses the dedicated MaaTouch-WSA-extra backend with automatic multi-display freeform coordinate mapping.</system:String>
     <system:String x:Key="Connection.WSA.WindowName">WSA Window Title (Optional)</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Placeholder">Leave blank to auto-match by package / AUMID</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">Usually left blank; MAA automatically locates the WSA window for the selected client package.

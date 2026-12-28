@@ -106,6 +106,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (ConnectConfig.XYAZ, "Connection.Config.XYAZ"),
         (ConnectConfig.PC, "Connection.Config.PC"),
         (ConnectConfig.WSA, "Connection.Config.WSA"),
+        (ConnectConfig.WSAOld, "Connection.Config.WSAOld"),
         (ConnectConfig.Compatible, "Connection.Config.Compatible"),
         (ConnectConfig.SecondResolution, "Connection.Config.SecondResolution"),
         (ConnectConfig.GeneralWithoutScreencapErr, "Connection.Config.GeneralWithoutScreencapErr"),
@@ -424,6 +425,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             { "XYAZ", ["127.0.0.1:21503"] },
             { "Androws", ["127.0.0.1:5555"] },
             { "WSA", ["127.0.0.1:58526", "127.0.0.1:55826"] },
+            { "WSAOld", ["127.0.0.1:58526"] },
 
             // ModAVD 默认端口段：控制台 20000 + 10 × 编号，adb = 控制台 + 1
             { "ModAVD", ["127.0.0.1:20001", "127.0.0.1:20011", "127.0.0.1:20021"] },
@@ -901,43 +903,31 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 return;
             }
 
-            if (value == TouchMode.Adb)
-            {
-                var result = MessageBoxHelper.Show(
-                    LocalizationHelper.GetString("Connection.TouchMode.AdbInput.Warning"),
-                    LocalizationHelper.GetString("Common.Warning"),
-                    MessageBoxButton.OKCancel,
-                    MessageBoxImage.Warning,
-                    ok: LocalizationHelper.GetString("Common.Confirm"),
-                    cancel: LocalizationHelper.GetString("Common.Cancel"),
-                    defaultResult: MessageBoxResult.Cancel);
-                if (result != MessageBoxResult.OK)
-                {
-                    return;
-                }
-            }
-            else if (value == TouchMode.MaaTouch && ConnectConfig == ConnectConfig.LDPlayer)
-            {
-                var result = MessageBoxHelper.Show(
-                    LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.Confirm"),
-                    LocalizationHelper.GetString("Common.Warning"),
-                    MessageBoxButton.OKCancel,
-                    MessageBoxImage.Warning,
-                    ok: LocalizationHelper.GetString("Common.Confirm"),
-                    cancel: LocalizationHelper.GetString("Common.Cancel"),
-                    defaultResult: MessageBoxResult.Cancel);
-                if (result != MessageBoxResult.OK)
-                {
-                    return;
-                }
-            }
-
             SetAndNotify(ref field, value);
             UpdateInstanceSettings();
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode = value;
 
             // 触控模式决定控制器子类，Core 侧需重连才能重建控制器实例
             Instances.AsstProxy.Connected = false;
+
+            if (value == TouchMode.Adb)
+            {
+                MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.Tip"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Ok"));
+            }
+            else if (value == TouchMode.MaaTouch && ConnectConfig == ConnectConfig.LDPlayer)
+            {
+                MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.Warning"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Ok"));
+            }
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode;
 

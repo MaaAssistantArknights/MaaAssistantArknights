@@ -772,7 +772,16 @@ bool WsaExtras::attach_hwnd(void* hwnd)
         }
     }
 
-    const Win32InputMethod mouse_method = m_input_enabled ? Win32Input::PostMessage : Win32Input::None;
+    // 宿主侧 Win32 输入兜底直接复用 PC 端同款 AnchoredTouch（全后台合成触控，不抢鼠标不挪窗，WSA 原生认触摸）；
+    // 若当前系统/权限不支持 AnchoredTouch，则在创建阶段自动回退到基础 PostMessage。
+    std::vector<Win32InputMethod> mouse_candidates;
+    if (m_input_enabled) {
+        mouse_candidates.push_back(Win32Input::AnchoredTouch);
+        mouse_candidates.push_back(Win32Input::PostMessage);
+    }
+    else {
+        mouse_candidates.push_back(Win32Input::None);
+    }
     const Win32InputMethod keyboard_method = m_input_enabled ? Win32Input::SendMessage : Win32Input::None;
 
     // WsaClient 在高 DPI 显示器上运行时，MaaWin32ControlUnit 的 WGC FramePool 可能按 ｢DIP 尺寸｣
@@ -815,44 +824,62 @@ bool WsaExtras::attach_hwnd(void* hwnd)
 
     void* handle = nullptr;
     Win32ScreencapMethod chosen = Win32Screencap::None;
+    Win32InputMethod chosen_mouse = Win32Input::None;
     std::pair<int, int> chosen_size { 0, 0 };
     long long best_area = -1;
-    for (auto method : candidates) {
-        void* candidate = m_loader->create(hwnd, method, mouse_method, keyboard_method);
-        if (!candidate) {
-            continue;
-        }
-        auto* unit = static_cast<MaaFwControlUnitAPI*>(candidate);
-        if (!unit->connect()) {
-            m_loader->destroy(candidate);
-            continue;
-        }
-        cv::Mat probe;
-        const bool ok = unit->screencap(probe) && !probe.empty();
-        const std::pair<int, int> size = ok ? std::make_pair(probe.cols, probe.rows) : std::make_pair(0, 0);
-        LogInfo << "WsaExtras screencap probe" << VAR(method) << VAR(size.first) << VAR(size.second) << VAR(client_w)
-                << VAR(client_h);
+    for (auto mouse_method : mouse_candidates) {
+        for (auto method : candidates) {
+            void* candidate = m_loader->create(hwnd, method, mouse_method, keyboard_method);
+            if (!candidate) {
+                continue;
+            }
+            auto* unit = static_cast<MaaFwControlUnitAPI*>(candidate);
+            if (!unit->connect()) {
+                m_loader->destroy(candidate);
+                continue;
+            }
+            cv::Mat probe;
+            const bool ok = unit->screencap(probe) && !probe.empty();
+            const std::pair<int, int> size = ok ? std::make_pair(probe.cols, probe.rows) : std::make_pair(0, 0);
+            LogInfo << "WsaExtras screencap probe" << VAR(method) << VAR(mouse_method) << VAR(size.first)
+                    << VAR(size.second) << VAR(client_w) << VAR(client_h);
+            if (!ok) {
+                m_loader->destroy(candidate);
+                continue;
+            }
 
-        const bool exact =
-            (size.first == client_w && size.second == client_h) || (size.first == ex_w && size.second == ex_h);
-        if (exact) {
-            handle = candidate;
-            chosen = method;
-            chosen_size = size;
+            const bool exact =
+                (size.first == client_w && size.second == client_h) || (size.first == ex_w && size.second == ex_h);
+            if (exact) {
+                if (handle) {
+                    m_loader->destroy(handle);
+                }
+                handle = candidate;
+                chosen = method;
+                chosen_mouse = mouse_method;
+                chosen_size = size;
+                break;
+            }
+            const long long area = static_cast<long long>(size.first) * size.second;
+            if (area > best_area) {
+                if (handle) {
+                    m_loader->destroy(handle);
+                }
+                best_area = area;
+                handle = candidate;
+                chosen = method;
+                chosen_mouse = mouse_method;
+                chosen_size = size;
+            }
+            else {
+                m_loader->destroy(candidate);
+            }
+        }
+        if (handle) {
             break;
         }
-        const long long area = static_cast<long long>(size.first) * size.second;
-        if (area > best_area) {
-            if (handle) {
-                m_loader->destroy(handle);
-            }
-            best_area = area;
-            handle = candidate;
-            chosen = method;
-            chosen_size = size;
-        }
-        else {
-            m_loader->destroy(candidate);
+        if (mouse_method == Win32Input::AnchoredTouch) {
+            LogWarn << "WsaExtras AnchoredTouch init failed, falling back to PostMessage";
         }
     }
 
@@ -867,14 +894,16 @@ bool WsaExtras::attach_hwnd(void* hwnd)
                 << VAR(chosen_size.second) << VAR(client_w) << VAR(client_h) << VAR(ex_w) << VAR(ex_h);
     }
     s_preferred = chosen;
-    LogInfo << "WsaExtras screencap method selected" << VAR(chosen);
+    LogInfo << "WsaExtras screencap method selected" << VAR(chosen) << VAR(chosen_mouse);
 
     m_unit_handle = handle;
     m_hwnd = hwnd;
     m_input_available = m_input_enabled;
+    m_mouse_method = chosen_mouse;
 
     LogInfo << "WsaExtras attached to WSA window" << VAR(hwnd)
-            << VAR(wsa_detail::get_window_title_utf8(static_cast<HWND>(hwnd))) << VAR(m_input_available);
+            << VAR(wsa_detail::get_window_title_utf8(static_cast<HWND>(hwnd))) << VAR(m_input_available)
+            << VAR(m_mouse_method);
     return true;
 }
 
@@ -889,6 +918,7 @@ void WsaExtras::destroy_unit()
     }
     m_hwnd = nullptr;
     m_input_available = false;
+    m_mouse_method = Win32Input::None;
 }
 } // namespace asst
 

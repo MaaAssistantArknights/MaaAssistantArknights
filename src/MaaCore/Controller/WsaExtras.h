@@ -100,8 +100,12 @@ public:
     // 将客户区调整为指定像素尺寸（用于把游戏内容校正成 16:9），返回是否已达成
     bool resize_client(int client_w, int client_h);
 
-    // 宿主侧 Win32 输入（可选）
+    // 宿主侧 Win32 输入兜底（可选，默认优先 PC 端同款 AnchoredTouch 合成触控）
+    bool input_enabled() const noexcept { return m_input_enabled; }
+
     bool input_available() const noexcept { return m_input_available; }
+
+    bool uses_anchored_touch() const noexcept { return (m_mouse_method & Win32Input::AnchoredTouch) != 0; }
 
     bool touch_down(int contact, int x, int y);
     bool touch_move(int contact, int x, int y);
@@ -128,6 +132,7 @@ private:
     std::string m_window_name;
     bool m_input_enabled = false;
     bool m_input_available = false;
+    Win32InputMethod m_mouse_method = Win32Input::None;
     bool m_inited = false;
 };
 } // namespace asst

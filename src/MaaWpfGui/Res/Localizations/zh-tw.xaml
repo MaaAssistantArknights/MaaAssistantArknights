@@ -863,6 +863,7 @@
     <system:String x:Key="Connection.Config.PC">明日方舟 PC 端（社群維護）</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">第二解析度</system:String>
     <system:String x:Key="Connection.Config.WSA">WSA</system:String>
+    <system:String x:Key="Connection.Config.WSAOld">WSA 舊版本</system:String>
     <system:String x:Key="Connection.Config.XYAZ">逍遙模擬器</system:String>
     <system:String x:Key="Connection.ConnectFailed">連線失敗</system:String>
     <system:String x:Key="Connection.Connecting">正在連線模擬器……</system:String>
@@ -957,8 +958,6 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Connection.SelectItem">選擇項目</system:String>
     <system:String x:Key="Connection.TouchMode">觸控模式</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input（不推薦使用）</system:String>
-    <system:String x:Key="Connection.TouchMode.AdbInput.Warning" xml:space="preserve">{key=Connection.TouchMode.Tip}&#10;&#10;是否仍要切換到 ADB Input？</system:String>
-    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Confirm" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否仍要切換到 MaaTouch？</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否將觸控模式切換回預設的 Minitouch？</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">已知雷電模擬器搭配 MaaTouch 觸控模式時滑動操作會異常緩慢（滑動實際持續時間遠大於設定值），可能導致後續操作在滑動尚未結束時提前執行，從而引發各種異常。</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch（實驗功能）</system:String>
@@ -973,10 +972,11 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Connection.UnzipFailed.Message">無法解壓縮檔案，可能發生意外錯誤。請檢查日誌以取得更多資訊。</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled">啟用 WSA 視窗截圖增強</system:String>
     <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">直接透過 Windows Graphics Capture (FramePool) 擷取遊戲視窗畫面，不經過 ADB 截圖，相容 Android 11/12L/13/16 等各版本 WSA。
-支援多視窗同時執行不同伺服器客戶端，無需將遊戲拉伸鋪滿整個虛擬螢幕。</system:String>
+支援多視窗同時執行不同伺服器客戶端，無需將遊戲拉伸鋪滿整個虛擬螢幕。
+僅在觸控模式選擇 ｢WSA 增強觸控｣ 時生效。</system:String>
     <system:String x:Key="Connection.WSA.ExtrasInputEnabled">啟用 WSA 宿主 Win32 輸入（實驗功能）</system:String>
-    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">勾選後在觸控模式選擇 ｢WSA 增強觸控｣ 時直接向 WSA 視窗傳送 Win32 訊息。
-未勾選時預設使用 MaaTouch 並自動換算 WSA 自由視窗座標，相容所有背景操作。</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">僅在 ｢WSA 增強觸控｣ 下作為 MaaTouch / minitouch 不可用時的單指兜底方案。
+啟用後採用與 PC 端相同的 AnchoredTouch 合成觸控注入（Win10 1809+，不搶滑鼠不挪視窗，不可用時回退 PostMessage）；平時預設使用獨立的 MaaTouch-WSA-extra 並在多螢幕自由視窗間自動換算座標。</system:String>
     <system:String x:Key="Connection.WSA.WindowName">WSA 視窗標題（選填）</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Placeholder">留空自動依套件名稱 / AUMID 配對</system:String>
     <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">通常無需填寫，MAA 會依目前客戶端套件名稱自動定位對應的 WSA 視窗。

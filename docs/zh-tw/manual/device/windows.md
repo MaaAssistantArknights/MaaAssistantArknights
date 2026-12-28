@@ -46,6 +46,11 @@ const fullySupport = [
     },
     ...shuffleArray([
         {
+            name: 'Windows Subsystem for Android™ (WSA)',
+            link: 'https://docs.microsoft.com/zh-tw/windows/android/wsa/',
+            note: '支援 2211 及更新的 WSA 建置，相容官方 Android 11 / 12L / 13 等 WSA 建置（微軟已於 2025.3.5 停止對 WSA 的支援），以及部分第三方建置。\n\n- 詳細設定見 [自訂連線](../connection.html) 中的 `WSA 視窗截圖增強模式`。\n- 在 `設定` - `連線設定` 中選擇連線類型 `WSA`（或使用 `自動偵測連線`），開啟 `啟用 WSA 視窗截圖增強` 並將 `觸控模式` 設為 `WSA 增強觸控`；WSA 2203 或更舊版本可繼續選擇 `WSA 舊版本`。\n- 連線或操作時若遊戲視窗不是 16:9、處於最大化或低於 `1280x720`，MAA 會自動退出最大化並調整為 `1280x720`（顯示器工作區不足 `1280x720` 時跳過自動調整）；已經是 16:9 且不低於 720p 的視窗會保持原有尺寸。\n- 任務執行過程中請勿最小化遊戲視窗，盡量避免被其他 Android 應用覆蓋。',
+        },
+        {
             name: '騰訊應用寶',
             link: 'https://sj.qq.com/',
             note: '支援 5.10.56.xx 之後的版本。在 `設定` - `連線設定` 中選擇 `應用寶模擬器` 連線配置。已知相容 Hyper-V。\n\n- ADB 連接埠為 `127.0.0.1:5555`。\n- ADB 路徑範例：`C:\\Program Files\\Tencent\\Androws\\Application\\版本號\\adb.exe`。\n\n- 需要先在應用寶中 [開啟 ADB 除錯](https://sj.qq.com/faq/3878)。',
@@ -68,11 +73,6 @@ const partiallySupport = shuffleArray([
         name: 'MuMu 模擬器 6',
         link: 'https://mumu.163.com/update/win/',
         note: '自 MAA v5.1.0 起放棄支援，網易已於 2023.8.15 停止維護。\n\n- 不再支援自動偵測連線，需使用通用連線配置，並手動設定 ADB 路徑與連線位址。\n- 需要在 `設定` - `連線設定` 中執行 `強制替換 ADB`，才能使用 Minitouch, MaaTouch 等高效觸控模式。\n- 需要使用管理員權限執行 MAA 才能使用 ｢完成後退出模擬器｣ 相關功能。\n- 不支援使用 MuMu 6 預設的幾個特殊解析度，需要改為 `1280x720`、`1920x1080` 等 16:9 比例。\n- MuMu 6 分身多開使用的是同一個 ADB 連接埠，因此無法支援多開的 MuMu 6。',
-    },
-    {
-        name: 'Windows Subsystem for Android™ (WSA)',
-        link: 'https://docs.microsoft.com/zh-tw/windows/android/wsa/',
-        note: '自 MAA v5.2.0 起放棄支援，微軟已於 2025.3.5 停止維護。\n\n- 需要使用 [自訂連線](../connection.html) 的方式來連線。\n- WSA 2204 或更高版本（版本號在子系統設定的 `關於` 頁面中），連線配置選擇 `通用模式`。\n- WSA 2203 或更舊版本（版本號在子系統設定頁面上方），連線配置選擇 `WSA 舊版本`。\n- 由於本軟體僅對 720p 以上 `16:9` 解析度支援較好，因此請手動拖曳視窗大小，盡量貼近 16:9 比例。（如果您的顯示器是 16:9 的，可以直接按 `F11` 全螢幕）。\n- 任務執行過程中請盡量保證《明日方舟》在前景且無其他 Android 應用同時在前景執行，否則可能導致遊戲暫停執行或任務辨識錯誤。\n- WSA 的截圖經常莫名其妙截出白屏，導致辨識異常，還是不建議使用。',
     },
     {
         name: 'AVD',

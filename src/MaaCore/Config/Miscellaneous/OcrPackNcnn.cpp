@@ -68,6 +68,7 @@ void OcrPack::use_gpu(GpuDeviceSelector selector)
 bool OcrPack::apply_model_paths(const std::filesystem::path& path)
 {
     using namespace asst::utils::path_literals;
+    bool path_changed = false;
 
     const auto det_dir = path / "det"_p;
     const auto det_model_file = det_dir / "det.ncnn.param"_p;
@@ -77,22 +78,27 @@ bool OcrPack::apply_model_paths(const std::filesystem::path& path)
 
     if (std::filesystem::exists(det_model_file) && m_impl->det_model_path != det_model_file) {
         m_impl->det_model_path = det_model_file;
-        m_impl->ncnn = nullptr;
+        path_changed = true;
     }
     else if (m_impl->det_model_path.empty()) {
         const auto fallback_det_file = path.parent_path() / "PaddleOCR" / "det" / "det.ncnn.param"_p;
         if (std::filesystem::exists(fallback_det_file)) {
             m_impl->det_model_path = fallback_det_file;
-            m_impl->ncnn = nullptr;
+            path_changed = true;
         }
     }
     if (std::filesystem::exists(rec_model_file) && m_impl->rec_model_path != rec_model_file) {
         m_impl->rec_model_path = rec_model_file;
-        m_impl->ncnn = nullptr;
+        path_changed = true;
     }
     if (std::filesystem::exists(rec_label_file) && m_impl->rec_label_path != rec_label_file) {
         m_impl->rec_label_path = rec_label_file;
+        path_changed = true;
+    }
+
+    if (path_changed) {
         m_impl->ncnn = nullptr;
+        m_runtime_status = {};
     }
 
     return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();
@@ -135,7 +141,14 @@ OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, c
 
     auto start_time = std::chrono::steady_clock::now();
 
-    auto raw_results = m_impl->ncnn->recognize(image, without_det);
+    auto raw_results_opt = m_impl->ncnn->recognize(image, without_det);
+    if (!raw_results_opt) {
+        m_last_recognize_ok = false;
+        m_last_recognize_error = without_det ? "OCR recognizer inference failed" : "OCR pipeline inference failed";
+        LogError << __FUNCTION__ << m_last_recognize_error;
+        return {};
+    }
+    auto raw_results = std::move(*raw_results_opt);
 
     auto costs =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count();
@@ -570,7 +583,7 @@ bool asst::OcrPackNcnn::load(
     return true;
 }
 
-std::vector<asst::OcrPackNcnn::DetBox> asst::OcrPackNcnn::detect(const cv::Mat& image) const
+std::optional<std::vector<asst::OcrPackNcnn::DetBox>> asst::OcrPackNcnn::detect(const cv::Mat& image) const
 {
     const int src_h = image.rows;
     const int src_w = image.cols;
@@ -601,8 +614,8 @@ std::vector<asst::OcrPackNcnn::DetBox> asst::OcrPackNcnn::detect(const cv::Mat& 
         ex.set_workspace_allocator(&m_det->workspace_pool);
         ex.input("in0", in);
         if (ex.extract("out0", out) != 0) {
-            Log.error("OcrPackNcnn det extract failed");
-            return {};
+            LogError << __FUNCTION__ << "OcrPackNcnn det extract failed";
+            return std::nullopt;
         }
     }
     ncnn::Mat plane = out.channel(0);
@@ -848,10 +861,10 @@ bool asst::OcrPackNcnn::recognize_line(
     return true;
 }
 
-asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_in, bool without_det)
+std::optional<asst::OcrPackNcnn::ResultsVec> asst::OcrPackNcnn::recognize(const cv::Mat& image_in, bool without_det)
 {
     if (!m_loaded) {
-        return {};
+        return std::nullopt;
     }
     cv::Mat image = ensure_continuous_bgr(image_in);
 
@@ -862,18 +875,22 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
 
     std::vector<DetBox> boxes;
     if (!without_det) {
-        boxes = detect(image);
+        auto det_opt = detect(image);
         // 全图 det 的特征图缓存超过 200 MB，用完即释放；下次 det 重新分配，耗时约多 15%
         // ncnn::PoolAllocator 内部带锁，clear 只释放空闲块，不影响共享同一 det 的并发识别
         m_det->blob_pool.clear();
         m_det->workspace_pool.clear();
+        if (!det_opt) {
+            return std::nullopt;
+        }
+        boxes = std::move(*det_opt);
     }
 
     if (boxes.empty()) {
         // 对齐 fastdeploy PPOCRv2::BatchPredict：跳过检测或 det 无框时整图当一行送 rec
         ResultsVec results(1);
         if (!recognize_line(image, std::max(base_ratio, line_ratio(image)), results.front())) {
-            return {};
+            return std::nullopt;
         }
         results.front().rect = Rect(0, 0, image.cols, image.rows);
         return results;
@@ -920,7 +937,7 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
             return recognize_line(crops[idx], max_wh_ratios[idx], results[idx], blob_alloc, ws_alloc);
         });
     if (!ok) {
-        return {};
+        return std::nullopt;
     }
 
     for (size_t i = 0; i < boxes.size(); ++i) {
