@@ -182,25 +182,26 @@ public class OverlayViewModel : PropertyChangedBase
         IntPtr found = IntPtr.Zero;
         try
         {
-            // 原窗口仍在时允许标题变化，例如模拟器标题中的帧率。
+            // 同一进程也可能复用已销毁的窗口句柄，有标题时必须一并校验。
+            var savedTitle = info.Title;
             if (info.Hwnd != 0)
             {
                 var h = (Windows.Win32.Foundation.HWND)new IntPtr(info.Hwnd);
                 if (PInvoke.GetWindowThreadProcessId(h, out var pidCheck) != 0 &&
-                    pidCheck == info.ProcessId && MatchesTargetProcess(pidCheck, info))
+                    pidCheck == info.ProcessId && MatchesTargetProcess(pidCheck, info) &&
+                    (string.IsNullOrWhiteSpace(savedTitle) || GetWindowTitle(h).Equals(savedTitle, StringComparison.OrdinalIgnoreCase)))
                 {
                     return (IntPtr)h;
                 }
             }
 
-            var savedTitle = info.Title;
             if (string.IsNullOrWhiteSpace(savedTitle))
             {
                 return IntPtr.Zero;
             }
 
-            // 同一进程可有多个顶层窗口。完整标题优先于部分匹配，同等匹配优先原 PID。
-            var best = (ExactTitle: false, SamePid: false);
+            // 同一进程可有多个顶层窗口。优先完整标题，同等匹配依次优先原进程和原窗口。
+            var best = (ExactTitle: false, SamePid: false, SameWindow: false);
             PInvoke.EnumWindows((hWnd, lParam) => {
                 if (!PInvoke.IsWindowVisible(hWnd) || PInvoke.GetWindowThreadProcessId(hWnd, out var pid) == 0)
                 {
@@ -214,7 +215,8 @@ public class OverlayViewModel : PropertyChangedBase
                 }
 
                 var match = (ExactTitle: title.Equals(savedTitle, StringComparison.OrdinalIgnoreCase),
-                             SamePid: pid == info.ProcessId);
+                             SamePid: pid == info.ProcessId,
+                             SameWindow: pid == info.ProcessId && ((IntPtr)hWnd).ToInt64() == info.Hwnd);
                 if (found == IntPtr.Zero || match.CompareTo(best) > 0)
                 {
                     found = hWnd;
