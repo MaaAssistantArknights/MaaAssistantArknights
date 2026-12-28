@@ -14,8 +14,10 @@
 #nullable enable
 using System;
 using System.Globalization;
+using System.Text.Json.Serialization;
 using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
+using PropertyChanged;
 using static MaaWpfGui.Main.AsstProxy;
 
 namespace MaaWpfGui.Configuration.Single.MaaTask;
@@ -92,6 +94,9 @@ public class MallTask : BaseTask
     /// </summary>
     public bool ReserveMaxCredit { get; set; }
 
+    // 计算属性在 getter 中调用 ToYjDate() -> ConfigFactory.Root，反序列化阶段若被 Fody 织入到 setter 通知会导致 Lazy<Root> 重入异常
+    [DoNotNotify]
+    [JsonIgnore]
     public bool IsCreditFightAvailable
     {
         get {
@@ -100,17 +105,17 @@ public class MallTask : BaseTask
                 return CreditFight;
             }
 
-            try
+            if (DateTime.TryParseExact(CreditFightLastTime?.Replace('-', '/'), "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var lastTime))
             {
-                return DateTime.UtcNow.ToYjDate() > DateTime.ParseExact(CreditFightLastTime.Replace('-', '/'), "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture) && CreditFight;
+                return DateTime.UtcNow.ToYjDate() > lastTime && CreditFight;
             }
-            catch
-            {
-                return CreditFight;
-            }
+
+            return CreditFight;
         }
     }
 
+    [DoNotNotify]
+    [JsonIgnore]
     public bool IsVisitFriendsAvailable
     {
         get {
@@ -119,14 +124,12 @@ public class MallTask : BaseTask
                 return VisitFriends;
             }
 
-            try
+            if (DateTime.TryParseExact(VisitFriendsLastTime?.Replace('-', '/'), "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var lastTime))
             {
-                return DateTime.UtcNow.ToYjDate() > DateTime.ParseExact(VisitFriendsLastTime.Replace('-', '/'), "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture) && VisitFriends;
+                return DateTime.UtcNow.ToYjDate() > lastTime && VisitFriends;
             }
-            catch
-            {
-                return VisitFriends;
-            }
+
+            return VisitFriends;
         }
     }
 }

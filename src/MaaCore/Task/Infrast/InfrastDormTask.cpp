@@ -36,8 +36,6 @@ constexpr size_t TrustAutofillThreshold = 6;
 // Seeing enough resting entries means the low-mood scan on the current page is
 // effectively finished, so the flow can switch to the next phase.
 constexpr size_t RestingOperCountThreshold = 6;
-// Active facility labels are expected to look like 1F01 or B101.
-constexpr size_t ActiveFacilityNumberLength = 4;
 }
 
 std::vector<std::string> asst::infrast::normalize_fiammetta_targets(const std::vector<std::string>& configured)

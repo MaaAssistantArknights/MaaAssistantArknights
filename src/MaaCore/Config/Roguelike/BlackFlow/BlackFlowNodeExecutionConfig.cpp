@@ -55,7 +55,6 @@ bool BlackFlowNodeExecutionConfig::parse_for_test(const json::value& json, std::
 
 bool BlackFlowNodeExecutionConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
     bool ret = true;
     const auto schema_version = json.find<int>("schema_version");
     if (!schema_version || *schema_version != 3) {

@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:hc="https://handyorg.github.io/handycontrol" xmlns:properties="clr-namespace:MaaWpfGui.Styles.Properties">
+
+    <properties:MaaButtonGroupItemStyleSelector x:Key="MaaButtonGroupItemStyleSelector" />
+
+    <Style
+        x:Key="MaaButtonGroupDefaultStyle"
+        BasedOn="{StaticResource ButtonGroupBaseStyle}"
+        TargetType="{x:Type hc:ButtonGroup}">
+        <Setter Property="ItemContainerStyleSelector" Value="{StaticResource MaaButtonGroupItemStyleSelector}" />
+    </Style>
+
+    <Style BasedOn="{StaticResource MaaButtonGroupDefaultStyle}" TargetType="{x:Type hc:ButtonGroup}" />
+
+</ResourceDictionary>

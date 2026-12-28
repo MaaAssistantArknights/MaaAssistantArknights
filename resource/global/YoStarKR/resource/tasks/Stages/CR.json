@@ -1,6 +1,7 @@
 {
     "CR-OpenOcr": {
-        "text": ["스테이지", "개방"]
+        "ocrReplace": [[" ", ""]],
+        "text": ["루센트애로우헤드"]
     },
     "CRChapterToCR": {
         "text": ["전시", "회", "관람"]

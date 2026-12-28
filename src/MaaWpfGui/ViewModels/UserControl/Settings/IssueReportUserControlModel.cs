@@ -20,7 +20,6 @@ using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
-using HandyControl.Controls;
 using HandyControl.Data;
 using JetBrains.Annotations;
 using MaaWpfGui.Constants;
@@ -105,7 +104,9 @@ public class IssueReportUserControlModel : PropertyChangedBase
     /// 清空图片缓存 仅删除 cache 目录和 debug 目录中的图片文件，保留文件夹结构
     /// </summary>
     /// <returns>Task</returns>
-    public async Task ClearImageCache()
+    public Task ClearImageCache() => ClearImageCache(null);
+
+    internal async Task ClearImageCache(GrowlHelper.WindowTarget? target)
     {
         var result = MessageBoxHelper.Show(
             LocalizationHelper.GetString("Error.ClearImageCache.Tip"),
@@ -145,18 +146,12 @@ public class IssueReportUserControlModel : PropertyChangedBase
                 return count;
             });
 
-            if (deletedCount > 0)
-            {
-                ShowGrowl(LocalizationHelper.GetString("Error.ClearImageCacheSuccessful"));
-            }
-            else
-            {
-                ShowGrowl(LocalizationHelper.GetString("Error.ClearImageCacheAlreadyEmpty"));
-            }
+            var messageKey = deletedCount > 0 ? "Error.ClearImageCacheSuccessful" : "Error.ClearImageCacheAlreadyEmpty";
+            ShowGrowl(LocalizationHelper.GetString(messageKey), target);
         }
         catch (Exception ex)
         {
-            ShowGrowl($"{LocalizationHelper.GetString("Error.ClearImageCacheException")}\n{ex.Message}");
+            ShowGrowl($"{LocalizationHelper.GetString("Error.ClearImageCacheException")}\n{ex.Message}", target);
             _logger.Error(ex, "Failed to clear image cache");
         }
         finally
@@ -366,11 +361,11 @@ public class IssueReportUserControlModel : PropertyChangedBase
             {
                 config = JObject.Parse(File.ReadAllText(file));
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
                 // 损坏的配置无法可靠移除凭据，不将其收入反馈包；仅删除临时副本。
                 File.Delete(file);
-                _logger.Warning("Excluded unreadable configuration from support payload: {File}", Path.GetFileName(file));
+                _logger.Warning(ex, "Excluded unreadable configuration from support payload: {File}", Path.GetFileName(file));
                 continue;
             }
 
@@ -440,13 +435,15 @@ public class IssueReportUserControlModel : PropertyChangedBase
             {
                 File.Copy(file, dest, true);
             }
-            catch (IOException)
+            catch (IOException ex)
             {
                 // 某些文件可能被占用，忽略复制失败
+                _logger.Warning(ex, "Skipped locked or unreadable file {File} while collecting issue report", file);
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException ex)
             {
                 // 也忽略权限问题
+                _logger.Warning(ex, "Skipped inaccessible file {File} while collecting issue report", file);
             }
         }
     }
@@ -460,7 +457,7 @@ public class IssueReportUserControlModel : PropertyChangedBase
         VersionUpdateSettingsUserControlModel.Instance.HasAcknowledgedNightlyWarning = true;
     }
 
-    private static void ShowGrowl(string message)
+    private static void ShowGrowl(string message, GrowlHelper.WindowTarget? target = null)
     {
         var growlInfo = new GrowlInfo {
             IsCustom = true,
@@ -468,6 +465,6 @@ public class IssueReportUserControlModel : PropertyChangedBase
             IconKey = "HangoverGeometry",
             IconBrushKey = "PallasBrush",
         };
-        GrowlHelper.Info(growlInfo);
+        GrowlHelper.Info(growlInfo, target);
     }
 }

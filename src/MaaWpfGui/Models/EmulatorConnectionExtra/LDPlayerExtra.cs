@@ -111,7 +111,7 @@ public class LDPlayerExtra() : ExtraConfig
         }
         catch (Exception e)
         {
-            _logger.Warning("An error occurred: {EMessage}", e.Message);
+            _logger.Warning(e, "Failed to detect LDPlayer emulator path");
             EmulatorPath = string.Empty;
         }
     }

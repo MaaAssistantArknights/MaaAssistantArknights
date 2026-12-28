@@ -1,6 +1,6 @@
 {
     "BP-OpenOcr": {
-        "text": ["삶의", "길", "이벤트", "개방"]
+        "text": ["삶의", "길"]
     },
     "BPChapterToBP": {
         "text": ["비콘", "설치"]

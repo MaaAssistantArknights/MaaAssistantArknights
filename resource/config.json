@@ -139,6 +139,10 @@
         },
         {
             "configName": "WSA",
+            "baseConfig": "General"
+        },
+        {
+            "configName": "WSAOld",
             "baseConfig": "CapWithShell",
             "display": "[Adb] -s [AdbSerial] shell \"wm size -d [DisplayId] | grep -o -E [0-9]+\"",
             "displayId": "[Adb] -s [AdbSerial] shell \"dumpsys display | grep mUniqueId=virtual:com.microsoft.windows.systemapp:[PackageName]\"",

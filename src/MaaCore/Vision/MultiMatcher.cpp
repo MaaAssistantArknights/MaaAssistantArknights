@@ -14,7 +14,8 @@ using namespace asst;
 
 MultiMatcher::ResultsVecOpt MultiMatcher::analyze() const
 {
-    if (m_roi.empty()) {
+    if (m_image.empty() || m_roi.empty()) {
+        LogWarn << __FUNCTION__ << "image or roi is empty";
         return std::nullopt;
     }
     auto match_results = Matcher::preproc_and_match(make_roi(m_image, m_roi), m_params);

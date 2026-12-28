@@ -13,7 +13,6 @@ public:
 
 protected:
     virtual bool _run() override;
-    void swipe_page();
     void callback_analyze_result(bool done);
     bool swipe_and_analyze();
 

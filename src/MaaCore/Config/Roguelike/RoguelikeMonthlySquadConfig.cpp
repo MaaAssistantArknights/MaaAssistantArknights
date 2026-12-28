@@ -32,8 +32,6 @@ std::optional<asst::MonthlySquadTask>
 
 bool asst::RoguelikeMonthlySquadConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     if (!json.is_object()) {
         LogError << __FUNCTION__ << "monthly squad config must be an object";
         return false;

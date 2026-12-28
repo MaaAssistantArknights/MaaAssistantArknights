@@ -24,6 +24,7 @@ protected:
 
 private:
     mutable bool m_need_exit_then_stop = false;
+    mutable bool m_need_error = false;
     std::shared_ptr<RoguelikeConfig> m_config = nullptr;
 };
 }

@@ -4616,5 +4616,9 @@
     "resource/template/StageNavigation/SideStory/OS/OS-S-5": "33f10e3887ca7234772be11d11a619b40d038b5c9519466c35238306fff337b1",
     "resource/template/UiTheme/SwitchTheme/SwitchTheme@CancelThemeChange-v2": "47a3686356f4b7754d3d074350cc6532dfb99fa352dedfc06232ff7aba92963e",
     "resource/template/UiTheme/SwitchTheme/SwitchTheme@ChangeThemeSidePanel": "bd83030f013193efd802137cbdc33eba35dd98bde4d0867fb3ef72ee4d43ddcd",
-    "resource/template/UiTheme/SwitchTheme/SwitchTheme@ConfirmThemeChange-v2": "867e2da2b86703032dc68d918c7cf8680a7f6a1048dfb18e25cd3027f5152d27"
+    "resource/template/UiTheme/SwitchTheme/SwitchTheme@ConfirmThemeChange-v2": "867e2da2b86703032dc68d918c7cf8680a7f6a1048dfb18e25cd3027f5152d27",
+    "resource/template/items/2027recruitment10_2": "dda1464dff4689bab2631c7c60098a908684e1de408d74145753b0c7ec696fee",
+    "resource/template/items/itempack_stickers_amiya2026": "d190ed4fb0bd5cf927c851b8be4edb1c24520ad4f4471542395f5c9a86150eba",
+    "resource/template/items/2027recruitment10_3": "64a353a0abfbbf6d9e12b2949c3ed425deb65d3a6eed9ee74aa0767c93f81a31",
+    "resource/template/items/2027recruitment10_1": "0b56a481e5a4be9123c88bc844bc5eced09ca03e2bc6e834097b827cafd60c50"
 }

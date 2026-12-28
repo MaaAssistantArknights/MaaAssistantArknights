@@ -1,5 +1,8 @@
 #include "FightTask.h"
 
+#include <algorithm>
+#include <boost/regex.hpp>
+#include <cctype>
 #include <utility>
 
 #include "Config/TaskData.h"
@@ -12,7 +15,6 @@
 #include "Task/Miscellaneous/ScreenshotTaskPlugin.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
-#include <ranges>
 
 asst::FightTask::FightTask(const AsstCallback& callback, Assistant* inst) :
     InterfaceTask(callback, inst, TaskType),
@@ -90,16 +92,10 @@ bool asst::FightTask::set_params(const json::value& params)
     const int times = params.get("times", INT_MAX);
     const int series = params.get("series", 1);
 
-    m_fight_times_prt->set_fight_times(times);
-
     bool is_new_series_list = Task.get("FightSeries-OldMethodFlag") == nullptr;
     if (series < -1 || (series > 10 && is_new_series_list) || (series > 6 && !is_new_series_list)) {
         Log.error("Invalid series");
         return false;
-    }
-    else {
-        m_medicine_plugin->set_reduce_when_exceed(series == 0);
-        m_fight_times_prt->set_series(series);
     }
 
     bool enable_penguin = params.get("report_to_penguin", false);
@@ -110,16 +106,46 @@ bool asst::FightTask::set_params(const json::value& params)
     std::string client_type = params.get("client_type", std::string());
     bool is_dr_grandet = params.get("DrGrandet", false);
 
+    std::unordered_map<std::string, int> drops;
     if (auto opt = params.find<json::object>("drops")) {
-        std::unordered_map<std::string, int> drops;
         for (const auto& [item_id, quantity] : opt.value()) {
+            if (!quantity.is<int>()) {
+                LogError << __FUNCTION__ << "| Invalid drop quantity for item:" << item_id;
+                return false;
+            }
             drops.insert_or_assign(item_id, quantity.as_integer());
         }
-        m_stage_drops_plugin_ptr->set_specify_quantity(drops);
     }
-    else {
-        m_stage_drops_plugin_ptr->set_specify_quantity({});
+
+    // 先校验并更新导航目标，失败时不修改子任务与插件的既有状态，
+    // 避免排队中编辑非法关卡或外部传入无效参数时破坏原任务配置
+    bool is_sidestory_reopen = false;
+    std::string reopen_prefix;
+    if (!m_running && !stage.empty()) {
+        static const boost::regex sidestory_reopen_regex(R"(^SSReopen-([A-Za-z]{2})$)", boost::regex::icase);
+        boost::smatch reopen_sm;
+        if (boost::regex_match(stage, reopen_sm, sidestory_reopen_regex)) {
+            reopen_prefix = reopen_sm[1].str();
+            std::ranges::transform(reopen_prefix, reopen_prefix.begin(), [](const char ch) -> char {
+                return static_cast<char>(::toupper(static_cast<unsigned char>(ch)));
+            });
+            if (Task.has(reopen_prefix + "-CustomStageNavFlag") ||
+                !m_stage_navigation_task_ptr->set_stage_name(reopen_prefix + "-OpenOpt")) {
+                LogError << __FUNCTION__ << "| StageNavigationTask not support sidestory reopen stage:" << stage;
+                return false;
+            }
+            is_sidestory_reopen = true;
+        }
+        else if (!m_stage_navigation_task_ptr->set_stage_name(stage)) {
+            LogError << __FUNCTION__ << "| Cannot set stage:" << stage;
+            return false;
+        }
     }
+
+    m_fight_times_prt->set_fight_times(times);
+    m_medicine_plugin->set_reduce_when_exceed(series == 0);
+    m_fight_times_prt->set_series(series);
+    m_stage_drops_plugin_ptr->set_specify_quantity(drops);
 
     if (!m_running) {
         if (stage.empty()) {
@@ -127,27 +153,16 @@ bool asst::FightTask::set_params(const json::value& params)
             m_stage_navigation_task_ptr->set_enable(false);
             m_sidestory_reopen_task_ptr->set_enable(false);
         }
+        else if (is_sidestory_reopen) {
+            m_start_up_task_ptr->set_tasks({ "StageBegin" }).set_times_limit("GoLastBattle", 0);
+            m_sidestory_reopen_task_ptr->set_sidestory_name(reopen_prefix);
+            m_sidestory_reopen_task_ptr->set_enable(true);
+            m_stage_navigation_task_ptr->set_enable(true);
+        }
         else {
             m_start_up_task_ptr->set_tasks({ "StageBegin" }).set_times_limit("GoLastBattle", 0);
-            if (stage.starts_with("SSReopen-") && stage.length() == 11) {
-                m_sidestory_reopen_task_ptr->set_sidestory_name(stage.substr(9));
-                if (!m_stage_navigation_task_ptr->set_stage_name(stage.substr(9) + "-OpenOpt")) {
-                    Log.error("StageNavigationTask not support sidestory reopen stage", stage);
-                    return false;
-                }
-                m_sidestory_reopen_task_ptr->set_enable(true);
-                m_stage_navigation_task_ptr->set_enable(true);
-            }
-            else if (m_stage_navigation_task_ptr->set_stage_name(stage)) {
-                m_sidestory_reopen_task_ptr->set_enable(false);
-                m_stage_navigation_task_ptr->set_enable(true);
-            }
-            else {
-                m_stage_navigation_task_ptr->set_enable(false);
-                m_sidestory_reopen_task_ptr->set_enable(false);
-                Log.error("Cannot set stage", stage);
-                return false;
-            }
+            m_sidestory_reopen_task_ptr->set_enable(false);
+            m_stage_navigation_task_ptr->set_enable(true);
         }
         m_fight_task_ptr->set_enable(!m_sidestory_reopen_task_ptr->get_enable());
         m_stage_drops_plugin_ptr->set_server(server);

@@ -1,6 +1,7 @@
 {
     "FC-OpenOcr": {
-        "text": ["스테이지", "개방"]
+        "ocrReplace": [[" ", ""]],
+        "text": ["불로비춰주소서"]
     },
     "FCChapterToFC": {
         "text": ["안갯속", "늪지대"]

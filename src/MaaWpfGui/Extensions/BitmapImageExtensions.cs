@@ -11,14 +11,18 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows.Media.Imaging;
+using Serilog;
 
 namespace MaaWpfGui.Extensions;
 
 public static class BitmapImageExtensions
 {
+    private static readonly ILogger _logger = Log.ForContext(typeof(BitmapImageExtensions));
+
     public static bool IsEqual(this BitmapImage image1, BitmapImage image2)
     {
         if (image1 == null || image2 == null)
@@ -47,9 +51,9 @@ public static class BitmapImageExtensions
 
             return data;
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to encode BitmapImage to bytes");
         }
 
         return data;

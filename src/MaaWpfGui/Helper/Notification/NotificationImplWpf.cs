@@ -18,12 +18,14 @@ using Notification.Wpf;
 using Notification.Wpf.Base;
 using Notification.Wpf.Constants;
 using Notification.Wpf.Controls;
+using Serilog;
 using Stylet;
 
 namespace MaaWpfGui.Helper.Notification;
 
 internal class NotificationImplWpf : INotificationPoster
 {
+    private static readonly ILogger _logger = Log.ForContext<NotificationImplWpf>();
     private readonly NotificationManager _notificationManager = new();
     private readonly BrushConverter _brushConverter = new();
 
@@ -148,9 +150,9 @@ internal class NotificationImplWpf : INotificationPoster
                 _notificationManager.Show(wpfcontent, expirationTime: expirationTime, ShowXbtn: false);
             });
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to show WPF notification");
         }
     }
 

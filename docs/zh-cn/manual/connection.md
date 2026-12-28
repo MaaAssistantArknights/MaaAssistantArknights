@@ -201,16 +201,6 @@ MAA 可以通过当前**正在运行的单个模拟器**自动检测并填充 AD
 
 3. `实例编号` 填写雷电多开器内对应模拟器的编号（ID），如主多开为 `0`。
 
-### AVD 截图增强模式
-
-需使用 Android Emulator v27.2.9 及更新版本。（只要是方舟开服之后下载的就没问题。）
-
-AVD 截图增强模式在 MaaFramework 中实现，必须选择 MaaFwAdb 触控模式才能启用 AVD 截图增强。
-
-1. `设置` - `连接设置` - `连接配置` 选择 `Android 虚拟设备（AVD）`。
-
-2. `触控模式` 选择 `MaaFwAdb`。
-
 ### ModAVD 截图增强模式
 
 适用于 [ModAVD](https://github.com/ModAVD/ModAVD) 模拟器。MAA 通过 ModAVD 提供的 `modavd_extras` 库直接读取模拟器画面，不经过 ADB；触控可以选 `ModAVD 触控`，同样由这个库从模拟器这边直接点击，也可以用 MaaTouch。
@@ -224,6 +214,18 @@ AVD 截图增强模式在 MaaFramework 中实现，必须选择 MaaFwAdb 触控�
 4. `触控模式` 选择 `ModAVD 触控`，或者 `MaaTouch`。ModAVD 的 SELinux 为 `Enforcing` 模式，默认的 Minitouch 无法使用。
 
 `ModAVD 根目录` 留空时，MAA 只用 ADB 截图。
+
+### WSA 窗口截图增强模式
+
+适用于 Windows Subsystem for Android（WSA），兼容 Android 11 / 12L / 13 / 16 等各版本 WSA，无需 Root 或额外第三方库。MAA 通过 Windows Graphics Capture（`FramePool`）直接抓取目标游戏窗口画面，不经过 ADB 截图，且支持同时运行多个服务器客户端窗口。
+
+1. `设置` - `连接设置` - `连接配置` 选择 `WSA`，也可通过 `自动检测连接` 自动识别正在运行的 `WsaClient` 及其监听的 ADB 端口（默认 `127.0.0.1:58526` 或自定义端口）。
+
+2. 勾选 `启用 WSA 窗口截图增强`（默认开启）。通常无需填写 `WSA 窗口标题`，MAA 会按当前客户端包名与窗口 AUMID 自动定位游戏窗口；仅在多开同名窗口时手动指定标题。
+
+3. `触控模式` 选择 `WSA 增强触控`：默认使用独立的 [MaaTouch-WSA-extra](https://github.com/MaaAssistantArknights/MaaTouch-WSA-extra)（与常规模拟器的原版 `MaaTouch` 隔离；主屏不可用时自动回退 `minitouch`，不回退 ADB Input）并按 WSA 自由窗口所在的 Display 与实时 `Task bounds` 自动换算坐标，无需把游戏拉伸铺满整个虚拟屏；勾选 `启用 WSA 宿主 Win32 输入` 后，当 `MaaTouch` / `minitouch` 不可用时会启用与 PC 端相同的 `AnchoredTouch` 合成触控作为单指兜底（Win10 1809+，不抢鼠标不挪窗）。
+
+`WSA 窗口截图增强` 仅在 `触控模式` 为 `WSA 增强触控` 时生效。连接或操作期间，若游戏窗口不是 16:9 比例、处于最大化或内容区低于 `1280x720`，MAA 会自动退出最大化并将窗口调整为 `1280x720`（显示器工作区不足 `1280x720` 时跳过自动调整）；已经是标准 16:9 且不低于 720p 的窗口会保持原有尺寸。使用 WSA 2203 或更老版本时，可继续选择独立的 `WSA 旧版本` 连接配置。
 
 ### ARPS 截图模式
 
@@ -242,16 +244,16 @@ AVD 截图增强模式在 MaaFramework 中实现，必须选择 MaaFwAdb 触控�
    - `保持屏幕常亮`：截图期间阻止系统自动熄屏，空闲 5 秒后释放。
    - `断开后的屏幕状态`：MAA 断开连接后恢复连接前的状态、保持亮屏或熄屏。
 
-ARPS 仅在常规 ADB 控制器中实现，不支持 `MaaFwAdb` 触控模式（请使用 `MaaTouch` 等其余触控模式）。ARPS 未能生效时 MAA 会停止任务并提示，请检查 Android 版本与 ADB 连接，或改用 `通用模式`。
+ARPS 未能生效时 MAA 会停止任务并提示，请检查 Android 版本与 ADB 连接，或改用 `通用模式`。
 
 ## 触控模式
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch)：使用 C 编写的 Android 触控事件器，操作 `evdev` 设备，提供 Socket 接口供外部程序触发触控事件和手势。从 Android 10 开始，Minitouch 在 SELinux 为 `Enforcing` 模式时不再可用。<sup>[源](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup>（默认）
 2. [MaaTouch](https://github.com/MaaAssistantArknights/MaaTouch)：由 MAA 基于 Java 对 Minitouch 的重新实现，使用安卓原生的 `InputDevice`，并添加了额外特性。（实验功能）
 3. ADB Input：直接调用 ADB 使用安卓的 `input` 命令进行触控操作，仅用于兼容系统版本过低的实体机设备，能用其他模式时不要选择。ADB Input 的滑动容易拖飞，为避免此问题，滑动速度会设置得非常慢，且滑动距离与其他模式不同，在需要精确控制坐标的场景下无法使用。（不推荐使用）
-4. [MaaFwAdb](https://maafw.com/)：调用 MaaFramework 控制单元的截图和触控功能。不支持额外滑动：额外滑动是主滑动结束后沿垂直方向追加一小段的 ｢刹车｣ 滑动（轨迹类似拐 90° 的 L 形），用于抵消列表惯性，依赖额外滑动防止拖飞的页面在该模式下会拖飞。（实验功能）
-5. MuMu 触控增强：调用 MuMu 模拟器外部渲染进程的触控接口，需勾选 `启用 MuMu 截图增强` 后才会出现在触控模式下拉框中，不可用时自动回退为 Minitouch（实验功能）。需官方版 MuMu V6.3.2 及以上，方舟专版与国际版暂不支持。支持 MuMu ｢应用保活｣ （后台挂机）场景下操作。
-6. ModAVD 触控：通过 ModAVD 自带的 `modavd_extras` 库，经模拟器控制台把触控发到模拟器自己的虚拟触屏，客体里不用运行 MaaTouch。仅 `ModAVD` 连接配置可用，库不支持或不可用时自动回退为 MaaTouch（实验功能）。
+4. MuMu 触控增强：调用 MuMu 模拟器外部渲染进程的触控接口，需勾选 `启用 MuMu 截图增强` 后才会出现在触控模式下拉框中，不可用时自动回退为 Minitouch（实验功能）。需官方版 MuMu V6.3.2 及以上，方舟专版与国际版暂不支持。支持 MuMu ｢应用保活｣（后台挂机）场景下操作。
+5. ModAVD 触控：通过 ModAVD 自带的 `modavd_extras` 库，经模拟器控制台把触控发到模拟器自己的虚拟触屏，客体里不用运行 MaaTouch。仅 `ModAVD` 连接配置可用，库不支持或不可用时自动回退为 MaaTouch（实验功能）。
+6. WSA 增强触控：专为 `WSA` 自由窗口模式设计，自动在游戏窗口客户区与 WSA 主屏/副屏自由窗口的实时 `Task bounds` 坐标之间换算；默认经独立的 [MaaTouch-WSA-extra](https://github.com/MaaAssistantArknights/MaaTouch-WSA-extra) 执行后台点击与多指手势（不影响其他连接配置使用的原版 `MaaTouch`，主屏不可用时回退 `minitouch`），不可用时可按需回退 PC 端同款 `AnchoredTouch` 宿主输入，不回退 ADB Input（实验功能）。
 
 ## ADB Lite
 

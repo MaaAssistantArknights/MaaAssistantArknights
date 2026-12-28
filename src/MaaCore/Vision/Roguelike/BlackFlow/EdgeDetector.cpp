@@ -17,6 +17,7 @@
 #include <onnxruntime/core/session/onnxruntime_cxx_api.h>
 #endif
 
+#include "Config/GpuDeviceError.h"
 #include "Config/OnnxSessions.h"
 #include "MaaUtils/ImageIo.h"
 #include "Utils/Platform.hpp"
@@ -272,6 +273,7 @@ struct EdgeDetector::Impl
         Ort::MemoryInfo memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
         Ort::Value tensor =
             Ort::Value::CreateTensor<float>(memory, input.data(), input.size(), shape.data(), shape.size());
+        OnnxSessions::get_instance().check_device_ready(session_name);
         const std::array<const char*, 1> input_names { input_name.c_str() };
         const std::array<const char*, 1> output_names { output_name.c_str() };
         auto outputs =
@@ -373,10 +375,17 @@ bool EdgeDetector::load(const std::filesystem::path& runtime_manifest_path, std:
         return true;
     }
     catch (const Ort::Exception& exception) {
+        OnnxSessions::get_instance().check_device_ready("BlackFlow_corridor_net");
+        if (is_gpu_device_removed(exception)) {
+            throw;
+        }
         error = "CorridorNet ONNX Runtime error: " + std::string(exception.what());
         return false;
     }
     catch (const std::exception& exception) {
+        if (is_gpu_device_removed(exception)) {
+            throw;
+        }
         error = "CorridorNet cannot be loaded: " + std::string(exception.what());
         return false;
     }
@@ -522,10 +531,17 @@ EdgeDetectionResult
         return output;
     }
     catch (const Ort::Exception& exception) {
+        OnnxSessions::get_instance().check_device_ready(m_impl->session_name);
+        if (is_gpu_device_removed(exception)) {
+            throw;
+        }
         output.error = "CorridorNet inference failed: " + std::string(exception.what());
         return output;
     }
     catch (const std::exception& exception) {
+        if (is_gpu_device_removed(exception)) {
+            throw;
+        }
         output.error = "Edge detection failed: " + std::string(exception.what());
         return output;
     }

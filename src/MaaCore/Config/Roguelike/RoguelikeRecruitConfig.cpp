@@ -155,8 +155,6 @@ const std::string
 
 bool asst::RoguelikeRecruitConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
-
     // 肉鸽名字
     const std::string theme = json.at("theme").as_string();
     clear(theme);
@@ -183,7 +181,12 @@ bool asst::RoguelikeRecruitConfig::parse(const json::value& json)
                 role = battle::parse_role_type(role_str, battle::Role::Unknown);
             }
             else {
-                const auto& roles = BattleData.get_roles(name);
+                // 优先按真实干员匹配，避免活动同名 TRAP 装置把单职业干员误判为多职业；
+                // 若非干员（纯召唤物或装置），再回退全表以保留 Role::Drone
+                auto roles = BattleData.get_roles(name, true);
+                if (roles.empty()) {
+                    roles = BattleData.get_roles(name, false);
+                }
                 if (roles.size() == 1) {
                     role = *roles.cbegin();
                 }

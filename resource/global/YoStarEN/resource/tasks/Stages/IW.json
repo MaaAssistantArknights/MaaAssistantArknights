@@ -1,6 +1,6 @@
 {
-    "IW-Open": {
-        "text": ["Event <Invitation to Wine - Rerun> is", "now open"]
+    "IW-OpenOcr": {
+        "text": ["Invitation to Wine"]
     },
     "IWChapterToIW": {
         "algorithm": "OcrDetect",

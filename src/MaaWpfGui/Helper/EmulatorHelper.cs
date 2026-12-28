@@ -58,7 +58,7 @@ public class EmulatorHelper
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to close emulator: " + e.Message);
+            _logger.Error(e, "Failed to close emulator");
             return false;
         }
     }
@@ -172,8 +172,7 @@ public class EmulatorHelper
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to get the main module of the emulator process.");
-            _logger.Error("{EMessage}", e.Message);
+            _logger.Error(e, "Failed to get the main module of the emulator process");
             return false;
         }
 
@@ -260,8 +259,7 @@ public class EmulatorHelper
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to get the main module of the emulator process.");
-            _logger.Error("{EMessage}", e.Message);
+            _logger.Error(e, "Failed to get the main module of the emulator process");
             return false;
         }
 
@@ -333,8 +331,7 @@ public class EmulatorHelper
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to get the main module of the emulator process.");
-            _logger.Error("{EMessage}", e.Message);
+            _logger.Error(e, "Failed to get the main module of the emulator process");
             return false;
         }
 
@@ -398,8 +395,7 @@ public class EmulatorHelper
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to get the main module of the emulator process.");
-            _logger.Error("{EMessage}", e.Message);
+            _logger.Error(e, "Failed to get the main module of the emulator process");
             return false;
         }
 
@@ -458,8 +454,7 @@ public class EmulatorHelper
         }
         catch (Exception e)
         {
-            _logger.Error("Failed to get the main module of the emulator process.");
-            _logger.Error("{EMessage}", e.Message);
+            _logger.Error(e, "Failed to get the main module of the emulator process");
             processModule = null;
         }
 
@@ -571,9 +566,9 @@ public class EmulatorHelper
             // 已经成功 CloseMainWindow()，所以不管 killEmulator() 的结果如何，都返回 true
             return true;
         }
-        catch
+        catch (Exception ex)
         {
-            _logger.Error("Kill emulator by window error");
+            _logger.Error(ex, "Kill emulator by window error");
         }
 
         return KillEmulator();
@@ -626,7 +621,7 @@ public class EmulatorHelper
                 }
                 catch (Exception ex)
                 {
-                    _logger.Warning("Failed to kill MuMuManager.exe: {ExMessage}", ex.Message);
+                    _logger.Warning(ex, "Failed to kill MuMuManager.exe");
                 }
 
                 return false;
@@ -656,7 +651,7 @@ public class EmulatorHelper
         }
         catch (Exception e)
         {
-            _logger.Warning("Failed to check MuMu keep alive: {EMessage}", e.Message);
+            _logger.Warning(e, "Failed to check MuMu keep alive");
             return false;
         }
     }
@@ -703,7 +698,7 @@ public class EmulatorHelper
             }
             catch (Exception e)
             {
-                _logger.Warning("Failed to get MuMu process module path: {EMessage}", e.Message);
+                _logger.Warning(e, "Failed to get MuMu process module path");
             }
         }
 
@@ -753,9 +748,9 @@ public class EmulatorHelper
         {
             checkCmd.Start();
         }
-        catch
+        catch (Exception ex)
         {
-            _logger.Error("Failed to start cmd.exe");
+            _logger.Error(ex, "Failed to start cmd.exe");
             checkCmd.Close();
             return false;
         }
@@ -794,7 +789,7 @@ public class EmulatorHelper
             }
             catch (Exception e)
             {
-                _logger.Error("Failed to parse cmd.exe output: " + e.Message);
+                _logger.Error(e, "Failed to parse cmd.exe output line {Line}", line);
             }
         }
 
@@ -809,8 +804,9 @@ public class EmulatorHelper
             Process emulator = Process.GetProcessById(pid);
             emulator.Kill();
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to kill emulator process {Pid}", pid);
             return false;
         }
         finally

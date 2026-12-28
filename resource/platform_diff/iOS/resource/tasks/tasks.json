@@ -11,12 +11,6 @@
     "VisitNextBlack": {
         "templThreshold": 0.9
     },
-    "InfrastControl": {
-        "templThreshold": 0.85
-    },
-    "InfrastControlMini": {
-        "templThreshold": 0.85
-    },
     "InfrastOfficeMini": {
         "templThreshold": 0.9
     },
@@ -45,15 +39,6 @@
         "templThreshold": 0.7
     },
     "Sarkaz@RoguelikeRouting-RefreshNode": {
-        "templThreshold": 0.7
-    },
-    "RelaunchAnchor@RA@RA1-DoubleSpeed": {
-        "templThreshold": 0.7
-    },
-    "RelaunchAnchor@RA@RA4-DoubleSpeed": {
-        "templThreshold": 0.7
-    },
-    "RelaunchAnchor@RA@RA15-DoubleSpeed": {
         "templThreshold": 0.7
     }
 }

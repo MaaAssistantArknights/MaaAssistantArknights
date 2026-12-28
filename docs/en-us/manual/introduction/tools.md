@@ -72,7 +72,9 @@ Built-in features include:
 - Permanent Features
   - Event shop exchange
   - Green ticket shop exchange
-  - Yellow ticket shop exchange
+  - Yellow ticket shop Headhunting Permit exchange
+  - Yellow ticket shop Module Data Block exchange
+  - Red ticket shop exchange
   - Reclamation Algorithm shop exchange
   - Automatically Raise Potential
   - Missing Material Synthesis

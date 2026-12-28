@@ -34,6 +34,7 @@ private:
     bool at_normal_page();
     bool navigate_to_normal_page();
     SelectStageResult select_stage(int stage_index);
+    bool close_stage_detail();
     bool activate_prts();
     bool fight(bool use_medicine, bool use_stone);
     void clear();

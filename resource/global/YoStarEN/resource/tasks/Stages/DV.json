@@ -1,6 +1,6 @@
 {
-    "DV-Open": {
-        "text": ["Event", "Dorothy's", "Vision", "open"]
+    "DV-OpenOcr": {
+        "text": ["Dorothy", "Vision"]
     },
     "DVChapterToDV": {
         "text": ["RESEARCH", "BASE"]

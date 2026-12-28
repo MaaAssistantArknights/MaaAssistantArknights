@@ -67,5 +67,41 @@ public class AsstAwardTask : AsstBaseTask
     [JsonProperty("signinevent")]
     public bool SignInEvent { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 是否购买绿票商店第一层全部物品
+    /// </summary>
+    [JsonProperty("green_ticket_floor1")]
+    public bool GreenTicketFloor1 { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 是否购买绿票商店第二层的寻访凭证
+    /// </summary>
+    [JsonProperty("green_ticket_floor2_headhunting_permit")]
+    public bool GreenTicketFloor2HeadhuntingPermit { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 是否购买绿票商店第二层的招聘许可
+    /// </summary>
+    [JsonProperty("green_ticket_floor2_recruitment_permit")]
+    public bool GreenTicketFloor2RecruitmentPermit { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 是否购买黄票商店的寻访凭证
+    /// </summary>
+    [JsonProperty("yellow_ticket_headhunting_permit")]
+    public bool YellowTicketHeadhuntingPermit { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 是否购买黄票商店的模组数据块
+    /// </summary>
+    [JsonProperty("yellow_ticket_module_data_block")]
+    public bool YellowTicketModuleDataBlock { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 是否购买红票商店的模组数据块
+    /// </summary>
+    [JsonProperty("red_ticket_module_data_block")]
+    public bool RedTicketModuleDataBlock { get; set; }
+
     public override (AsstTaskType TaskType, JObject Params) Serialize() => (TaskType, JObject.FromObject(this));
 }

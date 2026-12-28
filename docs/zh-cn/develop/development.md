@@ -92,7 +92,7 @@ icon: iconoir:developer
    - 按 F5 运行
 
    ::: tip  
-   若需运行 Win32Controller（Windows 窗口控制）/ MaaFwAdbController（MaaFramework 触控模式）相关功能，运行 `python tools/maafw-control-unit-download.py` 即可自动下载对应平台的 `MaaWin32ControlUnit.dll` / `MaaAdbControlUnit.dll` 到构建输出目录（默认取 `build/bin` 下最新生成的目录，也可用 `--output-dir` 指定）。
+   若需运行 Win32Controller（Windows 窗口控制）相关功能，运行 `python tools/maafw-control-unit-download.py` 即可自动下载 `MaaWin32ControlUnit.dll` 到构建输出目录（默认取 `build/bin` 下最新生成的目录，也可用 `--output-dir` 指定）。
 
    若需调试相关功能，则需要[自行编译 MaaFramework](https://maafw.com/docs/4.1-BuildGuide) 的 Debug 版本，使用对应的 DLL 文件，否则在断点调试时会神秘闪退。  
    :::

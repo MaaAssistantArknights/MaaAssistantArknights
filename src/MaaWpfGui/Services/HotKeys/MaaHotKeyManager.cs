@@ -10,17 +10,20 @@
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY
 // </copyright>
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using GlobalHotKey;
 using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Helper;
+using Serilog;
 
 namespace MaaWpfGui.Services.HotKeys;
 
 public class MaaHotKeyManager : IMaaHotKeyManager
 {
+    private static readonly ILogger _logger = Log.ForContext<MaaHotKeyManager>();
     private readonly Dictionary<MaaHotKeyAction, MaaHotKey> _actionHotKeyMapping = [];
 
     // 注册失败（被占用/与其他条目重复）的条目仍保留在 mapping 中作为当前配置，
@@ -62,8 +65,9 @@ public class MaaHotKeyManager : IMaaHotKeyManager
             Instances.HotKeyManager.Register(hotKey);
             _actionHotKeyMapping[action] = hotKey;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to register hotkey {HotKey} for action {Action}", hotKey, action);
             _actionHotKeyMapping[action] = hotKey;
             _failedRegistrations.Add(action);
             PersistSilently();
@@ -159,9 +163,9 @@ public class MaaHotKeyManager : IMaaHotKeyManager
         {
             PersistHotKeys();
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to persist hotkeys");
         }
     }
 }

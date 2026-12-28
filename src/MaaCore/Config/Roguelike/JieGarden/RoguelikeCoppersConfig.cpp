@@ -7,7 +7,6 @@
 // 解析JSON配置文件，加载通宝数据
 bool asst::RoguelikeCoppersConfig::parse(const json::value& json)
 {
-    LogTraceFunction;
     // 解析稀有度字符串为枚举值
     static const std::unordered_map<std::string, CopperRarity> rarity_map = { { "RARE", CopperRarity::RARE },
                                                                               { "SUPER_RARE",

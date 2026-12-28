@@ -15,7 +15,8 @@
 
 asst::FeatureMatcher::ResultsVecOpt asst::FeatureMatcher::analyze() const
 {
-    if (m_roi.empty()) {
+    if (m_image.empty() || m_roi.empty()) {
+        LogWarn << __FUNCTION__ << "image or roi is empty";
         return std::nullopt;
     }
     auto start_time = std::chrono::steady_clock::now();

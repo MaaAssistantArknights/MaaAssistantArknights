@@ -84,16 +84,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 TouchModeList.Add(TouchMode.MumuExtras, "Connection.TouchMode.MumuExtras");
             }
         }
-
-        // ARPS 与 MaaFwAdb 控制器不兼容，从配置恢复时隐藏 MaaFwAdb 触控项
-        if (ConnectConfig == ConnectConfig.ARPS)
-        {
-            TouchModeList.Remove(TouchMode.MaaFwAdb);
-            if (TouchMode == TouchMode.MaaFwAdb)
-            {
-                TouchMode = TouchMode.MaaTouch;
-            }
-        }
     }
 
     public static ConnectSettingsUserControlModel Instance { get; }
@@ -116,6 +106,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (ConnectConfig.XYAZ, "Connection.Config.XYAZ"),
         (ConnectConfig.PC, "Connection.Config.PC"),
         (ConnectConfig.WSA, "Connection.Config.WSA"),
+        (ConnectConfig.WSAOld, "Connection.Config.WSAOld"),
         (ConnectConfig.Compatible, "Connection.Config.Compatible"),
         (ConnectConfig.SecondResolution, "Connection.Config.SecondResolution"),
         (ConnectConfig.GeneralWithoutScreencapErr, "Connection.Config.GeneralWithoutScreencapErr"),
@@ -250,26 +241,43 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.AdbPath;
 
+    private ConnectConfig _connectConfig = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+
     /// <summary>
     /// Gets or sets the connection config.
     /// </summary>
     public ConnectConfig ConnectConfig
     {
-        get;
-        set {
-            Instances.AsstProxy.Connected = false;
-            SetAndNotify(ref field, value);
-            ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
-            Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
+        get => _connectConfig;
+        set => SetConnectConfig(value, promptOnLdPlayerMaaTouch: true);
+    }
 
-            // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
-            var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
-            OnMuMuExtrasEnableChanged(mumuEnabled);
+    private void SetConnectConfig(ConnectConfig value, bool promptOnLdPlayerMaaTouch)
+    {
+        var changed = _connectConfig != value;
+        Instances.AsstProxy.Connected = false;
+        SetAndNotify(ref _connectConfig, value, nameof(ConnectConfig));
+        ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config = value;
+        Instances.SettingsViewModel.UpdateWindowTitle(); // 每次修改客户端时更新WindowTitle
 
-            // ARPS 仅支持 AdbController 链路，切换时隐藏或恢复 MaaFwAdb 触控选项
-            OnArpsConfigChanged(value == ConnectConfig.ARPS);
+        // 切换连接配置时，若不再使用 MuMu 截图增强，需移除 MuMu 触控选项
+        var mumuEnabled = ExtraConfig is MuMu12Extra { Enable: true };
+        OnMuMuExtrasEnableChanged(mumuEnabled);
+
+        if (promptOnLdPlayerMaaTouch && changed && value == ConnectConfig.LDPlayer && TouchMode == TouchMode.MaaTouch)
+        {
+            var result = MessageBoxHelper.Show(
+                LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch"),
+                LocalizationHelper.GetString("Common.Warning"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                defaultResult: MessageBoxResult.Yes);
+            if (result == MessageBoxResult.Yes)
+            {
+                TouchMode = TouchMode.MiniTouch;
+            }
         }
-    } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.Config;
+    }
 
     [PropertyDependsOn(nameof(ConnectConfig))]
     public ExtraConfig? ExtraConfig => ConnectConfig switch {
@@ -277,6 +285,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         ConnectConfig.MuMuEmulator12 => _extras.Mumu12,
         ConnectConfig.PC => _extras.Win32,
         ConnectConfig.ModAVD => _extras.ModAvd,
+        ConnectConfig.WSA => _extras.Wsa,
         ConnectConfig.ARPS => _extras.Arps,
         _ => null,
     };
@@ -292,6 +301,8 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         public Models.EmulatorConnectionExtra.Win32Extra Win32 { get; set; } = new();
 
         public ModAvdExtra ModAvd { get; set; } = new();
+
+        public WsaExtra Wsa { get; set; } = new();
 
         public ArpsExtra Arps { get; set; } = new();
 
@@ -413,7 +424,8 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             { "Nox", ["127.0.0.1:62001", "127.0.0.1:59865"] },
             { "XYAZ", ["127.0.0.1:21503"] },
             { "Androws", ["127.0.0.1:5555"] },
-            { "WSA", ["127.0.0.1:58526"] },
+            { "WSA", ["127.0.0.1:58526", "127.0.0.1:55826"] },
+            { "WSAOld", ["127.0.0.1:58526"] },
 
             // ModAVD 默认端口段：控制台 20000 + 10 × 编号，adb = 控制台 + 1
             { "ModAVD", ["127.0.0.1:20001", "127.0.0.1:20011", "127.0.0.1:20021"] },
@@ -499,13 +511,13 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                     }
 
                     selectedEmulator = emulators.First(emulator => emulator.SelectionDisplayText == selectedEmulatorDisplayText);
-                    ConnectConfig = selectedEmulator.EmulatorName;
+                    SetConnectConfig(selectedEmulator.EmulatorName, promptOnLdPlayerMaaTouch: false);
                     break;
                 }
 
             default:
                 selectedEmulator = emulators.First();
-                ConnectConfig = selectedEmulator.EmulatorName;
+                SetConnectConfig(selectedEmulator.EmulatorName, promptOnLdPlayerMaaTouch: false);
                 break;
         }
 
@@ -541,6 +553,15 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 _extras.ModAvd.RootPath = root;
             }
 
+            return true;
+        }
+
+        // Use the selected WSA instance's endpoint instead of an unrelated device from `adb devices`.
+        // WSA 允许用户自定义端口（如 55826），该地址未必出现在 `adb devices` 里；
+        // 若在这里丢弃，后续会一路回退到默认端口（58526）而连不上。
+        if (selectedEmulator?.EmulatorName == ConnectConfig.WSA && !string.IsNullOrEmpty(selectedEmulator.Address))
+        {
+            ConnectAddress = selectedEmulator.Address;
             return true;
         }
 
@@ -869,24 +890,44 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (TouchMode.MiniTouch, "Connection.TouchMode.MiniTouch"),
         (TouchMode.MaaTouch, "Connection.TouchMode.MaaTouch"),
         (TouchMode.Adb, "Connection.TouchMode.AdbInput"),
-        (TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb"),
-        (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"));
+        (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"),
+        (TouchMode.WsaExtras, "Connection.TouchMode.WsaExtras"));
 
     public bool IsAdbTouchMode() => TouchMode == TouchMode.Adb;
 
     public TouchMode TouchMode
     {
         get; set {
-            if (!SetAndNotify(ref field, value))
+            if (field == value)
             {
                 return;
             }
 
+            SetAndNotify(ref field, value);
             UpdateInstanceSettings();
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode = value;
 
             // 触控模式决定控制器子类，Core 侧需重连才能重建控制器实例
             Instances.AsstProxy.Connected = false;
+
+            if (value == TouchMode.Adb)
+            {
+                MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.Tip"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Ok"));
+            }
+            else if (value == TouchMode.MaaTouch && ConnectConfig == ConnectConfig.LDPlayer)
+            {
+                MessageBoxHelper.Show(
+                    LocalizationHelper.GetString("Connection.TouchMode.LDPlayerMaaTouch.Warning"),
+                    LocalizationHelper.GetString("Common.Warning"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning,
+                    ok: LocalizationHelper.GetString("Common.Ok"));
+            }
         }
     } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.TouchMode;
 
@@ -909,46 +950,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 if (TouchMode == TouchMode.MumuExtras)
                 {
                     TouchMode = TouchMode.MiniTouch; // 回到默认
-                }
-            }
-        });
-    }
-
-    /// <summary>
-    /// 根据是否选择 ARPS 连接配置，动态隐藏或恢复不兼容的 ｢MaaFwAdb｣ 触控选项。
-    /// </summary>
-    /// <param name="isArps">当前是否为 ARPS 连接配置。</param>
-    private void OnArpsConfigChanged(bool isArps)
-    {
-        Execute.OnUIThread(() => {
-            var hasMaaFwAdb = TouchModeList.Items.Any(item => item.Value == TouchMode.MaaFwAdb);
-            if (isArps && hasMaaFwAdb)
-            {
-                TouchModeList.Remove(TouchMode.MaaFwAdb);
-                if (TouchMode == TouchMode.MaaFwAdb)
-                {
-                    TouchMode = TouchMode.MaaTouch;
-                }
-            }
-            else if (!isArps && !hasMaaFwAdb)
-            {
-                var adbIndex = -1;
-                for (int i = 0; i < TouchModeList.Items.Count; i++)
-                {
-                    if (TouchModeList.Items[i].Value == TouchMode.Adb)
-                    {
-                        adbIndex = i;
-                        break;
-                    }
-                }
-
-                if (adbIndex >= 0)
-                {
-                    TouchModeList.Insert(adbIndex + 1, TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb");
-                }
-                else
-                {
-                    TouchModeList.Add(TouchMode.MaaFwAdb, "Connection.TouchMode.MaaFwAdb");
                 }
             }
         });
@@ -1026,7 +1027,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             }
             catch (Exception ex)
             {
-                _logger.Error("An error occurred while deleting directory: {Type}: {ExMessage}", ex.GetType(), ex.Message);
+                _logger.Error(ex, "An error occurred while deleting ADB directory");
                 ToastNotification.ShowDirect(LocalizationHelper.GetString("Connection.AdbDeletionFailed.Message"));
                 return;
             }

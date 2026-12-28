@@ -17,7 +17,8 @@ using namespace asst;
 
 OCRer::ResultsVecOpt OCRer::analyze(RawCache* frame_cache) const
 {
-    if (m_roi.empty()) {
+    if (m_image.empty() || m_roi.empty()) {
+        LogWarn << __FUNCTION__ << "image or roi is empty";
         return std::nullopt;
     }
     return analyze_roi(make_roi(m_image, m_roi), frame_cache);
@@ -57,7 +58,9 @@ OCRer::ResultsVecOpt OCRer::analyze_roi(const cv::Mat& image_roi, RawCache* fram
     }
     else {
         OcrPack& model =
-            m_params.use_char_model ? static_cast<OcrPack&>(CharOcr::get_instance()) : WordOcr::get_instance();
+            m_ocr_pack != nullptr
+                ? *m_ocr_pack
+                : (m_params.use_char_model ? static_cast<OcrPack&>(CharOcr::get_instance()) : WordOcr::get_instance());
         raw_results = model.recognize(image_roi, m_params.without_det, m_roi);
         if (frame_cache) {
             frame_cache->entries.push_back({ m_roi, m_params.use_char_model, m_params.without_det, raw_results });

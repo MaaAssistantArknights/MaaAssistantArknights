@@ -6,12 +6,14 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <mutex>
 #include <ranges>
 
 #include "MaaUtils/NoWarningCV.hpp"
 
 #include "Utils/Demangle.hpp"
 #include "Utils/Logger.hpp"
+#include "Utils/NcnnHelper.hpp"
 #include "Utils/Platform.hpp"
 
 #include <cpu.h>
@@ -25,6 +27,8 @@ struct OcrPack::Impl
     std::filesystem::path det_model_path;
     std::filesystem::path rec_model_path;
     std::filesystem::path rec_label_path;
+    std::once_flag class_type_once;
+    std::string class_type;
 };
 
 OcrPack::OcrPack() :
@@ -37,12 +41,34 @@ OcrPack::~OcrPack()
     LogTraceFunction;
 }
 
-bool OcrPack::load(const std::filesystem::path& path)
+void OcrPack::use_cpu()
 {
-    LogTraceFunction;
-    Log.info("load", path.lexically_relative(UserDir.get()));
+    if (!m_gpu_selector && !m_gpu_active) {
+        return;
+    }
 
+    m_impl->ncnn.reset();
+    m_gpu_selector = std::nullopt;
+    m_gpu_active = false;
+    m_runtime_status = {};
+}
+
+void OcrPack::use_gpu(GpuDeviceSelector selector)
+{
+    if (m_gpu_selector == selector) {
+        return;
+    }
+
+    m_impl->ncnn.reset();
+    m_gpu_selector = std::move(selector);
+    m_gpu_active = false;
+    m_runtime_status = {};
+}
+
+bool OcrPack::apply_model_paths(const std::filesystem::path& path)
+{
     using namespace asst::utils::path_literals;
+    bool path_changed = false;
 
     const auto det_dir = path / "det"_p;
     const auto det_model_file = det_dir / "det.ncnn.param"_p;
@@ -52,41 +78,82 @@ bool OcrPack::load(const std::filesystem::path& path)
 
     if (std::filesystem::exists(det_model_file) && m_impl->det_model_path != det_model_file) {
         m_impl->det_model_path = det_model_file;
-        m_impl->ncnn = nullptr;
+        path_changed = true;
     }
     else if (m_impl->det_model_path.empty()) {
         const auto fallback_det_file = path.parent_path() / "PaddleOCR" / "det" / "det.ncnn.param"_p;
         if (std::filesystem::exists(fallback_det_file)) {
             m_impl->det_model_path = fallback_det_file;
-            m_impl->ncnn = nullptr;
+            path_changed = true;
         }
     }
     if (std::filesystem::exists(rec_model_file) && m_impl->rec_model_path != rec_model_file) {
         m_impl->rec_model_path = rec_model_file;
-        m_impl->ncnn = nullptr;
+        path_changed = true;
     }
     if (std::filesystem::exists(rec_label_file) && m_impl->rec_label_path != rec_label_file) {
         m_impl->rec_label_path = rec_label_file;
+        path_changed = true;
+    }
+
+    if (path_changed) {
         m_impl->ncnn = nullptr;
+        m_runtime_status = {};
     }
 
     return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();
 }
 
+bool OcrPack::finalize_load()
+{
+    return !m_impl->det_model_path.empty() && !m_impl->rec_model_path.empty() && !m_impl->rec_label_path.empty();
+}
+
+bool OcrPack::load(const std::filesystem::path& path)
+{
+    LogInfo << __FUNCTION__ << "path:" << format_log_path(path);
+    apply_model_paths(path);
+    return finalize_load();
+}
+
+bool OcrPack::load_with_override(const std::filesystem::path& base_path, const std::filesystem::path& override_path)
+{
+    LogInfo << __FUNCTION__ << "base:" << format_log_path(base_path);
+    apply_model_paths(base_path);
+    if (!override_path.empty() && std::filesystem::exists(override_path)) {
+        LogInfo << __FUNCTION__ << "override:" << format_log_path(override_path);
+        apply_model_paths(override_path);
+    }
+    return finalize_load();
+}
+
 OcrPack::ResultsVec OcrPack::recognize(const cv::Mat& image, bool without_det, const std::optional<Rect>& base_roi)
 {
+    m_last_recognize_ok = true;
+    m_last_recognize_error.clear();
+
     if (!check_and_load()) {
-        Log.error(__FUNCTION__, "check_and_load failed");
+        m_last_recognize_ok = false;
+        m_last_recognize_error = "OCR pipeline initialization failed";
+        LogError << __FUNCTION__ << "check_and_load failed";
         return {};
     }
 
     auto start_time = std::chrono::steady_clock::now();
 
-    auto raw_results = m_impl->ncnn->recognize(image, without_det);
+    auto raw_results_opt = m_impl->ncnn->recognize(image, without_det);
+    if (!raw_results_opt) {
+        m_last_recognize_ok = false;
+        m_last_recognize_error = without_det ? "OCR recognizer inference failed" : "OCR pipeline inference failed";
+        LogError << __FUNCTION__ << m_last_recognize_error;
+        return {};
+    }
+    auto raw_results = std::move(*raw_results_opt);
 
     auto costs =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_time).count();
-    std::string class_type = utils::demangle(typeid(*this).name());
+    std::call_once(m_impl->class_type_once, [this] { m_impl->class_type = utils::demangle(typeid(*this).name()); });
+    const std::string& class_type = m_impl->class_type;
     if (!base_roi) {
         Log.trace(class_type, raw_results, without_det ? "by OCR Rec" : "by OCR Pipeline", ", cost", costs, "ms");
     }
@@ -129,6 +196,13 @@ bool OcrPack::check_and_load()
     bool ok =
         m_impl->ncnn->load(m_impl->det_model_path, det_bin, m_impl->rec_model_path, rec_bin, m_impl->rec_label_path);
 
+    if (ok) {
+        m_runtime_status.active_backend = OcrRuntimeBackend::NcnnCpu;
+        m_runtime_status.fell_back_to_cpu = m_gpu_selector.has_value();
+        if (m_runtime_status.fell_back_to_cpu) {
+            m_runtime_status.fallback_reason = "Android ncnn OCR runs on CPU";
+        }
+    }
     Log.info("ncnn ocr inited", ok);
     return ok;
 }
@@ -145,7 +219,6 @@ bool OcrPack::check_and_load()
 #include <format>
 #include <fstream>
 #include <map>
-#include <mutex>
 #include <numeric>
 #include <utility>
 
@@ -173,9 +246,6 @@ constexpr int kRecImgW = 320;
 constexpr size_t kRecBatchSize = 6; // fastdeploy PPOCRv2::rec_batch_size_ 默认值，影响同批的补边宽度
 constexpr float kRecMean[3] = { 127.5f, 127.5f, 127.5f };
 constexpr float kRecNorm[3] = { 1.f / 127.5f, 1.f / 127.5f, 1.f / 127.5f };
-
-constexpr int kMaxCpuThreads = 4;
-constexpr int kOpenmpBlocktimeMs = 2;
 
 cv::Mat ensure_continuous_bgr(const cv::Mat& img)
 {
@@ -341,7 +411,7 @@ asst::OcrPackNcnn::~OcrPackNcnn() = default;
 int asst::OcrPackNcnn::default_cpu_threads()
 {
     const int count = ncnn::get_cpu_count();
-    const int threads = count <= 2 ? 1 : count <= 4 ? 2 : kMaxCpuThreads;
+    const int threads = ncnn_helper::default_cpu_threads();
     LogInfo << __FUNCTION__ << "cpu count" << count << "threads" << threads;
     return threads;
 }
@@ -363,12 +433,7 @@ struct asst::OcrPackNcnn::SharedDet
 bool asst::OcrPackNcnn::setup_net(ncnn::Net& net, const std::filesystem::path& param, const std::filesystem::path& bin)
     const
 {
-    net.opt.use_vulkan_compute = false;
-    net.opt.num_threads = m_cpu_threads;
-    net.opt.openmp_blocktime = kOpenmpBlocktimeMs;
-    net.opt.use_fp16_packed = false;
-    net.opt.use_fp16_storage = false;
-    net.opt.use_fp16_arithmetic = false;
+    ncnn_helper::configure_cpu_fp32_options(net.opt, m_cpu_threads);
     if (net.load_param(platform::path_to_utf8_string(param).c_str()) != 0) {
         LogError << __FUNCTION__ << "load_param failed" << param;
         return false;
@@ -442,44 +507,54 @@ bool asst::OcrPackNcnn::load(
         }
     }
 
-    auto probe_rec = [this](int width, ncnn::Mat& out) {
-        ncnn::Mat dummy(width, kRecImgH, 3);
-        dummy.fill(0.f);
-        ncnn::Extractor ex = m_rec->create_extractor();
-        ex.input("in0", dummy);
-        return ex.extract("out0", out) == 0;
-    };
-
     int num_classes = 0;
     int steps = 0;
     {
-        ncnn::Mat out;
-        if (!probe_rec(kRecImgW, out)) {
-            Log.error("OcrPackNcnn rec probe extract failed");
-            m_loaded = false;
-            return false;
+        // 使用临时局部池执行冷启探测，探测结束后立即释放，避免 640px 中间缓冲长期滞留 m_rec 内部池
+        ncnn::PoolAllocator probe_blob;
+        ncnn::PoolAllocator probe_ws;
+        probe_blob.set_size_compare_ratio(0.f);
+        probe_ws.set_size_compare_ratio(0.f);
+
+        auto probe_rec = [this, &probe_blob, &probe_ws](int width, ncnn::Mat& out) {
+            ncnn::Mat dummy(width, kRecImgH, 3);
+            dummy.fill(0.f);
+            ncnn::Extractor ex = m_rec->create_extractor();
+            ex.set_blob_allocator(&probe_blob);
+            ex.set_workspace_allocator(&probe_ws);
+            ex.input("in0", dummy);
+            return ex.extract("out0", out) == 0;
+        };
+
+        {
+            ncnn::Mat out;
+            if (!probe_rec(kRecImgW, out)) {
+                LogError << __FUNCTION__ << "rec probe extract failed";
+                m_loaded = false;
+                return false;
+            }
+            num_classes = out.w;
+            steps = out.h;
+            const float* row0 = out.row(0);
+            float s = 0.f;
+            float mn = row0[0];
+            for (int c = 0; c < num_classes; ++c) {
+                s += row0[c];
+                mn = std::min(mn, row0[c]);
+            }
+            m_rec_output_is_prob = (mn >= -1e-6f) && (std::abs(s - 1.f) < 1e-2f);
         }
-        num_classes = out.w;
-        steps = out.h;
-        const float* row0 = out.row(0);
-        float s = 0.f;
-        float mn = row0[0];
-        for (int c = 0; c < num_classes; ++c) {
-            s += row0[c];
-            mn = std::min(mn, row0[c]);
-        }
-        m_rec_output_is_prob = (mn >= -1e-6f) && (std::abs(s - 1.f) < 1e-2f);
-    }
-    {
-        // pnnx 动态转换的 rec 在 2 倍宽度下输出 2 倍时间步；静态转换的仍输出 320 宽对应的步数
-        ncnn::Mat out;
-        if (!probe_rec(kRecImgW * 2, out)) {
-            m_rec_dynamic_width = false;
-            LogWarn << __FUNCTION__ << "rec probe extract failed at width" << kRecImgW * 2
-                    << ", fall back to static width";
-        }
-        else {
-            m_rec_dynamic_width = out.h == steps * 2 && out.w == num_classes;
+        {
+            // pnnx 动态转换的 rec 在 2 倍宽度下输出 2 倍时间步；静态转换的仍输出 320 宽对应的步数
+            ncnn::Mat out;
+            if (!probe_rec(kRecImgW * 2, out)) {
+                m_rec_dynamic_width = false;
+                LogWarn << __FUNCTION__ << "rec probe extract failed at width" << kRecImgW * 2
+                        << ", fall back to static width";
+            }
+            else {
+                m_rec_dynamic_width = out.h == steps * 2 && out.w == num_classes;
+            }
         }
     }
 
@@ -508,7 +583,7 @@ bool asst::OcrPackNcnn::load(
     return true;
 }
 
-std::vector<asst::OcrPackNcnn::DetBox> asst::OcrPackNcnn::detect(const cv::Mat& image) const
+std::optional<std::vector<asst::OcrPackNcnn::DetBox>> asst::OcrPackNcnn::detect(const cv::Mat& image) const
 {
     const int src_h = image.rows;
     const int src_w = image.cols;
@@ -539,8 +614,8 @@ std::vector<asst::OcrPackNcnn::DetBox> asst::OcrPackNcnn::detect(const cv::Mat& 
         ex.set_workspace_allocator(&m_det->workspace_pool);
         ex.input("in0", in);
         if (ex.extract("out0", out) != 0) {
-            Log.error("OcrPackNcnn det extract failed");
-            return {};
+            LogError << __FUNCTION__ << "OcrPackNcnn det extract failed";
+            return std::nullopt;
         }
     }
     ncnn::Mat plane = out.channel(0);
@@ -648,11 +723,17 @@ cv::Mat asst::OcrPackNcnn::crop_rotated(const cv::Mat& image, const DetBox& box)
     return crop;
 }
 
-std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(const cv::Mat& line_in, float max_wh_ratio) const
+bool asst::OcrPackNcnn::recognize_line(
+    const cv::Mat& line_in,
+    float max_wh_ratio,
+    Result& result,
+    ncnn::Allocator* blob_alloc,
+    ncnn::Allocator* workspace_alloc) const
 {
     cv::Mat line = ensure_continuous_bgr(line_in);
     if (line.empty()) {
-        return { std::string(), 0.f };
+        LogError << __FUNCTION__ << "empty input line";
+        return false;
     }
 
     // fastdeploy RecognizerPreprocessor::OcrRecognizerResizeImage：画布宽度按同批最大宽高比加宽，保持行内比例。
@@ -667,15 +748,24 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(const cv::Mat& l
 
     // 同 det，用 PIXEL_BGR 不转 RGB，对齐 fastdeploy rec_preprocessor.cc
     ncnn::Mat in = ncnn::Mat::from_pixels(canvas.data, ncnn::Mat::PIXEL_BGR, img_w, kRecImgH);
+    if (in.empty()) {
+        LogError << __FUNCTION__ << "failed to create rec input";
+        return false;
+    }
     in.substract_mean_normalize(kRecMean, kRecNorm);
 
     ncnn::Mat out;
     {
         ncnn::Extractor ex = m_rec->create_extractor();
-        ex.input("in0", in);
-        if (ex.extract("out0", out) != 0) {
-            Log.error("OcrPackNcnn rec extract failed");
-            return { std::string(), 0.f };
+        if (blob_alloc) {
+            ex.set_blob_allocator(blob_alloc);
+        }
+        if (workspace_alloc) {
+            ex.set_workspace_allocator(workspace_alloc);
+        }
+        if (ex.input("in0", in) != 0 || ex.extract("out0", out) != 0 || out.empty()) {
+            LogError << __FUNCTION__ << "rec inference failed";
+            return false;
         }
     }
     const int T = out.h;
@@ -686,15 +776,68 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(const cv::Mat& l
     float score = 0.f;
     int count = 0;
     int prev = -1;
+    const int charset_size = static_cast<int>(m_charset.size());
     for (int t = 0; t < T; ++t) {
         const float* row = out.row(t);
         int best = 0;
         float best_v = row[0];
-        for (int c = 1; c < nc; ++c) {
-            if (row[c] > best_v) {
-                best_v = row[c];
-                best = c;
+        if (nc >= 4) {
+            // 各路与标量循环共用初值，避免首组的 NaN 使后续有限值无法参与比较。
+            float v0 = row[0], v1 = row[0], v2 = row[0], v3 = row[0];
+            int i0 = 0, i1 = 0, i2 = 0, i3 = 0;
+            int c = 0;
+            for (; c + 3 < nc; c += 4) {
+                const float r0 = row[c], r1 = row[c + 1], r2 = row[c + 2], r3 = row[c + 3];
+                if (r0 > v0) {
+                    v0 = r0;
+                    i0 = c;
+                }
+                if (r1 > v1) {
+                    v1 = r1;
+                    i1 = c + 1;
+                }
+                if (r2 > v2) {
+                    v2 = r2;
+                    i2 = c + 2;
+                }
+                if (r3 > v3) {
+                    v3 = r3;
+                    i3 = c + 3;
+                }
             }
+            // 按严格左到右下标顺序归并，保持并列值语义与原标量循环完全一致
+            best_v = v0;
+            best = i0;
+            if (v1 > best_v || (v1 == best_v && i1 < best)) {
+                best_v = v1;
+                best = i1;
+            }
+            if (v2 > best_v || (v2 == best_v && i2 < best)) {
+                best_v = v2;
+                best = i2;
+            }
+            if (v3 > best_v || (v3 == best_v && i3 < best)) {
+                best_v = v3;
+                best = i3;
+            }
+            for (; c < nc; ++c) {
+                if (row[c] > best_v) {
+                    best_v = row[c];
+                    best = c;
+                }
+            }
+        }
+        else {
+            for (int c = 1; c < nc; ++c) {
+                if (row[c] > best_v) {
+                    best_v = row[c];
+                    best = c;
+                }
+            }
+        }
+        if (best == 0 || best == prev || best >= charset_size) {
+            prev = best;
+            continue;
         }
         float conf = best_v;
         if (!m_rec_output_is_prob) {
@@ -704,24 +847,24 @@ std::pair<std::string, float> asst::OcrPackNcnn::recognize_line(const cv::Mat& l
             }
             conf = denom > 0.f ? 1.f / denom : 0.f;
         }
-        if (best != 0 && best != prev && best < static_cast<int>(m_charset.size())) {
-            text += m_charset[best];
-            score += conf;
-            ++count;
-        }
+        text += m_charset[best];
+        score += conf;
+        ++count;
         prev = best;
     }
     score /= (count + 1e-6f);
     if (count == 0 || std::isnan(score)) {
         score = 0.f;
     }
-    return { std::move(text), score };
+    result.text = std::move(text);
+    result.score = score;
+    return true;
 }
 
-asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_in, bool without_det)
+std::optional<asst::OcrPackNcnn::ResultsVec> asst::OcrPackNcnn::recognize(const cv::Mat& image_in, bool without_det)
 {
     if (!m_loaded) {
-        return {};
+        return std::nullopt;
     }
     cv::Mat image = ensure_continuous_bgr(image_in);
 
@@ -730,22 +873,26 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
         return static_cast<float>(m.cols * 1.0 / m.rows);
     };
 
-    ResultsVec results;
-    if (without_det) {
-        auto [text, score] = recognize_line(image, std::max(base_ratio, line_ratio(image)));
-        results.emplace_back(Rect(0, 0, image.cols, image.rows), score, std::move(text));
-        return results;
+    std::vector<DetBox> boxes;
+    if (!without_det) {
+        auto det_opt = detect(image);
+        // 全图 det 的特征图缓存超过 200 MB，用完即释放；下次 det 重新分配，耗时约多 15%
+        // ncnn::PoolAllocator 内部带锁，clear 只释放空闲块，不影响共享同一 det 的并发识别
+        m_det->blob_pool.clear();
+        m_det->workspace_pool.clear();
+        if (!det_opt) {
+            return std::nullopt;
+        }
+        boxes = std::move(*det_opt);
     }
 
-    const std::vector<DetBox> boxes = detect(image);
-    // 全图 det 的特征图缓存超过 200 MB，用完即释放；下次 det 重新分配，耗时约多 15%
-    // ncnn::PoolAllocator 内部带锁，clear 只释放空闲块，不影响共享同一 det 的并发识别
-    m_det->blob_pool.clear();
-    m_det->workspace_pool.clear();
     if (boxes.empty()) {
-        // 对齐 fastdeploy PPOCRv2::BatchPredict：det 无框时整图当一行送 rec
-        auto [text, score] = recognize_line(image, std::max(base_ratio, line_ratio(image)));
-        results.emplace_back(Rect(0, 0, image.cols, image.rows), score, std::move(text));
+        // 对齐 fastdeploy PPOCRv2::BatchPredict：跳过检测或 det 无框时整图当一行送 rec
+        ResultsVec results(1);
+        if (!recognize_line(image, std::max(base_ratio, line_ratio(image)), results.front())) {
+            return std::nullopt;
+        }
+        results.front().rect = Rect(0, 0, image.cols, image.rows);
         return results;
     }
 
@@ -759,13 +906,13 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
     std::vector<float> ratios;
     ratios.reserve(crops.size());
     for (const auto& c : crops) {
-        ratios.emplace_back(static_cast<float>(c.cols) / static_cast<float>(c.rows));
+        ratios.emplace_back(c.empty() ? 0.f : static_cast<float>(c.cols) / static_cast<float>(c.rows));
     }
     std::vector<size_t> order(crops.size());
     std::iota(order.begin(), order.end(), 0);
     std::ranges::stable_sort(order, [&](size_t a, size_t b) { return ratios[a] < ratios[b]; });
 
-    std::vector<std::pair<std::string, float>> rec(crops.size());
+    std::vector<float> max_wh_ratios(crops.size(), base_ratio);
     for (size_t start = 0; start < order.size(); start += kRecBatchSize) {
         const size_t end = std::min(start + kRecBatchSize, order.size());
         float max_wh_ratio = base_ratio;
@@ -773,15 +920,31 @@ asst::OcrPackNcnn::ResultsVec asst::OcrPackNcnn::recognize(const cv::Mat& image_
             max_wh_ratio = std::max(max_wh_ratio, line_ratio(crops[order[i]]));
         }
         for (size_t i = start; i < end; ++i) {
-            rec[order[i]] = recognize_line(crops[order[i]], max_wh_ratio);
+            max_wh_ratios[order[i]] = max_wh_ratio;
         }
+    }
+
+    // 补边只决定各行的画布宽度，各行仍独立推理；画布越宽耗时越长，宽画布优先分配给 OpenMP 工作线程，
+    // 结果按检测顺序写入
+    std::ranges::stable_sort(order, [&](size_t a, size_t b) { return max_wh_ratios[a] > max_wh_ratios[b]; });
+
+    ResultsVec results(boxes.size());
+    const bool ok = ncnn_helper::parallel_for_with_pools(
+        order.size(),
+        m_cpu_threads,
+        [&](size_t k, ncnn::Allocator* blob_alloc, ncnn::Allocator* ws_alloc) {
+            const size_t idx = order[k];
+            return recognize_line(crops[idx], max_wh_ratios[idx], results[idx], blob_alloc, ws_alloc);
+        });
+    if (!ok) {
+        return std::nullopt;
     }
 
     for (size_t i = 0; i < boxes.size(); ++i) {
         const auto& pts = boxes[i].pts;
         const auto [left, right] = std::minmax({ pts[0].x, pts[1].x, pts[2].x, pts[3].x });
         const auto [top, bottom] = std::minmax({ pts[0].y, pts[1].y, pts[2].y, pts[3].y });
-        results.emplace_back(Rect(left, top, right - left, bottom - top), rec[i].second, std::move(rec[i].first));
+        results[i].rect = Rect(left, top, right - left, bottom - top);
     }
     return results;
 }

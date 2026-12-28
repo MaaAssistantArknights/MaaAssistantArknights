@@ -1,13 +1,16 @@
 #include "WebGpuDevice.h"
 
+#include <atomic>
 #include <cstdint>
 #include <format>
 #include <iterator>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <string_view>
 #include <vector>
 
+#include "GpuDeviceError.h"
 #include "Utils/Logger.hpp"
 
 #if __has_include(<onnxruntime_c_api.h>)
@@ -20,6 +23,7 @@
 
 #ifdef ASST_WITH_WEBGPU
 #ifdef _WIN32
+#include <dawn/native/D3D12Backend.h>
 #include <dawn/native/D3DBackend.h>
 #endif // _WIN32
 #include <dawn/native/DawnNative.h>
@@ -29,8 +33,15 @@
 namespace asst
 {
 #ifdef ASST_HAS_WEBGPU_DAWN
-namespace
+namespace webgpu_detail
 {
+struct DawnLossState
+{
+    std::atomic<bool> lost { false };
+    std::mutex mutex;
+    std::string reason;
+};
+
 // Dawn 的 instance 与 device 都是引用计数的，这里持有一份并活到进程结束：
 // ORT 的多个会话、FastDeploy 的 det/rec 会话共用同一份设备。
 struct DawnContext
@@ -58,10 +69,93 @@ struct DawnContext
 
     dawn::native::Instance instance;
     WGPUDevice device = nullptr;
+    std::shared_ptr<DawnLossState> loss_state;
+#ifdef _WIN32
+    Microsoft::WRL::ComPtr<ID3D12Device> d3d12_device;
+#endif
 };
 
 std::mutex s_context_mutex;
-std::unordered_map<std::string, std::shared_ptr<DawnContext>> s_contexts;
+
+// 进程退出阶段不析构 Dawn 上下文与丢失状态，避免回调 userdata 悬空以及和 ORT 泄漏会话产生析构顺序冲突。
+std::unordered_map<std::string, std::shared_ptr<DawnContext>>& context_map()
+{
+    static auto* contexts = new std::unordered_map<std::string, std::shared_ptr<DawnContext>>();
+    return *contexts;
+}
+
+std::shared_ptr<DawnLossState> allocate_loss_state()
+{
+    static std::mutex states_mutex;
+    static auto* states = new std::vector<std::shared_ptr<DawnLossState>>();
+    std::lock_guard lock(states_mutex);
+    auto state = std::make_shared<DawnLossState>();
+    states->emplace_back(state);
+    return state;
+}
+
+std::string_view to_string_view(WGPUStringView view) noexcept
+{
+    if (view.data == nullptr) {
+        return {};
+    }
+    if (view.length == WGPU_STRLEN) {
+        return std::string_view(view.data);
+    }
+    return std::string_view(view.data, view.length);
+}
+
+void record_device_lost(DawnLossState& state, std::string message) noexcept
+{
+    try {
+        std::lock_guard lock(state.mutex);
+        if (state.reason.empty()) {
+            state.reason = std::move(message);
+        }
+    }
+    catch (...) {
+    }
+    state.lost.store(true, std::memory_order_release);
+}
+
+std::string read_loss_reason(DawnLossState& state)
+{
+    std::lock_guard lock(state.mutex);
+    return state.reason.empty() ? "WebGPU device lost" : state.reason;
+}
+
+void on_webgpu_device_lost(
+    WGPUDevice const* /*device*/,
+    WGPUDeviceLostReason reason,
+    WGPUStringView message,
+    void* userdata1,
+    void* /*userdata2*/) noexcept
+{
+    if (userdata1 == nullptr || reason == WGPUDeviceLostReason_CallbackCancelled) {
+        return;
+    }
+
+    auto* state = static_cast<DawnLossState*>(userdata1);
+    const std::string_view detail = to_string_view(message);
+    try {
+        std::string formatted =
+            detail.empty() ? std::format("WebGPU device lost (reason={})", static_cast<int>(reason))
+                           : std::format("WebGPU device lost (reason={}): {}", static_cast<int>(reason), detail);
+        record_device_lost(*state, std::move(formatted));
+    }
+    catch (...) {
+        state->lost.store(true, std::memory_order_release);
+    }
+}
+
+WGPUDeviceLostCallbackInfo make_device_lost_callback_info(const std::shared_ptr<DawnLossState>& loss_state) noexcept
+{
+    WGPUDeviceLostCallbackInfo info = WGPU_DEVICE_LOST_CALLBACK_INFO_INIT;
+    info.mode = WGPUCallbackMode_AllowSpontaneous;
+    info.callback = &on_webgpu_device_lost;
+    info.userdata1 = loss_state.get();
+    return info;
+}
 
 std::string context_key(const GpuDeviceSelector& selector, int device_id)
 {
@@ -109,7 +203,8 @@ std::shared_ptr<DawnContext> create_context(const GpuDeviceSelector& selector, i
 
     WGPUAdapter adapter = adapters.at(index).Get();
     wgpu::AdapterInfo adapter_info {};
-    if (wgpu::Adapter(adapter).GetInfo(&adapter_info) == wgpu::Status::Success) {
+    const bool has_adapter_info = wgpu::Adapter(adapter).GetInfo(&adapter_info) == wgpu::Status::Success;
+    if (has_adapter_info) {
         LogInfo << "WebGPU adapter" << index << std::string_view(adapter_info.description) << "vendor"
                 << std::format("{:#06x}", adapter_info.vendorID) << "device"
                 << std::format("{:#06x}", adapter_info.deviceID);
@@ -155,44 +250,130 @@ std::shared_ptr<DawnContext> create_context(const GpuDeviceSelector& selector, i
         required_limits.maxComputeWorkgroupSizeZ = adapter_limits.maxComputeWorkgroupSizeZ;
     }
 
-    WGPUDeviceDescriptor device_descriptor {};
+    auto loss_state = allocate_loss_state();
+    WGPUDeviceDescriptor device_descriptor = WGPU_DEVICE_DESCRIPTOR_INIT;
     device_descriptor.requiredFeatureCount = features.size();
     device_descriptor.requiredFeatures = features.data();
     device_descriptor.requiredLimits = has_limits ? &required_limits : nullptr;
+    device_descriptor.deviceLostCallbackInfo = make_device_lost_callback_info(loss_state);
 
     context->device = adapters.at(index).CreateDevice(&device_descriptor);
     if (context->device == nullptr) {
         LogWarn << "failed to create WebGPU device with" << features.size()
                 << "feature(s), retrying with the default descriptor";
-        context->device = adapters.at(index).CreateDevice();
+        // 重试使用独立状态，防止前一次失败触发的 FailedCreation 回调污染重试建出的设备状态。
+        loss_state = allocate_loss_state();
+        WGPUDeviceDescriptor fallback_descriptor = WGPU_DEVICE_DESCRIPTOR_INIT;
+        fallback_descriptor.deviceLostCallbackInfo = make_device_lost_callback_info(loss_state);
+        context->device = adapters.at(index).CreateDevice(&fallback_descriptor);
     }
     if (context->device == nullptr) {
         LogError << "failed to create WebGPU device for" << context_key(selector, device_id);
         return nullptr;
     }
 
+    context->loss_state = std::move(loss_state);
+#ifdef _WIN32
+    // dawn::native::d3d12::GetD3D12Device 内部无运行时后端类型检查，仅对 D3D12 适配器调用。
+    if (has_adapter_info && adapter_info.backendType == wgpu::BackendType::D3D12) {
+        context->d3d12_device = dawn::native::d3d12::GetD3D12Device(context->device);
+    }
+#endif
+
     LogInfo << "created WebGPU device for" << context_key(selector, device_id) << "of" << adapters.size()
             << "adapter(s)," << features.size() << "feature(s)";
     return context;
 }
 
-// 返回 nullptr 表示创建失败，调用方应退回 CPU
+std::optional<std::string> detect_context_loss(const DawnContext& context);
+
+// 返回 nullptr 表示创建失败或缓存设备已失效，调用方应退回 CPU
 std::shared_ptr<DawnContext> get_context(const GpuDeviceSelector& selector, int device_id)
 {
+    std::shared_ptr<DawnContext> cached;
+    {
+        std::lock_guard lock(s_context_mutex);
+        auto& contexts = context_map();
+        const auto key = context_key(selector, device_id);
+        if (auto iter = contexts.find(key); iter != contexts.end()) {
+            cached = iter->second;
+        }
+        else {
+            auto context = create_context(selector, device_id);
+            if (context) {
+                contexts.emplace(key, context);
+            }
+            return context;
+        }
+    }
+
+    if (const auto reason = detect_context_loss(*cached); reason) {
+        LogError << "cached WebGPU context is already lost:" << *reason;
+        return nullptr;
+    }
+    return cached;
+}
+
+std::vector<std::shared_ptr<DawnContext>> snapshot_contexts(const GpuDeviceSelector* selector)
+{
+    std::vector<std::shared_ptr<DawnContext>> result;
     std::lock_guard lock(s_context_mutex);
 
-    const auto key = context_key(selector, device_id);
-    if (auto iter = s_contexts.find(key); iter != s_contexts.end()) {
-        return iter->second;
+    auto& contexts = context_map();
+    if (contexts.empty()) {
+        return result;
     }
 
-    auto context = create_context(selector, device_id);
-    if (context) {
-        s_contexts.emplace(key, context);
+    if (selector != nullptr) {
+        const auto key = context_key(*selector, selector->device_id());
+        if (auto iter = contexts.find(key); iter != contexts.end()) {
+            result.emplace_back(iter->second);
+        }
+        return result;
     }
-    return context;
+
+    result.reserve(contexts.size());
+    for (const auto& [key, context] : contexts) {
+        result.emplace_back(context);
+    }
+    return result;
 }
-} // namespace
+
+std::optional<std::string> detect_context_loss(const DawnContext& context)
+{
+    if (context.loss_state == nullptr || context.device == nullptr) {
+        return std::nullopt;
+    }
+
+    if (context.loss_state->lost.load(std::memory_order_acquire)) {
+        return read_loss_reason(*context.loss_state);
+    }
+
+#ifdef _WIN32
+    if (context.d3d12_device) {
+        const HRESULT hr = context.d3d12_device->GetDeviceRemovedReason();
+        if (hr != S_OK) {
+            std::string reason = std::format("WebGPU D3D12 device removed: 0x{:08X}", static_cast<uint32_t>(hr));
+            record_device_lost(*context.loss_state, reason);
+            return reason;
+        }
+    }
+#endif
+
+    const auto& procs = dawn::native::GetProcs();
+    if (procs.deviceGetLostFuture != nullptr && procs.instanceWaitAny != nullptr) {
+        WGPUFutureWaitInfo wait_info = WGPU_FUTURE_WAIT_INFO_INIT;
+        wait_info.future = procs.deviceGetLostFuture(context.device);
+        if (procs.instanceWaitAny(context.instance.Get(), 1, &wait_info, 0) == WGPUWaitStatus_Success &&
+            wait_info.completed) {
+            context.loss_state->lost.store(true, std::memory_order_release);
+            return read_loss_reason(*context.loss_state);
+        }
+    }
+
+    return std::nullopt;
+}
+} // namespace webgpu_detail
 #endif // ASST_HAS_WEBGPU_DAWN
 
 std::optional<std::unordered_map<std::string, std::string>>
@@ -231,7 +412,7 @@ std::optional<std::unordered_map<std::string, std::string>>
         return std::nullopt;
     }
 
-    const auto context = get_context(selector, *device_id);
+    const auto context = webgpu_detail::get_context(selector, *device_id);
     if (!context) {
         return std::nullopt;
     }
@@ -295,5 +476,20 @@ bool configure_webgpu_session(OrtSessionOptions* session_options, void* user_dat
 
     LogInfo << "appended WebGPU execution provider to FastDeploy session options";
     return true;
+}
+
+void throw_if_webgpu_device_lost(const GpuDeviceSelector* selector)
+{
+#ifdef ASST_HAS_WEBGPU_DAWN
+    const auto contexts = webgpu_detail::snapshot_contexts(selector);
+    for (const auto& context : contexts) {
+        if (const auto reason = webgpu_detail::detect_context_loss(*context); reason) {
+            LogError << __FUNCTION__ << *reason;
+            throw GpuDeviceRemovedException(*reason);
+        }
+    }
+#else
+    (void)selector;
+#endif
 }
 } // namespace asst

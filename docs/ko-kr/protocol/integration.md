@@ -147,8 +147,7 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
 현재 내비게이션을 지원하는 스테이지는 다음과 같음:
 
 - 모든 메인 스토리 스테이지. 스테이지명 끝에 `-NORMAL` 또는 `-HARD`를 추가해 난이도 전환 가능 (10-14장은 표준/재앙, 15장 이후는 일반/험지)
-- 용문폐, 작전기록 5/6 스테이지. 단, 반드시 `CE-6` / `LS-6`으로 입력해야 함. 6 스테이지를 대리 지휘할 수 없는 경우 MAA가 자동으로 5 스테이지로 전환함
-- 스킬개론, 구매증명서, 카본 제5 스테이지. 반드시 `CA-5` / `AP-5` / `SK-5`로 입력해야 함
+- 모든 일반 물자 비축 스테이지(용문폐 `CE-1`~`CE-6`, 작전기록 `LS-1`~`LS-6`, 스킬개론 `CA-1`~`CA-5`, 구매증명서 `AP-1`~`AP-5`, 카본 `SK-1`~`SK-5`). 구체적인 번호(예: `CE-5`, `AP-4`)를 입력하면 해당 스테이지만 정확히 실행하며, 접두사만(`CE`, `LS`, `CA`, `AP`, `SK`) 입력하면 개방되어 있고 대리 지휘가 가능한 최고 스테이지를 자동으로 찾음
 - 모든 칩 스테이지. 반드시 `PR-A-1`과 같이 전체 스테이지 번호를 입력해야 함
 - 섬멸 모드는 다음 입력값을 지원하며, 반드시 대응하는 Value를 사용해야 함:
   - 이번 섬멸 작전: Annihilation
@@ -156,7 +155,7 @@ Bilibili 서버: `张三`인 경우 `张三`, `张`, `三` 입력 가능
   - 용문 외곽: LungmenOutskirts@Annihilation
   - 용문 시내: LungmenDowntown@Annihilation
 - SideStory의 OF-1 / OF-F3
-- 현재 진행 중인 SS 이벤트의 마지막 3개 스테이지. 지원되는 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 이벤트 스테이지 내비게이션을 위해 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json) 파일을 추가로 로드해야 함
+- 현재 진행 중인 SS 이벤트의 모든 일반 스테이지(1차 스테이지). 진행 중인 이벤트와 추천 스테이지 목록은 [API](https://api.maa.plus/MaaAssistantArknights/api/gui/StageActivityV2.json)에서 확인 가능. 클라이언트에 아직 포함되지 않은 신규 이벤트는 [tasks.json](https://api.maa.plus/MaaAssistantArknights/api/resource/tasks.json)의 이벤트 진입 내비게이션을 추가로 로드해야 함
 - 복각 SS 이벤트. `SSReopen-<스테이지 접두사>`를 입력하면 해당 이벤트의 모든 일반 스테이지를 한 번에 클리어할 수 있음 (예: `SSReopen-IC`)
 
 :::  
@@ -209,9 +208,9 @@ v6.8.0부터 폐기됨. 대신 `medicine_expire_days`를 사용하세요.
 <br>
 
 - 새 목록(중국 서버 2026/8/1 이후 주 리소스, 해당 flag 없음): `-1~10` 허용
-- 이전 목록(해외 리소스에 해당 flag 있음): `-1~6`만 허용, 더 큰 값은 거부
+- 이전 목록(번체 중국어 서버만 해당 flag 있음): `-1~6`만 허용, 더 큰 값은 거부
 
-해외 서버는 약 반년 후 따를 예정이며, 그때 상한은 리소스에 맞춰 10이 됩니다. Windows GUI의 연속 전투 드롭다운은 현재 고정으로 10까지 제공합니다. 해외에서 수동으로 7~10을 선택하면 작업 전달 시 Core에서 거부됩니다.  
+일본·글로벌·한국 서버는 2026/12/17 리소스 업데이트에서 새 목록으로 전환되어 상한은 10이 되었습니다. Windows GUI의 연속 전투 드롭다운은 현재 고정으로 10까지 제공합니다. 번체 중국어 서버에서 수동으로 7~10을 선택하면 작업 전달 시 Core에서 거부됩니다.  
 :::  
 ::: field drops  
 @type object  
@@ -763,7 +762,45 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 ::: field name="signinevent" type="boolean" optional default="false"  
 기간 한정 출석 이벤트 보상 수령 (가로형 레이아웃만 지원)  
 :::  
+::: field green_ticket_floor1  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 자격증명서 상점 1단계 물품을 모두 구매합니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field green_ticket_floor2_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+자격증명서 상점 2단계의 헤드헌팅 허가증을 구매합니다. 2단계는 매월 1단계를 모두 구매해야 열리며, 열리기 전에는 구매하지 않습니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field green_ticket_floor2_recruitment_permit  
+@type boolean  
+@default false  
+@optional  
+자격증명서 상점 2단계의 모집 허가증을 구매합니다. 해금 조건은 위와 같습니다. 실행 중 설정 불가 (기계 번역)  
+:::  
+::: field yellow_ticket_headhunting_permit  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 고급증명서 상점에서 헤드헌팅 허가증(10회 허가증 포함)을 구매합니다. 모두 구매하려면 매월 고급증명서 258장이 필요하며, 258장(1회 허가증이 품절된 경우 190장)보다 적으면 구매하지 않습니다. 따로 남겨 두는 고급증명서는 없습니다. 실행 중에는 설정을 변경할 수 없습니다. (기계 번역)  
+:::  
+::: field yellow_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+고급증명서 상점에서 모듈 데이터 칩을 구매합니다. 1개당 고급증명서 20장이 들고, 매월 최대 4개(총 80장)까지 구매합니다. `yellow_ticket_headhunting_permit`도 켜져 있으면 헤드헌팅 허가증이 품절된 뒤에 구매합니다. 따로 남겨 두는 고급증명서는 없으며, 부족하면 구매 가능한 만큼만 구매합니다. 실행 중에는 설정을 변경할 수 없습니다. (기계 번역)  
+:::  
+::: field red_ticket_module_data_block  
+@type boolean  
+@default false  
+@optional  
+증명서 교환소의 구매증명서 상점에서 모듈 데이터 칩을 구매합니다. 매월 최대 4개까지이며, 증명서가 부족하면 구매 가능한 만큼만 구매합니다. 실행 중 설정 불가 (기계 번역)  
+:::  
 ::::
+
+실행할 때마다 활성화된 상점에 자격증명서, 고급증명서, 구매증명서 상점 순으로 들어갑니다. 켜 둔 물품이 모두 품절되면 `SubTaskCompleted`가 발생하며, `details.task`는 상점별로 `MonthlyGreenTicketCompleted`, `MonthlyYellowTicketCompleted`, `MonthlyRedTicketCompleted`입니다. 호출하는 쪽에서 이를 바탕으로 상점별 완료 여부를 기록하면 교환을 마친 상점은 그달에 건너뛸 수 있습니다. 증명서가 부족하면 다음 실행에서 이어서 교환할 수 있도록 해당 상점을 켜 두세요. (기계 번역)
 
 <details>
 <summary>Example</summary>
@@ -777,7 +814,13 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
    "orundum": false,
    "mining": true,
    "specialaccess": false,
-   "signinevent": false
+   "signinevent": false,
+   "green_ticket_floor1": true,
+   "green_ticket_floor2_headhunting_permit": true,
+   "green_ticket_floor2_recruitment_permit": true,
+   "yellow_ticket_headhunting_permit": false,
+   "yellow_ticket_module_data_block": false,
+   "red_ticket_module_data_block": false
 }
 ```
 
@@ -838,7 +881,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 <br>
 `JieGarden` - 쉐이의 기이한 계원
 <br>
-`BlackFlow` - 블랙 플로우  
+`BlackFlow` - 침몰자의 블랙 플로우  
 :::  
 ::: field mode  
 @type number  
@@ -866,9 +909,9 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 <br>
 `20001` - 상락(常樂) 노드 파밍. 1층 진입 후 필요한 노드가 없으면 재시작. JieGarden 테마 전용이며 `find_playTime_target` 필요
 <br>
-`30001` - 포대기 동물 파밍, BlackFlow 테마 전용
+`30001` - 강보 동물 파밍, BlackFlow 테마 전용
 <br>
-`30003` - 시작 보상 파밍. 먼저 준비 탐험을 진행한 뒤 목표 탐험을 시작합니다. 준비 탐험은 `blackflow_start_animals`에서 지정한 포대기 동물을 얻고 3층에 진입한 후 포기합니다. 목표 탐험의 지원 선택 화면에 `blackflow_start_rewards`의 항목이 하나라도 나오면 선택하지 않고 테마 화면으로 나가 해당 탐험을 유지한 채 작업을 종료합니다. 준비 탐험은 `collectible_mode_squad`를 사용하며 `difficulty`가 `-1`이 아니면 난이도 0으로 진행합니다. 목표 탐험은 `squad`와 `difficulty`를 사용하며 지원 선택 화면에서 종료합니다. `roles`와 시작 오퍼레이터는 준비 탐험에 사용되며, `collectible_mode_roles`와 `collectible_mode_core_char_list`를 지정하면 준비 탐험은 그것을 사용합니다. `blackflow_start_utopia`가 켜져 있으면 목표 탐험은 보상을 고른 뒤 1층에 들어갑니다. 해당 항목을 참고하세요. BlackFlow 테마 전용이며 `blackflow_start_animals`, `blackflow_start_rewards`와 함께 사용해야 합니다. (기계 번역)  
+`30003` - 시작 보상 반복. 먼저 준비 탐험을 진행한 뒤 목표 탐험을 시작합니다. 준비 탐험은 `blackflow_start_animals`에서 지정한 강보 동물을 얻고 3층에 진입한 후 포기합니다. 목표 탐험의 지원 선택 화면에 `blackflow_start_rewards`의 항목이 하나라도 나오면 선택하지 않고 테마 화면으로 나가 해당 탐험을 유지한 채 작업을 종료합니다. 준비 탐험은 `collectible_mode_squad`를 사용하며 `difficulty`가 `-1`이 아니면 난이도 0으로 진행합니다. 목표 탐험은 `squad`와 `difficulty`를 사용하며 지원 선택 화면에서 종료합니다. `roles`와 시작 오퍼레이터는 준비 탐험에 사용되며, `collectible_mode_roles`와 `collectible_mode_core_char_list`를 지정하면 준비 탐험은 그것을 사용합니다. `blackflow_start_utopia`가 켜져 있으면 목표 탐험은 보상을 고른 뒤 1층에 들어갑니다. 해당 항목을 참고하세요. BlackFlow 테마 전용이며 `blackflow_start_animals`, `blackflow_start_rewards`와 함께 사용해야 합니다.  
 :::  
 ::: field squad  
 @type string  
@@ -1056,7 +1099,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 @optional  
 파밍 중 사용할 분대, 기본적으로 squad와 동기화, squad가 비었고 이 값도 없으면 지휘 분대
 <br>
-BlackFlow 모드 30003에서는 준비 탐험에 사용하는 분대입니다. (기계 번역)  
+BlackFlow 모드 30003에서는 준비 탐험에 사용하는 분대입니다.  
 :::  
 ::: field start_with_seed  
 @type string  
@@ -1070,7 +1113,7 @@ Sarkaz 테마, Investment 모드, "연금술 분대" 또는 "지원 분대"일 �
 @optional  
 블랙 플로우 테마의 전략. 비워 두면 `mode`와 `investment_enabled` 값으로부터 추론됩니다.
 <br>
-`baby_animal` - 1층에서 일반 상점을 확인한 뒤, 2·3층을 탐색하여 秘境行商(신비한 상인)에서 씨앗을 육성합니다. `blackflow_cultivation_target`와 함께 사용해야 합니다
+`baby_animal` - 1층에서 일반 상점을 확인한 뒤, 2·3층을 탐색하여 비경 상인에서 씨앗을 재배합니다. `blackflow_cultivation_target`와 함께 사용해야 합니다
 <br>
 `investment` - 1층에서 전투 횟수가 가장 적고 예상 시간이 가장 짧은 경로로 고정 일반 상점에 도달합니다
 <br>
@@ -1086,48 +1129,48 @@ Sarkaz 테마, Investment 모드, "연금술 분대" 또는 "지원 분대"일 �
 <br>
 이 값들은 레벨 파밍 모드(mode 0)에서만 사용되며, 엔딩 개방 여부는 게임 내 기준을 따릅니다. 엔딩을 지정하면 시작 시 오퍼레이터를 평소와 같이 모집합니다.
 <br>
-모드 30003에서는 이 항목을 읽지 않습니다. 동물 요구가 있으면 준비 탐험은 `baby_animal` 경로로 육성하고, 없으면 최대한 빨리 3층에 도달하며 `investment_enabled`가 true이면 먼저 1층에서 투자합니다. 준비 탐험의 시작 오퍼레이터가 메커니스트이고 `collectible_mode_squad`가 特勤分队(특근 분대) 또는 堡垒战术分队(방어 전술 분대), 준비 탐험의 직업 그룹이 稳扎稳打(차근차근) 또는 坚不可摧(파괴 불가)이면 재능을 모두 해금한 메커니스트 시작으로 간주하며 구조적 원리를 지참합니다. 준비 탐험은 메커니스트를 모집한 뒤 나머지 시작 모집을 포기하고 필요할 때 구조적 원리로 이동하며, 동물 요구가 없으면 2층에서 이를 사용해 출구로 바로 비행합니다. (기계 번역)  
+모드 30003에서는 이 항목을 읽지 않습니다. 동물 요구가 있으면 준비 탐험은 `baby_animal` 경로로 재배하고, 없으면 최대한 빨리 3층에 도달하며 `investment_enabled`가 true이면 먼저 1층에서 투자합니다. 준비 탐험의 시작 오퍼레이터가 메커니스트이고 `collectible_mode_squad`가 特勤分队(특근 분대) 또는 堡垒战术分队(방어 전술 분대), 준비 탐험의 직업 그룹이 稳扎稳打(차근차근) 또는 坚不可摧(파괴 불가)이면 재능을 모두 해금한 메커니스트 시작으로 간주하며 구조적 원리를 지참합니다. 준비 탐험은 메커니스트를 모집한 뒤 나머지 시작 모집을 포기하고 필요할 때 구조적 원리로 이동하며, 동물 요구가 없으면 2층에서 이를 사용해 출구로 바로 비행합니다.  
 :::  
 ::: field blackflow_cultivation_target  
 @type string  
 @default swaddled_cat  
 @optional  
-포대기 동물 파밍 모드의 목표. 선택 가능한 값: `swaddled_cat`(포대기의 고양이) | `swaddled_feathered_serpent`(포대기의 깃털 뱀) | `swaddled_dog`(포대기의 개) | `swaddled_cerberus`(포대기의 케르베로스). `blackflow_strategy`가 `baby_animal`일 때만 사용됩니다.  
+강보 동물 파밍 모드의 목표. 선택 가능한 값: `swaddled_cat`(강보 속 고양이) | `swaddled_feathered_serpent`(강보 쿠쿨칸) | `swaddled_dog`(강보 속 개) | `swaddled_cerberus`(강보 케르베로스). `blackflow_strategy`가 `baby_animal`일 때만 사용됩니다.  
 :::  
 ::: field blackflow_start_animals  
 @type array<string>  
 @optional  
-모드 30003 준비 탐험에서 육성할 포대기 동물. 0~~2개 항목, 중복 가능, 깃털 뱀은 최대 1개. 선택 가능한 값: `swaddled_cat` | `swaddled_dog` | `swaddled_cerberus` | `swaddled_feathered_serpent`. 각 항목은 수량까지 동시에 충족해야 하며, 예를 들어 `swaddled_cat` 2개는 고양이가 최소 2마리 필요하고 다른 동물이 더 있어도 상관없습니다. 육성이 끝났는데도 다 모이지 않으면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 빈 배열이면 준비 탐험은 3층에 진입하기만 하면 됩니다. 모드 30003에서는 필수. (기계 번역)  
+모드 30003 준비 탐험에서 재배할 강보 동물. 0~2개 항목, 중복 가능, 쿠쿨칸은 최대 1개. 선택 가능한 값: `swaddled_cat` | `swaddled_dog` | `swaddled_cerberus` | `swaddled_feathered_serpent`. 각 항목은 수량까지 동시에 충족해야 하며, 예를 들어 `swaddled_cat` 2개는 고양이가 최소 2마리 필요하고 다른 동물이 더 있어도 상관없습니다. 재배가 끝났는데도 다 모이지 않으면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 빈 배열이면 준비 탐험은 3층에 진입하기만 하면 됩니다. 모드 30003에서는 필수.  
 :::  
 ::: field blackflow_start_rewards  
 @type number  
 @optional  
-모드 30003 목표 탐험에서 원하는 시작 보상. 비트마스크이며 범위는 0~~4095. 모드 30003에서는 필수. (기계 번역)
+모드 30003 목표 탐험에서 원하는 시작 보상. 비트마스크이며 범위는 0~4095. 모드 30003에서는 필수.
 <br>
-`1` 未编号物; `2` 调查预付款; `4` 空间租赁; `8` 退行补偿; `16` 林间代步; `32` 巢寄生; `64` 襁褓天马; `128` 襁褓骏鹰; `256` 襁褓巨龙; `512` 襁褓九头蛇; `1024` 襁褓白泽; `2048` 襁褓金乌 (한국어명 미정). 뒤의 6개는 깃털 뱀이 가져오는 파란색 보상으로, `blackflow_start_animals`에 깃털 뱀이 포함될 때만 적용되며 그렇지 않으면 무시됩니다.
+`1` 미분류 물건(未编号物); `2` 조사 선급금(调查预付款); `4` 공간 대여(空间租赁); `8` 퇴행 보상(退行补偿); `16` 숲속의 탈것(林间代步); `32` 둥지 기생(巢寄生); `64` 강보 페가수스(襁褓天马); `128` 강보 히포그리프(襁褓骏鹰); `256` 강보 드래곤(襁褓巨龙); `512` 강보 히드라(襁褓九头蛇); `1024` 강보 백택(襁褓白泽); `2048` 강보 삼족오(襁褓金乌). 뒤의 6개는 쿠쿨칸이 가져오는 파란색 보상으로, `blackflow_start_animals`에 쿠쿨칸이 포함될 때만 적용되며 그렇지 않으면 무시됩니다.
 <br>
-목표 탐험은 지원 선택 화면의 보상을 모두 인식한 뒤 판단합니다. 하나라도 일치하면 완료합니다. 보상은 인식했지만 원하는 것이 없으면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 하나도 인식하지 못했거나 깃털 뱀 보상을 요구했는데 파란색 보상을 읽지 못하면 지원 선택 화면에 머문 채 작업을 중지하고 스크린샷을 `debug/roguelike`에 저장합니다. 0이고 `blackflow_start_utopia`가 꺼져 있으면 지원 선택 화면에 들어가는 즉시 완료합니다. 진행 상황은 `SubTaskExtraInfo`의 `BlackFlowStartRun` 콜백으로 전달됩니다. [콜백 스키마](./callback-schema.md)를 참고하세요.  
+목표 탐험은 지원 선택 화면의 보상을 모두 인식한 뒤 판단합니다. 하나라도 일치하면 완료합니다. 보상은 인식했지만 원하는 것이 없으면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 하나도 인식하지 못했거나 쿠쿨칸 보상을 요구했는데 파란색 보상을 읽지 못하면 지원 선택 화면에 머문 채 작업을 중지하고 스크린샷을 `debug/roguelike`에 저장합니다. 0이고 `blackflow_start_utopia`가 꺼져 있으면 지원 선택 화면에 들어가는 즉시 완료합니다. 진행 상황은 `SubTaskExtraInfo`의 `BlackFlowStartRun` 콜백으로 전달됩니다. [콜백 스키마](./callback-schema.md)를 참고하세요.  
 :::  
 ::: field collectible_mode_roles  
 @type string  
 @optional  
-모드 30003 준비 탐험의 직업 그룹. 지정하지 않으면 준비 탐험은 `roles`를 사용합니다. (기계 번역)  
+모드 30003 준비 탐험의 직업 그룹. 지정하지 않으면 준비 탐험은 `roles`를 사용합니다.  
 :::  
 ::: field collectible_mode_core_char_list  
 @type array<object>  
 @optional  
-모드 30003 준비 탐험의 시작 오퍼레이터 순위. 형식은 `core_char_list`와 같으며, 지정하지 않으면 준비 탐험은 `core_char_list`를 사용합니다. (기계 번역)  
+모드 30003 준비 탐험의 시작 오퍼레이터 순위. 형식은 `core_char_list`와 같으며, 지정하지 않으면 준비 탐험은 `core_char_list`를 사용합니다.  
 :::  
 ::: field blackflow_start_utopia  
 @type boolean  
 @default false  
 @optional  
-모드 30003 목표 탐험에서 1층 实托邦(1층 종류)을 노립니다. true이면 목표 탐험의 지원 선택 화면에 `blackflow_start_rewards`의 항목이 나온 뒤(0이면 조건 없음) `blackflow_start_reward_priority` 순서로 보상을 고르고, 포대기의 케르베로스로 두 번 고를 수 있으면 한 장 더 고릅니다. 그 뒤 `roles`와 시작 오퍼레이터로 시작해 1층에 들어가며, 1층이 实托邦이면 테마 화면으로 나가 해당 탐험을 유지한 채 작업을 종료하고, 아니면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 实托邦은 1층 층 이름의 위치로 판단하며 난이도 6 이상에서만 나타납니다. `difficulty`는 호출하는 쪽에서 고릅니다. (기계 번역)  
+모드 30003 목표 탐험에서 1층 프랙토피아를 노립니다. true이면 목표 탐험의 지원 선택 화면에 `blackflow_start_rewards`의 항목이 나온 뒤(0이면 조건 없음) `blackflow_start_reward_priority` 순서로 보상을 고르고, 강보 케르베로스로 두 번 고를 수 있으면 한 장 더 고릅니다. 그 뒤 `roles`와 시작 오퍼레이터로 시작해 1층에 들어가며, 1층이 프랙토피아면 테마 화면으로 나가 해당 탐험을 유지한 채 작업을 종료하고, 아니면 해당 탐험을 포기하고 준비 탐험을 다시 진행합니다. 프랙토피아는 1층 층 이름의 위치로 판단하며 난이도 6 이상에서만 나타납니다. `difficulty`는 호출하는 쪽에서 고릅니다.  
 :::  
 ::: field blackflow_start_reward_priority  
 @type array<string>  
 @optional  
-모드 30003에서 1층 实托邦을 노릴 때 목표 탐험에서 보상을 고르는 순서. `blackflow_start_utopia`가 true이면 필수이며 비어 있거나 중복될 수 없습니다. 선택 가능한 값: `unnumbered_item` 未编号物; `survey_advance` 调查预付款; `space_lease` 空间租赁; `regression_compensation` 退行补偿; `forest_ride` 林间代步; `nest_parasitism` 巢寄生; `pegasus` 襁褓天马; `hippogriff` 襁褓骏鹰; `dragon` 襁褓巨龙; `hydra` 襁褓九头蛇; `bai_ze` 襁褓白泽; `golden_crow` 襁褓金乌 (한국어명 미정). 实托邦을 노리지 않으면 목표 탐험은 조건을 만족하면 지원 선택 화면에서 탐험을 유지한 채 끝나고 보상을 고르지 않으므로 이 항목을 읽지 않습니다. 노리면 목표 탐험은 1층에 들어가야 하므로 지원 선택 화면에서 카드를 골라야 합니다. `blackflow_start_rewards`를 만족한 뒤 화면에 있는 보상 중 이 순서에서 가장 앞선 것을 고르고, 포대기의 케르베로스로 두 번 고를 수 있으면 한 장 더 고릅니다. 이때 뒤의 6개 깃털 뱀 보상도 `blackflow_start_animals`에 깃털 뱀이 포함되는지와 관계없이 순서에 들어갑니다. 준비 탐험에서 깃털 뱀을 지정하지 않아도 데려갈 수 있고, 그러면 목표 탐험에도 파란 보상이 나오기 때문입니다. 이는 `blackflow_start_rewards`와 다르며, 그쪽의 뒤 6개는 조건이고 깃털 뱀을 지정했을 때만 적용됩니다. 나열한 보상이 화면에 하나도 없으면 전략의 기본 순서로 일반 보상을 하나 고릅니다. (기계 번역)  
+모드 30003에서 1층 프랙토피아를 노릴 때 목표 탐험에서 보상을 고르는 순서. `blackflow_start_utopia`가 true이면 필수이며 비어 있거나 중복될 수 없습니다. 선택 가능한 값: `unnumbered_item` 미분류 물건(未编号物); `survey_advance` 조사 선급금(调查预付款); `space_lease` 공간 대여(空间租赁); `regression_compensation` 퇴행 보상(退行补偿); `forest_ride` 숲속의 탈것(林间代步); `nest_parasitism` 둥지 기생(巢寄生); `pegasus` 강보 페가수스(襁褓天马); `hippogriff` 강보 히포그리프(襁褓骏鹰); `dragon` 강보 드래곤(襁褓巨龙); `hydra` 강보 히드라(襁褓九头蛇); `bai_ze` 강보 백택(襁褓白泽); `golden_crow` 강보 삼족오(襁褓金乌). 프랙토피아를 노리지 않으면 목표 탐험은 조건을 만족하면 지원 선택 화면에서 탐험을 유지한 채 끝나고 보상을 고르지 않으므로 이 항목을 읽지 않습니다. 노리면 목표 탐험은 1층에 들어가야 하므로 지원 선택 화면에서 카드를 골라야 합니다. `blackflow_start_rewards`를 만족한 뒤 화면에 있는 보상 중 이 순서에서 가장 앞선 것을 고르고, 강보 케르베로스로 두 번 고를 수 있으면 한 장 더 고릅니다. 이때 뒤의 6개 쿠쿨칸 보상도 `blackflow_start_animals`에 쿠쿨칸이 포함되는지와 관계없이 순서에 들어갑니다. 준비 탐험에서 쿠쿨칸을 지정하지 않아도 데려갈 수 있고, 그러면 목표 탐험에도 파란 보상이 나오기 때문입니다. 이는 `blackflow_start_rewards`와 다르며, 그쪽의 뒤 6개는 조건이고 쿠쿨칸을 지정했을 때만 적용됩니다. 나열한 보상이 화면에 하나도 없으면 전략의 기본 순서로 일반 보상을 하나 고릅니다.  
 :::  
 ::: field find_playTime_target  
 @type number  
@@ -1858,7 +1901,7 @@ Value
 @type string  
 @default minitouch  
 @optional  
-터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MaaFwAdb | MumuExtras. 기본값 minitouch. 열거값: 2  
+터치 모드 설정. 옵션: minitouch | maatouch | adb | MacPlayTools | MumuExtras | ModAvdExtras | WsaExtras | MaaFw (`MaaFwAdb`는 폐기되었으며 지정 시 자동으로 `maatouch`로 폴백됩니다). MaaFw를 선택할 경우 `AsstSetConnectionExtras`를 반드시 호출해야 하며, MumuExtras 또는 ModAvdExtras에서 향상된 터치를 활성화하려면 `AsstSetConnectionExtras`를 호출해야 하고 미설정 또는 사용 불가 시 각각 `minitouch` / `maatouch`로 폴백됩니다. Windows에서 `WSA` 연결 설정과 함께 WsaExtras를 선택하면 WSA 창 캡처 및 프리폼 터치가 활성화되며 `AsstSetConnectionExtras`의 `WSA` 키로 세부 파라미터를 전달할 수 있습니다. 기본값 minitouch. 열거값: 2  
 :::  
 ::: field DeploymentWithPause  
 @type boolean  
@@ -1878,6 +1921,125 @@ AdbLite 사용 여부. 옵션: "0" 끄기, "1" 켜기. 열거값: 4
 ::: field ClientType  
 @type string  
 @optional  
-클라이언트 종류(게임 채널). 대부분의 연결 설정에서는 필요하지 않습니다. `AsstConnect` / `AsstAsyncConnect` 에 전달하는 `config` 가 연결 단계에서 실행되는 명령에 `[PackageName]` 을 사용할 때만, 연결 전에 `AsstSetInstanceOption(..., ClientType, ...)` 를 호출해 설정해야 합니다. 현재 내장 설정 중에서는 `Androws` 와 `WSA` 의 `displayId` 조회만 이 값에 의존합니다. 이 옵션은 StartUp / CloseDown 등의 작업 파라미터 `client_type` 를 대체하지 않습니다. 열거값: 6  
+클라이언트 종류(게임 채널). 대부분의 연결 설정에서는 필요하지 않습니다. `AsstConnect` / `AsstAsyncConnect` 에 전달하는 `config` 가 연결 단계에서 실행되는 명령에 `[PackageName]` 을 사용할 때만, 연결 전에 `AsstSetInstanceOption(..., ClientType, ...)` 를 호출해 설정해야 합니다. 현재 내장 설정 중에서는 `Androws`, `WSA`, `WSAOld` 만 이 값에 의존합니다. 이 옵션은 StartUp / CloseDown 등의 작업 파라미터 `client_type` 를 대체하지 않습니다. 열거값: 6  
 :::  
 ::::
+
+### `AsstSetConnectionExtras`
+
+#### 인터페이스 원형
+
+```cpp
+void ASSTAPI AsstSetConnectionExtras(const char* name, const char* extras);
+```
+
+#### 인터페이스 설명
+
+추가 연결 파라미터 설정 (프로세스 레벨)
+
+#### 반환 값
+
+- `void`
+
+#### 파라미터 설명
+
+:::: field-group  
+::: field name  
+@type const char*  
+@required  
+Key  
+:::  
+::: field extras  
+@type const char*  
+@required  
+JSON 값  
+:::  
+::::
+
+##### 키-값 목록
+
+- `MuMuEmulator12`  
+  MuMu 스크린샷 향상 및 터치 향상 파라미터
+
+  [MuMu12Extra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/MuMu12Extra.cs) 참고
+
+- `LDPlayer`  
+  LD 스크린샷 향상 파라미터
+
+  [LDPlayerExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/LDPlayerExtra.cs) 참고
+
+- `ModAVD`  
+  ModAVD 스크린샷 향상 및 터치 파라미터
+
+  [ModAvdExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ModAvdExtra.cs) 참고
+
+- `WSA`  
+  Windows용 WSA 창 스크린샷 향상 및 호스트 입력 파라미터(연결 설정이 `WSA`이고 `TouchMode`가 `WsaExtras`일 때만 적용)
+
+  [WsaExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/WsaExtra.cs) 참고
+
+- `ARPS`  
+  ARPS 스크린샷 파라미터
+
+  [ArpsExtra.cs](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev-v2/src/MaaWpfGui/Models/EmulatorConnectionExtra/ArpsExtra.cs) 참고
+
+- `MaaFw`  
+  MaaFw 터치 모드 파라미터
+
+  :::: field-group  
+  ::: field control_unit  
+  @type string  
+  @required  
+  제어 유닛 동적 라이브러리명. 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`  
+  :::  
+  ::: field target_is_pc  
+  @type boolean  
+  @default false  
+  @optional  
+  PC 최적화 활성화 (스크린샷 전 마우스를 인식에 영향이 없는 위치로 이동)  
+  :::  
+  ::::
+
+  - `control_unit = MaaAndroidNativeControlUnit`일 때만 유효:
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Android Native 컨트롤러 설정 JSON, [MaaAndroidNativeControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maaandroidnativecontrollercreate) 참고  
+    :::  
+    ::::
+
+  - `control_unit = MaaLinuxControlUnit`일 때만 유효:
+
+    :::: field-group  
+    ::: field ...  
+    @type object  
+    @required  
+    Linux 컨트롤러 설정 JSON, [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) 참고  
+    :::  
+    ::::
+
+::: info MaaFw 터치 모드와 `AsstConnect`  
+MaaFw 터치 모드의 모든 제어 유닛은 `AsstConnect`에 전달된 파라미터를 무시합니다.  
+:::
+
+<details>
+<summary>Example</summary>
+
+- `MaaLinuxControlUnit`
+
+```cpp
+AsstSetInstanceOption(handle, 2 /* TouchMode */, "MaaFw");
+AsstSetConnectionExtras("MaaFw",
+    R"({
+        "control_unit": "MaaLinuxControlUnit",
+        "target_is_pc": true,
+        "screencap_method": 1,
+        "input_method": 1,
+        "wlr_socket_path": "/run/user/1000/wayland-1"
+    })");
+AsstConnect(handle, "N/A", "N/A", "N/A");
+```
+
+</details>

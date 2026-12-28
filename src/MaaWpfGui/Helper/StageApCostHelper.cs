@@ -41,6 +41,12 @@ public static class StageApCostHelper
     /// </summary>
     private static readonly string[] _difficultySuffixes = ["-Hard", "-Normal"];
 
+    /// <summary>
+    /// 五类无编号常规资源关前缀；查询理智消耗时取对应系列在 stages.json 中的最低消耗作为下界，
+    /// 既拦截连第 1 关都无法进入的无效导航，又不会误跳过仅解锁低等级资源关的账号。
+    /// </summary>
+    private static readonly string[] _resourceAutoPrefixes = ["CE", "LS", "CA", "AP", "SK"];
+
     private static Dictionary<string, int>? _apCosts;
 
     /// <summary>
@@ -101,7 +107,7 @@ public static class StageApCostHelper
 
     private static Dictionary<string, int> Load(string path)
     {
-        var result = new Dictionary<string, int>();
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         try
         {
             if (!File.Exists(path))
@@ -117,6 +123,30 @@ public static class StageApCostHelper
                 if (!string.IsNullOrEmpty(code) && apCost is > 0)
                 {
                     result[code] = apCost.Value;
+                }
+            }
+
+            foreach (var prefix in _resourceAutoPrefixes)
+            {
+                if (result.ContainsKey(prefix))
+                {
+                    continue;
+                }
+
+                int? minCost = null;
+                var stagePrefix = prefix + "-";
+                foreach (var (code, cost) in result)
+                {
+                    if (code.StartsWith(stagePrefix, StringComparison.OrdinalIgnoreCase)
+                        && (minCost is null || cost < minCost.Value))
+                    {
+                        minCost = cost;
+                    }
+                }
+
+                if (minCost is int min)
+                {
+                    result[prefix] = min;
                 }
             }
 

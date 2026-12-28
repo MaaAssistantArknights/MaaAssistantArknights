@@ -201,6 +201,7 @@ public class OperProgressTaskUserControlModel : TaskSettingsViewModel, OperProgr
             }
             catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to parse operator progress plan");
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("TaskQueue.OperProgress.ParseFailed") + $"\n{ex.Message}", UiLogColor.Error);
                 return;
             }

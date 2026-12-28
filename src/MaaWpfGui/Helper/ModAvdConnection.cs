@@ -17,6 +17,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
+using Serilog;
 
 namespace MaaWpfGui.Helper;
 
@@ -26,6 +27,8 @@ namespace MaaWpfGui.Helper;
 /// </summary>
 internal static class ModAvdConnection
 {
+    private static readonly ILogger _logger = Log.ForContext(typeof(ModAvdConnection));
+
     // The emulator process: <root>\sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64[-headless].exe
     private const int RootLevelsAboveProcessDirectory = 4;
 
@@ -94,8 +97,9 @@ internal static class ModAvdConnection
 
             return $"127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}";
         }
-        catch (RegexMatchTimeoutException)
+        catch (RegexMatchTimeoutException ex)
         {
+            _logger.Warning(ex, "Timed out matching ModAVD adb port from command line");
             return null;
         }
     }

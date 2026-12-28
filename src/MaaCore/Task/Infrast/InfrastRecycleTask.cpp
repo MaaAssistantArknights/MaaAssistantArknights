@@ -132,9 +132,8 @@ bool asst::InfrastRecycleTask::fill_slots()
             if (num_of_selected >= max_num_of_opers()) {
                 break;
             }
-            // 编号 OCR 每卡一次开销最大，放在内存已算好的判断之后兜底
-            if (oper.selected || oper.doing == infrast::Doing::Working || oper.mood_ratio < m_mood_threshold ||
-                stationed_in_production_facility(oper)) {
+            // 编号排除与在班兜底统一由 stationed_in_production_facility 处理，保证本设施现任不被在班标记提前短路
+            if (oper.selected || oper.mood_ratio < m_mood_threshold || stationed_in_production_facility(oper)) {
                 continue;
             }
             ctrler()->click(oper.rect);

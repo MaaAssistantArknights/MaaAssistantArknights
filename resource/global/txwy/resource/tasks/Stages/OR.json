@@ -1,7 +1,7 @@
 {
     "OR-OpenOcr": {
         "ocrReplace": [["相見.*", "相見歡"]],
-        "text": ["相見歡", "閱世情", "悵別離"]
+        "text": ["相見歡", "閱世情", "悵別離", "悵離別"]
     },
     "ORChapterToOR": {
         "ocrReplace": [["識宅味", "識七味"]],

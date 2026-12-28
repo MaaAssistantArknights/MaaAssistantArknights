@@ -267,6 +267,16 @@
     <system:String x:Key="Achievement.ScheduleMaster2.Conditions">{key=Settings.Schedule.Title} 100 次</system:String>
     <system:String x:Key="Achievement.ScheduleMaster2.Description">您已熟知 PRTS 的自动化部署。</system:String>
     <system:String x:Key="Achievement.ScheduleMaster2.Title">泛用型自动化解决方案0.3.2.9f2</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal.Description">“您完成了大量模拟空间，感谢您对工业知识的热情。”</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal1.Conditions">通关 5 个{key=Toolbox.TutorialChallenge.Title}关卡</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal1.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal1.Title">模拟空间奖章 I</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal2.Conditions">通关 10 个{key=Toolbox.TutorialChallenge.Title}关卡</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal2.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal2.Title">模拟空间奖章 II</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal3.Conditions">通关 20 个{key=Toolbox.TutorialChallenge.Title}关卡</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal3.Description">{key=Achievement.SimulationSpaceMedal.Description}</system:String>
+    <system:String x:Key="Achievement.SimulationSpaceMedal3.Title">模拟空间奖章 III</system:String>
     <system:String x:Key="Achievement.SlackingOff.Conditions">启动一次{key=Toolbox.MiniGame.Title}</system:String>
     <system:String x:Key="Achievement.SlackingOff.Description">正事做累了，玩点别的。</system:String>
     <system:String x:Key="Achievement.SlackingOff.Title">不务正业</system:String>
@@ -766,10 +776,9 @@
     <system:String x:Key="Connection.ARPS.ExitPowerMode.RestorePrevious">恢复连接前状态</system:String>
     <system:String x:Key="Connection.ARPS.ExitPowerMode.TurnOff">熄屏</system:String>
     <system:String x:Key="Connection.ARPS.KeepScreenOn">保持屏幕常亮</system:String>
-    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截图后端未生效，请确认设备为 Android 12 及以上的实体机、未使用 MaaFwAdb 触控模式，并检查 USB 调试连接</system:String>
+    <system:String x:Key="Connection.ARPS.NotEnabledMessage">ARPS 截图后端未生效，请确认设备为 Android 12 及以上的实体机，并检查 USB 调试连接</system:String>
     <system:String x:Key="Connection.ARPS.PowerOnIfScreenOff">熄屏时点亮屏幕</system:String>
-    <system:String x:Key="Connection.ARPS.Tip" xml:space="preserve">适用于 Android 12 及以上的实体机，推荐使用 USB 调试连接。
-不支持 MaaFwAdb 触控模式。</system:String>
+    <system:String x:Key="Connection.ARPS.Tip">适用于 Android 12 及以上的实体机，推荐使用 USB 调试连接。</system:String>
     <system:String x:Key="Connection.AccountSwitch">账号切换</system:String>
     <system:String x:Key="Connection.AccountSwitch.ManualRun">立即切换</system:String>
     <system:String x:Key="Connection.AccountSwitch.Tip" xml:space="preserve">需要切换至的账号，留空以禁用。
@@ -853,7 +862,8 @@
     <system:String x:Key="Connection.Config.Nox">夜神模拟器</system:String>
     <system:String x:Key="Connection.Config.PC">明日方舟 PC 端（社区维护）</system:String>
     <system:String x:Key="Connection.Config.SecondResolution">第二分辨率</system:String>
-    <system:String x:Key="Connection.Config.WSA">WSA 旧版本</system:String>
+    <system:String x:Key="Connection.Config.WSA">WSA</system:String>
+    <system:String x:Key="Connection.Config.WSAOld">WSA 旧版本</system:String>
     <system:String x:Key="Connection.Config.XYAZ">逍遥模拟器</system:String>
     <system:String x:Key="Connection.ConnectFailed">连接失败</system:String>
     <system:String x:Key="Connection.Connecting">正在连接模拟器……</system:String>
@@ -948,16 +958,29 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Connection.SelectItem">选择项目</system:String>
     <system:String x:Key="Connection.TouchMode">触控模式</system:String>
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input（不推荐使用）</system:String>
-    <system:String x:Key="Connection.TouchMode.MaaFwAdb">MaaFwAdb（实验功能）</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否将触控模式切换回默认的 Minitouch？</system:String>
+    <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">已知雷电模拟器搭配 MaaTouch 触控模式时滑动操作会异常缓慢（滑动实际持续时间远大于设定值），可能导致后续操作在滑动尚未结束时提前执行，从而引发各种异常。</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch（默认）</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD 触控（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MumuExtras">MuMu 触控增强（实验功能）</system:String>
-    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">ADB Input 仅用于兼容系统版本过低的实体机设备，能用其他模式时不要选择。&#10;ADB Input 的滑动容易拖飞，为此滑动速度会设置得非常慢，且滑动距离与其他模式不同，需要精确控制坐标的场景下无法使用。&#10;&#10;MaaFwAdb 不支持额外滑动，依赖额外滑动防止拖飞的页面在该模式下会拖飞。&#10;额外滑动是主滑动结束后沿垂直方向追加一小段的 ｢刹车｣ 滑动（轨迹类似拐 90° 的 L 形），用于抵消列表惯性。</system:String>
+    <system:String x:Key="Connection.TouchMode.Tip" xml:space="preserve">除非其他触控模式均无法使用，否则不建议选择 ADB Input（仅用于兼容系统版本过低的实体机设备）。&#10;ADB Input 的滑动容易拖飞，为此滑动速度会设置得非常慢，且滑动距离与其他模式不同，需要精确控制坐标的场景下无法使用。</system:String>
+    <system:String x:Key="Connection.TouchMode.WsaExtras">WSA 增强触控（实验功能）</system:String>
     <system:String x:Key="Connection.TryToReconnectByAdb">正在尝试重连</system:String>
     <system:String x:Key="Connection.TryToStartEmulator">正在尝试启动模拟器</system:String>
     <system:String x:Key="Connection.TryToStartPcClient">正在尝试启动 PC 客户端</system:String>
     <system:String x:Key="Connection.UnzipFailed.Message">无法解压文件，可能发生了意外错误。请检查日志获取更多信息。</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasEnabled">启用 WSA 窗口截图增强</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasEnabled.Tip" xml:space="preserve">直接通过 Windows Graphics Capture (FramePool) 抓取游戏窗口画面，不经过 ADB 截图，兼容 Android 11/12L/13/16 等各版本 WSA。
+支持多窗口同时运行不同服务器客户端，无需将游戏拉伸铺满整个虚拟屏。
+仅在触控模式选择 ｢WSA 增强触控｣ 时生效。</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled">启用 WSA 宿主 Win32 输入（实验功能）</system:String>
+    <system:String x:Key="Connection.WSA.ExtrasInputEnabled.Tip" xml:space="preserve">仅在 ｢WSA 增强触控｣ 下作为 MaaTouch / minitouch 不可用时的单指兜底方案。
+启用后采用与 PC 端相同的 AnchoredTouch 合成触控注入（Win10 1809+，不抢鼠标不挪窗，不可用时回退 PostMessage）；平时默认使用独立的 MaaTouch-WSA-extra 并在多屏自由窗口间自动换算坐标。</system:String>
+    <system:String x:Key="Connection.WSA.WindowName">WSA 窗口标题（可选）</system:String>
+    <system:String x:Key="Connection.WSA.WindowName.Placeholder">留空自动按包名 / AUMID 匹配</system:String>
+    <system:String x:Key="Connection.WSA.WindowName.Tip" xml:space="preserve">通常无需填写，MAA 会按当前客户端包名自动定位对应的 WSA 窗口。
+仅在多开同名窗口或自动匹配失败时填写目标窗口标题。</system:String>
     <system:String x:Key="Connection.WindowMinimize">窗口最小化</system:String>
     <system:String x:Key="Connection.WindowRestore">窗口恢复</system:String>
     <system:String x:Key="Copilot.Action.BulletTime">进入子弹时间</system:String>
@@ -1117,8 +1140,8 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Error.BadModules.Confirmation.Text" xml:space="preserve">选择不再显示警告后，MAA 将使用软件渲染而不是硬件渲染，这可以缓解界面渲染相关的问题，但不能保证解决所有问题（如弹窗崩溃等）。此外还将导致以下后果：&#x0a;&#x0a;• 性能下降&#x0a;• 界面卡顿&#x0a;• CPU 占用率增高&#x0a;&#x0a;是否确认忽略警告并接受这些影响？</system:String>
     <system:String x:Key="Error.BadModules.ResetSuccess">已重置为硬件渲染模式。需要重启 MAA 后生效。是否立即重启？</system:String>
     <system:String x:Key="Error.BadModules.ResetWarning">已启用软件渲染模式。该设置需要重启 MAA 才能生效。</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering">使用软件渲染</system:String>
-    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip">启用后将不再显示坏模块警告，并使用软件渲染模式。这会导致性能下降、界面卡顿、CPU占用增高等后果。取消勾选可恢复硬件渲染。</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering">界面使用软件渲染</system:String>
+    <system:String x:Key="Error.BadModules.UseSoftwareRendering.Tip" xml:space="preserve">仅影响 MAA 界面绘制，与 GPU 推理无关。&#10;启用后将不再显示坏模块警告，并改用软件渲染界面，可能导致性能下降、界面卡顿与 CPU 占用增高。&#10;取消勾选可恢复硬件渲染。</system:String>
     <system:String x:Key="Error.BadModules.Warning.DoNotShowAgain">不再显示此警告</system:String>
     <system:String x:Key="Error.BadModules.Warning.Epilog" xml:space="preserve">建议通过 Windows 安全中心从系统层面阻止注入：应用和浏览器控制 → 攻击防护 → 攻击防护设置 → 程序设置 → 添加 MAA.exe → 将 ｢禁用扩展点｣ 设置为 ｢替代系统设置 - 开｣，启用后重启 MAA。&#x0a;&#x0a;您也可以尝试将 MAA 加入相关软件的排除名单，或卸载相关软件后检查问题是否仍然存在。</system:String>
     <system:String x:Key="Error.BadModules.Warning.Fallback">此外，系统的弹窗组件已被破坏并发生崩溃，MAA 的后续弹窗均可能无法正常显示，其他系统功能也可能受到影响。点击 ｢是｣ 下次不再提醒，点击 ｢否｣ 仅本次关闭。</system:String>
@@ -1158,11 +1181,10 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Error.Solution">解决方案</system:String>
     <system:String x:Key="Error.Solution.Crash">请参考文档: 常见问题 - 闪退 进行操作。</system:String>
     <system:String x:Key="Error.Solution.DesktopCompositionDisabled">这通常是显卡驱动瞬时异常导致 DWM 桌面组合不可用，程序将尝试继续运行。如果界面显示异常，请手动重启 MAA；并建议检查并更新显卡驱动。</system:String>
-    <system:String x:Key="Error.Solution.DragDrop">这通常是在拖拽操作进行过程中重复拖动导致的偶发崩溃，不影响功能，可忽略。如频繁出现，请避免在拖拽过程中重复操作。</system:String>
     <system:String x:Key="Error.Solution.FailedToMove">文件被占用，请重启电脑后重试。</system:String>
+    <system:String x:Key="Error.Solution.FileLockedByProcess">文件 {0} 正被以下程序占用：\n{1}\n\n请先关闭上述程序后再试。若为安全软件导致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重启电脑后重试。</system:String>
     <system:String x:Key="Error.Solution.MoveMaaExeOutOfFolder">请勿直接移动 MAA.exe 文件。若需更改软件位置，请移动整个文件夹；或右键 MAA.exe 创建快捷方式，然后将快捷方式移动到其他位置。</system:String>
     <system:String x:Key="Error.Solution.SelectDefaultBrowser">打开链接失败，请前往 ｢Windows 设置｣ 选择默认浏览器。</system:String>
-    <system:String x:Key="Error.Solution.UpdatePackageExtractionFailed">解压更新包失败。建议先尝试重新启动 MAA.exe，如仍无法解决，请重启电脑后再试。请勿手动解压更新包，以免遗漏必要的文件删除操作。</system:String>
     <system:String x:Key="Error.UnknownErrorOccurs">出现未知错误</system:String>
     <system:String x:Key="ExternalNotification.AddConfig">添加推送</system:String>
     <system:String x:Key="ExternalNotification.Bark.SendKey">Bark 发送密钥</system:String>
@@ -1839,11 +1861,54 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Settings.Language.SwitchNow">切换</system:String>
     <system:String x:Key="Settings.Language.Title">语言</system:String>
     <system:String x:Key="Settings.Notification.Title">通知设置</system:String>
-    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">当前选择的推理加速 GPU（{0}）存在兼容性问题，可能导致识别错误、错位或其他异常结果。\n建议前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DefaultDeprecatedMessage">默认推理加速 GPU（{0}）存在兼容性问题，已改用 CPU 推理。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DefaultUnavailableMessage">默认推理加速 GPU（{0}）不可用，已改用 CPU 推理。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedMessage">当前选择的推理加速 GPU（{0}）存在兼容性问题，可能导致识别错误、错位或其他异常结果。\n{key=Settings.Performance.Gpu.SwitchGpu.Tip}</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.DeprecatedSuffix">兼容性问题</system:String>
     <system:String x:Key="Settings.Performance.Gpu.Disable">不使用</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverInfoUnavailableMessage">当前选择的推理加速 GPU（{0}）的驱动信息无法读取，驱动可能未正确安装或状态异常，可能存在兼容性问题。\n建议更新或重新安装显卡驱动，或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.DriverOutdatedMessage">当前选择的推理加速 GPU（{0}）的驱动版本（{1}，发布日期：{2}）距今已超过约 {3} 年，可能存在兼容性问题。\n建议更新显卡驱动或前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.SwitchGpu.Tip">建议前往 ｢{key=Settings.Title} - {key=Settings.Performance.Title}｣ 更换其他 GPU。</system:String>
     <system:String x:Key="Settings.Performance.Gpu.SystemDefault">系统默认 GPU</system:String>
+    <system:String x:Key="Settings.Performance.Gpu.UnavailableSuffix">不可用</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Cpu">CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.DirectML">DirectML</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.Unknown">未知</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Backend.WebGPU">WebGPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button">测试 OCR 兼容性</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Button.Tip" xml:space="preserve">使用内置测试图片检验当前所选 GPU 与推理后端的 OCR 识别兼容性。&#10;仅测试无需重启，实际推理切换 GPU 或推理后端仍需重启 MAA 后生效。&#10;测试在独立进程中运行，不会影响当前界面。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Cancel">取消测试</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Actual">实际</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ActualBackend">实际后端</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CaseFailed">失败</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CasePassed">通过</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Cases">测试用例明细</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.ClientType">客户端类型</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Close">关闭</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.CopyReport">复制诊断信息</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Device">显卡设备</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Driver">驱动信息</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.EmptyText">（无文字）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Expected">预期</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.FallbackReason">回退原因</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.RequestedBackend">所选后端</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Score">置信度</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Dialog.Title">OCR 兼容性测试详情</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Char">字符 OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.WithoutDet">无检测</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Model.Word">通用 OCR</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Preparing">正在初始化 OCR 测试环境...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Progress">正在测试 OCR 兼容性（{0}/{1}）...</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Cancelled">测试已取消</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Crashed">测试未通过：测试进程异常崩溃（退出码：{0}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.FallbackToCpu">测试未通过：GPU 初始化失败并已回退到 CPU</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.Passed">测试通过（{0}/{1}，实际后端：{2}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.RecognitionFailed">测试未通过：{0}/{1} 项识别异常（实际后端：{2}）</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.SetupError">无法启动测试：{0}</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Result.TimedOut">测试未通过：测试超时</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.CpuFailed">CPU 模式识别异常，建议检查程序文件与资源是否完整。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.Suggestion.SwitchBackendOrDisableGpu">当前显卡或驱动在该后端下存在兼容性问题，建议切换其他推理后端、更新显卡驱动，或将 ｢{key=Settings.Performance.UseGpuForInference}｣ 设为 ｢{key=Settings.Performance.Gpu.Disable}｣。</system:String>
+    <system:String x:Key="Settings.Performance.OcrTest.ViewDetails">查看详情</system:String>
     <system:String x:Key="Settings.Performance.Title">性能设置</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference">使用 GPU 加速推理</system:String>
     <system:String x:Key="Settings.Performance.UseGpuForInference.Tip">使用 GPU 推理能够以极低的 GPU 占用显著降低 CPU 的负担</system:String>
@@ -2018,6 +2083,17 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Annihilation.Stage">剿灭关卡</system:String>
     <system:String x:Key="TaskQueue.Annihilation.UseCustom">自定义{key=TaskQueue.Annihilation.Stage}</system:String>
     <system:String x:Key="TaskQueue.AutoReloadResource">自动重载资源</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor1">第一层全部购买</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2HeadhuntingPermit">第二层寻访凭证</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketFloor2RecruitmentPermit">第二层招聘许可</system:String>
+    <system:String x:Key="TaskQueue.Award.GreenTicketStore">每月兑换绿票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.BalanceUnrecognized">{0}：未识别到凭证数量，本次不兑换</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Completed">{0}：本月兑换完成</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.GreenTicketStore">绿票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.RedTicketStore">红票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Skipped">{0}：本月已兑换完成，跳过</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.Underfunded">{0}：凭证不足，下次运行时继续兑换</system:String>
+    <system:String x:Key="TaskQueue.Award.MonthlyExchange.YellowTicketStore">黄票商店</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveDailyAndWeeklyAward">领取每日/每周任务奖励</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMail">领取所有邮件奖励</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveMining">领取限时开采许可的每日合成玉奖励</system:String>
@@ -2025,6 +2101,11 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent">领取限时签到活动奖励</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSignInEvent.Tip">仅支持常见横向版型；其他版型不支持，可能无法正常运作</system:String>
     <system:String x:Key="TaskQueue.Award.ReceiveSpecialAccess">领取周年赠送月卡奖励</system:String>
+    <system:String x:Key="TaskQueue.Award.RedTicketStore">每月兑换红票商店的模组数据块</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketHeadhuntingPermit">寻访凭证</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketModuleDataBlock">模组数据块</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore">每月兑换黄票商店</system:String>
+    <system:String x:Key="TaskQueue.Award.YellowTicketStore.Warning" xml:space="preserve">寻访凭证每月买空共需 258 张黄票；模组数据块每个 20 张，每月最多 4 个，共 80 张。&#10;先兑换寻访凭证，再兑换模组数据块；黄票不足以买空寻访凭证时，两种都不兑换。&#10;兑换时不会预留黄票。是否开启每月兑换？</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSaved">该选项仅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">该选项右键选中时仅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">该选项右键选中时仅跳过一次</system:String>
@@ -2035,7 +2116,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.ConfirmExit.Title">MAA 正在运行任务</system:String>
     <system:String x:Key="TaskQueue.Custom.Name">任务名</system:String>
     <system:String x:Key="TaskQueue.CustomStageCode">手动输入关卡名</system:String>
-    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">支持大部分主线关卡名与原列表的关卡名（如 4-10、AP-5、H10-1-Hard）
+    <system:String x:Key="TaskQueue.CustomStageCode.Tip" xml:space="preserve">支持大部分主线关卡、全部资源收集关卡与当期 SS 活动的全部普通关（如 4-10、CE-5、AP-4、H10-1-Hard）
+资源关仅输入前缀（CE/LS/CA/AP/SK）将自动寻找开放且可代理的最高关卡
 可在关卡结尾输入 ｢Normal/Hard｣ 切换难度：10-14 章对应标准/磨难，15 章及以后对应常规/险地
 可输入 ｢SSReopen-XX｣ 一次性代理 SS 复刻的普通关</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">柱状图</system:String>
@@ -2279,12 +2361,12 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">定时启动前两分钟重启 MAA 并切换配置</system:String>
     <system:String x:Key="TaskQueue.SelectAll">全选</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP-5">红票-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP-5: 红票</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA-5">技能-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA-5: 技能</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE-6">龙门币-6/5</system:String>
-    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE-6: 龙门币</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP">红票</system:String>
+    <system:String x:Key="TaskQueue.Stage.AP.Tip">AP: 红票</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA">技能</system:String>
+    <system:String x:Key="TaskQueue.Stage.CA.Tip">CA: 技能</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE">龙门币</system:String>
+    <system:String x:Key="TaskQueue.Stage.CE.Tip">CE: 龙门币</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Caster">术</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Defender">盾</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Guard">近</system:String>
@@ -2293,12 +2375,13 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Stage.ChipShort.Specialist">特</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Supporter">辅</system:String>
     <system:String x:Key="TaskQueue.Stage.ChipShort.Vanguard">先</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS-6">经验-6/5</system:String>
-    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS-6: 经验</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS">经验</system:String>
+    <system:String x:Key="TaskQueue.Stage.LS.Tip">LS: 经验</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.DaysLeftOpen" xml:space="preserve">剩余天数: </system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Default">当前/上次</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Inventory">库存</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.LessThanOneDay">不到 1 天</system:String>
+    <system:String x:Key="TaskQueue.Stage.Label.OrundumEfficiency">{0} 合成玉/理智</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt1">周一了，可以打剿灭了~</system:String>
     <system:String x:Key="TaskQueue.Stage.Label.Prompt2">周日了，记得打剿灭哦~</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-A-1">奶/盾芯片</system:String>
@@ -2313,8 +2396,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Stage.PR-D-1">近/特芯片</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D-2">近/特芯片组</system:String>
     <system:String x:Key="TaskQueue.Stage.PR-D.Tip">PR-D-1/2: {0}&amp;{1}芯片</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK-5">碳-5</system:String>
-    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK-5: 碳</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK">碳</system:String>
+    <system:String x:Key="TaskQueue.Stage.SK.Tip">SK: 碳</system:String>
     <system:String x:Key="TaskQueue.Stage.TodaysStage.Tip" xml:space="preserve">今日关卡小提示: </system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutEnabled">启用日志更新停滞检测</system:String>
     <system:String x:Key="TaskQueue.Stall.TimeoutMinutes">日志输出停滞超时时间（分钟）</system:String>
@@ -2438,9 +2521,13 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.GreenTicketStore.Tip" xml:space="preserve">1层全买。&#10;2层买寻访凭证和招聘许可。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore">生息演算商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RAStore.Tip" xml:space="preserve">请在活动商店页面开始。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore">红票商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">只买模组数据块。&#10;每月最多 4 个。&#10;能买几个买几个。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">活动商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">请在活动商店页面开始。&#10;不买无限池。</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄票商店</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">黄票商店模组数据块</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">每个 20 张黄票。&#10;每月最多 4 个。&#10;能买几个买几个。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄票商店寻访凭证</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">请确保自己至少有258张黄票。</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">在上方选择小游戏以开始运行。</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-喀兰贸易技术研发部</system:String>
@@ -2606,6 +2693,80 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee.Tip" xml:space="preserve">请从活动报纸选择界面（可见报纸名称与 ｢开始组版｣ 按钮）的状态开始。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Title">牛杂</system:String>
     <system:String x:Key="Toolbox.Title">小工具</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Coin">牛牛币</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Completed">已通关</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Difficulty.High">高</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Difficulty.Low">低</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Difficulty.Medium">中</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Enter">进入</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Filter.All">全部</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Filter.Completed">{key=Toolbox.TutorialChallenge.Completed}</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Filter.Uncompleted">未通关</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Goal">需要个任务帮我消耗理智。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.AddFight.Title">{key=TaskQueue.Task.Fight}</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Goal">芯片每种补到 {0} 个、芯片组每种补到 {1} 个。试试看，最少用几个任务能办到？</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Tip">还有一种更省事的解法，用一个 ｢{key=TaskQueue.Task.DepotMaintain}｣ 任务，导入 ｢{key=TaskQueue.DepotMaintain.PresetChip1}｣ 与 ｢{key=TaskQueue.DepotMaintain.PresetChip2}｣ 两个预设即可覆盖全部目标。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ChipStock.Title">芯片全套</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Goal">整夜挂机刷肉鸽（比如 23:00 挂到次日 8:00），跨过凌晨 4:00 会闪断掉线。让队列到点自动重启游戏，把肉鸽接着打完。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Tip">游戏公告写了 4:00-4:10 闪断更新，保险起见推荐填 4:10。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DailyReconnect.Title">跨日重连</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.AdminBlocked">当前以管理员权限运行，系统不允许向高权限窗口拖拽文件，本关无法通过拖拽完成。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.AlreadyIdentified">这个类别已经识别过了，拖下一个吧。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.FullPackage">完整更新包</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.OtaPackage">OTA 增量包（可选）</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.ResourcePackage">资源更新包</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.DropZone.Tip">把更新包拖进本窗口任意位置</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Goal" xml:space="preserve">本关需要拖入完整更新包和资源更新包，OTA 增量包可选。
+完整包 ｢MAA-vX.Y.Z-win-{arch}.zip｣ 的目标版本 vX.Y.Z 必须与当前 MAA 版本一致。
+资源包的文件名不限，压缩包内的资源版本必须与当前资源版本一致。
+实际导入 OTA 增量包 ｢MAAComponent-OTA-vA_vB-win-{arch}.zip｣ 时，起始版本 vA 必须与当前 MAA 版本一致。本关要求目标版本 vB 与当前 MAA 版本一致，方便已使用最新版的用户练习。
+完整包和 OTA 增量包文件名中的 {arch} 必须与本机架构一致。
+也可以把更新包拖进 MAA 主窗口进行更新。以管理员权限运行 MAA 时，Windows 会阻止拖入文件。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Identified.FullPackage">识别为完整更新包，真实场景将注册并提示重启。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Identified.OtaPackage">识别为 OTA 增量包，真实场景将注册并提示重启。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Identified.ResourcePackage">识别为资源更新包，真实场景将直接导入并重载。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Title">拖拽更新</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.Unknown">不是可识别的更新包。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongArchitecture">更新包架构不匹配，请使用适用于 {0} 的更新包。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.DragDropUpdate.WrongVersion">更新包的版本与当前版本不一致。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.EmptyPackageNote">（教学演示，压缩包为空）</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Generating">生成中…</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Goal">遇到 bug 要反馈？生成一份错误报告。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ExportLogs.Title">导出日志</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Goal">最近准备搓玉，先去 1-7 把固源岩库存补到 100 个。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.InventoryTarget.Title">{key=TaskQueue.Fight.TargetInventory}</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Goal">公招刷出 ｢支援机械｣ 词条想留给小车。让 ｢{key=TaskQueue.Task.Recruiting}｣ 任务把 ｢支援机械｣ 词条保留下来。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.RecruitRobot.Title">支援机械</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Goal">每天下午五点自动开肝。设一个 17:00 的定时启动。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.ScheduledStart.Title">定时启动</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Goal">设置项太多找不到？用搜索框筛出所有含 ｢maa｣ 字样的设置项，把目标全部勾选。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.Title">设置搜索</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.SettingsSearch.WrongPick">这个不是 MAA 相关设置，再找找看。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Goal">希望优先刷 ｢{key=TaskQueue.Stage.AP}｣，没开时刷 ｢{key=TaskQueue.Stage.CE}｣，两者都没开就刷 1-7。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.StagePriority.Title">备选关卡优先级</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Goal">想要 10 个固源岩，准备去 1-7 刷 10 个回来。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TargetDrop.Title">{key=TaskQueue.Fight.AssignedMaterial}</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TimerOnce.Goal">假设游戏 10-16 点维护更新，12:00 的定时落在维护里无法执行。额外添加一条 16:00 的定时——或许勾选框还有别的状态能用。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Level.TimerOnce.Title">仅一次定时</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.NoSimulatedPanel">该任务类型暂无模拟设置</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Reset">重置</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.SelectTaskHint">点亮任务的齿轮即可查看设置</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Apply">启用</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Disable">停用</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.InUse">使用中</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.InsufficientCoins">{key=Toolbox.TutorialChallenge.Coin}不足</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Desc">动态背景。一对大眼珠会随时盯着你的鼠标方向转动。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.Gaze.Name">凝视</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Desc">动态背景。抽象化的帕拉斯大脸，青绿眼珠会跟着你的鼠标转动。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PallasGaze.Name">帕拉斯的凝视</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PigGaze.Desc">动态背景。两颗黑豆眼会跟着你的鼠标方向移动。</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Item.PigGaze.Name">群友</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Kind.InteractiveBackground.Hint">可在 ｢{key=Settings.Background}｣ 中随时切换</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Owned">已拥有</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.PurchasedNotice">已兑换 ｢{0}｣</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Redeem">兑换</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Shop.Title">{key=Toolbox.TutorialChallenge.Coin}商城</system:String>
+    <system:String x:Key="Toolbox.TutorialChallenge.Title">牛币</system:String>
     <system:String x:Key="Tray.Exit">退出</system:String>
     <system:String x:Key="Tray.ForceShow">强制显示MAA</system:String>
     <system:String x:Key="Tray.Hide">隐藏托盘图标</system:String>
@@ -2619,6 +2780,7 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
     <system:String x:Key="VersionUpdate.CheckNetworking">请检查网络连接或代理。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.Detected">上次自动更新失败，当前安装可能不完整，本次启动已跳过资源加载。请在接下来的对话框中选择修复方式。\n\n失败原因：{0}</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLocked">更新过程中移动文件失败。文件可能被安全软件扫描、拦截或锁定，也可能被其他程序占用。若为安全软件导致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重启电脑后重试。</system:String>
+    <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonFileLockedByProcess">更新过程中移动文件失败，文件 {0} 正被以下程序占用：\n{1}\n\n请先关闭上述程序后再试。若为安全软件导致，{key=VersionUpdate.SecurityWhitelist.Tip}也可重启电脑后重试。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonPackageError">更新包或其解压产物可能已损坏或不完整。</system:String>
     <system:String x:Key="VersionUpdate.DelegatedFailure.ReasonUnknown">未知原因，详情请查看 debug 文件夹中的 gui.log。</system:String>
     <system:String x:Key="VersionUpdate.FullPackageUpgrade.Tip">请下载完整包并解压到新的文件夹，切勿直接覆盖原文件夹。\n可将原有的 config、data 与 debug 文件夹复制到新文件夹中，以保留原有配置和日志。</system:String>
@@ -2681,11 +2843,11 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
 风险说明：如果你把 MAA 直接放在磁盘根目录、桌面、下载目录，或与其他程序、个人文件放在同一个目录层级，这些同级内容也可能被一起删除或移走。
 
 正确目录结构示例：请把 MAA 放在独立文件夹内，例如：
-D:\
-`-- MAA\
+D:\\
+`-- MAA\\
     |-- MAA.exe
-    |-- config\
-    `-- data\
+    |-- config\\
+    `-- data\\
 
 请先手动备份整个安装目录，尤其是与 MAA 无关但和它放在同一层级的文件。
 当前安装目录：{0}

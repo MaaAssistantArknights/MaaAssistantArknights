@@ -1,5 +1,7 @@
 #include "AvatarCacheManager.h"
 
+#include <chrono>
+
 #include "../TaskData.h"
 #include "BattleDataConfig.h"
 #include "MaaUtils/ImageIo.h"
@@ -7,17 +9,15 @@
 
 bool asst::AvatarCacheManager::load(const std::filesystem::path& path)
 {
-    LogTraceFunction;
-
     if (path == m_save_path) {
-        Log.info("already loaded", path.lexically_relative(UserDir.get()));
+        LogInfo << __FUNCTION__ << "already loaded:" << format_log_path(path);
         return true;
     }
-    Log.info("load", path.lexically_relative(UserDir.get()));
 
     m_save_path = path;
 
     LoadItem waiting_to_load;
+    std::size_t queued_count = 0;
     for (const auto& entry : std::filesystem::directory_iterator(path)) {
         if (!entry.is_regular_file()) {
             continue;
@@ -31,7 +31,14 @@ bool asst::AvatarCacheManager::load(const std::filesystem::path& path)
             continue;
         }
 
-        waiting_to_load[oper_ptr->role].emplace(oper_ptr->name, filepath);
+        if (waiting_to_load[oper_ptr->role].emplace(oper_ptr->name, filepath).second) {
+            ++queued_count;
+        }
+    }
+
+    LogInfo << __FUNCTION__ << "dir:" << format_log_path(path) << "queued:" << queued_count;
+    if (queued_count == 0) {
+        return true;
     }
 
     m_load_future = std::async(std::launch::async, &AvatarCacheManager::_load, this, std::move(waiting_to_load));
@@ -75,42 +82,46 @@ void asst::AvatarCacheManager::set_avatar(
     }
 
     auto path = m_save_path / utils::path(oper_ptr->id + CacheExtension);
-    Log.info(path.lexically_relative(UserDir.get()));
+    Log.info(format_log_path(path));
 
     MAA_NS::imwrite(path, avatar);
 }
 
 void asst::AvatarCacheManager::_load(LoadItem waiting_to_load)
 {
-    LogTraceFunction;
-
     if (waiting_to_load.empty()) {
         return;
     }
 
+    const auto start = std::chrono::steady_clock::now();
     std::unique_lock<std::mutex> lock(m_load_mutex);
     // const auto [_1, _2, w, h] = Task.get("BattleOperAvatar")->rect_move;
     constexpr int w = 60;
     constexpr int h = 60;
 
+    std::size_t loaded_count = 0;
+    std::size_t failed_count = 0;
     for (const auto& [role, name_and_paths] : waiting_to_load) {
         for (const auto& [name, filepath] : name_and_paths) {
-#ifdef ASST_DEBUG
-            Log.trace(__FUNCTION__, name, filepath.lexically_relative(UserDir.get()));
-#endif
-
             auto avatar = MAA_NS::imread(filepath);
 
             if (avatar.empty()) {
-                Log.error("load failed", filepath.lexically_relative(UserDir.get()));
+                Log.error("load failed", format_log_path(filepath));
+                ++failed_count;
                 continue;
             }
             if (avatar.cols != w || avatar.rows != h) {
-                Log.error("size mismatch", filepath.lexically_relative(UserDir.get()), avatar.cols, avatar.rows);
+                Log.error("size mismatch", format_log_path(filepath), avatar.cols, avatar.rows);
+                ++failed_count;
                 continue;
             }
 
             m_avatars[role].insert_or_assign(name, std::move(avatar));
+            ++loaded_count;
         }
     }
+
+    const auto cost_ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    LogInfo << __FUNCTION__ << "loaded:" << loaded_count << "failed:" << failed_count << "cost:" << cost_ms << "ms";
 }

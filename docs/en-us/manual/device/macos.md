@@ -39,7 +39,7 @@ Supported, but less thoroughly tested. Requires using a touch mode other than `M
 
 ### ✅ [AVD](https://developer.android.com/studio/run/managing-avds)
 
-Supported; also supports [Screenshot Enhanced Mode](../connection.md#avd-screenshot-enhanced-mode).
+Supported.
 
 From Android 10, Minitouch is no longer available when SELinux is in `Enforcing` mode. Please switch to other touch modes, or **temporarily** switch SELinux to `Permissive` mode.
 
@@ -67,6 +67,6 @@ Note: On macOS, the Nox ADB binary is located at `/Applications/NoxAppPlayer.app
 
 ### ✅ [AVD](https://developer.android.com/studio/run/managing-avds)
 
-Supported; also supports [Screenshot Enhanced Mode](../connection.md#avd-screenshot-enhanced-mode).
+Supported.
 
 Starting from Android 10, Minitouch is no longer available when SELinux is in `Enforcing` mode. Please switch to other touch modes, or **temporarily** switch SELinux to `Permissive` mode.

@@ -169,8 +169,9 @@ public class WindowManager : Stylet.WindowManager
             wp.ShowCmd = !minimizeDirectly || force ? SwShownormal : SwShowminimized;
             return SetWindowPlacement(window.Handle, ref wp);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to apply window placement");
             return false;
         }
     }

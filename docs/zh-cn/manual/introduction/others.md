@@ -13,7 +13,7 @@ icon: icon-park-solid:other
 
 使用 DirectML 调用 GPU 进行识别推理加速<sup>[PR](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9236)</sup>，可通过少量的 GPU 占用降低大量的 CPU 占用，推荐启用。
 
-经测试，部分显卡因缺少功能或性能较低，在使用本功能时会出现识别问题。MAA 已内置了部分 GPU 黑名单<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>，若列表外的显卡在启用本功能后也出现识别问题，请发 Issue。
+经测试，部分显卡因缺少功能或性能较低，在使用本功能时会出现识别问题。MAA 已内置了部分 GPU 黑名单<sup>[PR1](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/9990)[PR2](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/12134)</sup>，若列表外的显卡在启用本功能后也出现识别问题，请发 Issue。`设置` - `性能设置` 的 GPU 下拉框中，标注 ｢兼容性问题｣ 或 ｢不可用｣ 的 GPU 不可选择；新建配置时会跳过不可选的系统默认 GPU，优先改选其他可用 GPU，无可用 GPU 时选 ｢不使用｣；既有配置仍指向不可选的系统默认 GPU 时不会启用 GPU 加速推理。
 
 在 `设置` - `性能设置` 中可选择推理后端：`自动` 与 `DirectML` 沿用上述 DirectML 方案（仅 Windows），`WebGPU` 为实验性选项，在 Windows / macOS / Linux 上均可用；若启用 WebGPU 后出现识别问题，请改回 `自动` 或 `DirectML`。
 
@@ -38,7 +38,7 @@ MAA 支持通过启动参数自动切换配置，在 MAA 进程名后附加 `--c
 
 ## 开始前/结束后脚本
 
-v4.13.0 后支持设置开始前/结束后脚本，可在任务前后自动执行批处理文件。输入框内需填写批处理文件即 `*.bat` 的绝对或相对路径。
+v4.13.0 后支持设置开始前/结束后脚本，可在任务前后自动执行批处理文件。在 `设置` - `运行设置` 中勾选 ｢开始前脚本｣ 或 ｢结束后脚本｣ 后，在对应输入框内填写批处理文件即 `*.bat` 的绝对或相对路径；取消勾选可在保留路径的同时临时停用。
 
 ## 配置迁移
 

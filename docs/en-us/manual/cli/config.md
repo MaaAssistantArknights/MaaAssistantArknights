@@ -390,7 +390,7 @@ The `instance_options` section configures MaaCore instance options:
 
 ```toml
 [instance_options]
-touch_mode = "ADB" # Touch mode: "ADB", "MiniTouch", "MaaTouch", "MacPlayTools", or "MaaFwAdb"
+touch_mode = "ADB" # Touch mode: "ADB", "MiniTouch", "MaaTouch", or "MacPlayTools"
 deployment_with_pause = false # Whether to pause game during deployment
 adb_lite_enabled = false # Whether to use adb-lite
 kill_adb_on_exit = false # Whether to kill adb on exit

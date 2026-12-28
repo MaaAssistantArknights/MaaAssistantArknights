@@ -11,16 +11,19 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using Serilog;
 
 namespace MaaWpfGui.Extensions.UIBehaviors;
 
 public static class ClipboardInterceptor
 {
+    private static readonly ILogger _logger = Log.ForContext(typeof(ClipboardInterceptor));
     public static readonly DependencyProperty EnableSafeClipboardProperty =
         DependencyProperty.RegisterAttached(
             "EnableSafeClipboard",
@@ -97,9 +100,9 @@ public static class ClipboardInterceptor
             Clipboard.Clear();
             Clipboard.SetDataObject(tb.SelectedText, true);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to write text to clipboard");
         }
 
         e.Handled = true;
@@ -117,9 +120,9 @@ public static class ClipboardInterceptor
             Clipboard.Clear();
             Clipboard.SetDataObject(tb.SelectedText, true);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to write text to clipboard");
         }
 
         tb.SelectedText = string.Empty;
@@ -165,9 +168,9 @@ public static class ClipboardInterceptor
             Clipboard.Clear();
             Clipboard.SetDataObject(textRange.Text, true);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to write text to clipboard");
         }
 
         e.Handled = true;
@@ -191,9 +194,9 @@ public static class ClipboardInterceptor
             Clipboard.Clear();
             Clipboard.SetDataObject(selection.Text, true);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to write text to clipboard");
         }
 
         selection.Text = string.Empty;
@@ -262,9 +265,9 @@ public static class ClipboardInterceptor
             Clipboard.Clear();
             Clipboard.SetDataObject(sbStr, true);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            _logger.Warning(ex, "Failed to write text to clipboard");
         }
 
         e.Handled = true;

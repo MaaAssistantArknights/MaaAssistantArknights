@@ -398,8 +398,7 @@ public static class DemoShotService
         Instances.StageManager.UpdateStageLocal();
         Instances.TaskQueueViewModel.UpdateDatePrompt();
 
-        // 仓库识别数据随语言组重注入：演示模式 data/ 缓存写入由 JsonDataHelper 层统一拦截，
-        // 语言切换的重载回调无落盘数据可读，材料名的按语言重建只能由重注入完成
+        // 仓库识别数据不在静态阶段注入，按语言组重置并填入演示快照，确保物品名与同步时间格式符合当组语言
         Instances.ToolboxViewModel.ResetDepotRecognitionState();
         if (data.Depot != null)
         {

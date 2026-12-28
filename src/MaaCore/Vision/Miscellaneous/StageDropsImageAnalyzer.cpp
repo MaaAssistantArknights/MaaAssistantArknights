@@ -305,11 +305,11 @@ bool asst::StageDropsImageAnalyzer::analyze_drops()
                 item_roi = Rect(x, baseline.y + roi.y, roi.width, roi.height);
             }
 
-            std::string item = match_item(item_roi, drop_type, size - i, size);
+            auto [item, item_hint] = match_item(item_roi, drop_type, size - i, size);
             bool use_word_model = item == LMD_ID;
-            int quantity = match_quantity(item_roi, item, use_word_model);
+            int quantity = match_quantity(item_roi, item, use_word_model, item_hint);
             if (use_word_model && quantity == 0) {
-                quantity = match_quantity(item_roi, item, false);
+                quantity = match_quantity(item_roi, item, false, item_hint);
             }
             Log.info("Item id:", item, ", quantity:", quantity);
 #ifdef ASST_DEBUG
@@ -683,38 +683,39 @@ asst::StageDropType asst::StageDropsImageAnalyzer::match_droptype(const Rect& ro
     return matched;
 }
 
-std::string asst::StageDropsImageAnalyzer::match_item(const Rect& roi, StageDropType type, int index, int size)
+asst::StageDropsImageAnalyzer::ItemMatchResult
+    asst::StageDropsImageAnalyzer::match_item(const Rect& roi, StageDropType type, int index, int size)
 {
     LogTraceFunction;
 
     switch (type) {
     case StageDropType::ExpAndLMB:
         if (size == 1) {
-            return LMD_ID; // 龙门币
+            return { LMD_ID, std::nullopt }; // 龙门币
         }
         else if (size == 2) {
             if (index == 0) {
-                return "5001"; // 声望（经验）
+                return { "5001", std::nullopt }; // 声望（经验）
             }
             else {
-                return LMD_ID; // 龙门币
+                return { LMD_ID, std::nullopt }; // 龙门币
             }
         }
         else {
-            Log.error("StageDropType::ExpAndLMB, size", size);
+            LogError << __FUNCTION__ << "StageDropType::ExpAndLMB, size" << size;
             return {};
         }
-        break;
     case StageDropType::Furniture:
-        return "furni";       // 家具
+        return { "furni", std::nullopt };       // 家具
     case StageDropType::Sanity:
-        return "AP_GAMEPLAY"; // 理智返还
+        return { "AP_GAMEPLAY", std::nullopt }; // 理智返还
     case StageDropType::Reward:
-        return "4003";        // 合成玉
+        return { "4003", std::nullopt };        // 合成玉
     default:
         break;
     }
 
+    std::optional<ItemMatchHint> matched_hint;
     auto match_item_with_templs = [&](const std::vector<std::string>& templs_list) -> std::string {
         Matcher analyzer(m_image);
         analyzer.set_mask_ranges({}, false, true);
@@ -722,16 +723,22 @@ std::string asst::StageDropsImageAnalyzer::match_item(const Rect& roi, StageDrop
         analyzer.set_roi(roi);
 
         double max_score = 0.0;
+        Rect best_rect;
         std::string matched;
         for (const std::string& templ : templs_list) {
             analyzer.set_templ(templ);
             if (!analyzer.analyze()) {
                 continue;
             }
-            if (auto score = analyzer.get_result().score; score > max_score) {
-                max_score = score;
+            const auto& res = analyzer.get_result();
+            if (res.score > max_score) {
+                max_score = res.score;
+                best_rect = res.rect;
                 matched = templ;
             }
+        }
+        if (!matched.empty()) {
+            matched_hint = ItemMatchHint { best_rect, max_score };
         }
         return matched;
     };
@@ -754,7 +761,7 @@ std::string asst::StageDropsImageAnalyzer::match_item(const Rect& roi, StageDrop
         }
     }
 
-    return result;
+    return { std::move(result), matched_hint };
 }
 
 std::optional<asst::TextRect>
@@ -834,7 +841,8 @@ std::optional<asst::TextRect>
 std::optional<asst::TextRect> asst::StageDropsImageAnalyzer::match_quantity_string(
     const asst::Rect& roi,
     const std::string& item,
-    bool use_word_model)
+    bool use_word_model,
+    const std::optional<ItemMatchHint>& match_hint)
 {
     auto task_ptr = Task.get<MatchTaskInfo>("StageDrops-Quantity");
     if (task_ptr->color_scales.size() != 1 ||
@@ -843,22 +851,32 @@ std::optional<asst::TextRect> asst::StageDropsImageAnalyzer::match_quantity_stri
         return std::nullopt;
     }
     const auto& color_scale = std::get<MatchTaskInfo::GrayRange>(task_ptr->color_scales.front());
-    auto templ = TemplResource::get_instance().get_templ(item).clone();
+    const cv::Mat templ = TemplResource::get_instance().get_templ(item);
     if (templ.empty()) {
-        Log.error("templ is empty: ", item);
+        LogError << __FUNCTION__ << "templ is empty:" << item;
         return std::nullopt;
     }
 
-    Matcher analyzer(m_image);
-    analyzer.set_threshold(0.76); // temporary fix for #7282
-    analyzer.set_templ(templ);
-    analyzer.set_mask_range(1, 255, false, true);
-    analyzer.set_roi(roi);
-    analyzer.set_method(MatchMethod::Ccoeff);
-    if (!analyzer.analyze()) {
-        return std::nullopt;
+    static constexpr double kQuantityMatchThreshold = 0.76; // temporary fix for #7282
+    Rect new_roi;
+    if (match_hint) {
+        if (match_hint->score < kQuantityMatchThreshold) {
+            return std::nullopt;
+        }
+        new_roi = match_hint->rect;
     }
-    Rect new_roi = analyzer.get_result().rect;
+    else {
+        Matcher analyzer(m_image);
+        analyzer.set_threshold(kQuantityMatchThreshold);
+        analyzer.set_templ(item);
+        analyzer.set_mask_range(1, 255, false, true);
+        analyzer.set_roi(roi);
+        analyzer.set_method(MatchMethod::Ccoeff);
+        if (!analyzer.analyze()) {
+            return std::nullopt;
+        }
+        new_roi = analyzer.get_result().rect;
+    }
     cv::Mat item_img = m_image(make_rect<cv::Rect>(new_roi));
 
     // ref: DepotImageAnalyzer::match_quantity
@@ -892,12 +910,25 @@ std::optional<asst::TextRect> asst::StageDropsImageAnalyzer::match_quantity_stri
         mask_rect.height = 20;
     }
 
-    cv::Mat ocr_img = m_image.clone();
-    cv::subtract(ocr_img(make_rect<cv::Rect>(new_roi)), templ * 0.41, ocr_img(make_rect<cv::Rect>(new_roi)));
+    const cv::Rect new_cv_roi = make_rect<cv::Rect>(new_roi);
+    const cv::Rect ocr_cv_roi =
+        cv::Rect(new_roi.x + mask_rect.x, new_roi.y + mask_rect.y, mask_rect.width, mask_rect.height) &
+        cv::Rect(0, 0, m_image.cols, m_image.rows);
+    const cv::Rect crop_box = new_cv_roi | ocr_cv_roi;
+    cv::Mat ocr_img = m_image(crop_box).clone();
+    const cv::Rect rel_new_roi(
+        new_cv_roi.x - crop_box.x,
+        new_cv_roi.y - crop_box.y,
+        new_cv_roi.width,
+        new_cv_roi.height);
+    cv::subtract(ocr_img(rel_new_roi), templ * 0.41, ocr_img(rel_new_roi));
 
     RegionOCRer ocr(ocr_img);
     ocr.set_task_info("NumberOcrReplace");
-    Rect ocr_roi { new_roi.x + mask_rect.x, new_roi.y + mask_rect.y, mask_rect.width, mask_rect.height };
+    Rect ocr_roi { new_roi.x + mask_rect.x - crop_box.x,
+                   new_roi.y + mask_rect.y - crop_box.y,
+                   mask_rect.width,
+                   mask_rect.height };
     ocr.set_roi(ocr_roi);
     ocr.set_use_char_model(!use_word_model);
     ocr.set_bin_threshold(color_scale.first, color_scale.second);
@@ -906,7 +937,11 @@ std::optional<asst::TextRect> asst::StageDropsImageAnalyzer::match_quantity_stri
         return std::nullopt;
     }
 
-    return ocr.get_result();
+    // ocr_img 是裁剪图，结果坐标需还原到整帧
+    TextRect result = ocr.get_result();
+    result.rect.x += crop_box.x;
+    result.rect.y += crop_box.y;
+    return result;
 }
 
 int asst::StageDropsImageAnalyzer::quantity_string_to_int(const std::string& str)
@@ -938,7 +973,11 @@ int asst::StageDropsImageAnalyzer::quantity_string_to_int(const std::string& str
     return quantity;
 }
 
-int asst::StageDropsImageAnalyzer::match_quantity(const asst::Rect& roi, const std::string& item, bool use_word_model)
+int asst::StageDropsImageAnalyzer::match_quantity(
+    const asst::Rect& roi,
+    const std::string& item,
+    bool use_word_model,
+    const std::optional<ItemMatchHint>& match_hint)
 {
     TextRect result;
     // is furniture?
@@ -950,7 +989,7 @@ int asst::StageDropsImageAnalyzer::match_quantity(const asst::Rect& roi, const s
         result = opt.value();
     }
     else {
-        auto opt = match_quantity_string(roi, item, use_word_model);
+        auto opt = match_quantity_string(roi, item, use_word_model, match_hint);
         if (!opt) {
             return 0;
         }

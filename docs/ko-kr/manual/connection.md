@@ -209,16 +209,6 @@ MAA 폴더에 직접 압축을 푸는 것을 권장합니다. 그러면 ADB 경�
 
 3. `인스턴스 번호`에 LD 멀티플레이어에서 해당 에뮬레이터의 일련번호(ID)를 입력합니다. 예: 메인 멀티플레이어의 경우 `0`
 
-### AVD 스크린샷 향상 모드
-
-Android Emulator v27.2.9 이상 버전이 필요합니다. (명일방주 출시 이후 에뮬레이터를 다운로드했다면 문제없습니다.)
-
-AVD 스크린샷 향상 모드는 MaaFramework에서 구현되므로, AVD 스크린샷 향상을 활성화하려면 MaaFwAdb 터치 수행 방식을 선택해야 합니다.
-
-1. `설정` - `연결 설정` - `연결 프리셋`에서 `Android Virtual Device (AVD)`를 선택합니다.
-
-2. `터치 수행 방식`에서 `MaaFwAdb`를 선택합니다.
-
 ### ModAVD 스크린샷 향상 모드
 
 [ModAVD](https://github.com/ModAVD/ModAVD) 에뮬레이터용입니다. MAA는 ModAVD가 제공하는 `modavd_extras` 라이브러리를 통해 ADB를 거치지 않고 에뮬레이터 화면을 직접 가져옵니다. 터치는 같은 라이브러리로 에뮬레이터 쪽에서 직접 조작하는 `ModAVD 터치`나 MaaTouch를 선택하세요.
@@ -232,6 +222,18 @@ AVD 스크린샷 향상 모드는 MaaFramework에서 구현되므로, AVD 스크
 4. `터치 수행 방식`에서 `ModAVD 터치` 또는 `MaaTouch`를 선택합니다. ModAVD는 SELinux가 `Enforcing` 모드이므로 기본값인 Minitouch는 사용할 수 없습니다.
 
 `ModAVD 루트 폴더`를 비워 두면 MAA는 ADB로만 스크린샷을 가져옵니다.
+
+### WSA 창 스크린샷 향상 모드
+
+Windows Subsystem for Android(WSA)용으로 루트 권한이나 외부 라이브러리 없이 Android 11 / 12L / 13 / 16 WSA를 모두 지원합니다. ADB 스크린샷을 거치지 않고 Windows Graphics Capture(`FramePool`)로 대상 게임 창을 직접 캡처하며, 여러 서버 클라이언트를 별도 창으로 동시 실행할 수 있습니다.
+
+1. `설정` - `연결 설정` - `연결 프리셋`에서 `WSA`를 선택하거나 `연결 자동 감지`로 실행 중인 `WsaClient`와 수신 중인 ADB 포트(기본 `127.0.0.1:58526` 또는 사용자 지정 포트)를 자동 감지합니다.
+
+2. `WSA 창 스크린샷 향상 활성화`를 체크합니다(기본 활성화). 보통 `WSA 창 제목`은 비워 두면 패키지명 / AUMID로 게임 창을 자동 탐색합니다.
+
+3. `터치 수행 방식`에서 `WSA 터치`를 선택합니다. 기본값으로 전용 [MaaTouch-WSA-extra](https://github.com/MaaAssistantArknights/MaaTouch-WSA-extra)(일반 에뮬레이터용 원본 `MaaTouch`와 분리, 기본 디스플레이에서 사용 불가 시 `minitouch`로 대체하며 ADB Input으로는 대체하지 않음)를 사용하며 WSA 프리폼 창의 Display와 실시간 `Task bounds`로 좌표를 자동 변환합니다. `WSA 호스트 Win32 입력 활성화`를 체크하면 `MaaTouch` / `minitouch`를 사용할 수 없을 때 PC 버전과 동일한 `AnchoredTouch` 합성 터치 주입(Win10 1809+, 커서 비점유 및 창 이동 없음)을 단일 터치 대체 입력으로 사용합니다.
+
+`WSA 창 스크린샷 향상`은 `터치 수행 방식`이 `WSA 터치`로 설정된 경우에만 동작합니다. 연결 또는 조작 중 게임 창이 최대화되어 있거나 16:9 비율이 아니거나 콘텐츠 영역이 `1280x720` 미만인 경우, MAA가 최대화를 해제하고 자동으로 `1280x720`으로 조정합니다(모니터 작업 영역이 `1280x720` 미만이면 자동 조정을 건너뜁니다). 이미 16:9이고 720p 이상인 창은 기존 크기를 유지합니다. WSA 2203 이하 구버전은 별도의 `WSA (구버전)` 연결 프리셋을 사용하세요.
 
 ### ARPS 스크린샷 모드
 
@@ -250,16 +252,16 @@ Android 12 이상의 실제 기기용입니다. MAA는 [ARPS](https://github.com
    - `화면 항상 켜기`: 스크린샷 중 시스템이 화면을 자동으로 끄지 않도록 하며, 5초 동안 사용하지 않으면 해제됩니다.
    - `연결 해제 후 화면 상태`: MAA 연결 해제 후 연결 전 상태로 복원, 켜진 상태 유지, 끄기 중에서 선택합니다.
 
-ARPS는 일반 ADB 컨트롤러에서만 구현되어 `MaaFwAdb` 터치 모드와는 호환되지 않습니다(`MaaTouch` 등 다른 터치 모드를 사용하세요). ARPS가 적용되지 않으면 MAA가 작업을 중지하고 알립니다. Android 버전과 ADB 연결을 확인하거나 `일반 모드`로 변경하세요.
+ARPS가 적용되지 않으면 MAA가 작업을 중지하고 알립니다. Android 버전과 ADB 연결을 확인하거나 `일반 모드`로 변경하세요.
 
 ## 터치 모드
 
-1. [Minitouch](https://github.com/DeviceFarmer/minitouch): C로 작성된 Android 터치 이벤트 핸들러로, 외부 프로그램이 터치 이벤트와 제스처를 트리거할 수 있는 소켓 인터페이스를 제공합니다. Android 10부터는 SELinux가 `Enforcing` 모드일 때 Minitouch가 더 이상 사용되지 않습니다. (기본값)
-2. [MaaTouch](https://github.com/MaaAssistantArknights/MaaTouch): MAA가 Java 기반으로 Minitouch를 재구현한 것입니다. (실험적)
-3. ADB Input: ADB 명령어를 직접 호출하여 터치 작업을 수행합니다. OS 버전이 낮은 물리적 기기 전용이며, 다른 모드를 사용할 수 있다면 선택하지 마세요. ADB Input 스와이프는 오프셋이 발생하기 쉬워, 이 문제를 방지하기 위해 스와이프 속도가 매우 느리게 설정되고 스와이프 거리도 다른 모드와 다릅니다. 정확한 좌표 제어가 필요한 상황에서는 사용할 수 없습니다. (비권장)
-4. [MaaFwAdb](https://maafw.com/): MaaFramework 제어 유닛의 스크린샷 및 터치 기능을 호출합니다. 추가 스와이프 미지원: 추가 스와이프는 메인 스와이프가 끝난 후 수직 방향으로 짧게 덧붙이는 ｢브레이크｣ 스와이프(궤적이 90° 꺾이는 L자 형태)로, 목록 관성을 상쇄하는 데 사용되며, 추가 스와이프로 드래그 과다를 방지하는 페이지는 이 모드에서 과다하게 드래그됩니다. (실험적)
-5. MuMu 터치 강화: MuMu의 외부 렌더러 프로세스의 터치 인터페이스를 호출합니다. `MuMu 스크린샷 강화 기능 활성화`를 체크해야 터치 모드 드롭다운에 표시되며, 사용할 수 없으면 자동으로 Minitouch로 대체됩니다(실험적). 공식 MuMu V6.3.2 이상이 필요하며, Arknights Edition과 글로벌 버전은 지원되지 않습니다. MuMu ｢앱 유지｣(백그라운드 대기) 시나리오에서의 조작을 지원합니다.
-6. ModAVD 터치: ModAVD에 포함된 `modavd_extras` 라이브러리로 에뮬레이터 콘솔을 거쳐 에뮬레이터 자체의 가상 터치스크린에 터치를 보냅니다. 게스트에서 MaaTouch를 실행할 필요가 없습니다. `ModAVD` 연결 설정에서만 사용할 수 있으며, 라이브러리가 지원하지 않거나 사용할 수 없으면 자동으로 MaaTouch로 대체됩니다(실험적).
+1. [Minitouch](https://github.com/DeviceFarmer/minitouch): C로 작성된 Android 터치 이벤트 핸들러로, `evdev` 장치를 조작하며 외부 프로그램이 터치 이벤트와 제스처를 트리거할 수 있는 소켓 인터페이스를 제공합니다. Android 10부터는 SELinux가 `Enforcing` 모드일 때 Minitouch를 더 이상 사용할 수 없습니다.<sup>[출처](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup> (기본값)
+2. [MaaTouch](https://github.com/MaaAssistantArknights/MaaTouch): MAA가 Java 기반으로 Minitouch를 재구현한 것으로, Android 기본 `InputDevice`를 사용하며 추가 기능을 제공합니다. (실험적)
+3. ADB Input: ADB를 직접 호출하여 Android의 `input` 명령어로 터치 작업을 수행합니다. OS 버전이 낮은 물리적 기기 전용이며, 다른 모드를 사용할 수 있다면 선택하지 마세요. ADB Input 스와이프는 오프셋이 발생하기 쉬워, 이 문제를 방지하기 위해 스와이프 속도가 매우 느리게 설정되고 스와이프 거리도 다른 모드와 다릅니다. 정확한 좌표 제어가 필요한 상황에서는 사용할 수 없습니다. (비권장)
+4. MuMu 터치 강화: MuMu의 외부 렌더러 프로세스의 터치 인터페이스를 호출합니다. `MuMu 스크린샷 강화 기능 활성화`를 체크해야 터치 모드 드롭다운에 표시되며, 사용할 수 없으면 자동으로 Minitouch로 대체됩니다(실험적). 공식 MuMu V6.3.2 이상이 필요하며, Arknights Edition과 글로벌 버전은 지원되지 않습니다. MuMu ｢앱 유지｣(백그라운드 대기) 시나리오에서의 조작을 지원합니다.
+5. ModAVD 터치: ModAVD에 포함된 `modavd_extras` 라이브러리로 에뮬레이터 콘솔을 거쳐 에뮬레이터 자체의 가상 터치스크린에 터치를 보냅니다. 게스트에서 MaaTouch를 실행할 필요가 없습니다. `ModAVD` 연결 설정에서만 사용할 수 있으며, 라이브러리가 지원하지 않거나 사용할 수 없으면 자동으로 MaaTouch로 대체됩니다(실험적).
+6. WSA 터치: `WSA` 프리폼 창 전용으로 게임 창 클라이언트 영역과 WSA 기본/보조 디스플레이의 실시간 `Task bounds` 좌표를 자동 변환합니다. 기본값으로 전용 [MaaTouch-WSA-extra](https://github.com/MaaAssistantArknights/MaaTouch-WSA-extra)를 사용하며(다른 연결 프리셋의 원본 `MaaTouch`에 영향 없음, 기본 디스플레이에서 사용 불가 시 `minitouch`로 대체), 사용 불가 시 선택적으로 PC 버전과 동일한 `AnchoredTouch` 호스트 입력으로 대체하며 ADB Input으로는 대체하지 않습니다(실험적).
 
 ## ADB Lite
 

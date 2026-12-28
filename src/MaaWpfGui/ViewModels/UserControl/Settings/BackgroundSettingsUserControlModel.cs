@@ -29,6 +29,7 @@ using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Models;
+using MaaWpfGui.Models.TutorialChallenge;
 using MaaWpfGui.Utilities;
 using MaaWpfGui.Utilities.ValueType;
 using Microsoft.Win32;
@@ -62,23 +63,136 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     {
         BackgroundImageStretchModeList.RefreshLocalization();
         BackgroundMonetModeList.RefreshLocalization();
+        NotifyOfPropertyChange(nameof(BackgroundDisplayText));
     }
 
     public static BackgroundSettingsUserControlModel Instance { get; }
 
+    private string? _activeInteractiveBackgroundId = ResolveInitialInteractiveBackgroundId();
+
     public string BackgroundImagePath
     {
         get; set {
+            if (IsInteractiveBackgroundActive)
+            {
+                SetActiveInteractiveBackgroundIdInternal(null, updateMonet: false);
+            }
+
             SetAndNotify(ref field, value);
             ConfigFactory.Root.Gui.Background.ImagePath = value;
             BackgroundImage = RefreshBackgroundImage(value);
+            NotifyOfPropertyChange(nameof(BackgroundDisplayText));
 
-            // 背景图变更后，若莫奈自动取色开启，重新提取主色
+            // 背景图变更后清空主色缓存，触发重新提取
+            _lastExtractedColor = null;
+            _isMonetColorDirty = true;
             UpdateMonet();
 
             AchievementTrackerHelper.Instance.Unlock(AchievementIds.CustomizationMaster);
         }
     } = ConfigFactory.Root.Gui.Background.ImagePath;
+
+    /// <summary>
+    /// Gets or sets 当前启用的交互式动态背景标识；为空时显示静态壁纸。
+    /// </summary>
+    public string? ActiveInteractiveBackgroundId
+    {
+        get => _activeInteractiveBackgroundId;
+        set => SetActiveInteractiveBackgroundIdInternal(value, updateMonet: true);
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether 当前是否正在展示交互式动态背景。
+    /// </summary>
+    [PropertyDependsOn(nameof(ActiveInteractiveBackgroundId))]
+    public bool IsInteractiveBackgroundActive => !string.IsNullOrEmpty(ActiveInteractiveBackgroundId);
+
+    /// <summary>
+    /// Gets or sets 背景设置输入框显示文本：动态背景启用时展示其名称，否则展示静态壁纸路径。
+    /// </summary>
+    public string BackgroundDisplayText
+    {
+        get
+        {
+            if (TutorialChallengeShopItems.FindById(ActiveInteractiveBackgroundId) is { Kind: TutorialChallengeShopItemKind.InteractiveBackground } item)
+            {
+                return LocalizationHelper.GetString(item.NameKey);
+            }
+
+            return BackgroundImagePath;
+        }
+
+        set
+        {
+            if (IsInteractiveBackgroundActive)
+            {
+                return;
+            }
+
+            BackgroundImagePath = value;
+        }
+    }
+
+    /// <summary>
+    /// 启用指定已兑换的交互式动态背景。
+    /// </summary>
+    /// <param name="itemId">商品标识。</param>
+    public void ActivateInteractiveBackground(string itemId)
+    {
+        if (TutorialChallengeShopItems.FindById(itemId) is not { Kind: TutorialChallengeShopItemKind.InteractiveBackground }
+            || !TutorialChallengeProgress.IsPurchased(itemId))
+        {
+            return;
+        }
+
+        ActiveInteractiveBackgroundId = itemId;
+        AchievementTrackerHelper.Instance.Unlock(AchievementIds.CustomizationMaster);
+    }
+
+    /// <summary>
+    /// 停用当前交互式动态背景，恢复原有静态壁纸。
+    /// </summary>
+    public void DeactivateInteractiveBackground()
+    {
+        ActiveInteractiveBackgroundId = null;
+    }
+
+    private void SetActiveInteractiveBackgroundIdInternal(string? value, bool updateMonet)
+    {
+        var normalized = string.IsNullOrEmpty(value) ? null : value;
+        if (string.Equals(_activeInteractiveBackgroundId, normalized, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _activeInteractiveBackgroundId = normalized;
+        NotifyOfPropertyChange(nameof(ActiveInteractiveBackgroundId));
+        NotifyOfPropertyChange(nameof(IsInteractiveBackgroundActive));
+        NotifyOfPropertyChange(nameof(BackgroundDisplayText));
+        ConfigFactory.Root.Gui.Background.InteractiveBackgroundId = normalized;
+
+        _lastExtractedColor = null;
+        _isMonetColorDirty = true;
+
+        if (updateMonet)
+        {
+            UpdateMonet();
+        }
+    }
+
+    private static string? ResolveInitialInteractiveBackgroundId()
+    {
+        var id = ConfigFactory.Root.Gui.Background.InteractiveBackgroundId;
+        if (string.IsNullOrEmpty(id))
+        {
+            return null;
+        }
+
+        return TutorialChallengeShopItems.FindById(id) is { Kind: TutorialChallengeShopItemKind.InteractiveBackground }
+            && TutorialChallengeProgress.IsPurchased(id)
+                ? id
+                : null;
+    }
 
     public void SelectImagePath()
     {
@@ -127,6 +241,20 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         try
         {
             BackgroundImageItems.Clear();
+
+            foreach (var shopItem in TutorialChallengeShopItems.All)
+            {
+                if (shopItem.Kind == TutorialChallengeShopItemKind.InteractiveBackground
+                    && TutorialChallengeProgress.IsPurchased(shopItem.Id))
+                {
+                    BackgroundImageItems.Add(new BackgroundImageItem
+                    {
+                        Name = LocalizationHelper.GetString(shopItem.NameKey),
+                        InteractiveBackgroundId = shopItem.Id,
+                        IsFolder = false,
+                    });
+                }
+            }
 
             if (!Directory.Exists(_backgroundsRoot))
             {
@@ -239,7 +367,18 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     [UsedImplicitly]
     public void OnBackgroundImageSelected(BackgroundImageItem? imageItem)
     {
-        if (imageItem == null || imageItem.IsFolder || string.IsNullOrEmpty(imageItem.FullPath))
+        if (imageItem == null || imageItem.IsFolder)
+        {
+            return;
+        }
+
+        if (imageItem.IsInteractiveBackground)
+        {
+            ActivateInteractiveBackground(imageItem.InteractiveBackgroundId!);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(imageItem.FullPath))
         {
             return;
         }
@@ -291,8 +430,9 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
             bitmap.Freeze();
             return bitmap;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to load background image from {ImagePath}", imagePath);
             return null;
         }
     }
@@ -300,11 +440,25 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     public int BackgroundOpacity
     {
         get; set {
-            SetAndNotify(ref field, value);
+            if (!SetAndNotify(ref field, value) || !BackgroundMonetEnabled)
+            {
+                return;
+            }
 
-            // 透明度变化后，若莫奈取色开启，重新生成调色板（文字色需根据新的有效背景明度选取）
-            // 滑块拖动会高频触发，使用防抖避免阻塞 UI
-            if (BackgroundMonetEnabled)
+            // 主色未变化时原地按新不透明度刷新画刷，避免重新做像素取色、写盘与触发防抖停顿
+            if (!_isMonetColorDirty && ThemeHelper.UpdateMonetOpacity(value))
+            {
+                return;
+            }
+
+            // 自动模式下无背景图也无动态背景时无需启动更新任务
+            if (!IsBackgroundMonetCustom && !IsInteractiveBackgroundActive && BackgroundImage == null)
+            {
+                return;
+            }
+
+            // 若已有取色任务在途，完成后会读取最新的 BackgroundOpacity，不打断重来
+            if (_monetUpdateCts == null)
             {
                 ScheduleMonetUpdate();
             }
@@ -335,6 +489,7 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         set {
             ConfigFactory.Root.Gui.BackgroundMonetEnabled = value;
             NotifyOfPropertyChange();
+            _isMonetColorDirty = true;
             UpdateMonet();
         }
     }
@@ -349,6 +504,12 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         {
             ConfigFactory.Root.Gui.BackgroundMonetKeepMaskNeutral = value;
             NotifyOfPropertyChange();
+
+            if (BackgroundMonetEnabled && !_isMonetColorDirty && ThemeHelper.RefreshMonetPalette())
+            {
+                return;
+            }
+
             UpdateMonet();
         }
     }
@@ -362,6 +523,7 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         set {
             ConfigFactory.Root.Gui.BackgroundMonetMode = value;
             NotifyOfPropertyChange();
+            _isMonetColorDirty = true;
             UpdateMonet();
         }
     }
@@ -387,6 +549,7 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         get => ConfigFactory.Root.Gui.BackgroundMonetCustomColor;
         set {
             ConfigFactory.Root.Gui.BackgroundMonetCustomColor = value;
+            _isMonetColorDirty = true;
             NotifyOfPropertyChange();
             NotifyOfPropertyChange(nameof(CurrentMonetColor));
         }
@@ -416,6 +579,12 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     private Color? _lastExtractedColor;
 
     /// <summary>
+    /// 标记颜色源（壁纸、动态背景、取色模式或自定义色）是否尚未同步到当前调色板。
+    /// 为 false 时，仅调整不透明度或遮罩中性开关可直接复用当前主色。
+    /// </summary>
+    private bool _isMonetColorDirty = true;
+
+    /// <summary>
     /// 从配置中读取上次持久化的自动取色主色。
     /// 启动时先用它同步应用调色板，避免界面先闪烁原版颜色。
     /// </summary>
@@ -432,8 +601,9 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         {
             return (Color)ColorConverter.ConvertFromString(hex);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Warning(ex, "Failed to parse cached Monet color {Hex}", hex);
             return null;
         }
     }
@@ -443,7 +613,11 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     /// </summary>
     private static void SaveCachedMonetColor(Color color)
     {
-        ConfigFactory.Root.Gui.BackgroundMonetCachedColor = ThemeHelper.Color2HexString(color);
+        var hex = ThemeHelper.Color2HexString(color);
+        if (!string.Equals(ConfigFactory.Root.Gui.BackgroundMonetCachedColor, hex, StringComparison.OrdinalIgnoreCase))
+        {
+            ConfigFactory.Root.Gui.BackgroundMonetCachedColor = hex;
+        }
     }
 
     /// <summary>
@@ -478,19 +652,16 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     }
 
     /// <summary>
-    /// 防抖取消令牌源，避免滑块拖动时高频重新计算调色板。
+    /// 防抖取消令牌源，避免高频切换颜色源时重复计算调色板。
     /// </summary>
     private CancellationTokenSource? _monetUpdateCts;
 
     /// <summary>
-    /// 调度一次莫奈取色更新（防抖 150ms）。
-    /// 滑块拖动等高频场景调用此方法，而非直接 <see cref="UpdateMonet"/>。
+    /// 调度一次防抖莫奈取色更新。
     /// </summary>
     private void ScheduleMonetUpdate()
     {
-        _monetUpdateCts?.Cancel();
-        _monetUpdateCts = new CancellationTokenSource();
-        _ = UpdateMonetAsync(_monetUpdateCts.Token);
+        StartMonetUpdate(skipDebounce: false);
     }
 
     /// <summary>
@@ -500,40 +671,40 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     /// <param name="skipDebounce">是否跳过防抖延迟。初始化时应传 true 以避免界面先闪烁原版颜色。</param>
     public void UpdateMonet(bool skipDebounce = false)
     {
-        // 与 ScheduleMonetUpdate 一致：每次更新都持有可取消的令牌，
-        // 快速连续修改设置时，旧提取/旧调色板会被取消，避免覆盖最新结果
+        StartMonetUpdate(skipDebounce);
+    }
+
+    private void StartMonetUpdate(bool skipDebounce)
+    {
         _monetUpdateCts?.Cancel();
-        _monetUpdateCts = new CancellationTokenSource();
-        _ = UpdateMonetAsync(_monetUpdateCts.Token, skipDebounce);
+        var cts = new CancellationTokenSource();
+        _monetUpdateCts = cts;
+        _ = UpdateMonetAsync(cts, skipDebounce);
     }
 
     /// <summary>
     /// 异步执行莫奈取色，支持取消（用于防抖）。
     /// 所有异常均在方法内部捕获并记录，避免 fire-and-forget 调用产生未观察异常。
     /// </summary>
-    /// <param name="cancellationToken">取消令牌。</param>
+    /// <param name="cts">本次更新独占的取消令牌源。</param>
     /// <param name="skipDebounce">是否跳过防抖延迟。</param>
-    private async Task UpdateMonetAsync(CancellationToken cancellationToken, bool skipDebounce = false)
+    private async Task UpdateMonetAsync(CancellationTokenSource cts, bool skipDebounce = false)
     {
-        // 防抖延迟：等待 150ms，期间若被取消则直接返回
-        // 初始化时跳过延迟，避免界面先显示原版颜色再切换为莫奈主题（闪烁）
-        if (!skipDebounce)
-        {
-            try
-            {
-                await Task.Delay(MonetDebounceMs, cancellationToken).ConfigureAwait(true);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-        }
+        var cancellationToken = cts.Token;
 
         try
         {
+            // 防抖延迟：等待 150ms，期间若被取消则直接返回
+            // 初始化时跳过延迟，避免界面先显示原版颜色再切换为莫奈主题（闪烁）
+            if (!skipDebounce)
+            {
+                await Task.Delay(MonetDebounceMs, cancellationToken).ConfigureAwait(true);
+            }
+
             if (!BackgroundMonetEnabled)
             {
                 ThemeHelper.RevertMonetPalette();
+                _isMonetColorDirty = false;
                 NotifyOfPropertyChange(nameof(CurrentMonetColor));
                 return;
             }
@@ -550,12 +721,19 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
             {
                 // 自定义模式：直接用用户选定的颜色，计算放后台线程
                 var color = ThemeHelper.String2Color(BackgroundMonetCustomColor);
-                await ThemeHelper.ApplyMonetPaletteAsync(color, BackgroundOpacity, cancellationToken);
+                var appliedOpacity = BackgroundOpacity;
+                await ThemeHelper.ApplyMonetPaletteAsync(color, appliedOpacity, cancellationToken);
+                _isMonetColorDirty = false;
+                if (BackgroundOpacity != appliedOpacity)
+                {
+                    ThemeHelper.UpdateMonetOpacity(BackgroundOpacity);
+                }
+
                 NotifyOfPropertyChange(nameof(CurrentMonetColor));
             }
             else
             {
-                // 自动模式：从背景图提取主色（本身就是异步的）
+                // 自动模式：从背景图或动态背景提取主色
                 await UpdateMonetAutoAsync(cancellationToken);
             }
         }
@@ -568,6 +746,15 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
             // 兜底：fire-and-forget 调用中的异常不能逃逸，记录后忽略
             _logger.Error(ex, "Failed to update Monet palette.");
         }
+        finally
+        {
+            if (ReferenceEquals(_monetUpdateCts, cts))
+            {
+                _monetUpdateCts = null;
+            }
+
+            cts.Dispose();
+        }
     }
 
     /// <summary>
@@ -577,17 +764,26 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
     /// <param name="cancellationToken">取消令牌。</param>
     private async Task UpdateMonetAutoAsync(CancellationToken cancellationToken)
     {
-        var image = BackgroundImage;
-        if (image == null)
+        Color rawColor;
+        if (TutorialChallengeShopItems.FindById(ActiveInteractiveBackgroundId) is { Kind: TutorialChallengeShopItemKind.InteractiveBackground } interactiveItem)
         {
-            // 没有背景图时，取色无意义，先回退
-            ThemeHelper.RevertMonetPalette();
-            NotifyOfPropertyChange(nameof(CurrentMonetColor));
-            return;
+            rawColor = interactiveItem.MonetSeedColor;
         }
+        else
+        {
+            var image = BackgroundImage;
+            if (image == null)
+            {
+                // 没有背景图时，取色无意义，先回退
+                ThemeHelper.RevertMonetPalette();
+                _isMonetColorDirty = false;
+                NotifyOfPropertyChange(nameof(CurrentMonetColor));
+                return;
+            }
 
-        var rawColor = await ColorExtractorHelper.ExtractDominantColorAsync(image).ConfigureAwait(true);
-        cancellationToken.ThrowIfCancellationRequested();
+            rawColor = await ColorExtractorHelper.ExtractDominantColorAsync(image).ConfigureAwait(true);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
 
         // 直接使用提取到的原始主色生成调色板
         _lastExtractedColor = rawColor;
@@ -595,7 +791,13 @@ public class BackgroundSettingsUserControlModel : PropertyChangedBase
         // 持久化提取结果，下次启动时可同步恢复，避免闪烁
         SaveCachedMonetColor(rawColor);
 
-        await ThemeHelper.ApplyMonetPaletteAsync(rawColor, BackgroundOpacity, cancellationToken);
+        var appliedOpacity = BackgroundOpacity;
+        await ThemeHelper.ApplyMonetPaletteAsync(rawColor, appliedOpacity, cancellationToken);
+        _isMonetColorDirty = false;
+        if (BackgroundOpacity != appliedOpacity)
+        {
+            ThemeHelper.UpdateMonetOpacity(BackgroundOpacity);
+        }
 
         NotifyOfPropertyChange(nameof(CurrentMonetColor));
     }

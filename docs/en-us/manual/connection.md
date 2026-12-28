@@ -199,16 +199,6 @@ Requires official or international LDPlayer 9 V9.1.32 or newer. <!-- Official V9
 
 3. Enter the number (ID) of the corresponding emulator in the LDPlayer multi-instance manager in `Instance Number`, such as `0` for the main instance.
 
-### AVD Screenshot Enhanced Mode
-
-Requires Android Emulator v27.2.9 or newer. (You should be fine as long as you got the emulator after Arknights launched.)
-
-AVD Screenshot Enhanced Mode is implemented in MaaFramework. Touch mode must be set accordingly for Screenshot Enhanced Mode to work.
-
-1. In `Settings` - `Connection` - `Connection Preset`, select `Android Virtual Device (AVD)`.
-
-2. For `Touch Mode`, select `MaaFwAdb`.
-
 ### ModAVD Screenshot Enhanced Mode
 
 For the [ModAVD](https://github.com/ModAVD/ModAVD) emulator. MAA reads the emulator screen directly through the `modavd_extras` library that ModAVD provides, without going through ADB. For touch, choose `ModAVD Touch`, which uses the same library to touch from the emulator side, or MaaTouch.
@@ -222,6 +212,18 @@ For the [ModAVD](https://github.com/ModAVD/ModAVD) emulator. MAA reads the emula
 4. For `Touch Mode`, select `ModAVD Touch` or `MaaTouch`. ModAVD runs SELinux in `Enforcing` mode, so the default Minitouch does not work.
 
 If `ModAVD root` is left empty, MAA takes screenshots through ADB only.
+
+### WSA Window Screenshot Enhanced Mode
+
+For Windows Subsystem for Android (WSA), compatible with Android 11 / 12L / 13 / 16 WSA without requiring root or external third-party libraries. MAA captures the target game window directly via Windows Graphics Capture (`FramePool`) without ADB screencap, and supports running multiple server client windows simultaneously.
+
+1. In `Settings` - `Connection` - `Connection Preset`, select `WSA`, or use `Auto detect connection` to detect the running `WsaClient` and its listening ADB port (default `127.0.0.1:58526` or custom ports).
+
+2. Check `Enable WSA Window Screencap Enhanced` (enabled by default). `WSA Window Title` can usually be left blank so MAA matches the game window automatically by package name / AUMID; fill it in only when multiple windows share the same title.
+
+3. For `Touch Mode`, select `WSA Touch`: by default it uses the dedicated [MaaTouch-WSA-extra](https://github.com/MaaAssistantArknights/MaaTouch-WSA-extra) binary (isolated from the stock `MaaTouch` used by regular emulators; falls back to `minitouch` on the primary display when unavailable and never falls back to ADB Input) and maps coordinates dynamically using the WSA freeform display and live `Task bounds`, without stretching the game across the entire virtual display. Checking `Enable WSA Win32 Host Input` enables PC-style `AnchoredTouch` synthetic touch injection (Win10 1809+, no cursor capture or window move) as a single-touch fallback when `MaaTouch` / `minitouch` is unavailable.
+
+`WSA Window Screencap Enhanced` takes effect only when `Touch Mode` is set to `WSA Touch`. During connection or input, if the game window is maximized, not in a 16:9 aspect ratio, or smaller than `1280x720`, MAA automatically restores it and resizes the content area to `1280x720` (skipping automatic resizing if the monitor work area cannot fit `1280x720`). Windows that are already 16:9 and at least 720p keep their original size. For WSA 2203 or earlier, keep using the separate `WSA (Legacy)` preset.
 
 ### ARPS Screenshot Mode
 
@@ -240,16 +242,16 @@ For physical devices running Android 12 or later. MAA pushes the [ARPS](https://
    - `Keep screen on`: prevents the system from turning the screen off while capturing; released after 5 seconds of inactivity.
    - `Screen after disconnect`: after MAA disconnects, restore the previous state, keep the screen on, or turn it off.
 
-ARPS is only implemented on the standard ADB controller and is not compatible with the `MaaFwAdb` touch mode (use `MaaTouch` or another touch mode instead). If ARPS does not take effect, MAA stops the task and shows a message. Check the Android version and the ADB connection, or switch back to `General Mode`.
+If ARPS does not take effect, MAA stops the task and shows a message. Check the Android version and the ADB connection, or switch back to `General Mode`.
 
 ## Touch Mode
 
 1. [Minitouch](https://github.com/DeviceFarmer/minitouch): An Android touch event handler written in C that operates on `evdev` devices and provides a Socket interface for external programs to trigger touch events and gestures. Starting with Android 10, Minitouch is no longer available when SELinux is in `Enforcing` mode.<sup>[source](https://github.com/DeviceFarmer/minitouch?tab=readme-ov-file#for-android-10-and-up)</sup> (Default)
 2. [MaaTouch](https://github.com/MaaAssistantArknights/MaaTouch): MAA's Java reimplementation of Minitouch that uses Android's native `InputDevice` and adds extra features. (Experimental)
 3. ADB Input: Directly calls ADB to use Android's `input` command for touch operations. Only for physical devices running an older OS version; do not use it if other modes work. ADB Input swipes tend to drift — to avoid this, swipe speed is set very slow and swipe distances differ from other modes, so it cannot be used in scenarios requiring precise coordinate control. (Deprecated)
-4. [MaaFwAdb](https://maafw.com/): Delegates screenshot and touch commands to MaaFramework's control unit. Extra swipe is not supported: an extra swipe is a short "brake" swipe appended perpendicular to the end of the main swipe (tracing an L-shaped 90° turn), used to counteract list inertia, so pages that rely on it to prevent overshooting will overshoot in this mode. (Experimental)
-5. MuMu Touch Enhancement: Calls the touch interface of MuMu's external renderer process. Only appears in the touch mode dropdown after `Enable MuMu's screenshot enhancement mode` is checked, and automatically falls back to Minitouch when unavailable (experimental). Requires the official MuMu V6.3.2 or above; the Arknights-specific and Global editions are not supported yet. Supports operation in the MuMu "App Keep-Alive" (background keep-alive) scenario.
-6. ModAVD Touch: Sends touches through the emulator console to the emulator's own virtual touch screen, using the `modavd_extras` library that comes with ModAVD, so nothing like MaaTouch runs in the guest. Only for the `ModAVD` connection config; falls back to MaaTouch when the library does not support it or is unavailable (experimental).
+4. MuMu Touch Enhancement: Calls the touch interface of MuMu's external renderer process. Only appears in the touch mode dropdown after `Enable MuMu's screenshot enhancement mode` is checked, and automatically falls back to Minitouch when unavailable (experimental). Requires the official MuMu V6.3.2 or above; the Arknights-specific and Global editions are not supported yet. Supports operation in the MuMu "App Keep-Alive" (background keep-alive) scenario.
+5. ModAVD Touch: Sends touches through the emulator console to the emulator's own virtual touch screen, using the `modavd_extras` library that comes with ModAVD, so nothing like MaaTouch runs in the guest. Only for the `ModAVD` connection config; falls back to MaaTouch when the library does not support it or is unavailable (experimental).
+6. WSA Touch: Designed for `WSA` freeform windows; automatically maps coordinates between the game window client area and live primary/secondary WSA display `Task bounds`. Uses the dedicated [MaaTouch-WSA-extra](https://github.com/MaaAssistantArknights/MaaTouch-WSA-extra) backend by default (without affecting stock `MaaTouch` used by other presets; falls back to `minitouch` on the primary display), with optional PC-style `AnchoredTouch` Win32 host input fallback when unavailable, without falling back to ADB Input (experimental).
 
 ## ADB Lite
 
