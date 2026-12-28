@@ -13,6 +13,7 @@
 
 #nullable enable
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -41,6 +42,11 @@ internal static class Win32ComputerUsageProbe
     private const int WtsInfoClassSessionInfoEx = 25;
     private const int WtsInfoExLevel1 = 1;
     private const int WtsInfoExMinSize = 20;
+
+    // WTSINFOEXW layout (wtsapi32.h): DWORD Level at offset 0, 4 bytes padding, then the
+    // WTSINFOEX_LEVEL1_W union at offset 8. Inside the union SessionId is at +0, SessionState
+    // at +4 and SessionFlags at +8, so the absolute offsets are 8, 12 and 16 respectively.
+    private const int WtsSessionIdOffset = 8;
     private const int WtsSessionFlagsOffset = 16;
     private const int WtsSessionStateLock = 0;
     private const int WtsSessionStateUnlock = 1;
@@ -118,6 +124,17 @@ internal static class Win32ComputerUsageProbe
     }
 
     /// <summary>
+    /// Determines whether a foreground window process must be ignored instead of being reported as a fullscreen application.
+    /// </summary>
+    /// <param name="processName">The foreground process name, with or without its extension.</param>
+    /// <param name="processId">The foreground process ID.</param>
+    /// <returns><see langword="true"/> for the current MAA process itself or an MAA/MuMu/Nemu process; otherwise <see langword="false"/>.</returns>
+    internal static bool IsIgnoredForegroundProcess(string? processName, uint processId)
+    {
+        return processId == GetCurrentProcessId() || IsExcludedProcessName(processName);
+    }
+
+    /// <summary>
     /// Interprets the session flags returned by <c>WTSQuerySessionInformation(WTSSessionInfoEx)</c>.
     /// </summary>
     /// <param name="level">The <c>WTSINFOEXW.Level</c> value.</param>
@@ -138,6 +155,21 @@ internal static class Win32ComputerUsageProbe
         };
     }
 
+    /// <summary>
+    /// Computes whole idle seconds from two 32-bit tick counts, including tick-counter wrap-around.
+    /// </summary>
+    /// <param name="nowTickCount">The current tick count from <c>GetTickCount</c>.</param>
+    /// <param name="lastInputTickCount">The last input tick count from <c>LASTINPUTINFO.dwTime</c>.</param>
+    /// <returns>Elapsed whole seconds, clamped to <see cref="int.MaxValue"/>.</returns>
+    internal static int ComputeIdleSeconds(uint nowTickCount, uint lastInputTickCount)
+    {
+        // dwTime and GetTickCount are 32-bit millisecond counters that wrap about every 49.7 days.
+        // Unsigned subtraction keeps the elapsed time correct when the counter wraps.
+        uint elapsedMilliseconds = unchecked(nowTickCount - lastInputTickCount);
+        ulong elapsedSeconds = elapsedMilliseconds / 1000u;
+        return elapsedSeconds > int.MaxValue ? int.MaxValue : (int)elapsedSeconds;
+    }
+
     private static bool TryGetIdleSeconds(out int idleSeconds, out string? failure)
     {
         idleSeconds = 0;
@@ -150,12 +182,8 @@ internal static class Win32ComputerUsageProbe
             return false;
         }
 
-        // dwTime and GetTickCount are 32-bit millisecond counters that wrap about every 49.7 days.
-        // Unsigned subtraction keeps the elapsed time correct when the counter wraps.
         uint now = GetTickCount();
-        uint elapsedMilliseconds = unchecked(now - lastInput.DwTime);
-        ulong elapsedSeconds = elapsedMilliseconds / 1000u;
-        idleSeconds = elapsedSeconds > int.MaxValue ? int.MaxValue : (int)elapsedSeconds;
+        idleSeconds = ComputeIdleSeconds(now, lastInput.DwTime);
         return true;
     }
 
@@ -189,12 +217,32 @@ internal static class Win32ComputerUsageProbe
         nint desktop = OpenInputDesktop(0, false, DesktopReadObjects);
         if (desktop == 0)
         {
-            // WTS reported the session unlocked (or was unavailable) but we cannot verify the input
-            // desktop; fail closed and let the caller treat the state as in use.
+            // OpenInputDesktop can fail while the workstation is locked and WTS may be unavailable.
+            // In that case LogonUI.exe in the current session is the remaining lock signal; a UAC
+            // consent prompt still fails closed because the foreground desktop cannot be inspected.
             int error = Marshal.GetLastWin32Error();
-            failure = wtsLocked == false
+            string wtsContext = wtsLocked == false
                 ? $"OpenInputDesktop failed (Win32 error {error}) although WTS reported the session unlocked"
                 : $"OpenInputDesktop failed (Win32 error {error}), and WTS session lock state was unavailable ({wtsFailure ?? "unknown error"})";
+            if (!TryGetSecureDesktopProcesses(out bool consentRunning, out bool logonUiRunning, out string? processFailure))
+            {
+                failure = $"{wtsContext}; session processes could not be inspected: {processFailure}";
+                return false;
+            }
+
+            if (consentRunning)
+            {
+                failure = $"{wtsContext}; a UAC consent prompt (consent.exe) is active on the secure desktop, so the lock state cannot be confirmed";
+                return false;
+            }
+
+            if (logonUiRunning)
+            {
+                isSessionLocked = true;
+                return true;
+            }
+
+            failure = $"{wtsContext}, and neither consent.exe nor LogonUI.exe is running in the current session";
             return false;
         }
 
@@ -288,30 +336,15 @@ internal static class Win32ComputerUsageProbe
                 return false;
             }
 
-            uint level = unchecked((uint)Marshal.ReadInt32(buffer, 0));
-            int sessionId = Marshal.ReadInt32(buffer, 8);
-            int sessionFlags = Marshal.ReadInt32(buffer, WtsSessionFlagsOffset);
-
             if (!ProcessIdToSessionId(GetCurrentProcessId(), out uint currentSessionId))
             {
                 failure = $"ProcessIdToSessionId failed for the current process (Win32 error {Marshal.GetLastWin32Error()})";
                 return false;
             }
 
-            if ((uint)sessionId != currentSessionId)
-            {
-                failure = $"WTSQuerySessionInformation(WTSSessionInfoEx) returned session {sessionId}, expected {currentSessionId}";
-                return false;
-            }
-
-            isLocked = InterpretWtsSessionFlags(level, sessionFlags);
-            if (isLocked is null)
-            {
-                failure = $"WTSQuerySessionInformation(WTSSessionInfoEx) returned level {level} and unsupported SessionFlags {sessionFlags}";
-                return false;
-            }
-
-            return true;
+            byte[] raw = new byte[bytesReturned];
+            Marshal.Copy(buffer, raw, 0, raw.Length);
+            return TryInterpretWtsSessionInfoEx(raw, currentSessionId, out isLocked, out failure);
         }
         finally
         {
@@ -320,6 +353,45 @@ internal static class Win32ComputerUsageProbe
                 WTSFreeMemory(buffer);
             }
         }
+    }
+
+    /// <summary>
+    /// Interprets the raw <c>WTSINFOEXW</c> buffer returned by <c>WTSQuerySessionInformation(WTSSessionInfoEx)</c>.
+    /// </summary>
+    /// <param name="buffer">The raw buffer; must be at least <see cref="WtsInfoExMinSize"/> bytes.</param>
+    /// <param name="currentSessionId">The current process session ID that the buffer must describe.</param>
+    /// <param name="isLocked"><see langword="true"/> when locked, <see langword="false"/> when unlocked, or <see langword="null"/> when unknown.</param>
+    /// <param name="failure">Failure detail when the buffer does not describe a reliable lock state.</param>
+    /// <returns><see langword="true"/> when a reliable lock state was obtained; otherwise <see langword="false"/>.</returns>
+    internal static bool TryInterpretWtsSessionInfoEx(ReadOnlySpan<byte> buffer, uint currentSessionId, out bool? isLocked, out string? failure)
+    {
+        isLocked = null;
+        failure = null;
+
+        if (buffer.Length < WtsInfoExMinSize)
+        {
+            failure = $"WTSQuerySessionInformation(WTSSessionInfoEx) returned insufficient data ({buffer.Length} bytes)";
+            return false;
+        }
+
+        uint level = BinaryPrimitives.ReadUInt32LittleEndian(buffer.Slice(0, sizeof(uint)));
+        int sessionId = BinaryPrimitives.ReadInt32LittleEndian(buffer.Slice(WtsSessionIdOffset, sizeof(int)));
+        int sessionFlags = BinaryPrimitives.ReadInt32LittleEndian(buffer.Slice(WtsSessionFlagsOffset, sizeof(int)));
+
+        if ((uint)sessionId != currentSessionId)
+        {
+            failure = $"WTSQuerySessionInformation(WTSSessionInfoEx) returned session {sessionId}, expected {currentSessionId}";
+            return false;
+        }
+
+        isLocked = InterpretWtsSessionFlags(level, sessionFlags);
+        if (isLocked is null)
+        {
+            failure = $"WTSQuerySessionInformation(WTSSessionInfoEx) returned level {level} and unsupported SessionFlags {sessionFlags}";
+            return false;
+        }
+
+        return true;
     }
 
     private static bool TryGetSecureDesktopProcesses(out bool consentRunning, out bool logonUiRunning, out string? failure)
@@ -418,7 +490,7 @@ internal static class Win32ComputerUsageProbe
             return false;
         }
 
-        if (processId == GetCurrentProcessId() || IsExcludedProcessName(processName))
+        if (IsIgnoredForegroundProcess(processName, processId))
         {
             return true;
         }

@@ -1711,6 +1711,9 @@ public class TutorialChallengeSandboxSchedule
         Settings.NotifyBeforeScheduledStart = defaults.NotifyBeforeScheduledStart;
         Settings.ScheduledStartNotificationMinutes = defaults.ScheduledStartNotificationMinutes;
         Settings.ScheduledWakeUp = defaults.ScheduledWakeUp;
+        Settings.CheckComputerUsageBeforeScheduledStart = defaults.CheckComputerUsageBeforeScheduledStart;
+        Settings.CheckComputerUsageBeforePostActions = defaults.CheckComputerUsageBeforePostActions;
+        Settings.IdleThresholdMinutes = defaults.IdleThresholdMinutes;
         RebuildTimerList();
         _evaluate();
     }

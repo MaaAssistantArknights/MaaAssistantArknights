@@ -13,6 +13,7 @@
 
 #nullable enable
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -122,7 +123,7 @@ internal static class Program
             new("06 Evaluate: locked session returns LockedSession and never intercepts", EvaluateLockedSession),
             new("07 Evaluate: detection failure fallback (null snapshot / FailureReason)", EvaluateDetectionFailure),
             new("08 Evaluate: threshold clamping boundaries (0/-1 -> 1, 61/999 -> 60)", EvaluateThresholdClamping),
-            new("09 Probe: IsExcludedProcessName excludes MAA/MuMu/Nemu and allows other apps", ProbeExcludedProcessNames),
+            new("09 Probe: foreground process exclusion used by probe ignores MAA/MuMu/Nemu/current process", ProbeExcludedProcessNames),
             new("10 Detector: disabled feature does not invoke capture", DetectorDisabledSkipsCapture),
             new("11 Detector: injected fake capture normal path", DetectorFakeCaptureNormalPath),
             new("12 Detector: capture exception fails closed", DetectorCaptureException),
@@ -131,7 +132,9 @@ internal static class Program
             new("15 Probe: real Win32 Capture read-only smoke", ProbeCaptureSmoke),
             new("16 Detector: real Win32 Instance read-only smoke", DetectorInstanceSmoke),
             new("17 Probe: InterpretWtsSessionFlags matrix (level 1 flags 0/1/other; level != 1)", ProbeInterpretWtsSessionFlags),
-            new("18 Probe: real TryGetWtsLockState read-only smoke (unlocked desktop)", ProbeWtsLockStateSmoke),
+            new("18 Probe: TryInterpretWtsSessionInfoEx raw WTSINFOEXW layout (SessionId@8, SessionState@12, SessionFlags@16)", ProbeWtsSessionInfoExLayout),
+            new("19 Probe: real TryGetWtsLockState + raw WTSINFOEXW layout read-only smoke", ProbeWtsLockStateSmoke),
+            new("20 Probe: ComputeIdleSeconds arithmetic and tick wrap-around", ProbeIdleSecondsArithmetic),
         };
     }
 
@@ -286,6 +289,7 @@ internal static class Program
             ("locked + idle 0 + fullscreen app", Snap(0, locked: true, fullscreen: app), 0),
             ("locked + idle 10 (below threshold) + fullscreen app", Snap(10, locked: true, fullscreen: app), 10),
             ("locked + huge idle + no fullscreen", Snap(99999, locked: true), 99999),
+            ("locked + fullscreen app + best-effort foreground failure", Snap(0, locked: true, fullscreen: app, failureReason: "GetForegroundWindow failed (Win32 error 0)"), 0),
         };
         foreach ((string label, ComputerUsageSnapshot snapshot, int expectedIdle) in cases)
         {
@@ -326,12 +330,15 @@ internal static class Program
         AssertContains(fromFailure.DiagnosticReason, "usage detection failed", "FailureReason: DiagnosticReason");
         AssertContains(fromFailure.DiagnosticReason, failureReason, "FailureReason: DiagnosticReason detail");
 
-        // Failure takes precedence over a locked session: conservative fail-closed behavior.
+        // A locked session takes precedence over best-effort foreground detection failures:
+        // the session lock has already been verified, and a locked screen must stay eligible for idle actions.
         FullscreenApplication app = new("vlc", "Movie", 1);
         ComputerUsageDecision lockedFailure = ComputerUsageEvaluator.Evaluate(true, 5, Snap(0, locked: true, fullscreen: app, failureReason: "OpenInputDesktop failed (Win32 error 5)"));
-        AssertEqual(ComputerUsageReason.DetectionFailed, lockedFailure.Reason, "FailureReason + locked: reason (fail closed)");
-        AssertTrue(lockedFailure.ShouldIntercept, "FailureReason + locked: ShouldIntercept");
-        AssertContains(lockedFailure.DiagnosticReason, "OpenInputDesktop failed (Win32 error 5)", "FailureReason + locked: DiagnosticReason");
+        AssertEqual(ComputerUsageReason.LockedSession, lockedFailure.Reason, "FailureReason + locked: reason");
+        AssertFalse(lockedFailure.ShouldIntercept, "FailureReason + locked: ShouldIntercept");
+        AssertFalse(lockedFailure.IsDetectionFailure, "FailureReason + locked: IsDetectionFailure");
+        AssertEqual("session is locked", lockedFailure.DiagnosticReason, "FailureReason + locked: DiagnosticReason");
+        AssertTrue(lockedFailure.FailureDetail is null, "FailureReason + locked: irrelevant FailureDetail should not leak into a verified locked decision");
 
         // An empty or whitespace-only FailureReason is not a failure.
         ComputerUsageDecision blankFailure = ComputerUsageEvaluator.Evaluate(true, 5, Snap(300, failureReason: "   "));
@@ -421,14 +428,23 @@ internal static class Program
             AssertFalse(Win32ComputerUsageProbe.IsExcludedProcessName(name), $"IsExcludedProcessName({display}) should be false");
         }
 
-        // End-to-end with the evaluator: the probe filters MAA/MuMu/Nemu out of FullscreenApplication,
-        // so an excluded fullscreen foreground process reaches the evaluator as "no fullscreen app".
-        foreach (string excludedName in new[] { "MAA", "MuMuPlayer", "NemuPlayer" })
+        // The probe must also ignore its own process even when the process name is not on the list.
+        uint currentProcessId = (uint)Environment.ProcessId;
+        foreach (string? currentName in new string?[] { "MAA", "MuMuPlayer", "NemuPlayer", "python", "ComputerUsageGuardTests", null })
         {
-            AssertTrue(Win32ComputerUsageProbe.IsExcludedProcessName(excludedName), $"{excludedName} should be excluded");
-            ComputerUsageDecision decision = ComputerUsageEvaluator.Evaluate(true, 5, Snap(3600, locked: false, fullscreen: null));
-            AssertEqual(ComputerUsageReason.Idle, decision.Reason, $"excluded process {excludedName}: evaluator reason");
-            AssertFalse(decision.ShouldIntercept, $"excluded process {excludedName}: ShouldIntercept");
+            string display = currentName is null ? "<null>" : "\"" + currentName + "\"";
+            AssertTrue(Win32ComputerUsageProbe.IsIgnoredForegroundProcess(currentName, currentProcessId), $"current process {display} (pid {currentProcessId}) should be ignored");
+        }
+
+        foreach (string excludedName in new[] { "MAA", "MuMuPlayer", "NemuPlayer", "maa", "NemuHeadless" })
+        {
+            AssertTrue(Win32ComputerUsageProbe.IsIgnoredForegroundProcess(excludedName, 424242), $"excluded process \"{excludedName}\" with another pid should be ignored");
+        }
+
+        foreach (string? allowedName in new string?[] { "chrome", "Code", "vlc", "msedge", "notepad", string.Empty, null })
+        {
+            string display = allowedName is null ? "<null>" : "\"" + allowedName + "\"";
+            AssertFalse(Win32ComputerUsageProbe.IsIgnoredForegroundProcess(allowedName, 424242), $"unrelated process {display} with another pid should not be ignored");
         }
 
         return Task.CompletedTask;
@@ -652,7 +668,19 @@ internal static class Program
         ComputerUsageSnapshot snapshot = captured!;
         Console.WriteLine($"       Capture(): {DescribeSnapshot(snapshot)} ({sw.ElapsedMilliseconds} ms)");
         AssertTrue(string.IsNullOrWhiteSpace(snapshot.FailureReason), $"Capture() must succeed on the current interactive desktop; FailureReason={snapshot.FailureReason ?? "<null>"}");
-        AssertTrue(snapshot.IdleSeconds >= 0, $"IdleSeconds must be >= 0, got {snapshot.IdleSeconds}");
+
+        // Cross-check the probe's idle value against an independent GetLastInputInfo/GetTickCount measurement.
+        // Capture() and this measurement both use absolute input/tick timestamps, so the two idle readings
+        // must agree within a small tolerance instead of merely being non-negative.
+        LastInputInfoTest lastInput = new() { CbSize = (uint)Marshal.SizeOf<LastInputInfoTest>() };
+        bool independentOk = GetLastInputInfo(ref lastInput);
+        int independentError = Marshal.GetLastWin32Error();
+        AssertTrue(independentOk, $"independent GetLastInputInfo should succeed; Win32 error {independentError}");
+        uint nowTick = GetTickCount();
+        int independentIdle = (int)(unchecked(nowTick - lastInput.DwTime) / 1000u);
+        int idleDelta = Math.Abs(snapshot.IdleSeconds - independentIdle);
+        Console.WriteLine($"       Independent idle: {independentIdle}s (nowTick={nowTick}, lastInputTick={lastInput.DwTime}); probe delta={idleDelta}s");
+        AssertTrue(idleDelta <= 3, $"IdleSeconds ({snapshot.IdleSeconds}) should agree with independent GetLastInputInfo measurement ({independentIdle}) within 3s; delta={idleDelta}s");
         AssertFalse(snapshot.IsSessionLocked, "IsSessionLocked should be false on the current unlocked desktop");
         AssertTrue(sw.ElapsedMilliseconds < 2000, $"Capture() should finish far below the 2 s detector timeout, took {sw.ElapsedMilliseconds} ms");
         if (snapshot.FullscreenApplication is { } app)
@@ -714,9 +742,131 @@ internal static class Program
         bool ok = Win32ComputerUsageProbe.TryGetWtsLockState(out bool? isLocked, out string? failure);
         Console.WriteLine($"       TryGetWtsLockState(): returned={ok}, isLocked={isLocked?.ToString() ?? "<null>"}, failure={(failure is null ? "<null>" : "\"" + failure + "\"")}");
         AssertTrue(ok, $"TryGetWtsLockState should succeed on the current interactive session; failure={failure ?? "<null>"}");
-        AssertEqual<bool?>(false, isLocked, "TryGetWtsLockState: isLocked on the current unlocked desktop");
         AssertTrue(string.IsNullOrEmpty(failure), $"TryGetWtsLockState: failure should be null/empty on success; actual={failure ?? "<null>"}");
+
+        // Independently query WTSINFOEXW and read its documented layout from the raw buffer:
+        // Level @ 0, padding @ 4, union @ 8 { SessionId @ +0 (=8), SessionState @ +4 (=12), SessionFlags @ +8 (=16) }.
+        // This catches accidentally reading SessionState (offset 12) or a stale offset as SessionFlags.
+        const int WtsInfoClassSessionInfoEx = 25;
+        bool rawOk = WTSQuerySessionInformationW(0, unchecked((uint)-1), WtsInfoClassSessionInfoEx, out nint buffer, out uint bytesReturned);
+        int rawError = Marshal.GetLastWin32Error();
+        AssertTrue(rawOk && buffer != 0, $"raw WTSQuerySessionInformation(WTSSessionInfoEx) should succeed; Win32 error {rawError}");
+        try
+        {
+            AssertTrue(bytesReturned >= 20, $"raw WTSINFOEXW should be at least 20 bytes, got {bytesReturned}");
+            uint level = unchecked((uint)Marshal.ReadInt32(buffer, 0));
+            int sessionId = Marshal.ReadInt32(buffer, 8);
+            int sessionState = Marshal.ReadInt32(buffer, 12);
+            int sessionFlags = Marshal.ReadInt32(buffer, 16);
+            Console.WriteLine($"       raw WTSINFOEXW: bytes={bytesReturned}, Level={level}, SessionId={sessionId}, SessionState={sessionState}, SessionFlags={sessionFlags}");
+            AssertEqual(1u, level, "raw WTSINFOEXW Level at offset 0 should be 1 (WTSINFOEX_LEVEL1_W)");
+            AssertTrue(ProcessIdToSessionId((uint)Environment.ProcessId, out uint currentSessionId), "ProcessIdToSessionId(current) should succeed");
+            AssertEqual((int)currentSessionId, sessionId, "raw WTSINFOEXW SessionId at offset 8 should match the current process session");
+            AssertTrue(sessionFlags is 0 or 1, $"raw WTSINFOEXW SessionFlags at offset 16 should be 0 or 1, got {sessionFlags}");
+            AssertEqual<bool?>(sessionFlags == 0, isLocked, "TryGetWtsLockState should agree with raw WTSINFOEXW SessionFlags at offset 16");
+        }
+        finally
+        {
+            WTSFreeMemory(buffer);
+        }
+
         return Task.CompletedTask;
+    }
+
+    private static Task ProbeWtsSessionInfoExLayout()
+    {
+        static byte[] Make(uint level, int sessionId, int sessionState, int sessionFlags)
+        {
+            byte[] buffer = new byte[232];
+            BinaryPrimitives.WriteUInt32LittleEndian(buffer.AsSpan(0, sizeof(uint)), level);
+            BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(4, sizeof(int)), 0x5A5A5A5A); // padding must be ignored
+            BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(8, sizeof(int)), sessionId);
+            BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(12, sizeof(int)), sessionState);
+            BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(16, sizeof(int)), sessionFlags);
+            return buffer;
+        }
+
+        bool ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(Make(1, 4242, 0, 1), 4242, out bool? isLocked, out string? failure);
+        AssertTrue(ok, $"unlocked layout: should succeed; failure={failure ?? "<null>"}");
+        AssertEqual<bool?>(false, isLocked, "unlocked layout: SessionFlags @16 = 1 should mean unlocked");
+        AssertTrue(failure is null, "unlocked layout: failure should be null");
+
+        ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(Make(1, 4242, 1, 0), 4242, out isLocked, out failure);
+        AssertTrue(ok, $"locked layout: should succeed; failure={failure ?? "<null>"}");
+        AssertEqual<bool?>(true, isLocked, "locked layout: SessionFlags @16 = 0 should mean locked");
+
+        // SessionState @12 = 1 (WsActive) is NOT the lock indicator; SessionFlags @16 must drive the result.
+        ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(Make(1, 4242, 1, 1), 4242, out isLocked, out failure);
+        AssertTrue(ok, "SessionState=1 with SessionFlags=1: should succeed");
+        AssertEqual<bool?>(false, isLocked, "SessionState=1 with SessionFlags=1: must use SessionFlags @16, not SessionState @12");
+        ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(Make(1, 4242, 0, 0), 4242, out isLocked, out failure);
+        AssertTrue(ok, "SessionState=0 with SessionFlags=0: should succeed");
+        AssertEqual<bool?>(true, isLocked, "SessionState=0 with SessionFlags=0: locked");
+
+        // Minimal buffer: the helper only needs the Level, SessionId and SessionFlags fields.
+        byte[] minimal = Make(1, 4242, 0, 1).AsSpan(0, 20).ToArray();
+        ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(minimal, 4242, out isLocked, out failure);
+        AssertTrue(ok, "20-byte minimal WTSINFOEXW buffer: should succeed");
+        AssertEqual<bool?>(false, isLocked, "20-byte minimal WTSINFOEXW buffer: unlocked");
+
+        ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(Make(1, 4243, 0, 1), 4242, out isLocked, out failure);
+        AssertFalse(ok, "wrong session: should fail");
+        AssertTrue(isLocked is null, "wrong session: isLocked should be null");
+        AssertContains(failure ?? string.Empty, "session 4243, expected 4242", "wrong session: failure detail");
+
+        ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(Make(2, 4242, 0, 1), 4242, out isLocked, out failure);
+        AssertFalse(ok, "unsupported level: should fail");
+        AssertTrue(isLocked is null, "unsupported level: isLocked should be null");
+        AssertContains(failure ?? string.Empty, "level 2", "unsupported level: failure detail");
+        AssertContains(failure ?? string.Empty, "unsupported SessionFlags 1", "unsupported level: failure detail");
+
+        ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(Make(1, 4242, 0, 2), 4242, out isLocked, out failure);
+        AssertFalse(ok, "unsupported flags: should fail");
+        AssertTrue(isLocked is null, "unsupported flags: isLocked should be null");
+        AssertContains(failure ?? string.Empty, "unsupported SessionFlags 2", "unsupported flags: failure detail");
+
+        ok = Win32ComputerUsageProbe.TryInterpretWtsSessionInfoEx(new byte[19], 4242, out isLocked, out failure);
+        AssertFalse(ok, "short buffer: should fail");
+        AssertTrue(isLocked is null, "short buffer: isLocked should be null");
+        AssertContains(failure ?? string.Empty, "insufficient data (19 bytes)", "short buffer: failure detail");
+
+        return Task.CompletedTask;
+    }
+
+    [DllImport("wtsapi32.dll", EntryPoint = "WTSQuerySessionInformationW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WTSQuerySessionInformationW(nint hServer, uint sessionId, int wtsInfoClass, out nint ppBuffer, out uint pBytesReturned);
+
+    [DllImport("wtsapi32.dll")]
+    private static extern void WTSFreeMemory(nint pMemory);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ProcessIdToSessionId(uint dwProcessId, out uint pSessionId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetLastInputInfo(ref LastInputInfoTest plii);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetTickCount();
+
+    private static Task ProbeIdleSecondsArithmetic()
+    {
+        AssertEqual(0, Win32ComputerUsageProbe.ComputeIdleSeconds(123456, 123456), "equal ticks");
+        AssertEqual(60, Win32ComputerUsageProbe.ComputeIdleSeconds(100000, 40000), "60000 ms -> 60s");
+        AssertEqual(59, Win32ComputerUsageProbe.ComputeIdleSeconds(99999, 40000), "floor at 59s");
+        AssertEqual(1, Win32ComputerUsageProbe.ComputeIdleSeconds(500, uint.MaxValue - 499), "tick wrap: 1000 ms -> 1s");
+        AssertEqual(4, Win32ComputerUsageProbe.ComputeIdleSeconds(2000, uint.MaxValue - 1999), "tick wrap: 4000 ms -> 4s");
+        AssertEqual(4294967, Win32ComputerUsageProbe.ComputeIdleSeconds(uint.MaxValue, 0), "maximum 32-bit tick difference");
+        return Task.CompletedTask;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LastInputInfoTest
+    {
+        public uint CbSize;
+        public uint DwTime;
     }
 
     private static ComputerUsageSnapshot Snap(int idleSeconds = 0, bool locked = false, FullscreenApplication? fullscreen = null, string? failureReason = null)

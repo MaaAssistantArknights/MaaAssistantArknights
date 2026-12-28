@@ -30,7 +30,7 @@ internal static class ComputerUsageEvaluator
     /// <summary>
     /// Evaluates whether the computer is in use.
     /// </summary>
-    /// <param name="enabled">Whether the "only run when idle" feature is enabled.</param>
+    /// <param name="enabled">Whether the computer usage check is enabled for the checkpoint being evaluated (scheduled start or post actions).</param>
     /// <param name="thresholdMinutes">Idle threshold in minutes; clamped to 1-60.</param>
     /// <param name="snapshot">Latest probe snapshot, or <see langword="null"/> on failure.</param>
     /// <returns>The decision.</returns>
@@ -47,15 +47,16 @@ internal static class ComputerUsageEvaluator
             return new ComputerUsageDecision(ComputerUsageReason.DetectionFailed, ThresholdMinutes: threshold, FailureDetail: "no snapshot");
         }
 
-        if (!string.IsNullOrWhiteSpace(snapshot.FailureReason))
-        {
-            return new ComputerUsageDecision(ComputerUsageReason.DetectionFailed, snapshot.IdleSeconds, threshold, FailureDetail: snapshot.FailureReason);
-        }
-
-        // 锁屏后用户必然不在使用，即使前台残留全屏窗口或空闲尚未达到阈值也按未使用处理，否则锁屏后无法自动睡眠。
+        // 锁屏后用户必然不在使用，即使前台残留全屏窗口、空闲尚未达到阈值或其它探测项失败也按未使用处理，
+        // 否则锁屏后可能无法自动睡眠。锁屏状态由 WTS 或同会话 LogonUI.exe 确认，不依赖其它探测项。
         if (snapshot.IsSessionLocked)
         {
             return new ComputerUsageDecision(ComputerUsageReason.LockedSession, snapshot.IdleSeconds, threshold);
+        }
+
+        if (!string.IsNullOrWhiteSpace(snapshot.FailureReason))
+        {
+            return new ComputerUsageDecision(ComputerUsageReason.DetectionFailed, snapshot.IdleSeconds, threshold, FailureDetail: snapshot.FailureReason);
         }
 
         if (snapshot.IdleSeconds < threshold * 60)

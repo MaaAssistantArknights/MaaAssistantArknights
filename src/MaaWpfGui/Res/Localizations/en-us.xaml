@@ -2110,8 +2110,6 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">This option only takes effect once when right-clicked</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">This option only skips once when right-clicked</system:String>
     <system:String x:Key="TaskQueue.CombatError">Combat error</system:String>
-    <system:String x:Key="TaskQueue.ComputerUsage.Reason.FullscreenApplication">foreground fullscreen application is running: {0}</system:String>
-    <system:String x:Key="TaskQueue.ComputerUsage.Reason.RecentInput">keyboard or mouse activity within the last {0}s; idle threshold is {1} min</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTask">Confirm Delete</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTaskMessage">Are you sure you want to delete {0} task "{1}"?</system:String>
     <system:String x:Key="TaskQueue.ConfirmExit.Text">Are you sure want to exit?</system:String>
@@ -2351,6 +2349,8 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforePostActions.Tip" xml:space="preserve">When enabled, the computer is checked for use after tasks finish and before post actions run: if it is in use or detection fails, actions that would change the computer state are skipped, including returning to the home screen, exiting the game, exiting the PC client, exiting the emulator, locking the screen, sleeping, hibernating, and shutting down; the current power state is left unchanged and only exiting MAA is kept.&#10;No extra check is performed when only exiting MAA is selected or none of the above actions are selected.&#10;A locked screen is treated as not in use; when disabled, the previous post-action behavior is restored and no usage check is performed.</system:String>
     <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart">Check whether the computer is in use before scheduled starts</system:String>
     <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart.Tip" xml:space="preserve">When enabled, the computer is checked for use before each scheduled start: if keyboard or mouse activity occurred within the idle threshold, or a fullscreen application other than MAA or an emulator is in the foreground, the whole scheduled start is skipped without showing the window, stopping the current task, or starting this round's task.&#10;The check runs again after the forced scheduled start countdown; a locked screen is treated as not in use, and a detection failure is treated as in use.&#10;When disabled, scheduled starts no longer check whether the computer is in use; post actions still follow their own switch.</system:String>
+    <system:String x:Key="TaskQueue.Schedule.ComputerUsage.Reason.FullscreenApplication">foreground fullscreen application is running: {0}</system:String>
+    <system:String x:Key="TaskQueue.Schedule.ComputerUsage.Reason.RecentInput">keyboard or mouse activity within the last {0}s; idle threshold is {1} min</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart">Force scheduled start</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart.Tip">Stop current task, restart game and start new tasks</system:String>
     <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes">Idle Threshold (Minutes)</system:String>

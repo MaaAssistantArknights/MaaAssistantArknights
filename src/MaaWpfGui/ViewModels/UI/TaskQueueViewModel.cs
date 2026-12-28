@@ -557,37 +557,62 @@ public class TaskQueueViewModel : Screen
         // 电脑正在使用或检测失败时，只允许退出 MAA 自身，其余会改变模拟器、游戏、桌面或电源状态的动作全部跳过
         bool hasDisruptiveActions = actions.BackToAndroidHome || exitArknights || exitPCClient || exitEmulator
             || actions.LockScreen || actions.Hibernate || actions.Shutdown || actions.Sleep;
-        if (hasDisruptiveActions)
+
+        async Task<bool> ShouldSkipForComputerUsageAsync()
         {
             ComputerUsageDecision usage = await ComputerUsageDetector.Instance.CheckAsync(
                 SettingsViewModel.TimerSettings.CheckComputerUsageBeforePostActions,
                 SettingsViewModel.TimerSettings.IdleThresholdMinutes);
-            if (usage.ShouldIntercept)
+            if (!usage.ShouldIntercept)
             {
-                _logger.Warning("Post actions skipped: computer usage check intercepted ({Reason})", usage.DiagnosticReason);
-                AddLog(
-                    usage.IsDetectionFailure
-                        ? LocalizationHelper.GetStringFormat("TaskQueue.PostAction.UsageDetectionFailed", usage.FailureDetail ?? "unknown error")
-                        : LocalizationHelper.GetStringFormat("TaskQueue.PostAction.SkippedComputerInUse", FormatComputerUsageReason(usage)),
-                    UiLogColor.Warning);
-                if (actions.ExitSelf)
-                {
-                    Bootstrapper.Shutdown();
-                }
-
-                actions.LoadPostActions();
-                return;
+                return false;
             }
+
+            _logger.Warning("Post actions skipped: computer usage check intercepted ({Reason})", usage.DiagnosticReason);
+            AddLog(
+                usage.IsDetectionFailure
+                    ? LocalizationHelper.GetStringFormat("TaskQueue.PostAction.UsageDetectionFailed", usage.FailureDetail ?? "unknown error")
+                    : LocalizationHelper.GetStringFormat("TaskQueue.PostAction.SkippedComputerInUse", FormatComputerUsageReason(usage)),
+                UiLogColor.Warning);
+            return true;
+        }
+
+        void FinishSkippedPostActions()
+        {
+            if (actions.ExitSelf)
+            {
+                Bootstrapper.Shutdown();
+            }
+
+            actions.LoadPostActions();
+        }
+
+        if (hasDisruptiveActions && await ShouldSkipForComputerUsageAsync())
+        {
+            FinishSkippedPostActions();
+            return;
         }
 
         if (actions.BackToAndroidHome)
         {
+            if (await ShouldSkipForComputerUsageAsync())
+            {
+                FinishSkippedPostActions();
+                return;
+            }
+
             Instances.AsstProxy.AsstBackToHome();
             await Task.Delay(1000);
         }
 
         if (exitArknights || exitPCClient)
         {
+            if (await ShouldSkipForComputerUsageAsync())
+            {
+                FinishSkippedPostActions();
+                return;
+            }
+
             var clientType = SettingsViewModel.GameSettings.ClientType;
             if (!Instances.AsstProxy.AsstStartCloseDown(clientType))
             {
@@ -599,6 +624,12 @@ public class TaskQueueViewModel : Screen
 
         if (exitEmulator)
         {
+            if (await ShouldSkipForComputerUsageAsync())
+            {
+                FinishSkippedPostActions();
+                return;
+            }
+
             DoKillEmulator();
             await Task.Delay(1000);
         }
@@ -616,7 +647,11 @@ public class TaskQueueViewModel : Screen
             }
             else
             {
-                await DoLockScreen();
+                if (!await DoLockScreen())
+                {
+                    FinishSkippedPostActions();
+                    return;
+                }
             }
         }
 
@@ -628,7 +663,11 @@ public class TaskQueueViewModel : Screen
             }
             else
             {
-                await DoHibernate();
+                if (!await DoHibernate())
+                {
+                    FinishSkippedPostActions();
+                    return;
+                }
             }
         }
 
@@ -640,7 +679,11 @@ public class TaskQueueViewModel : Screen
             }
             else
             {
-                await DoShutDown();
+                if (!await DoShutDown())
+                {
+                    FinishSkippedPostActions();
+                    return;
+                }
             }
         }
 
@@ -652,7 +695,11 @@ public class TaskQueueViewModel : Screen
             }
             else
             {
-                await DoSleep();
+                if (!await DoSleep())
+                {
+                    FinishSkippedPostActions();
+                    return;
+                }
             }
         }
 
@@ -679,7 +726,8 @@ public class TaskQueueViewModel : Screen
             }
         }
 
-        async Task DoLockScreen()
+        // 每个倒计时结束后、真正改变桌面或电源状态前再次检测，返回 false 表示跳过剩余完成后动作
+        async Task<bool> DoLockScreen()
         {
             await Execute.OnUIThreadAsync(() => Instances.MainWindowManager?.Show());
             if (await TimerCanceledAsync(
@@ -689,7 +737,12 @@ public class TaskQueueViewModel : Screen
                     60,
                     preventSleep: true))
             {
-                return;
+                return true;
+            }
+
+            if (await ShouldSkipForComputerUsageAsync())
+            {
+                return false;
             }
 
             _logger.Information("Lock screen not canceled, proceeding to lock workstation.");
@@ -697,9 +750,11 @@ public class TaskQueueViewModel : Screen
             {
                 AddLog(LocalizationHelper.GetString("TaskQueue.PostAction.LockScreenFailed"), UiLogColor.Error);
             }
+
+            return true;
         }
 
-        async Task DoHibernate()
+        async Task<bool> DoHibernate()
         {
             actions.LoadPostActions();
 
@@ -711,15 +766,26 @@ public class TaskQueueViewModel : Screen
                     60,
                     preventSleep: true))
             {
-                return;
+                return true;
+            }
+
+            if (await ShouldSkipForComputerUsageAsync())
+            {
+                return false;
             }
 
             _logger.Information("Hibernate not canceled, proceeding to hibernate.");
             PowerManagement.Hibernate();
+            return true;
         }
 
-        async Task DoShutDown()
+        async Task<bool> DoShutDown()
         {
+            if (await ShouldSkipForComputerUsageAsync())
+            {
+                return false;
+            }
+
             PowerManagement.Shutdown();
 
             await Execute.OnUIThreadAsync(() => Instances.MainWindowManager?.Show());
@@ -731,14 +797,22 @@ public class TaskQueueViewModel : Screen
                     preventSleep: true))
             {
                 PowerManagement.AbortShutdown();
-                return;
+                return true;
+            }
+
+            if (await ShouldSkipForComputerUsageAsync())
+            {
+                _logger.Warning("Shutdown aborted: computer usage check intercepted while the countdown was active.");
+                PowerManagement.AbortShutdown();
+                return false;
             }
 
             _logger.Information("Shutdown not canceled, proceeding to exit application.");
             Bootstrapper.Shutdown();
+            return true;
         }
 
-        async Task DoSleep()
+        async Task<bool> DoSleep()
         {
             actions.LoadPostActions();
 
@@ -750,11 +824,17 @@ public class TaskQueueViewModel : Screen
                     60,
                     preventSleep: true))
             {
-                return;
+                return true;
+            }
+
+            if (await ShouldSkipForComputerUsageAsync())
+            {
+                return false;
             }
 
             _logger.Information("Sleep not canceled, proceeding to sleep.");
             PowerManagement.Sleep();
+            return true;
         }
     }
 
@@ -1229,9 +1309,22 @@ public class TaskQueueViewModel : Screen
 
     private async Task HandleScheduledStart(int configIndex)
     {
+        if (!IsScheduledTimerEnabled(configIndex))
+        {
+            LogScheduledTimerDisabled(configIndex);
+            return;
+        }
+
         // 使用中或检测失败时整轮跳过：不切配置、不显示主窗、不倒计时、不停止当前任务、不启动本轮任务
         if (await ShouldSkipScheduledStartAsync(configIndex))
         {
+            return;
+        }
+
+        // 使用探测期间用户可能关闭该定时，真正执行前再确认一次
+        if (!IsScheduledTimerEnabled(configIndex))
+        {
+            LogScheduledTimerDisabled(configIndex);
             return;
         }
 
@@ -1267,11 +1360,29 @@ public class TaskQueueViewModel : Screen
                 return;
             }
 
+            if (!IsScheduledTimerEnabled(configIndex))
+            {
+                LogScheduledTimerDisabled(configIndex);
+                return;
+            }
+
             if (!_runningState.GetIdle())
             {
                 _logger.Information("Not idle, Stop and CloseDown");
                 await Stop();
                 SetStopped();
+
+                // Stop() 最多等待 60 秒；等待结束后、关闭游戏或启动新一轮前再确认一次
+                if (await ShouldSkipScheduledStartAsync(configIndex))
+                {
+                    return;
+                }
+
+                if (!IsScheduledTimerEnabled(configIndex))
+                {
+                    LogScheduledTimerDisabled(configIndex);
+                    return;
+                }
             }
 
             var mode = SettingsViewModel.GameSettings.ClientType;
@@ -1286,6 +1397,17 @@ public class TaskQueueViewModel : Screen
         await LinkStart();
 
         AchievementTrackerHelper.Instance.AddProgressToGroup(AchievementIds.ScheduleMasterGroup);
+    }
+
+    private static bool IsScheduledTimerEnabled(int configIndex)
+    {
+        var timerList = SettingsViewModel.TimerSettings.TimerList;
+        return configIndex >= 0 && configIndex < timerList.Count && timerList[configIndex].IsEnabled != false;
+    }
+
+    private static void LogScheduledTimerDisabled(int configIndex)
+    {
+        _logger.Information("Scheduled start skipped: timer is no longer enabled (Timer Index: {ConfigIndex})", configIndex);
     }
 
     private async Task<bool> ShouldSkipScheduledStartAsync(int configIndex)
@@ -1315,11 +1437,11 @@ public class TaskQueueViewModel : Screen
         return decision.Reason switch
         {
             ComputerUsageReason.RecentInput => LocalizationHelper.GetStringFormat(
-                "TaskQueue.ComputerUsage.Reason.RecentInput",
+                "TaskQueue.Schedule.ComputerUsage.Reason.RecentInput",
                 decision.IdleSeconds,
                 decision.ThresholdMinutes),
             ComputerUsageReason.FullscreenApplication => LocalizationHelper.GetStringFormat(
-                "TaskQueue.ComputerUsage.Reason.FullscreenApplication",
+                "TaskQueue.Schedule.ComputerUsage.Reason.FullscreenApplication",
                 decision.FullscreenApplication?.DisplayName ?? string.Empty),
             _ => decision.DiagnosticReason,
         };

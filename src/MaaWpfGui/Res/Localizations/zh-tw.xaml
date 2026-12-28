@@ -2110,8 +2110,6 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">該選項點擊右鍵選取時僅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">該選項點擊右鍵選取時僅跳過一次</system:String>
     <system:String x:Key="TaskQueue.CombatError">戰鬥出錯</system:String>
-    <system:String x:Key="TaskQueue.ComputerUsage.Reason.FullscreenApplication">前景正在執行全螢幕應用程式：{0}</system:String>
-    <system:String x:Key="TaskQueue.ComputerUsage.Reason.RecentInput">最近 {0} 秒內有鍵盤或滑鼠活動，未達到 {1} 分鐘閒置閾值</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTask">確認刪除</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTaskMessage">確定要刪除 {0} 任務 "{1}" 嗎？</system:String>
     <system:String x:Key="TaskQueue.ConfirmExit.Text">確定要關閉程式嗎？</system:String>
@@ -2351,6 +2349,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforePostActions.Tip" xml:space="preserve">開啟後，任務完成準備執行完成後動作前會偵測電腦是否正在使用：若正在使用或偵測失敗，將跳過返回主畫面、退出遊戲、PC 用戶端、退出模擬器、鎖定螢幕、睡眠、休眠、關機等動作，不改變目前電源狀態；僅保留關閉 MAA。&#10;僅勾選關閉 MAA 或未勾選任何上述動作時，不會額外偵測。&#10;鎖定螢幕視為未使用；關閉後恢復原有完成後動作邏輯，不再檢查電腦是否正在使用。</system:String>
     <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart">定時啟動前檢查電腦是否正在使用</system:String>
     <system:String x:Key="TaskQueue.Schedule.CheckComputerUsageBeforeScheduledStart.Tip" xml:space="preserve">開啟後，定時啟動前會偵測電腦是否正在使用：最近有鍵盤或滑鼠活動（未達到閒置判定閾值），或前景正在執行非 MAA、非模擬器的全螢幕應用程式時，將整輪跳過定時啟動，不顯示視窗、不停止目前任務、不啟動本輪任務。&#10;強制定時啟動倒數結束後也會再次偵測；鎖定螢幕視為未使用，偵測失敗時按使用中處理。&#10;關閉後，定時啟動不再檢查電腦是否正在使用；完成後動作仍由各自的開關決定是否檢查。</system:String>
+    <system:String x:Key="TaskQueue.Schedule.ComputerUsage.Reason.FullscreenApplication">前景正在執行全螢幕應用程式：{0}</system:String>
+    <system:String x:Key="TaskQueue.Schedule.ComputerUsage.Reason.RecentInput">最近 {0} 秒內有鍵盤或滑鼠活動，未達到 {1} 分鐘閒置閾值</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart">強制定時啟動</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart.Tip">停止目前任務，重新啟動遊戲並開始新任務</system:String>
     <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes">閒置判定閾值（分鐘）</system:String>
