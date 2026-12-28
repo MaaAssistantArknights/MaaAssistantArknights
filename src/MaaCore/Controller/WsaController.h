@@ -12,13 +12,14 @@ namespace asst
 {
 // WSA 专用控制器：
 // - 截图由基类 AdbController 的 WsaExtras（WGC FramePool 按窗口抓帧）提供，延迟 2~8ms 且无黑边。
-// - 触控后端优先尝试 MaaTouch（启动时按当前 Task 的 displayId 传参），坐标统一先换算成 Task 所在
-//   Display 的绝对像素：
+// - 触控后端优先尝试独立的 MaaTouch-WSA-extra（resource/minitouch/maatouch-wsa-extra/minitouch，来自独立仓库
+//   MaaAssistantArknights/MaaTouch-WSA-extra，与常规模拟器共用的原版 maatouch 完全隔离），启动时按当前 Task 的
+//   displayId 传参，坐标统一先换算成 Task 所在 Display 的绝对像素：
 //   1) Display #0 上 MaaTouch 可直接注入 Android InputDispatcher，不触碰 Windows 窗口焦点；若失败则
 //      自动回退一次旧 minitouch。
-//   2) Display #N（N > 0）上要求 MaaTouch 启动回显包含 "inject display id N" 才会启用；当前内置原版
-//      MaaTouch 不支持 displayId 扩展时会自动回收进程并降级至 adb shell input -d N，绝不回退到绑定主屏
-//      的 minitouch 或不带 -d 的 adb input（避免把事件静默灌到主屏）。
+//   2) Display #N（N > 0）上要求 MaaTouch 启动回显包含 "inject display id N" 才会启用；若独立二进制缺失并
+//      回退到原版 MaaTouch 时，会自动回收进程并降级至 adb shell input -d N，绝不回退到绑定主屏的 minitouch
+//      或不带 -d 的 adb input（避免把事件静默灌到主屏）。
 // - 兜底顺序：MaaTouch → (仅 Display #0) minitouch → Win32 后台消息（单指）→ adb shell input -d N。
 class WsaController : public MinitouchController
 {
@@ -71,6 +72,9 @@ protected:
     virtual bool on_screencap_size_changed(int width, int height) override;
 
     virtual void on_display_rotated() override;
+
+    // WSA 专用 MaaTouch 扩展包目录（独立于原版 resource/minitouch/maatouch/minitouch，不影响其他连接配置）
+    virtual std::string_view maatouch_program_dir() const noexcept override { return "maatouch-wsa-extra"; }
 
     // MaaTouch 启动参数：Task 在 Display #N 时追加 displayId（原版忽略该参数，支持 displayId 扩展的版本据此派发到副屏）
     virtual std::string touch_backend_args() const override;

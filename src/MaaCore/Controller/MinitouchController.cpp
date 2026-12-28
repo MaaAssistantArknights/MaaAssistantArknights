@@ -1,5 +1,6 @@
 #include "MinitouchController.h"
 
+#include <filesystem>
 #include <future>
 
 #include "Common/AsstTypes.h"
@@ -456,23 +457,34 @@ bool asst::MinitouchController::install_maatouch_binary()
         return true;
     }
 
+    using namespace asst::utils::path_literals;
+    std::string_view maatouch_dir = maatouch_program_dir();
+    if (maatouch_dir != "maatouch") {
+        const auto custom_path = ResDir.get() / "minitouch"_p / maatouch_dir / "minitouch"_p;
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(custom_path, ec)) {
+            LogWarn << __FUNCTION__ << "custom maatouch binary missing, fallback to default maatouch"
+                    << VAR(maatouch_dir) << VAR(utils::path_to_utf8_string(custom_path));
+            maatouch_dir = "maatouch";
+        }
+    }
+
     const auto& adb_cfg = m_conn_ctx.adb_cfg;
     auto rep = [&](const std::string& cfg_cmd, const std::string& working_file) -> std::string {
-        using namespace asst::utils::path_literals;
         return utils::string_replace_all(
             m_conn_ctx.replace_cmd(cfg_cmd),
             {
                 { "[minitouchLocalPath]",
-                  utils::path_to_utf8_string(ResDir.get() / "minitouch"_p / "maatouch"_p / "minitouch"_p) },
+                  utils::path_to_utf8_string(ResDir.get() / "minitouch"_p / maatouch_dir / "minitouch"_p) },
                 { "[minitouchWorkingFile]", working_file },
             });
     };
 
-    const std::string maatouch_file = m_uuid + "-ma";
+    const std::string maatouch_file = maatouch_dir == "maatouch" ? (m_uuid + "-ma") : (m_uuid + "-ma-wsa");
     bool ok = call_command(rep(adb_cfg.push_minitouch, maatouch_file)).has_value();
     ok = call_command(rep(adb_cfg.chmod_minitouch, maatouch_file)).has_value() && ok;
     if (!ok) {
-        LogError << __FUNCTION__ << "install maatouch failed" << VAR(m_uuid);
+        LogError << __FUNCTION__ << "install maatouch failed" << VAR(m_uuid) << VAR(maatouch_dir);
         return false;
     }
 
@@ -480,7 +492,7 @@ bool asst::MinitouchController::install_maatouch_binary()
     m_adb.call_maatouch = rep(adb_cfg.call_maatouch, maatouch_file);
     m_maatouch_bin_installed = true;
     m_minitouch_installed = true;
-    LogInfo << __FUNCTION__ << "maatouch installed" << VAR(maatouch_file);
+    LogInfo << __FUNCTION__ << "maatouch installed" << VAR(maatouch_dir) << VAR(maatouch_file);
     return true;
 }
 

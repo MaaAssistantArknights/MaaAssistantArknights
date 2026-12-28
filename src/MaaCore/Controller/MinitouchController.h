@@ -4,6 +4,7 @@
 
 #include "Config/GeneralConfig.h"
 
+#include <string_view>
 #include <thread>
 
 namespace asst
@@ -59,6 +60,10 @@ protected:
     bool install_touch_backend();
     bool install_minitouch_binary();
     bool install_maatouch_binary();
+
+    // 本地 MaaTouch 资源子目录名（位于 resource/minitouch/<dir>/minitouch），子类可覆盖。
+    // 默认 "maatouch" 保持原版 MaaTouch 不受影响；WsaController 覆盖为独立的 "maatouch-wsa-extra"。
+    virtual std::string_view maatouch_program_dir() const noexcept { return "maatouch"; }
 
     // 触控后端（minitouch / MaaTouch）启动时追加的命令行参数，子类可覆盖（如 WSA 追加 displayId）。
     virtual std::string touch_backend_args() const { return {}; }
