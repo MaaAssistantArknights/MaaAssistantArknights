@@ -541,7 +541,7 @@ public class TaskQueueViewModel : Screen
         // 退出类选项的 getter 按当前连接方式过滤，在任何 await 之前取值，避免等待期间切换连接配置后关错客户端或模拟器
         var exitArknights = actions.ExitArknights;
         var exitPCClient = actions.ExitPCClient;
-        var exitEmulator = actions.ExitEmulator;
+        var emulatorToClose = actions.ExitEmulator ? new EmulatorHelper() : null;
 
         if (actions.SkipOnError && hasErrorTask)
         {
@@ -570,10 +570,10 @@ public class TaskQueueViewModel : Screen
             await Task.Delay(1000);
         }
 
-        if (exitEmulator)
+        if (emulatorToClose != null)
         {
             // 查询实例和等待模拟器退出都可能阻塞，放到后台执行后再继续其他完成动作。
-            if (!await Task.Run(EmulatorHelper.KillEmulatorModeSwitcher))
+            if (!await Task.Run(emulatorToClose.KillEmulatorModeSwitcher))
             {
                 AddLog(LocalizationHelper.GetString("TaskQueue.PostAction.ExitEmulatorFailed"), UiLogColor.Error);
             }

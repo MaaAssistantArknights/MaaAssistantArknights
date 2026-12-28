@@ -79,14 +79,14 @@ public class StartSettingsUserControlModel : PropertyChangedBase
         ConnectSettings.PropertyChanged += (_, e) => {
             if (e.PropertyName is nameof(ConnectSettings.ConnectConfig) or nameof(ConnectSettings.ConnectAddress))
             {
-                RefreshModAvd();
+                Execute.OnUIThread(RefreshModAvd);
             }
         };
-        ConnectSettings.ModAvd.PropertyChanged += (_, _) => RefreshModAvd();
+        ConnectSettings.ModAvd.PropertyChanged += (_, _) => Execute.OnUIThread(RefreshModAvd);
         SettingsViewModel.GameSettings.PropertyChanged += (_, e) => {
             if (e.PropertyName == nameof(GameSettingsUserControlModel.ClientType))
             {
-                RefreshModAvd();
+                Execute.OnUIThread(RefreshModAvd);
             }
         };
         RefreshModAvd();
@@ -137,6 +137,11 @@ public class StartSettingsUserControlModel : PropertyChangedBase
     }
 
     /// <summary>
+    /// Gets a value indicating whether the automatic instance lookup has finished.
+    /// </summary>
+    public bool CanSetModAvdIndex { get; private set => SetAndNotify(ref field, value); } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether to specify the ModAVD instance index manually.
     /// </summary>
     public bool ModAvdManualSetIndex
@@ -176,9 +181,10 @@ public class StartSettingsUserControlModel : PropertyChangedBase
 
     private (int? Index, string Command) BuildModAvdCommand(string cli)
     {
-        var index = ModAvdConnection.ResolveIndex(cli, ConnectSettings.ConnectAddress, ModAvdIndexOverride);
         var client = SettingsViewModel.GameSettings.ClientType.ToCustomString();
-        return (index, index.HasValue ? ModAvdConnection.GetStartCommand(index.Value, _modAvdHeadless, client) : string.Empty);
+        var headless = _modAvdHeadless;
+        var index = ModAvdConnection.ResolveIndex(cli, ConnectSettings.ConnectAddress, ModAvdIndexOverride);
+        return (index, index.HasValue ? ModAvdConnection.GetStartCommand(index.Value, headless, client) : string.Empty);
     }
 
     // The generated preview is separate from persisted user overrides.
@@ -190,12 +196,15 @@ public class StartSettingsUserControlModel : PropertyChangedBase
         NotifyOfPropertyChange(nameof(IsModAvd));
         NotifyOfPropertyChange(nameof(EmulatorPath));
         NotifyOfPropertyChange(nameof(EmulatorAddCommand));
-        if (!AutoModAvdCommand || !File.Exists(ModAvdCli))
+        var cli = ModAvdCli;
+        if (!AutoModAvdCommand || !File.Exists(cli))
         {
+            CanSetModAvdIndex = true;
             return;
         }
 
-        var cli = ModAvdCli;
+        // 自动匹配完成后再允许切换到手动填写，避免沿用上次保存的实例编号。
+        CanSetModAvdIndex = ModAvdManualSetIndex;
         var (index, command) = await Task.Run(() => BuildModAvdCommand(cli));
 
         // 查询期间可能切换了连接地址或客户端，只显示最后一次请求的结果。
@@ -203,6 +212,7 @@ public class StartSettingsUserControlModel : PropertyChangedBase
         {
             _detectedModAvdIndex = index;
             _modAvdPreview = command;
+            CanSetModAvdIndex = true;
             NotifyOfPropertyChange(nameof(EmulatorAddCommand));
         }
     }

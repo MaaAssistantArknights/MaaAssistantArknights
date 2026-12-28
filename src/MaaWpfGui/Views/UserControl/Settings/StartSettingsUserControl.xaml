@@ -154,7 +154,8 @@
                         Margin="5"
                         HorizontalAlignment="Left"
                         Content="{DynamicResource Settings.Startup.ModAVD.ManualSetIndex}"
-                        IsChecked="{Binding ModAvdManualSetIndex}" />
+                        IsChecked="{Binding ModAvdManualSetIndex}"
+                        IsEnabled="{Binding CanSetModAvdIndex}" />
                     <hc:TextBox
                         Width="150"
                         Height="30"
