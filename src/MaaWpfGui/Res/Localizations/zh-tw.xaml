@@ -2110,6 +2110,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">該選項點擊右鍵選取時僅生效一次</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">該選項點擊右鍵選取時僅跳過一次</system:String>
     <system:String x:Key="TaskQueue.CombatError">戰鬥出錯</system:String>
+    <system:String x:Key="TaskQueue.ComputerUsage.Reason.FullscreenApplication">前景正在執行全螢幕應用程式：{0}</system:String>
+    <system:String x:Key="TaskQueue.ComputerUsage.Reason.RecentInput">最近 {0} 秒內有鍵盤或滑鼠活動，未達到 {1} 分鐘閒置閾值</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTask">確認刪除</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTaskMessage">確定要刪除 {0} 任務 "{1}" 嗎？</system:String>
     <system:String x:Key="TaskQueue.ConfirmExit.Text">確定要關閉程式嗎？</system:String>
@@ -2327,9 +2329,11 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.PostAction.Shutdown">關機</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkipOnError">任務出錯時跳過</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkipOnError.Tip">勾選後，若任務清單中有一個或多個任務出錯，將跳過以上全部動作。</system:String>
+    <system:String x:Key="TaskQueue.PostAction.SkippedComputerInUse">已跳過完成後動作：偵測到電腦正在使用（{0}），未執行退出模擬器/遊戲、鎖定或電源操作。</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkippedDueToError">任務出錯，已跳過完成後動作</system:String>
     <system:String x:Key="TaskQueue.PostAction.Sleep">睡眠</system:String>
     <system:String x:Key="TaskQueue.PostAction.Sleep.Prompt">已執行完畢，即將睡眠</system:String>
+    <system:String x:Key="TaskQueue.PostAction.UsageDetectionFailed">已跳過完成後動作：電腦使用狀態偵測失敗，已按使用中處理（{0}），未執行退出模擬器/遊戲、鎖定或電源操作。</system:String>
     <system:String x:Key="TaskQueue.Rename">重新命名</system:String>
     <system:String x:Key="TaskQueue.RenameTask">重新命名任務</system:String>
     <system:String x:Key="TaskQueue.RenameTaskPrompt">請輸入新的任務名稱：</system:String>
@@ -2345,20 +2349,26 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Running">正在執行中……</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart">強制定時啟動</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart.Tip">停止目前任務，重新啟動遊戲並開始新任務</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes">閒置判定閾值（分鐘）</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes.Tip" xml:space="preserve">最近一次鍵盤或滑鼠操作後，需經過該時長才視為閒置；可設定 1 至 60 分鐘。&#10;鎖定螢幕狀態視為未使用。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Content">定時 {0} 預計於 {1}（{2} 分鐘後）開始執行，請留意遊戲登入狀態。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Title">定時任務即將執行</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotificationMinutes">提前時間（分鐘）</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart">定時執行前傳送系統通知</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart.Tip" xml:space="preserve">依提前時間傳送系統通知。&#10;外部推播可在 ｢{key=Settings.Title} - {key=Settings.Notification.Title} - {key=ExternalNotification.Title}｣ 中單獨開啟，兩者共用提前時間。</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifySharedTime.Tip">外部推播與系統通知共用此提前時間。</system:String>
+    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle">僅在電腦閒置時執行</system:String>
+    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle.Tip" xml:space="preserve">開啟後，定時啟動前會偵測電腦是否正在使用：最近有鍵盤或滑鼠活動（未達到下方的閒置判定閾值），或前景正在執行非 MAA、非模擬器的全螢幕應用程式時，將整輪跳過定時啟動，不顯示視窗、不停止目前任務、不啟動本輪任務。&#10;任務完成後若電腦正在使用，也會跳過返回主畫面、關閉模擬器/遊戲、鎖定螢幕、睡眠、休眠、關機等動作，僅保留關閉 MAA。&#10;鎖定螢幕狀態視為未使用；偵測失敗時按使用中處理。&#10;關閉後恢復原有行為。</system:String>
     <system:String x:Key="TaskQueue.Schedule.ReminderIntervalMinutes">通知間隔時間（分鐘）</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp">定時啟動前嘗試喚醒電腦並啟動 MAA</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp.Tip" xml:space="preserve">該功能透過在 Windows 工作排程器中註冊排程工作實現，在每個啟用的定時項前 5 分鐘嘗試喚醒電腦並啟動 MAA，由定時啟動邏輯接管。&#10;喚醒啟動時將跳過 ｢{key=Settings.Startup.Title}｣ 中的啟動自動執行項（如{key=Settings.Startup.RunTaskAfterLaunch}、{key=Settings.Startup.OpenEmulatorAfterLaunch}）。&#10;MAA 退出後排程工作仍會保留，關閉本開關時刪除。&#10;任務開始後的長時間執行不再由本功能保持喚醒，若任務耗時較長，建議在 ｢{key=Settings.Game.Title}｣ 中開啟 ｢{key=Settings.Game.BlockSleep}｣，避免任務執行期間系統睡眠。&#10;休眠狀態的定時喚醒依賴裝置韌體支援，部分裝置僅支援從睡眠喚醒。</system:String>
     <system:String x:Key="TaskQueue.Schedule.ShowWindowBeforeForceScheduledStart">強制定時啟動前顯示視窗</system:String>
     <system:String x:Key="TaskQueue.Schedule.ShowWindowBeforeForceScheduledStart.Tip">定時啟動前顯示主視窗，避免最小化時看不到倒數</system:String>
+    <system:String x:Key="TaskQueue.Schedule.SkippedComputerInUse">定時啟動已跳過：偵測到電腦正在使用（{0}）。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Timer">定時</system:String>
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig">自訂設定檔選擇</system:String>
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">定時啟動前兩分鐘重新啟動 MAA 並切換設定檔</system:String>
+    <system:String x:Key="TaskQueue.Schedule.UsageDetectionFailed">定時啟動已跳過：電腦使用狀態偵測失敗，已按使用中處理（{0}）。</system:String>
     <system:String x:Key="TaskQueue.SelectAll">全選</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
     <system:String x:Key="TaskQueue.Stage.AP">紅票</system:String>

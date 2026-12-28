@@ -2111,6 +2111,8 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">이 옵션은 우클릭 시 한 번만 적용됩니다</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">이 옵션은 우클릭 시 한 번만 건너뜁니다</system:String>
     <system:String x:Key="TaskQueue.CombatError">작전 오류</system:String>
+    <system:String x:Key="TaskQueue.ComputerUsage.Reason.FullscreenApplication">포그라운드에서 전체 화면 앱이 실행 중입니다: {0}</system:String>
+    <system:String x:Key="TaskQueue.ComputerUsage.Reason.RecentInput">최근 {0}초 이내에 키보드 또는 마우스 활동이 있어 유휴 임계값 {1}분에 도달하지 않았습니다</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTask">삭제 확인</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTaskMessage">정말로 {0} 번째 작업 "{1}"을 삭제하시겠습니까?</system:String>
     <system:String x:Key="TaskQueue.ConfirmExit.Text">정말로 종료하시겠습니까?</system:String>
@@ -2328,9 +2330,11 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.PostAction.Shutdown">시스템 종료</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkipOnError">작업 실패 시 건너뛰기</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkipOnError.Tip">선택하면 작업 목록의 작업이 하나 이상 실패한 경우 위의 모든 동작을 건너뜁니다.</system:String>
+    <system:String x:Key="TaskQueue.PostAction.SkippedComputerInUse">완료 후 작업을 건너뛰었습니다: 컴퓨터가 사용 중입니다({0}). 에뮬레이터/게임 종료, 잠금 및 전원 작업을 실행하지 않았습니다.</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkippedDueToError">작업이 실패하여 후속 작업이 건너뛰어졌습니다.</system:String>
     <system:String x:Key="TaskQueue.PostAction.Sleep">절전 모드</system:String>
     <system:String x:Key="TaskQueue.PostAction.Sleep.Prompt">작업이 완료되었으며, 곧 절전 모드로 전환됩니다</system:String>
+    <system:String x:Key="TaskQueue.PostAction.UsageDetectionFailed">완료 후 작업을 건너뛰었습니다: 컴퓨터 사용 상태 감지에 실패하여 사용 중으로 처리합니다({0}). 에뮬레이터/게임 종료, 잠금 및 전원 작업을 실행하지 않았습니다.</system:String>
     <system:String x:Key="TaskQueue.Rename">이름 변경</system:String>
     <system:String x:Key="TaskQueue.RenameTask">작업 이름 변경</system:String>
     <system:String x:Key="TaskQueue.RenameTaskPrompt">새 작업 이름을 입력하세요:</system:String>
@@ -2346,20 +2350,26 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Running">실행 중……</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart">강제 예약 시작</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart.Tip">현재 작업을 중단하고, 게임을 재실행하여 새 작업을 시작합니다</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes">유휴 판정 임계값(분)</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes.Tip" xml:space="preserve">마지막 키보드 또는 마우스 활동 후 이 시간이 지나야 유휴 상태로 간주합니다. 1~60분 범위로 설정할 수 있습니다.&#10;잠긴 화면은 사용하지 않는 것으로 처리합니다.</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Content">예약 {0}은(는) {1}({2}분 후)에 시작될 예정입니다. 게임 로그인 상태에 주의해 주세요.</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Title">예약 작업이 곧 시작됩니다</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotificationMinutes">사전 알림 시간(분)</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart">예약 실행 전 시스템 알림 전송</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart.Tip" xml:space="preserve">설정된 사전 알림 시간에 시스템 알림을 보냅니다.&#10;외부 알림은 ｢{key=Settings.Title} - {key=Settings.Notification.Title} - {key=ExternalNotification.Title}｣에서 별도로 활성화할 수 있으며 사전 알림 시간을 공유합니다.</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifySharedTime.Tip">외부 알림은 이 사전 알림 시간을 공유합니다.</system:String>
+    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle">컴퓨터가 유휴 상태일 때만 실행</system:String>
+    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle.Tip" xml:space="preserve">활성화하면 예약 시작 전에 컴퓨터가 사용 중인지 확인합니다: 유휴 임계값에 도달하기 전에 키보드 또는 마우스 활동이 있었거나 MAA 및 에뮬레이터가 아닌 전체 화면 앱이 포그라운드에서 실행 중이면 창 표시, 현재 작업 중지, 이번 작업 시작을 수행하지 않고 이번 예약 시작을 통째로 건너뜁니다.&#10;작업 완료 후 컴퓨터가 사용 중이면 홈 화면으로 이동, 에뮬레이터/게임 종료, 화면 잠금, 절전 모드, 최대 절전 모드, 시스템 종료 등 컴퓨터 상태를 변경하는 작업도 건너뛰고 MAA 종료만 유지합니다.&#10;화면이 잠긴 상태는 사용하지 않는 것으로, 감지 실패는 사용 중으로 처리합니다.&#10;끄면 기존 동작으로 돌아갑니다.</system:String>
     <system:String x:Key="TaskQueue.Schedule.ReminderIntervalMinutes">알림 간격 (분)</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp">예약 시작 전 컴퓨터를 깨우고 MAA 실행 시도</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp.Tip" xml:space="preserve">이 기능은 Windows 작업 스케줄러에 예약된 작업을 등록하여, 활성화된 각 타이머 5분 전에 컴퓨터를 깨우고 MAA 실행을 시도합니다. 이후 앱 내 예약 시작 로직이 이어받습니다.&#10;절전 모드 해제로 실행될 때는 ｢{key=Settings.Startup.Title}｣의 자동 실행 항목({key=Settings.Startup.RunTaskAfterLaunch}, {key=Settings.Startup.OpenEmulatorAfterLaunch} 등)을 건너뜁니다.&#10;MAA 종료 후에도 예약된 작업은 유지되며, 이 스위치를 끄면 삭제됩니다.&#10;작업 시작 후의 장시간 실행은 이 기능이 유지하지 않으므로, 오래 걸리는 작업은 작업 실행 중 시스템이 절전 모드에 들어가지 않도록 ｢{key=Settings.Game.Title}｣ 에서 ｢{key=Settings.Game.BlockSleep}｣ 를 활성화하는 것이 좋습니다.&#10;최대 절전 모드에서의 해제는 장치 펌웨어 지원에 따라 다르며, 일부 장치는 절전 모드에서만 해제를 지원합니다.</system:String>
     <system:String x:Key="TaskQueue.Schedule.ShowWindowBeforeForceScheduledStart">{key=TaskQueue.Schedule.ForceScheduledStart} 전 창 표시</system:String>
     <system:String x:Key="TaskQueue.Schedule.ShowWindowBeforeForceScheduledStart.Tip">예약 시작 전에 메인 창을 표시하여 최소화 시 카운트다운을 확인할 수 없는 문제를 방지합니다</system:String>
+    <system:String x:Key="TaskQueue.Schedule.SkippedComputerInUse">예약 시작을 건너뛰었습니다: 컴퓨터가 사용 중입니다({0}).</system:String>
     <system:String x:Key="TaskQueue.Schedule.Timer">타이머</system:String>
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig">커스텀 구성 옵션</system:String>
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">예약 시작 2분 전에 MAA를 재실행하고 설정을 전환합니다</system:String>
+    <system:String x:Key="TaskQueue.Schedule.UsageDetectionFailed">예약 시작을 건너뛰었습니다: 컴퓨터 사용 상태 감지에 실패하여 사용 중으로 처리합니다({0}).</system:String>
     <system:String x:Key="TaskQueue.SelectAll">모두 선택</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
     <system:String x:Key="TaskQueue.Stage.AP">AP (구매증명서)</system:String>

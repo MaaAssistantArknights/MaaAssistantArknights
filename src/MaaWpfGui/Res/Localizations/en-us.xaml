@@ -2110,6 +2110,8 @@ Are you sure you want to disable the update progress window?</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">This option only takes effect once when right-clicked</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">This option only skips once when right-clicked</system:String>
     <system:String x:Key="TaskQueue.CombatError">Combat error</system:String>
+    <system:String x:Key="TaskQueue.ComputerUsage.Reason.FullscreenApplication">foreground fullscreen application is running: {0}</system:String>
+    <system:String x:Key="TaskQueue.ComputerUsage.Reason.RecentInput">keyboard or mouse activity within the last {0}s; idle threshold is {1} min</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTask">Confirm Delete</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTaskMessage">Are you sure you want to delete {0} task "{1}"?</system:String>
     <system:String x:Key="TaskQueue.ConfirmExit.Text">Are you sure want to exit?</system:String>
@@ -2327,9 +2329,11 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.PostAction.Shutdown">Shutdown</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkipOnError">Skip if any task failed</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkipOnError.Tip">When checked, all actions above will be skipped if one or more tasks in the task list failed.</system:String>
+    <system:String x:Key="TaskQueue.PostAction.SkippedComputerInUse">Post actions skipped: the computer is in use ({0}); emulator/game exit, lock, and power actions were not performed.</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkippedDueToError">Post actions skipped, due to error tasks</system:String>
     <system:String x:Key="TaskQueue.PostAction.Sleep">Sleep</system:String>
     <system:String x:Key="TaskQueue.PostAction.Sleep.Prompt">Completed, about to sleep</system:String>
+    <system:String x:Key="TaskQueue.PostAction.UsageDetectionFailed">Post actions skipped: computer usage detection failed, treated as in use ({0}); emulator/game exit, lock, and power actions were not performed.</system:String>
     <system:String x:Key="TaskQueue.Rename">Rename</system:String>
     <system:String x:Key="TaskQueue.RenameTask">Rename Task</system:String>
     <system:String x:Key="TaskQueue.RenameTaskPrompt">Please enter a new task name:</system:String>
@@ -2345,20 +2349,26 @@ Right-clicking other options will check/uncheck this option simultaneously</syst
     <system:String x:Key="TaskQueue.Running">Running……</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart">Force scheduled start</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart.Tip">Stop current task, restart game and start new tasks</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes">Idle Threshold (Minutes)</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes.Tip" xml:space="preserve">The computer is considered idle only after this many minutes have passed since the last keyboard or mouse activity; can be set from 1 to 60 minutes.&#10;A locked screen is treated as not in use.</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Content">Timer {0} is scheduled to start at {1} (in {2} minutes). Please be aware that this may affect your game login.</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Title">Scheduled task starting soon</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotificationMinutes">Advance notice (minutes)</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart">Send system notification before scheduled start</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart.Tip" xml:space="preserve">Send a system notification at the configured advance notice time.&#10;External notifications can be enabled separately in ｢{key=Settings.Title} - {key=Settings.Notification.Title} - {key=ExternalNotification.Title}｣ and use the same advance notice time.</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifySharedTime.Tip">External notifications share this advance notice time.</system:String>
+    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle">Only Run When the Computer Is Idle</system:String>
+    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle.Tip" xml:space="preserve">When enabled, the computer is checked for use before each scheduled start: if keyboard or mouse activity occurred within the idle threshold, or a fullscreen application other than MAA or an emulator is in the foreground, the whole scheduled start is skipped without showing the window, stopping the current task, or starting this round's task.&#10;If the computer is in use after tasks finish, actions that would change the computer state are also skipped: returning to the home screen, exiting the emulator/game, locking the screen, sleeping, hibernating, and shutting down; only exiting MAA is kept.&#10;A locked screen is treated as not in use; a detection failure is treated as in use.&#10;Turn this off to restore the previous behavior.</system:String>
     <system:String x:Key="TaskQueue.Schedule.ReminderIntervalMinutes">Reminder interval (minutes)</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp">Try to wake the computer and launch MAA before scheduled starts</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp.Tip" xml:space="preserve">This feature registers scheduled tasks in Windows Task Scheduler to try to wake the computer and launch MAA 5 minutes before each enabled timer, after which the in-app scheduled start logic takes over.&#10;Auto-run items in ｢{key=Settings.Startup.Title}｣ (e.g. {key=Settings.Startup.RunTaskAfterLaunch}, {key=Settings.Startup.OpenEmulatorAfterLaunch}) are skipped when launched by wake-up.&#10;The scheduled tasks remain after MAA exits and are removed when this switch is turned off.&#10;The keep-awake window only covers the wait before the task starts; for long-running tasks, enable ｢{key=Settings.Game.BlockSleep}｣ in ｢{key=Settings.Game.Title}｣ to prevent the system from sleeping during execution.&#10;Waking from hibernate depends on device firmware support; some devices only support waking from sleep.</system:String>
     <system:String x:Key="TaskQueue.Schedule.ShowWindowBeforeForceScheduledStart">Show window before force scheduled start</system:String>
     <system:String x:Key="TaskQueue.Schedule.ShowWindowBeforeForceScheduledStart.Tip">Show the main window before the scheduled start so the countdown isn't missed while minimized</system:String>
+    <system:String x:Key="TaskQueue.Schedule.SkippedComputerInUse">Scheduled start skipped: the computer is in use ({0}).</system:String>
     <system:String x:Key="TaskQueue.Schedule.Timer">Timer</system:String>
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig">Custom config</system:String>
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">Restart MAA and switch the configuration two minutes before the scheduled start</system:String>
+    <system:String x:Key="TaskQueue.Schedule.UsageDetectionFailed">Scheduled start skipped: computer usage detection failed, treated as in use ({0}).</system:String>
     <system:String x:Key="TaskQueue.SelectAll">Select All</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
     <system:String x:Key="TaskQueue.Stage.AP">AP</system:String>

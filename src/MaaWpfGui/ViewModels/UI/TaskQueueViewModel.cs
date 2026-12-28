@@ -40,6 +40,7 @@ using MaaWpfGui.Models;
 using MaaWpfGui.Services.Notification;
 using MaaWpfGui.States;
 using MaaWpfGui.Utilities;
+using MaaWpfGui.Utilities.ComputerUsage;
 using MaaWpfGui.Utilities.ValueType;
 using MaaWpfGui.ViewModels.Items;
 using MaaWpfGui.ViewModels.UserControl.Settings;
@@ -551,6 +552,32 @@ public class TaskQueueViewModel : Screen
             // 仍需还原 ｢仅当次｣ 的临时勾选，保持与正常路径一致
             actions.LoadPostActions();
             return;
+        }
+
+        // 电脑正在使用或检测失败时，只允许退出 MAA 自身，其余会改变模拟器、游戏、桌面或电源状态的动作全部跳过
+        bool hasDisruptiveActions = actions.BackToAndroidHome || exitArknights || exitPCClient || exitEmulator
+            || actions.LockScreen || actions.Hibernate || actions.Shutdown || actions.Sleep;
+        if (hasDisruptiveActions)
+        {
+            ComputerUsageDecision usage = await ComputerUsageDetector.Instance.CheckAsync(
+                SettingsViewModel.TimerSettings.OnlyRunWhenIdle,
+                SettingsViewModel.TimerSettings.IdleThresholdMinutes);
+            if (usage.ShouldIntercept)
+            {
+                _logger.Warning("Post actions skipped: computer usage check intercepted ({Reason})", usage.DiagnosticReason);
+                AddLog(
+                    usage.IsDetectionFailure
+                        ? LocalizationHelper.GetStringFormat("TaskQueue.PostAction.UsageDetectionFailed", usage.FailureDetail ?? "unknown error")
+                        : LocalizationHelper.GetStringFormat("TaskQueue.PostAction.SkippedComputerInUse", FormatComputerUsageReason(usage)),
+                    UiLogColor.Warning);
+                if (actions.ExitSelf)
+                {
+                    Bootstrapper.Shutdown();
+                }
+
+                actions.LoadPostActions();
+                return;
+            }
         }
 
         if (actions.BackToAndroidHome)
@@ -1202,6 +1229,12 @@ public class TaskQueueViewModel : Screen
 
     private async Task HandleScheduledStart(int configIndex)
     {
+        // 使用中或检测失败时整轮跳过：不切配置、不显示主窗、不倒计时、不停止当前任务、不启动本轮任务
+        if (await ShouldSkipScheduledStartAsync(configIndex))
+        {
+            return;
+        }
+
         if (SettingsViewModel.TimerSettings.ForceScheduledStart)
         {
             if (SettingsViewModel.TimerSettings.CustomConfig &&
@@ -1228,6 +1261,12 @@ public class TaskQueueViewModel : Screen
                 return;
             }
 
+            // 倒计时期间用户可能开始使用电脑，真正停止当前任务或启动前再确认一次
+            if (await ShouldSkipScheduledStartAsync(configIndex))
+            {
+                return;
+            }
+
             if (!_runningState.GetIdle())
             {
                 _logger.Information("Not idle, Stop and CloseDown");
@@ -1247,6 +1286,43 @@ public class TaskQueueViewModel : Screen
         await LinkStart();
 
         AchievementTrackerHelper.Instance.AddProgressToGroup(AchievementIds.ScheduleMasterGroup);
+    }
+
+    private async Task<bool> ShouldSkipScheduledStartAsync(int configIndex)
+    {
+        ComputerUsageDecision usage = await ComputerUsageDetector.Instance.CheckAsync(
+            SettingsViewModel.TimerSettings.OnlyRunWhenIdle,
+            SettingsViewModel.TimerSettings.IdleThresholdMinutes);
+        if (!usage.ShouldIntercept)
+        {
+            return false;
+        }
+
+        _logger.Warning(
+            "Scheduled start skipped: computer usage check intercepted (Timer Index: {ConfigIndex}, {Reason})",
+            configIndex,
+            usage.DiagnosticReason);
+        AddLog(
+            usage.IsDetectionFailure
+                ? LocalizationHelper.GetStringFormat("TaskQueue.Schedule.UsageDetectionFailed", usage.FailureDetail ?? "unknown error")
+                : LocalizationHelper.GetStringFormat("TaskQueue.Schedule.SkippedComputerInUse", FormatComputerUsageReason(usage)),
+            UiLogColor.Warning);
+        return true;
+    }
+
+    private static string FormatComputerUsageReason(ComputerUsageDecision decision)
+    {
+        return decision.Reason switch
+        {
+            ComputerUsageReason.RecentInput => LocalizationHelper.GetStringFormat(
+                "TaskQueue.ComputerUsage.Reason.RecentInput",
+                decision.IdleSeconds,
+                decision.ThresholdMinutes),
+            ComputerUsageReason.FullscreenApplication => LocalizationHelper.GetStringFormat(
+                "TaskQueue.ComputerUsage.Reason.FullscreenApplication",
+                decision.FullscreenApplication?.DisplayName ?? string.Empty),
+            _ => decision.DiagnosticReason,
+        };
     }
 
     /// <summary>

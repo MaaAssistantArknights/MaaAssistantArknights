@@ -33,6 +33,7 @@
                 <RowDefinition />
                 <RowDefinition />
                 <RowDefinition />
+                <RowDefinition />
             </Grid.RowDefinitions>
             <StackPanel
                 Margin="10,5"
@@ -96,6 +97,33 @@
 
             <StackPanel
                 Grid.Row="3"
+                Margin="10,5"
+                HorizontalAlignment="Center"
+                Orientation="Horizontal">
+                <CheckBox
+                    VerticalContentAlignment="Center"
+                    Content="{DynamicResource TaskQueue.Schedule.OnlyRunWhenIdle}"
+                    IsChecked="{Binding OnlyRunWhenIdle}" />
+                <controls:TooltipBlock VerticalAlignment="Center" TooltipText="{DynamicResource TaskQueue.Schedule.OnlyRunWhenIdle.Tip}" />
+                <hc:NumericUpDown
+                    Height="30"
+                    Margin="10,-10,0,-10"
+                    VerticalAlignment="Center"
+                    hc:InfoElement.Title="{DynamicResource TaskQueue.Schedule.IdleThresholdMinutes}"
+                    hc:TitleElement.TitlePlacement="Left"
+                    InputMethod.IsInputMethodEnabled="False"
+                    Maximum="60"
+                    Minimum="1"
+                    Visibility="{c:Binding OnlyRunWhenIdle}"
+                    Value="{Binding IdleThresholdMinutes}" />
+                <controls:TooltipBlock
+                    VerticalAlignment="Center"
+                    TooltipText="{DynamicResource TaskQueue.Schedule.IdleThresholdMinutes.Tip}"
+                    Visibility="{c:Binding OnlyRunWhenIdle}" />
+            </StackPanel>
+
+            <StackPanel
+                Grid.Row="4"
                 Margin="10,5"
                 HorizontalAlignment="Center"
                 Orientation="Horizontal">

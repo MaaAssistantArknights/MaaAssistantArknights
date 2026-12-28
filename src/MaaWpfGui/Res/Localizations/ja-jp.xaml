@@ -2113,6 +2113,8 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNull">このオプションは、右クリックで選択した時のみ一度だけ有効です</system:String>
     <system:String x:Key="TaskQueue.CheckBoxesNotSavedAsNullInvert">このオプションは、右クリックで選択した時のみ一度だけスキップします</system:String>
     <system:String x:Key="TaskQueue.CombatError">戦闘エラー</system:String>
+    <system:String x:Key="TaskQueue.ComputerUsage.Reason.FullscreenApplication">前景で全画面アプリが実行中です：{0}</system:String>
+    <system:String x:Key="TaskQueue.ComputerUsage.Reason.RecentInput">直近 {0} 秒以内にキーボードまたはマウスの操作があり、アイドルしきい値 {1} 分に達していません</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTask">削除の確認</system:String>
     <system:String x:Key="TaskQueue.ConfirmDeleteTaskMessage">タスク "{1}" ({0}) を削除してもよろしいですか？</system:String>
     <system:String x:Key="TaskQueue.ConfirmExit.Text">終了しますか？</system:String>
@@ -2329,9 +2331,11 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.PostAction.Shutdown">シャットダウン</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkipOnError">タスク失敗時はスキップ</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkipOnError.Tip">チェックすると、タスクリスト内の1つ以上のタスクが失敗した場合、上記のすべての動作をスキップします。</system:String>
+    <system:String x:Key="TaskQueue.PostAction.SkippedComputerInUse">完了後のアクションをスキップしました：PC が使用中です（{0}）。エミュレーター/ゲームの終了、ロック、電源操作は実行しませんでした。</system:String>
     <system:String x:Key="TaskQueue.PostAction.SkippedDueToError">タスクが失敗したため、後続の処理はスキップされました。</system:String>
     <system:String x:Key="TaskQueue.PostAction.Sleep">スリープ</system:String>
     <system:String x:Key="TaskQueue.PostAction.Sleep.Prompt">完了しました、スリープ状態に入ります</system:String>
+    <system:String x:Key="TaskQueue.PostAction.UsageDetectionFailed">完了後のアクションをスキップしました：PC 使用状態の検出に失敗したため使用中として扱います（{0}）。エミュレーター/ゲームの終了、ロック、電源操作は実行しませんでした。</system:String>
     <system:String x:Key="TaskQueue.Rename">名前を変更</system:String>
     <system:String x:Key="TaskQueue.RenameTask">タスク名を変更</system:String>
     <system:String x:Key="TaskQueue.RenameTaskPrompt">新しいタスク名を入力してください：</system:String>
@@ -2347,20 +2351,26 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Running">動作中……</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart">強制的なタイミングで起動</system:String>
     <system:String x:Key="TaskQueue.Schedule.ForceScheduledStart.Tip">現在のタスクを停止して、ゲームを再起動し、新しいタスクを開始します</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes">アイドル判定しきい値（分）</system:String>
+    <system:String x:Key="TaskQueue.Schedule.IdleThresholdMinutes.Tip" xml:space="preserve">最後のキーボードまたはマウス操作からこの時間が経過するとアイドルとみなします。1 から 60 分の範囲で設定できます。&#10;画面ロック中は未使用として扱います。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Content">タイマー {0} は {1}（{2} 分後）に実行開始予定です。ゲームのログイン状態にご注意ください。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Notification.Title">まもなく定時タスクを実行します</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotificationMinutes">通知するタイミング（分前）</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart">定時実行前にシステム通知を送信</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifyBeforeScheduledStart.Tip" xml:space="preserve">設定したタイミングでシステム通知を送信します。&#10;外部通知は ｢{key=Settings.Title} - {key=Settings.Notification.Title} - {key=ExternalNotification.Title}｣ で個別に有効にでき、通知するタイミングは共通です。</system:String>
     <system:String x:Key="TaskQueue.Schedule.NotifySharedTime.Tip">外部通知はこの事前通知時間を共有します。</system:String>
+    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle">PC がアイドルの場合のみ実行</system:String>
+    <system:String x:Key="TaskQueue.Schedule.OnlyRunWhenIdle.Tip" xml:space="preserve">有効にすると、スケジュール起動の前に PC が使用中かどうかを検出します：アイドルしきい値に達する前にキーボードまたはマウスの操作があった場合、または MAA やエミュレーター以外の全画面アプリが前景で実行中の場合は、ウィンドウの表示、実行中タスクの停止、今回のタスクの開始を行わず、スケジュール起動を丸ごとスキップします。&#10;タスク完了時に PC が使用中の場合は、ホーム画面への戻り、エミュレーター/ゲームの終了、画面のロック、スリープ、休止状態、シャットダウンなど PC の状態を変える操作もスキップし、MAA の終了のみ実行します。&#10;画面ロック中は未使用として扱い、検出に失敗した場合は使用中として扱います。&#10;オフにすると元の動作に戻ります。</system:String>
     <system:String x:Key="TaskQueue.Schedule.ReminderIntervalMinutes">リマインダー間隔時間（分）</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp">スケジュール起動前にコンピュータのスリープ解除と MAA の起動を試みる</system:String>
     <system:String x:Key="TaskQueue.Schedule.ScheduledWakeUp.Tip" xml:space="preserve">この機能は Windows タスクスケジューラにタスクを登録し、有効化された各タイマーの 5 分前にコンピュータのスリープ解除と MAA の起動を試みます。その後はアプリ内の定時起動ロジックに引き継がれます。&#10;スリープ解除による起動時は、｢{key=Settings.Startup.Title}｣ の起動時自動実行項目（{key=Settings.Startup.RunTaskAfterLaunch}、{key=Settings.Startup.OpenEmulatorAfterLaunch}など）はスキップされます。&#10;MAA 終了後もタスクは保持され、このスイッチをオフにすると削除されます。&#10;タスク開始後の長時間実行はこの機能では保持されないため、実行時間が長いタスクでは、タスク実行中にシステムがスリープしないよう ｢{key=Settings.Game.Title}｣ の ｢{key=Settings.Game.BlockSleep}｣ を有効にすることをおすすめします。&#10;休止状態からのスリープ解除はデバイスのファームウェア対応に依存し、一部のデバイスはスリープからの解除のみに対応しています。</system:String>
     <system:String x:Key="TaskQueue.Schedule.ShowWindowBeforeForceScheduledStart">強制的なタイミングで起動前の表示ウィンドウ</system:String>
     <system:String x:Key="TaskQueue.Schedule.ShowWindowBeforeForceScheduledStart.Tip">起動前にメインウィンドウを表示し、最小化中にカウントダウンが見えないのを防ぎます</system:String>
+    <system:String x:Key="TaskQueue.Schedule.SkippedComputerInUse">スケジュール起動をスキップしました：PC が使用中です（{0}）。</system:String>
     <system:String x:Key="TaskQueue.Schedule.Timer">タイマー</system:String>
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig">カスタム構成オプション</system:String>
     <system:String x:Key="TaskQueue.Schedule.TimerCustomConfig.Tip">起動時刻の2分前にMAAを再起動して設定を切り替えます</system:String>
+    <system:String x:Key="TaskQueue.Schedule.UsageDetectionFailed">スケジュール起動をスキップしました：PC 使用状態の検出に失敗したため、使用中として扱います（{0}）。</system:String>
     <system:String x:Key="TaskQueue.SelectAll">全て選択</system:String>
     <system:String x:Key="TaskQueue.Stage.1-7">1-7</system:String>
     <system:String x:Key="TaskQueue.Stage.AP">購買資格証(AP)</system:String>

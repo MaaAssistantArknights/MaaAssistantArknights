@@ -158,6 +158,33 @@ public class TimerSettingsUserControlModel : PropertyChangedBase
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether to run scheduled tasks and post actions only when the computer is idle.
+    /// </summary>
+    public bool OnlyRunWhenIdle
+    {
+        get => TimerSettingsSource.OnlyRunWhenIdle;
+        set
+        {
+            TimerSettingsSource.OnlyRunWhenIdle = value;
+            NotifyOfPropertyChange();
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the idle threshold in minutes.
+    /// </summary>
+    public int IdleThresholdMinutes
+    {
+        get => Math.Clamp(TimerSettingsSource.IdleThresholdMinutes, 1, 60);
+        set
+        {
+            value = Math.Clamp(value, 1, 60);
+            TimerSettingsSource.IdleThresholdMinutes = value;
+            NotifyOfPropertyChange();
+        }
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating whether to wake the computer before scheduled timers.
     /// </summary>
     public bool ScheduledWakeUp
