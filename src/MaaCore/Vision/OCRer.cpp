@@ -17,7 +17,8 @@ using namespace asst;
 
 OCRer::ResultsVecOpt OCRer::analyze(RawCache* frame_cache) const
 {
-    if (m_roi.empty()) {
+    if (m_image.empty() || m_roi.empty()) {
+        LogWarn << __FUNCTION__ << "image or roi is empty";
         return std::nullopt;
     }
     return analyze_roi(make_roi(m_image, m_roi), frame_cache);

@@ -1,12 +1,14 @@
 #include "RegionOCRer.h"
 
 #include "MaaUtils/NoWarningCV.hpp"
+#include "Utils/Logger.hpp"
 
 using namespace asst;
 
 RegionOCRer::ResultOpt RegionOCRer::analyze() const
 {
-    if (m_roi.empty()) {
+    if (m_image.empty() || m_roi.empty()) {
+        LogWarn << __FUNCTION__ << "image or roi is empty";
         return std::nullopt;
     }
     cv::Mat img_roi = make_roi(m_image, m_roi);

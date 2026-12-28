@@ -3,11 +3,16 @@
 #include "Config/TaskData.h"
 #include "MultiMatcher.h"
 #include "RegionOCRer.h"
+#include "Utils/Logger.hpp"
 
 using namespace asst;
 
 TemplDetOCRer::ResultsVecOpt TemplDetOCRer::analyze() const
 {
+    if (m_image.empty() || m_roi.empty()) {
+        LogWarn << __FUNCTION__ << "image or roi is empty";
+        return std::nullopt;
+    }
     MultiMatcher flag_analyzer(m_image, m_roi);
     flag_analyzer.set_params(MatcherConfig::m_params);
 
