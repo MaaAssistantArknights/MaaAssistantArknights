@@ -552,6 +552,10 @@ public class AsstProxy
         {
             string pcPlatformRes = Path.Combine(mainRes, "platform_diff", "PC", "resource");
             loaded &= LoadResIfExists(pcPlatformRes);
+            if (clientType is not ClientType.Official and not ClientType.Bilibili)
+            {
+                loaded &= LoadResIfExists(Path.Combine(mainRes, "platform_diff", "PC", "global", clientType.ToCustomString(), "resource"));
+            }
         }
 
         return loaded;
