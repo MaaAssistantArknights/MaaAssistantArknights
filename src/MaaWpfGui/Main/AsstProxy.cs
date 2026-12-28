@@ -4076,6 +4076,26 @@ public class AsstProxy
     }
 
     /// <summary>
+    /// 按顺序提交多条小游戏自定义任务并在单条任务链内依次执行。
+    /// </summary>
+    /// <param name="taskNames">要依次执行的任务名列表（tasks.json 中的 key）。</param>
+    /// <returns>追加并启动成功时返回 true。</returns>
+    public bool AsstMiniGame(IReadOnlyList<string> taskNames)
+    {
+        if (taskNames.Count == 0)
+        {
+            return false;
+        }
+
+        var task = new AsstCustomTask {
+            CustomTasks = [.. taskNames],
+            Sequential = taskNames.Count > 1 ? true : null,
+        };
+        var (type, param) = task.Serialize();
+        return AsstAppendTaskWithEncoding(TaskType.MiniGame, type, param) && AsstStart();
+    }
+
+    /// <summary>
     /// 自动提升潜能（牛杂）。
     /// </summary>
     /// <param name="useNormalToken">中坚信物不足时是否消耗普通信物。</param>

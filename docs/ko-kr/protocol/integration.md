@@ -1633,8 +1633,14 @@ Sarkaz 테마, Investment 모드, "연금술 분대" 또는 "지원 분대"일 �
 ::: field task_names  
 @type array<string>  
 @required  
-배열 중 첫 번째로 매칭된 작업(및 후속 next 등)을 실행. 여러 작업을 실행하려면 Custom task를 여러 번 append  
+배열 중 첫 번째로 매칭된 작업(및 후속 next 등)을 실행. 여러 작업을 순서대로 실행하려면 `sequential` 을 `true` 로 설정하거나 Custom task를 여러 번 append  
 시크릿 프론트(`MiniGame@SecretFront`) 연결 형식 지원: `MiniGame@SecretFront@Begin@Ending[A-E](@이벤트명)?`, 이벤트명은 생략 가능(支援作战平台 / 游侠 / 诡影迷踪), 예: `MiniGame@SecretFront@Begin@EndingA@支援作战平台`。  
+:::  
+::: field sequential  
+@type boolean  
+@default false  
+@optional  
+`task_names` 배열의 각 작업을 순서대로 실행할지 여부. `true` 로 설정하면 동일한 작업 체인 내에서 순차 실행되며, 하나라도 실패하면 후속 작업을 중단함. `false` 일 때는 처음 매칭된 작업만 실행함. 실행 중 변경 불가.  
 :::  
 ::: field params  
 @type object  

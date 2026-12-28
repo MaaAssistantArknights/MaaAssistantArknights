@@ -1632,8 +1632,14 @@ Whether to enable this task.
 ::: field task_names  
 @type array<string>  
 @required  
-Execute the task on the first match in the array (and subsequent next, etc.). If you want to perform multiple tasks, you can append Custom task multiple times.  
+Execute the task on the first match in the array (and subsequent next, etc.). If you want to execute multiple tasks in order, set `sequential` to `true`, or append Custom task multiple times.  
 Supports the Secret Front (`MiniGame@SecretFront`) concatenated form: `MiniGame@SecretFront@Begin@Ending[A-E](@event)?`, where event is optional (支援作战平台 / 游侠 / 诡影迷踪), e.g. `MiniGame@SecretFront@Begin@EndingA@支援作战平台`.  
+:::  
+::: field sequential  
+@type boolean  
+@default false  
+@optional  
+Whether to execute each task in `task_names` sequentially in array order. When `true`, tasks run one after another within the same task chain and any failure stops the remaining tasks; when `false`, only the first matching task runs. Not modifiable while running.  
 :::  
 ::: field params  
 @type object  

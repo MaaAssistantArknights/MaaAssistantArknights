@@ -1454,6 +1454,16 @@
                                         Visibility="{c:Binding EventShopBlackListOther}" />
                                 </StackPanel>
 
+                                <!--  黄票商店  -->
+                                <StackPanel Grid.Row="0" Visibility="{c:Binding 'SelectedMiniGameItem.IsYellowTicketStore'}">
+                                    <CheckBox Margin="0,10,0,0" IsChecked="{Binding YellowTicketHeadhuntingPermit}">
+                                        <TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketHeadhuntingPermit}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                    <CheckBox Margin="0,10,0,0" IsChecked="{Binding YellowTicketModuleDataBlock}">
+                                        <TextBlock Text="{DynamicResource TaskQueue.Award.YellowTicketModuleDataBlock}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </StackPanel>
+
                                 <!--  卫戍协议极速模拟  -->
                                 <StackPanel
                                     Grid.Row="0"

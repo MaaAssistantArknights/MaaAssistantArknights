@@ -73,6 +73,16 @@ public class MiniGame : NotifyPropertyChangedWithValue
 
     public bool EventShopBlackListOther { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 牛杂黄票商店兑换寻访凭证。
+    /// </summary>
+    public bool YellowTicketHeadhuntingPermit { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 牛杂黄票商店兑换模组数据块。
+    /// </summary>
+    public bool YellowTicketModuleDataBlock { get; set; }
+
     [JsonInclude]
     public Reclamation Reclamation { get; private set; } = new();
 }

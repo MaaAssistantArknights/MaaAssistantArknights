@@ -1632,8 +1632,14 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 ::: field task_names  
 @type array<string>  
 @required  
-執行清單中第一個符合的任務名稱（及其後續的 `next` 任務等）。若想執行多個任務，可多次 append Custom task。  
+執行清單中第一個符合的任務名稱（及其後續的 `next` 任務等）。若想依序執行多個任務，可將 `sequential` 設為 `true`，或多次 append Custom task。  
 支援秘密前線（`MiniGame@SecretFront`）拼接形式：`MiniGame@SecretFront@Begin@Ending[A-E](@事件名)?`，事件名可選（支援作戰平台 / 遊俠 / 詭影迷蹤），例如 `MiniGame@SecretFront@Begin@EndingA@支援作戰平台`。  
+:::  
+::: field sequential  
+@type boolean  
+@default false  
+@optional  
+是否依陣列順序執行 `task_names` 中的每個任務。設為 `true` 時，各任務在同一任務鏈內依序執行，任一項失敗時中止後續任務；為 `false` 時僅執行第一個符合的任務。不支援執行中修改。  
 :::  
 ::: field params  
 @type object  

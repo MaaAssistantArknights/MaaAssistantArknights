@@ -93,7 +93,8 @@ public class ToolboxViewModel : Screen
             StrongholdProtocolSeasonList.RefreshLocalization();
             StrongholdProtocolModeList.RefreshLocalization();
             StrongholdProtocolTargetList.RefreshLocalization();
-            if (SelectedMiniGameItem?.IsStrongholdProtocol == true && IsStrongholdProtocolParamsVisible)
+            if ((SelectedMiniGameItem?.IsStrongholdProtocol == true && IsStrongholdProtocolParamsVisible)
+                || SelectedMiniGameItem?.IsYellowTicketStore == true)
             {
                 MiniGameTip = GetMiniGameTip(MiniGameTaskName);
             }
@@ -2941,6 +2942,8 @@ public class ToolboxViewModel : Screen
 
         public bool IsEventShop => Value == "SS@Store@Begin";
 
+        public bool IsYellowTicketStore => Value == "YellowTicket@Store@Begin";
+
         public bool IsReclamation => Value == "Reclamation";
 
         public bool IsStrongholdProtocol => Value == "StrongholdProtocol@Farm@Begin";
@@ -3061,7 +3064,30 @@ public class ToolboxViewModel : Screen
             return GetStrongholdProtocolTip();
         }
 
+        if (name == "YellowTicket@Store@Begin")
+        {
+            return GetYellowTicketStoreTip();
+        }
+
         return GetMiniGameTipCore(name);
+    }
+
+    private string GetYellowTicketStoreTip()
+    {
+        List<string> tips = [];
+        if (YellowTicketHeadhuntingPermit)
+        {
+            tips.Add(LocalizationHelper.GetString("Toolbox.MiniGame.YellowTicketStore.HeadhuntingPermit.Tip"));
+        }
+
+        if (YellowTicketModuleDataBlock)
+        {
+            tips.Add(LocalizationHelper.GetString("Toolbox.MiniGame.YellowTicketStore.ModuleDataBlock.Tip"));
+        }
+
+        return tips.Count > 0
+            ? string.Join(Environment.NewLine + Environment.NewLine, tips)
+            : LocalizationHelper.GetString("Toolbox.MiniGame.YellowTicketStore.NeedTarget");
     }
 
     // 卫戍协议提示按赛季区分：盟约未开放只显示未开放提示，规程刷角标与刷分各用各的操作说明，
@@ -3352,6 +3378,42 @@ public class ToolboxViewModel : Screen
             ConfigFactory.CurrentConfig.Toolbox.MiniGame.EventShopBlackList = value;
         }
     } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.EventShopBlackList;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 黄票商店勾选兑换寻访凭证。
+    /// </summary>
+    public bool YellowTicketHeadhuntingPermit
+    {
+        get;
+        set {
+            if (SetAndNotify(ref field, value))
+            {
+                ConfigFactory.CurrentConfig.Toolbox.MiniGame.YellowTicketHeadhuntingPermit = value;
+                if (SelectedMiniGameItem?.IsYellowTicketStore == true)
+                {
+                    MiniGameTip = GetMiniGameTip(MiniGameTaskName);
+                }
+            }
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.YellowTicketHeadhuntingPermit;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 黄票商店勾选兑换模组数据块。
+    /// </summary>
+    public bool YellowTicketModuleDataBlock
+    {
+        get;
+        set {
+            if (SetAndNotify(ref field, value))
+            {
+                ConfigFactory.CurrentConfig.Toolbox.MiniGame.YellowTicketModuleDataBlock = value;
+                if (SelectedMiniGameItem?.IsYellowTicketStore == true)
+                {
+                    MiniGameTip = GetMiniGameTip(MiniGameTaskName);
+                }
+            }
+        }
+    } = ConfigFactory.CurrentConfig.Toolbox.MiniGame.YellowTicketModuleDataBlock;
 
     #region PixelPaint
 
@@ -3929,6 +3991,12 @@ public class ToolboxViewModel : Screen
             return false;
         }
 
+        if (SelectedMiniGameItem?.IsYellowTicketStore == true && !YellowTicketHeadhuntingPermit && !YellowTicketModuleDataBlock)
+        {
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Toolbox.MiniGame.YellowTicketStore.NeedTarget"), UiLogColor.Warning);
+            return false;
+        }
+
         return true;
     }
 
@@ -3956,12 +4024,35 @@ public class ToolboxViewModel : Screen
             return StartEventShop();
         }
 
+        if (SelectedMiniGameItem?.IsYellowTicketStore == true)
+        {
+            return StartYellowTicketStore();
+        }
+
         if (SelectedMiniGameItem?.IsStrongholdProtocol == true)
         {
             return StartStrongholdProtocol();
         }
 
         return Instances.AsstProxy.AsstMiniGame(GetMiniGameTask());
+    }
+
+    /// <summary>黄票商店启动：按寻访凭证优先、模组数据块其次的顺序追加已勾选任务。</summary>
+    /// <returns>任务是否成功提交。</returns>
+    private bool StartYellowTicketStore()
+    {
+        List<string> taskNames = [];
+        if (YellowTicketHeadhuntingPermit)
+        {
+            taskNames.Add("YellowTicket@Store@Begin");
+        }
+
+        if (YellowTicketModuleDataBlock)
+        {
+            taskNames.Add("YellowTicketModuleDataBlock@Store@Begin");
+        }
+
+        return Instances.AsstProxy.AsstMiniGame(taskNames);
     }
 
     /// <summary>卫戍协议极速模拟启动：badge 走 StrongholdProtocol 独立任务，score 走 Custom 通道的 SPA 挂机链。</summary>

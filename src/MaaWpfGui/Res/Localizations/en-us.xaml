@@ -2525,10 +2525,7 @@ Then delete the entries corresponding to the paths.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">Buys only Module Data Blocks.&#10;Up to 4 per month.&#10;Buys as many as you can afford.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">Event Shop</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">Please start from the event shop page.&#10;Won't buy items with unlimited purchase quantities.</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">Yellow Ticket Module Data Block</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">Each costs 20 yellow tickets.&#10;Up to 4 per month.&#10;Buys as many as you can afford.</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">Yellow Ticket Headhunting Permit</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">Please ensure you have at least 258 yellow tickets.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">Yellow Ticket Store</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">Select a mini-game from above to start running.</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-Karlan Trade R&amp;D</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS.Tip">Start the task at the main minigame interface (where the "START" button is in the left bottom corner).</system:String>
@@ -2693,6 +2690,9 @@ Leaves the run alone and quickly clears rounds for level rewards</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee">Wartime Press Committee</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee.Tip" xml:space="preserve">Please start from the event newspaper selection screen where the paper name is visible.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Title">Useful Tasks</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.HeadhuntingPermit.Tip">Ensure you have at least 258 yellow tickets for {key=TaskQueue.Award.YellowTicketHeadhuntingPermit}.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.ModuleDataBlock.Tip">{key=TaskQueue.Award.YellowTicketModuleDataBlock} cost 20 yellow tickets each, up to 4 per month. Buys as many as you can afford.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.NeedTarget">Please select at least one item to exchange.</system:String>
     <system:String x:Key="Toolbox.Title">Toolbox</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Coin">Moo Coin</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Completed">Completed</system:String>

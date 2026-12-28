@@ -2526,10 +2526,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">모듈 데이터 칩만 구매해요&#10;매월 최대 4개까지 살 수 있는 만큼 구매해요</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">이벤트 상점</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">이벤트 상점 페이지에서 시작하세요&#10;구매 수량이 무제한인 아이템은 구매하지 않아요</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">고급증명서 모듈 데이터 칩</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">1개당 고급증명서 20장이 필요해요&#10;매월 최대 4개까지 살 수 있는 만큼 구매해요</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">고급증명서 헤드헌팅 허가증</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">최소 258장의 고급증명서를 가지고 있는지 확인해주세요</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">고급증명서 상점</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">위에서 미니게임을 선택하여 실행을 시작하세요.</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-카란 무역 연구개발부</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS.Tip">이벤트 메인 화면에서 임무를 시작하세요 (오른쪽 아래에 ｢시작하기｣)</system:String>
@@ -2693,6 +2690,9 @@ MAA는 사용자 지정 편성에서 등급별로 6성 오퍼레이터를 2명�
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee">전시 신문 위원회</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee.Tip" xml:space="preserve">이벤트 신문 선택 화면이 표시된 상태에서 시작하세요</system:String>
     <system:String x:Key="Toolbox.MiniGame.Title">편의 기능</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.HeadhuntingPermit.Tip">{key=TaskQueue.Award.YellowTicketHeadhuntingPermit} 구매를 위해 최소 258장의 고급증명서를 가지고 있는지 확인해주세요</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.ModuleDataBlock.Tip">{key=TaskQueue.Award.YellowTicketModuleDataBlock}은 1개당 고급증명서 20장이 필요하며, 매월 최대 4개까지 살 수 있는 만큼 구매해요</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.NeedTarget">교환할 물품을 하나 이상 선택해주세요</system:String>
     <system:String x:Key="Toolbox.Title">툴박스</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Coin">무 코인</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Completed">클리어</system:String>
