@@ -2842,11 +2842,11 @@ Update flow: if you continue with downloading or importing the full package, the
 Risk: if MAA was extracted directly into a drive root, Desktop, Downloads, or any shared folder with other programs or personal files, those sibling entries may also be removed or moved away.
 
 Recommended layout: place MAA inside a dedicated folder, for example:
-D:\
-`-- MAA\
+D:\\
+`-- MAA\\
     |-- MAA.exe
-    |-- config\
-    `-- data\
+    |-- config\\
+    `-- data\\
 
 Back up the entire install directory manually before continuing, especially any non-MAA files that sit next to it.
 Current install directory: {0}
