@@ -29,6 +29,7 @@ namespace MaaWpfGui.ViewModels.UI;
 // ViewModel wrapper for overlay control; exposes methods for ViewModels and binding-friendly properties
 public class OverlayViewModel : PropertyChangedBase
 {
+    private const string UnknownProcessName = "(unknown)";
     private static readonly ILogger _logger = Log.ForContext<OverlayViewModel>();
 
     public OverlayViewModel()
@@ -65,11 +66,11 @@ public class OverlayViewModel : PropertyChangedBase
                 var hwndVal = (Windows.Win32.Foundation.HWND)hwnd;
                 PInvoke.GetWindowThreadProcessId(hwndVal, out var pid);
                 var title = GetWindowTitle(hwnd);
-                string name = "(unknown)";
+                string name = UnknownProcessName;
                 try
                 {
-                    var p = Process.GetProcessById((int)pid);
-                    name = p.ProcessName;
+                    using var process = Process.GetProcessById((int)pid);
+                    name = process.ProcessName;
                 }
                 catch (Exception ex)
                 {
@@ -150,74 +151,77 @@ public class OverlayViewModel : PropertyChangedBase
         }
     }
 
+    private static bool MatchesTargetProcess(uint pid, OverlayTargetInfo info)
+    {
+        // 与窗口选择器一致，旧 PID 即使被 MAA 自身复用也不能绑定。
+        if (pid == 0 || pid == Environment.ProcessId)
+        {
+            return false;
+        }
+
+        // 未保存进程名时，只能在原 PID 内查找。
+        if (string.IsNullOrWhiteSpace(info.ProcessName) || info.ProcessName == UnknownProcessName)
+        {
+            return pid == info.ProcessId;
+        }
+
+        try
+        {
+            using var process = Process.GetProcessById((int)pid);
+            return process.ProcessName.Equals(info.ProcessName, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Failed to inspect candidate window process {Pid} while locating overlay target", pid);
+            return false;
+        }
+    }
+
     private static IntPtr TryFindWindow(OverlayTargetInfo info)
     {
         IntPtr found = IntPtr.Zero;
         try
         {
-            // 优先尝试使用存储的 hwnd（如果有）并验证其有效性与进程匹配
+            // 原窗口仍在时允许标题变化，例如模拟器标题中的帧率。
             if (info.Hwnd != 0)
             {
-                try
+                var h = (Windows.Win32.Foundation.HWND)new IntPtr(info.Hwnd);
+                if (PInvoke.GetWindowThreadProcessId(h, out var pidCheck) != 0 &&
+                    pidCheck == info.ProcessId && MatchesTargetProcess(pidCheck, info))
                 {
-                    var h = (Windows.Win32.Foundation.HWND)new IntPtr(info.Hwnd);
-                    _ = PInvoke.GetWindowThreadProcessId(h, out var pidCheck);
-                    if (pidCheck == info.ProcessId)
-                    {
-                        return (IntPtr)h;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.Debug(ex, "Failed to validate saved overlay target HWND {Hwnd}", info.Hwnd);
+                    return (IntPtr)h;
                 }
             }
 
+            var savedTitle = info.Title;
+            if (string.IsNullOrWhiteSpace(savedTitle))
+            {
+                return IntPtr.Zero;
+            }
+
+            // 同一进程可有多个顶层窗口。完整标题优先于部分匹配，同等匹配优先原 PID。
+            var best = (ExactTitle: false, SamePid: false);
             PInvoke.EnumWindows((hWnd, lParam) => {
-                if (!PInvoke.IsWindowVisible(hWnd))
+                if (!PInvoke.IsWindowVisible(hWnd) || PInvoke.GetWindowThreadProcessId(hWnd, out var pid) == 0)
                 {
                     return true;
                 }
 
-                var len = PInvoke.GetWindowTextLength(hWnd);
-                if (len <= 0)
+                var title = GetWindowTitle(hWnd);
+                if (!title.Contains(savedTitle, StringComparison.OrdinalIgnoreCase) || !MatchesTargetProcess(pid, info))
                 {
                     return true;
                 }
 
-                Span<char> buffer = len <= 1024 ? stackalloc char[len + 1] : new char[len + 1];
-                int written = PInvoke.GetWindowText(hWnd, buffer);
-                var title = new string(buffer[..Math.Max(0, Math.Min(written, buffer.Length))]);
-                if (string.IsNullOrWhiteSpace(title))
+                var match = (ExactTitle: title.Equals(savedTitle, StringComparison.OrdinalIgnoreCase),
+                             SamePid: pid == info.ProcessId);
+                if (found == IntPtr.Zero || match.CompareTo(best) > 0)
                 {
-                    return true;
+                    found = hWnd;
+                    best = match;
                 }
 
-                _ = PInvoke.GetWindowThreadProcessId(hWnd, out var pid);
-                if (pid == info.ProcessId)
-                {
-                    found = (IntPtr)hWnd;
-                    return false; // stop enumeration
-                }
-
-                // fallback: match by process name + title contains
-                try
-                {
-                    var p = Process.GetProcessById((int)pid);
-                    if (!string.IsNullOrEmpty(info.ProcessName) &&
-                        p.ProcessName.Equals(info.ProcessName, StringComparison.OrdinalIgnoreCase) &&
-                        title.Contains(info.Title ?? string.Empty, StringComparison.OrdinalIgnoreCase))
-                    {
-                        found = hWnd;
-                        return false;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.Debug(ex, "Failed to inspect candidate window process {Pid} while locating overlay target", pid);
-                }
-
-                return true;
+                return !(best.ExactTitle && best.SamePid);
             }, IntPtr.Zero);
         }
         catch (Exception ex)
