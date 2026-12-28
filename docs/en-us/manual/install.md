@@ -8,7 +8,7 @@ icon: material-symbols:download-2-rounded
 # Download & Installation
 
 ::: tip  
-You are viewing the MAA GUI download and installation guide. If you need the maa-cli download and installation instructions, see maa-cli's [Installation and Build](./cli/install.md). The Android variant (MAA Android) is currently in open testing — see [MAA-Meow](https://github.com/Aliothmoon/MAA-Meow) for details.  
+You are viewing the MAA GUI download and installation guide. If you need the maa-cli download and installation instructions, see maa-cli's [Installation and Build](./cli/install.md). The Android variant (MAA Android) is currently in open testing — see [MAA-Meow](https://docs.maameow.com/) for details.  
 :::
 
 ## Downloading MAA
