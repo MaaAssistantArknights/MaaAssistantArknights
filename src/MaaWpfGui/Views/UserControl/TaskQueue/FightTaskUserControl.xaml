@@ -126,7 +126,7 @@
                         NormalOpacity="0.25"
                         TooltipText="{DynamicResource TaskQueue.Fight.SpecifiedDrops.Tip}" />
                 </Grid>
-                <hc:ButtonGroup
+                <controls:ButtonGroup
                     Grid.Row="1"
                     MaxWidth="88"
                     Margin="6,6,6,0"
@@ -145,7 +145,7 @@
                         Background="{DynamicResource RegionBrushOpacity25}"
                         Content="{DynamicResource TaskQueue.Fight.TargetInventory}"
                         IsChecked="{Binding UseTargetInventoryMode}" />
-                </hc:ButtonGroup>
+                </controls:ButtonGroup>
                 <Grid Grid.Column="1">
                     <ComboBox
                         Height="30"

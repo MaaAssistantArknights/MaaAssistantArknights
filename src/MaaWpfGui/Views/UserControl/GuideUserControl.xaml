@@ -420,7 +420,7 @@
                                                                         ToolTip="{DynamicResource Common.Delete}" />
                                                                 </StackPanel>
                                                                 <Grid>
-                                                                    <hc:ButtonGroup>
+                                                                    <controls:ButtonGroup>
                                                                         <RadioButton
                                                                             Width="22"
                                                                             Margin="0,0,4,0"
@@ -504,7 +504,7 @@
                                                                                 </ContextMenu>
                                                                             </RadioButton.ContextMenu>
                                                                         </RadioButton>
-                                                                    </hc:ButtonGroup>
+                                                                    </controls:ButtonGroup>
                                                                     <Ellipse
                                                                         Width="7"
                                                                         Height="7"
@@ -864,7 +864,7 @@
                                     Grid.Column="1"
                                     Margin="0,10,0,0"
                                     HorizontalAlignment="Center">
-                                    <hc:ButtonGroup
+                                    <controls:ButtonGroup
                                         Width="220"
                                         HorizontalAlignment="Center"
                                         Orientation="Horizontal">
@@ -880,7 +880,7 @@
                                             Content="{DynamicResource TaskQueue.AdvancedSettings}"
                                             IsChecked="{c:Binding GuideDemoAdvancedSettings}"
                                             IsEnabled="{c:Binding SelectedGuideDemoTask.IsFightTask}" />
-                                    </hc:ButtonGroup>
+                                    </controls:ButtonGroup>
                                     <Ellipse
                                         Width="7"
                                         Height="7"

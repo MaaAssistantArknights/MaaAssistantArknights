@@ -54,8 +54,8 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <!--  齿轮整行铺底：点击空白处也能打开任务设置，悬浮操作按钮在其上层；套 hc:ButtonGroup 隔离 RadioGroupItemBaseStyle 选中时提升的 Panel.ZIndex，避免遮挡同级 CheckBox 与悬浮按钮  -->
-                                <hc:ButtonGroup Grid.ColumnSpan="2">
+                                <!--  齿轮整行铺底：点击空白处也能打开任务设置，悬浮操作按钮在其上层；套 ButtonGroup 隔离 RadioGroupItemBaseStyle 选中时提升的 Panel.ZIndex，避免遮挡同级 CheckBox 与悬浮按钮  -->
+                                <controls:ButtonGroup Grid.ColumnSpan="2">
                                     <RadioButton
                                         Margin="0,0,4,0"
                                         Padding="0"
@@ -133,7 +133,7 @@
                                             </ContextMenu>
                                         </RadioButton.ContextMenu>
                                     </RadioButton>
-                                </hc:ButtonGroup>
+                                </controls:ButtonGroup>
 
                                 <CheckBox
                                     Grid.Column="0"
@@ -383,7 +383,7 @@
                         </Grid>
                     </Grid>
                 </hc:ScrollViewer>
-                <hc:ButtonGroup
+                <controls:ButtonGroup
                     Grid.Row="1"
                     Margin="8,0,8,8"
                     HorizontalAlignment="Center"
@@ -403,7 +403,7 @@
                         Content="{DynamicResource TaskQueue.AdvancedSettings}"
                         GroupName="TutorialChallengeSettingsTab"
                         IsChecked="{Binding EnableAdvancedSettings}" />
-                </hc:ButtonGroup>
+                </controls:ButtonGroup>
             </Grid>
         </Border>
     </Grid>
