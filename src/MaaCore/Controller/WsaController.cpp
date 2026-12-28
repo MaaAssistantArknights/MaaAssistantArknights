@@ -1112,8 +1112,8 @@ bool WsaController::click(const Point& p)
     refresh_task_bounds_if_needed();
     sync_touch_backend();
 
-    // Task bounds 暂时取不到时（非 freeform / WSA 2203 旧虚拟屏 / dumpsys 瞬时失败）：Display #0 上按恒等坐标继续走流式触控；
-    // Display #N 上没有 Task 原点就无法换算，宁可丢弃也不乱点。
+    // Task bounds 暂时取不到时（非 freeform / WSA 2203 旧虚拟屏 / dumpsys 瞬时失败）：Display #0
+    // 上按恒等坐标继续走流式触控； Display #N 上没有 Task 原点就无法换算，宁可丢弃也不乱点。
     if (use_touch_backend() && (m_cached_task_bounds || m_task_display_id <= 0)) {
         const Point mapped = map_to_task_display(p_in);
         LogInfo << "wsa touch click" << VAR(p_in.x) << VAR(p_in.y) << VAR(mapped.x) << VAR(mapped.y)
@@ -1132,8 +1132,9 @@ bool WsaController::click(const Point& p)
     }
 
     LogError << "WsaController click failed: no available touch backend (ADB input fallback disabled)" << VAR(p_in.x)
-             << VAR(p_in.y) << VAR(m_task_display_id) << VAR(m_touch_backend_ok) << VAR(m_cached_task_bounds.has_value())
-             << VAR(m_wsa_extras.inited()) << VAR(m_wsa_extras.input_available());
+             << VAR(p_in.y) << VAR(m_task_display_id) << VAR(m_touch_backend_ok)
+             << VAR(m_cached_task_bounds.has_value()) << VAR(m_wsa_extras.inited())
+             << VAR(m_wsa_extras.input_available());
     return false;
 }
 
@@ -1227,17 +1228,7 @@ bool WsaController::swipe(
                         pause_action();
                     });
             }
-            return interpolate_swipe(
-                sx,
-                sy,
-                ex,
-                ey,
-                dur,
-                interval_ms,
-                slope_in,
-                slope_out,
-                move_func,
-                bounds_check);
+            return interpolate_swipe(sx, sy, ex, ey, dur, interval_ms, slope_in, slope_out, move_func, bounds_check);
         };
 
         const int actual_duration = duration <= 0 ? opt.minitouch_swipe_default_duration : duration;
