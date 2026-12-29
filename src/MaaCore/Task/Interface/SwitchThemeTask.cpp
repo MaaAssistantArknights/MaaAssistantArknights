@@ -64,7 +64,12 @@ bool asst::SwitchThemeTask::run()
     }
     Log.info("target theme:", target);
 
-    Task.get<OcrTaskInfo>("SwitchThemeByNameSelectTheme")->text = { target };
+    std::vector<std::string> select_tasks { "SwitchThemeByNameSelectTheme" };
+    Task.get<OcrTaskInfo>(select_tasks.front())->text = { target };
+    // 单字主题名可能被 OCR 漏检，有对应缩略图任务时在同一帧补充匹配
+    if (auto fallback = select_tasks.front() + "-" + target; Task.has(fallback)) {
+        select_tasks.emplace_back(std::move(fallback));
+    }
 
     // 回主界面（小房子快捷优先，返回按钮兜底）→ 打开装扮面板 → 进入主题列表
     if (!ProcessTask(*this, { "SwitchThemeByNameBegin" }).run()) {
@@ -73,7 +78,7 @@ bool asst::SwitchThemeTask::run()
 
     constexpr int MaxDragTimes = 20;
     auto try_select = [&]() {
-        return ProcessTask(*this, { "SwitchThemeByNameSelectTheme" }).set_retry_times(0).run();
+        return ProcessTask(*this, select_tasks).set_retry_times(0).run();
     };
 
     bool selected = false;
