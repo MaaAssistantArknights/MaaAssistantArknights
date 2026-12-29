@@ -588,6 +588,7 @@ Todo
   ```
 
   `status` values:
+
   - `switched`: switched to the target preset queue.
   - `already_active`: already stationed with the target preset queue; no switch needed.
   - `queue_not_found`: the target preset queue number is not created in this room; kept unchanged.
@@ -608,6 +609,7 @@ Todo
   ```
 
   `status` values:
+
   - `written`: target preset queue written and verified (operators and order match).
   - `already_matched`: in-game preset queue already matches the schedule roster and order; skipped.
   - `room_not_found`: the target room was not found in the deployment overview.
