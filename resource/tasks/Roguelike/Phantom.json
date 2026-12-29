@@ -263,6 +263,43 @@
         ],
         "onErrorNext": ["Phantom@Roguelike@ExitThenAbandon"]
     },
+    "Phantom@Roguelike@Stages_deepBoons": {
+        "Doc": "深入调查，优先赠礼节点",
+        "baseTask": "Phantom@Roguelike@Stages_default",
+        "next": [
+            "Phantom@Roguelike@NextLevel",
+            "Phantom@Roguelike@CloseInterview",
+            "Phantom@Roguelike@DialogSkip",
+            "Phantom@Roguelike@DialogTimeout",
+            "Phantom@Roguelike@StageBoons",
+            "Phantom@Roguelike@Stages_default#next"
+        ]
+    },
+    "Phantom@Roguelike@Stages_deepCombat": {
+        "Doc": "深入调查，优先普通作战，其次紧急作战",
+        "baseTask": "Phantom@Roguelike@Stages_pragmatic",
+        "next": [
+            "Phantom@Roguelike@NextLevel",
+            "Phantom@Roguelike@CloseInterview",
+            "Phantom@Roguelike@DialogSkip",
+            "Phantom@Roguelike@DialogTimeout",
+            "Phantom@Roguelike@StageCombatOps",
+            "Phantom@Roguelike@StageEmergencyOps",
+            "Phantom@Roguelike@Stages_pragmatic#next"
+        ]
+    },
+    "Phantom@Roguelike@Stages_deepDreadfulFoe": {
+        "Doc": "深入调查，优先险路恶敌",
+        "baseTask": "Phantom@Roguelike@Stages_default",
+        "next": [
+            "Phantom@Roguelike@NextLevel",
+            "Phantom@Roguelike@CloseInterview",
+            "Phantom@Roguelike@DialogSkip",
+            "Phantom@Roguelike@DialogTimeout",
+            "Phantom@Roguelike@StageDreadfulFoe",
+            "Phantom@Roguelike@Stages_default#next"
+        ]
+    },
     "Phantom@Roguelike@Stages_default": {
         "Doc": "avoid battle,其他模式和6层策略",
         "algorithm": "JustReturn",

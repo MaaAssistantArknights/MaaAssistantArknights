@@ -20,18 +20,23 @@ bool asst::RoguelikeFoldartalUseTaskPlugin::verify(const AsstMsg msg, const json
         return false;
     }
 
-    auto mode = m_config->get_mode();
-    std::string task_name_pre = m_config->get_theme() + "@Roguelike@Stage";
+    const auto mode = m_config->get_mode();
+    const auto& exploration = m_config->status().deep_exploration_task;
+    const bool use_combinations = mode == RoguelikeMode::Exp || (exploration && exploration->use_foldartal);
+    const std::string task_name_pre = m_config->get_theme() + "@Roguelike@Stage";
     const std::string& task = details.get("details", "task", "");
     std::string_view task_view = task;
 
-    if (task_view.starts_with(task_name_pre)) {
-        task_view.remove_prefix(task_name_pre.length());
+    if (!task_view.starts_with(task_name_pre)) {
+        return false;
     }
-    // 不知道是不是不对纵向节点用比较好，先写上
-    task_name_pre = "task_name_pre";
-    if (task_view.starts_with("Vertical")) {
-        task_view.remove_prefix(task_name_pre.length());
+    task_view.remove_prefix(task_name_pre.length());
+    constexpr std::string_view Vertical = "Vertical";
+    if (task_view.starts_with(Vertical)) {
+        if (!exploration || !exploration->use_foldartal) {
+            return false;
+        }
+        task_view.remove_prefix(Vertical.size());
     }
     const std::string task_name_suf = "AI6";
     if (task_view.ends_with(task_name_suf)) {
@@ -41,26 +46,31 @@ bool asst::RoguelikeFoldartalUseTaskPlugin::verify(const AsstMsg msg, const json
         if (mode == RoguelikeMode::Investment || mode == RoguelikeMode::Collectible) {
             m_stage = "SkipBattle";
         }
-        else if (mode == RoguelikeMode::Exp) {
+        else if (use_combinations) {
             m_stage = "Battle";
+        }
+        else {
+            return false;
         }
         return true;
     }
-    if (task_view == "DreadfulFoe-5" && mode == RoguelikeMode::Exp) {
+    if (!use_combinations) {
+        return false;
+    }
+    if (task_view == "DreadfulFoe-5") {
         m_stage = "Boss";
         return true;
     }
-    if (task_view == "Trader" && mode == RoguelikeMode::Exp) {
+    if (task_view == "Trader") {
         m_stage = "Trader";
         return true;
     }
-    if (task_view == "Encounter" && mode == RoguelikeMode::Exp) {
+    if (task_view == "Encounter") {
         m_stage = "Encounter";
         return true;
     }
-    if ((task_view == "Gambling" || task_view == "EmergencyTransportation" || task_view == "WindAndRain" ||
-         task_view == "MysteriousPresage") &&
-        mode == RoguelikeMode::Exp) {
+    if (task_view == "Gambling" || task_view == "EmergencyTransportation" || task_view == "WindAndRain" ||
+        task_view == "MysteriousPresage") {
         m_stage = "Gambling";
         return true;
     }

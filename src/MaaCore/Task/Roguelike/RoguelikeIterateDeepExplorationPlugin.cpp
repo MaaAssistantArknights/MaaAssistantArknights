@@ -60,7 +60,16 @@ bool asst::RoguelikeIterateDeepExplorationPlugin::select_task()
         }
         LogInfo << __FUNCTION__ << "deep exploration task" << theme << page->name;
         if (page->claimed_image.empty()) {
-            m_config->status().deep_exploration_task = tasks.at(page->name);
+            const auto& task = tasks.at(page->name);
+            // 首次楼层识别失败时也要使用本次调查的策略，不能沿用上一项。
+            const auto stages = theme + "@Roguelike@Stages";
+            const auto strategy = stages + "_" + (task.strategy.empty() ? "default" : task.strategy);
+            if (!Task.get(strategy)) {
+                LogError << __FUNCTION__ << "missing deep exploration strategy" << strategy;
+                return false;
+            }
+            Task.set_task_base(stages, strategy);
+            m_config->status().deep_exploration_task = task;
             return true;
         }
 

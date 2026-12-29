@@ -124,7 +124,9 @@ bool asst::RoguelikeShoppingTaskPlugin::buy_once()
         return false;
     }
 
-    bool no_longer_buy = m_config->status().trader_no_longer_buy;
+    // 消耗源石锭的调查中，即使拿到按持有量提供加成的藏品也继续购物。
+    const auto& exploration = m_config->status().deep_exploration_task;
+    const bool no_longer_buy = m_config->status().trader_no_longer_buy && !(exploration && exploration->spend_gold);
 
     std::unordered_map<battle::Role, size_t> map_roles_count;
     std::unordered_map<battle::Role, std::array<size_t, 6>> map_wait_promotion;

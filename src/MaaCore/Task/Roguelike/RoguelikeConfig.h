@@ -77,7 +77,7 @@ public:
     std::unordered_map<std::string, RoguelikeOper> opers;     // 干员精英&等级
     std::vector<std::string> collections;                     // 已获得的藏品
 
-    std::optional<DeepExplorationTask> deep_exploration_task; // 当前调查的开局限制
+    std::optional<DeepExplorationTask> deep_exploration_task; // 当前调查的开局限制与局内策略
 
     // ------------------ 招募 ------------------
     bool team_full_without_rookie = false; // 编队内没有预备干员（晋升优先级<200

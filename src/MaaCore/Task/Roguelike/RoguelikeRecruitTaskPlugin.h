@@ -47,6 +47,9 @@ private:
     bool recruit_appointed_char(const std::string& char_name, bool is_rtl = false);
     // 选择干员
     void select_oper(const battle::roguelike::Recruitment& oper);
+    // 从符合招募条件的候选中选择优先级最高的干员
+    std::vector<RoguelikeRecruitInfo>::const_iterator
+        choose_recruit(const std::vector<RoguelikeRecruitInfo>& candidates) const;
     // 保留月度干员晋升希望时，是否允许本次招募
     bool is_zero_hope_recruit(const std::string& name) const;
     // 找出给定的 Offset 组所有满足条件的干员

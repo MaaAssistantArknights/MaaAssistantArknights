@@ -476,6 +476,27 @@
         ],
         "onErrorNext": ["Mizuki@Roguelike@ExitThenAbandon"]
     },
+    "Mizuki@Roguelike@Stages_deepBoons": {
+        "Doc": "深入调查，优先赠礼节点",
+        "baseTask": "Mizuki@Roguelike@Stages_default",
+        "next": [
+            "Mizuki@Roguelike@NextLevel",
+            "Mizuki@Roguelike@CommissionedMissionCompleted",
+            "Mizuki@Roguelike@StageBoons",
+            "Mizuki@Roguelike@Stages_default#next"
+        ]
+    },
+    "Mizuki@Roguelike@Stages_deepCombat": {
+        "Doc": "深入调查，优先普通作战，其次紧急作战",
+        "baseTask": "Mizuki@Roguelike@Stages_pragmatic",
+        "next": [
+            "Mizuki@Roguelike@NextLevel",
+            "Mizuki@Roguelike@CommissionedMissionCompleted",
+            "Mizuki@Roguelike@StageCombatOps",
+            "Mizuki@Roguelike@StageEmergencyOps",
+            "Mizuki@Roguelike@Stages_pragmatic#next"
+        ]
+    },
     "Mizuki@Roguelike@Stages_default": {
         "Doc": "avoid battle,其他模式和5-6层策略",
         "algorithm": "JustReturn",
