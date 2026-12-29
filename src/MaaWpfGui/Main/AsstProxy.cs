@@ -2386,12 +2386,17 @@ public class AsstProxy
 
                     case "SwitchTheme":
                         {
-                            // 随机选择在 Core，SelectTheme 识别文本即本次目标
+                            // 缩略图匹配没有 OCR 文本，目标主题名取自任务名后缀
+                            const string TemplatePrefix = "SwitchThemeByNameSelectTheme-";
                             var model = SwitchThemeTaskUserControlModel.Instance;
                             switch (taskName)
                             {
                                 case "SwitchThemeByNameSelectTheme":
                                     model.CurrentTargetTheme = details["details"]?["result"]?["text"]?.ToString() ?? string.Empty;
+                                    break;
+
+                                case string name when name.StartsWith(TemplatePrefix, StringComparison.Ordinal):
+                                    model.CurrentTargetTheme = name[TemplatePrefix.Length..];
                                     break;
 
                                 case "SwitchThemeByNameConfirmTheme":
