@@ -104,7 +104,7 @@ private:
     {
         int shop_level = 1;
         std::optional<ShopCard> reserved_card;
-        int frozen_round = -1;
+        bool thaw_pending = false;
         int round_done = -1;                        // 已处理完的回合号
         bool pending_deploy = false;                // 备战席上还有干员待部署
         bool squad_picked = false;                  // 名牌已处理，再次进入编队页时只补点确认
@@ -139,6 +139,7 @@ private:
     StrategyResult pick_strategy(Scene& next_scene);
     bool pick_squad(BoardState& board);
     bool prep_phase(BoardState& board);
+    bool set_shop_frozen(bool freeze);
     bool handle_settlement(BoardState& board);
 
     // 商店读取与操作
