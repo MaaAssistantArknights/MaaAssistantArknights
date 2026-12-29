@@ -2,6 +2,22 @@
     "Phantom@Roguelike@CheckLevel": {
         "text": ["Castle", "Notes"]
     },
+    "Phantom@Roguelike@DeepExplorationName": {
+        "ocrReplace": [
+            ["^Helter[- ]?Skelter$", "十万火急"],
+            ["^Living *On *The *Edge$", "逢生"],
+            ["^Tycoon$", "经营"],
+            ["^Suppressive *Fire$", "火力覆盖"],
+            ["^Ground *Offensive$", "地面推进"],
+            ["^Inscrutable *Path$", "路难寻"],
+            ["^Bizarre *Adventures$", "奇遇记"],
+            ["^Unconventional *Methods$", "剑走偏锋"],
+            ["^Lost *in *a *New *World$", "迷茫新世界"],
+            ["^Starting *From *Scratch$", "白手起家"],
+            ["^Ark *Raiders$", "夺宝奇兵"],
+            ["^Life *is *a *Game$", "娱乐至上"]
+        ]
+    },
     "Phantom@Roguelike@GetDropSelectRecruit": {
         "templThreshold": 0.8,
         "template": "Phantom@Roguelike@GetDropSelectRecruit.png"

@@ -168,6 +168,7 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
     m_mode = mode;
     m_difficulty = params.get("difficulty", -1);
     m_monthly_squad_task.reset();
+    m_status.deep_exploration_task.reset();
 
     Log.info("Roguelike theme", m_theme, "| mode", static_cast<int>(m_mode), "| difficulty", m_difficulty);
 

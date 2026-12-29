@@ -62,6 +62,23 @@
         ],
         "roi": [467, 531, 357, 72]
     },
+    "Sami@Roguelike@DeepExplorationName": {
+        "ocrReplace": [
+            ["^Observer['’]?s *Vision$", "观察者的视野"],
+            ["^Hornblower['’]?s *Vision$", "吹号者的视野"],
+            ["^Merchant['’]?s *Vision$", "营商者的视野"],
+            ["^Surveyor['’]?s *Vision$", "勘察者的视野"],
+            ["^Innocent['’]?s *Vision$", "天真者的视野"],
+            ["^Guardian['’]?s *Vision$", "护卫者的视野"],
+            ["^Wanderer['’]?s *Vision$", "环游者的视野"],
+            ["^Prisoner['’]?s *Vision$", "受困者的视野"],
+            ["^Tourist['’]?s *Vision$", "观光者的视野"],
+            ["^Avenger['’]?s *Vision$", "复仇者的视野"],
+            ["^Fool['’]?s *Vision$", "愚痴者的视野"],
+            ["^Pariah['’]?s *Vision$", "异化者的视野"],
+            ["^Prophet['’]?s *Vision$", "先知者的视野"]
+        ]
+    },
     "Sami@Roguelike@FoldartalGainNextLevel": {
         "text": ["Obtain after", "this floor", "will trigger", "on next floor"]
     },

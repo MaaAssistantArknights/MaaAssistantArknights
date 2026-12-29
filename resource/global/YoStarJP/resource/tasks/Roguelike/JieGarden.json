@@ -130,6 +130,20 @@
             ["厲-天命違え難し", "厉-天命难违"]
         ]
     },
+    "JieGarden@Roguelike@DeepExplorationName": {
+        "ocrReplace": [
+            ["^濁酒澄金$", "浊酒澄金"],
+            ["^熾吾通宝$", "炽吾通宝"],
+            ["^湧き出る財宝$", "财如泉涌"],
+            ["^千秋万粟$", "千秋满粟"],
+            ["^咲き誇る富$", "花开富贵"],
+            ["^厳厲なる出兵$", "厉兵秣驮"],
+            ["^地生五覇$", "地生五霸"],
+            ["^人隠晦明$", "人隐晦明"],
+            ["^園外に天あり$", "园外有天"],
+            ["^万象伶丁$", "万象伶仃"]
+        ]
+    },
     "JieGarden@Roguelike@GetDropSwitch": {
         "template": ["JieGarden@Roguelike@GetDropSwitch.png", "JieGarden@Roguelike@GetDropSwitch2.png"]
     },
