@@ -1270,14 +1270,15 @@ std::vector<StrongholdProtocolTaskPlugin::ShopCard>
         LogTrace << "shop card x" << x << "cost" << card.cost << "tier" << card.tier << "oper" << card.is_oper
                  << "empty" << card.empty << "name" << card.name;
     }
-    // 普通商店的费用徽章可能只读出一小段像 0 的笔画；混有付费卡时，单独的 0 需要补读。
-    if (std::ranges::any_of(cards, [](const ShopCard& c) { return !c.empty && c.cost > 0; }) &&
-        !is_reward_shop(cards)) {
+    // A partial reward shelf must have an independently readable zero price.
+    const auto free_cards =
+        std::ranges::count_if(cards, [](const auto& c) { return c.is_oper && !c.empty && c.cost == 0; });
+    const bool mixed = std::ranges::any_of(cards, [](const auto& c) { return !c.empty && c.cost > 0; });
+    if (free_cards > 0 && (free_cards < 3 || mixed)) {
         for (auto& card : cards) {
             if (card.is_oper && card.cost == 0) {
                 const int cost = read_card_cost(card.x);
-                card.cost = cost > 0 ? cost : -1;
-                LogTrace << "rechecked isolated zero cost" << card.x << "cost" << card.cost;
+                card.cost = mixed && cost == 0 ? -1 : cost;
             }
         }
     }
@@ -1323,10 +1324,7 @@ bool StrongholdProtocolTaskPlugin::can_buy_card(
     if (role == battle::Role::Unknown || role == battle::Role::Drone) {
         return false;
     }
-    if (high_tier(card.tier)) {
-        return true;
-    }
-    if (phase == ShopPhase::Maxed && card.cost > 0) {
+    if (phase == ShopPhase::Maxed && card.cost > 0 && !high_tier(card.tier)) {
         return false;
     }
     if (card.cost > 0) {
@@ -1349,9 +1347,8 @@ bool StrongholdProtocolTaskPlugin::can_buy_card(
 
 bool StrongholdProtocolTaskPlugin::is_reward_shop(const std::vector<ShopCard>& cards)
 {
-    return std::ranges::count_if(cards, [](const ShopCard& card) {
-               return card.is_oper && !card.empty && card.cost == 0;
-           }) == 3;
+    return std::ranges::any_of(cards, [](const ShopCard& c) { return c.is_oper && !c.empty && c.cost == 0; }) &&
+           std::ranges::none_of(cards, [](const ShopCard& c) { return !c.empty && c.cost > 0; });
 }
 
 bool StrongholdProtocolTaskPlugin::may_have_bench_elite(const BoardState& board, const std::string& name)
@@ -1609,7 +1606,10 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_o
         return PurchaseResult::Skipped;
     }
     const auto gold0 = card.cost == 0 ? std::nullopt : read_gold(before);
-    if (phase == ShopPhase::FillVacancy && (!gold0 || *gold0 >= MinGoldToRefresh || *gold0 < card.cost)) {
+    if (card.cost > 0 && (!gold0 || *gold0 < card.cost)) {
+        return PurchaseResult::Skipped;
+    }
+    if (phase == ShopPhase::FillVacancy && gold0 && *gold0 >= MinGoldToRefresh) {
         return PurchaseResult::Skipped;
     }
     const auto selected_name = card.name;
@@ -1777,7 +1777,7 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_a
             card = *reward;
             phase = ShopPhase::PromotionReward;
         }
-        else if (phase == ShopPhase::Early || phase == ShopPhase::Opening) {
+        else {
             return PurchaseResult::Skipped;
         }
     }
