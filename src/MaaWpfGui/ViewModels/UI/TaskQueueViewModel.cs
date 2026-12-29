@@ -535,6 +535,13 @@ public class TaskQueueViewModel : Screen
             return;
         }
 
+        // 写入预设队列等一次性配置任务跳过完成后动作，同时保留用户的 ｢仅当次｣ 勾选供后续主任务队列使用
+        if (_skipPostActions)
+        {
+            _logger.Information("Post actions skipped for current run");
+            return;
+        }
+
         var actions = PostActionSetting;
         _logger.Information("Post actions: " + actions.ActionDescription);
 
@@ -759,6 +766,7 @@ public class TaskQueueViewModel : Screen
             {
                 Interlocked.Exchange(ref _stopScriptLaunched, 0);
                 Interlocked.Exchange(ref _postActionsLaunched, 0);
+                _skipPostActions = false;
             }
 
             if (e.NewState.Idle && _runDurationLimitOnce)
@@ -2532,7 +2540,7 @@ public class TaskQueueViewModel : Screen
     }
 #endif
 
-    public async Task LinkStartWithTasks(IEnumerable<BaseTask> tasks)
+    public async Task LinkStartWithTasks(IEnumerable<BaseTask> tasks, bool skipPostActions = false)
     {
         if (!_runningState.Idle)
         {
@@ -2591,6 +2599,7 @@ public class TaskQueueViewModel : Screen
 
         // 所有提前 return 都要放在进入运行态之前，否则会导致无法再次点击开始
         _runningState.BeginRun(RunOwner.TaskQueue);
+        _skipPostActions = skipPostActions;
 
         // 虽然更改时已经保存过了，不过保险起见在点击开始之后再次保存任务和基建列表
         // TaskItemSelectionChanged();
@@ -2862,6 +2871,9 @@ public class TaskQueueViewModel : Screen
 
     // 完成后动作发射权，每轮运行开始（离开空闲）时重置；时长上限停止与自然完成赛跑时保证只执行一次
     private int _postActionsLaunched;
+
+    // 本轮运行是否跳过完成后动作（每轮离开空闲时在 StateChanged 同步复位，再由 LinkStartWithTasks 按需置位）
+    private volatile bool _skipPostActions;
 
     /// <summary>
     /// 按 Interlocked 标志去重地执行一次结束脚本（EndsWithScript）。手动停止各入口与自然完成

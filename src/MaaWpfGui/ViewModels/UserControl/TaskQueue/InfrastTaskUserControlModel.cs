@@ -736,7 +736,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
             PlanSelect = -1,
             SyncPresetQueues = true,
         };
-        await Instances.TaskQueueViewModel.LinkStartWithTasks([syncTask]);
+        await Instances.TaskQueueViewModel.LinkStartWithTasks([syncTask], skipPostActions: true);
     }
 
     private static string FormatRoomLabel(InfrastRoomType facility, int roomIndex)
