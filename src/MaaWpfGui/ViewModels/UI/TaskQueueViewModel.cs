@@ -151,7 +151,7 @@ public class TaskQueueViewModel : Screen
     /// <summary>
     /// Gets SideStory任务Model
     /// </summary>
-    public static SideStorySettingsUserControlModel SideStoryTask => SideStorySettingsUserControlModel.Instance;
+    public static SideStoryTaskUserControlModel SideStoryTask => SideStoryTaskUserControlModel.Instance;
 
     #endregion 长草任务Model
 
@@ -1795,10 +1795,10 @@ public class TaskQueueViewModel : Screen
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.Award"), typeof(AwardTask)),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.OperProgress"), typeof(OperProgressTask), introducedVersion: "6.19.0-beta.2"),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.Roguelike"), typeof(RoguelikeTask)),
+            new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.SideStoryTask"), typeof(SideStoryTask), introducedVersion: "6.24.0"),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.UserDataUpdate"), typeof(UserDataUpdateTask)),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.DepotMaintain"), typeof(DepotMaintainTask)),
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.SwitchTheme"), typeof(SwitchThemeTask), introducedVersion: "6.19.0-beta.2"),
-            new GenericCombinedData<Type> { Display = LocalizationHelper.GetString("SideStoryTask"), Value = typeof(SideStoryTask) },
             new TaskTypeItem(LocalizationHelper.GetString("TaskQueue.Task.Custom"), typeof(CustomTask), isDebugOnly: true),
         ]);
 

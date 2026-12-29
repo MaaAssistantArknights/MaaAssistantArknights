@@ -1,6 +1,6 @@
-// <copyright file="SideStorySettingsUserControlModel.cs" company="MaaAssistantArknights">
+// <copyright file="SideStoryTaskUserControlModel.cs" company="MaaAssistantArknights">
 // Part of the MaaWpfGui project, maintained by the MaaAssistantArknights team (Maa Team)
-// Copyright (C) 2021-2025 MaaAssistantArknights Contributors
+// Copyright (C) 2021-2026 MaaAssistantArknights Contributors
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU Affero General Public License v3.0 only as published by
@@ -23,14 +23,14 @@ using static MaaWpfGui.Main.AsstProxy;
 
 namespace MaaWpfGui.ViewModels.UserControl.TaskQueue;
 
-public class SideStorySettingsUserControlModel : TaskSettingsViewModel, SideStorySettingsUserControlModel.ISerialize
+public class SideStoryTaskUserControlModel : TaskSettingsViewModel, SideStoryTaskUserControlModel.ISerialize
 {
-    static SideStorySettingsUserControlModel()
+    static SideStoryTaskUserControlModel()
     {
         Instance = new();
     }
 
-    public static SideStorySettingsUserControlModel Instance { get; }
+    public static SideStoryTaskUserControlModel Instance { get; }
 
     public bool TaskAward { get => field; set => SetAndNotify(ref field, value); } = true;
 
@@ -60,11 +60,11 @@ public class SideStorySettingsUserControlModel : TaskSettingsViewModel, SideStor
 
     public class StageItem(int stage) : PropertyChangedBase
     {
-        private int Stage = stage;
+        private readonly int stage = stage;
 
-        public string Display => "MT-" + Stage.ToString();
+        public string Display => "MT-" + stage.ToString();
 
-        public bool Value { get => field; set => SetAndNotify(ref field, value); } = true;
+        public bool Value { get; set => SetAndNotify(ref field, value); } = true;
     }
 
     private interface ISerialize : ITaskQueueModelSerialize
