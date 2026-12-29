@@ -3033,7 +3033,7 @@
     },
     "InfrastPresetOpenEdit": {
         "template": "InfrastPresetEditQueue.png",
-        "roi": [430, 195, 160, 65],
+        "roi": [430, 195, 160, 460],
         "templThreshold": 0.8,
         "postDelay": 800,
         "action": "ClickSelf",
@@ -3064,10 +3064,38 @@
         "next": ["InfrastRotationReturn"]
     },
     "InfrastPresetRoomTitle": {
+        "Doc": "base_task",
         "algorithm": "OcrDetect",
         "roi": [240, 35, 500, 60],
-        "text": ["控制中枢", "会客室", "制造站", "贸易站", "发电站", "办公室", "回收站"],
-        "text_Doc": "顺序固定对应 control / meeting / manufacture / trading / power / hire / recycle，外服按相同顺序覆写"
+        "text": []
+    },
+    "InfrastPresetRoomTitle@Control": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["控制中枢"]
+    },
+    "InfrastPresetRoomTitle@Reception": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["会客室"]
+    },
+    "InfrastPresetRoomTitle@Mfg": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["制造站"]
+    },
+    "InfrastPresetRoomTitle@Trade": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["贸易站"]
+    },
+    "InfrastPresetRoomTitle@Power": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["发电站"]
+    },
+    "InfrastPresetRoomTitle@Office": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["办公室"]
+    },
+    "InfrastPresetRoomTitle@Recycle": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["回收站"]
     },
     "InfrastPresetRoomProgress": {
         "algorithm": "OcrDetect",
@@ -3094,6 +3122,15 @@
         "action": "Swipe",
         "specificRect": [700, 580, 40, 40],
         "rectMove": [700, 340, 40, 40],
+        "specialParams": [400],
+        "postDelay": 700,
+        "next": ["Stop"]
+    },
+    "InfrastPresetScrollUp": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 360, 40, 40],
+        "rectMove": [700, 600, 40, 40],
         "specialParams": [400],
         "postDelay": 700,
         "next": ["Stop"]

@@ -1,7 +1,6 @@
 #include "InfrastPresetQueueTask.h"
 
 #include <algorithm>
-#include <array>
 #include <cctype>
 #include <cmath>
 #include <map>
@@ -20,24 +19,9 @@
 
 namespace asst::infrast_preset
 {
-// 对应 tasks.json 中 InfrastPresetRoomTitle.text 的固定顺序
-constexpr std::array<std::string_view, 7> TitleOrderFacilities = {
-    "Control", "Reception", "Mfg", "Trade", "Power", "Office", "Recycle",
-};
-
-// 弹窗内 5 个干员槽的水平坐标（1280x720，宽 100、间距 11，全设施左对齐）
-constexpr std::array<int, 5> SlotLeftX = { 462, 573, 684, 795, 906 };
-constexpr int SlotWidth = 100;
-constexpr int SlotHeight = 100;
-constexpr int CurrentRowSlotTopY = 170;
-// 按钮模板顶边到同行干员槽顶边的垂直偏移（按钮模板中心在卡片垂直居中）
-constexpr int ButtonToSlotTopOffsetY = 30;
-constexpr int ButtonToCardTopOffsetY = 43;
-
 constexpr double BlueButtonMinRatio = 0.30;
 constexpr double ActiveSlotMatchThreshold = 0.78;
 constexpr int MaxPageReadRetries = 3;
-constexpr int MaxRoomTotalGuard = 20;
 
 int facility_slot_capacity(std::string_view facility)
 {
@@ -126,6 +110,238 @@ double match_slot_patch(const cv::Mat& image, int q_slot_x, int q_slot_y, int cu
     cv::minMaxLoc(res, nullptr, &max_val);
     return max_val;
 }
+
+std::optional<DialogPage> read_dialog_page(AbstractTask& task)
+{
+    const InstHelper helper(task.inst());
+    const cv::Mat image = helper.ctrler()->get_image();
+    if (image.empty()) {
+        return std::nullopt;
+    }
+
+    const auto title_base = Task.get<OcrTaskInfo>("InfrastPresetRoomTitle");
+    const auto progress_task = Task.get<OcrTaskInfo>("InfrastPresetRoomProgress");
+    const auto count_task = Task.get<OcrTaskInfo>("InfrastPresetQueueCount");
+    if (!title_base || !progress_task || !count_task) {
+        LogError << __FUNCTION__ << "missing preset OCR task definitions";
+        return std::nullopt;
+    }
+
+    OCRer progress_ocr(image);
+    progress_ocr.set_roi(progress_task->roi);
+    const auto progress_res = progress_ocr.analyze();
+    if (!progress_res || progress_res->empty()) {
+        return std::nullopt;
+    }
+    std::string progress_text;
+    for (const auto& item : *progress_res) {
+        progress_text += item.text;
+    }
+    const auto room_ratio = parse_ratio_numbers(progress_text);
+    if (!room_ratio || room_ratio->first < 1 || room_ratio->second < 1 || room_ratio->first > room_ratio->second ||
+        room_ratio->second > MaxRoomTotalGuard) {
+        return std::nullopt;
+    }
+
+    OCRer count_ocr(image);
+    count_ocr.set_roi(count_task->roi);
+    const auto count_res = count_ocr.analyze();
+    if (!count_res || count_res->empty()) {
+        return std::nullopt;
+    }
+    std::string count_text;
+    for (const auto& item : *count_res) {
+        count_text += item.text;
+    }
+    const auto queue_ratio = parse_ratio_numbers(count_text);
+    if (!queue_ratio || queue_ratio->first < 0 || queue_ratio->second < 1 || queue_ratio->first > queue_ratio->second) {
+        return std::nullopt;
+    }
+
+    OCRer title_ocr(image);
+    title_ocr.set_roi(title_base->roi);
+    auto title_res = title_ocr.analyze();
+    if (!title_res || title_res->empty()) {
+        return std::nullopt;
+    }
+    std::ranges::sort(*title_res, {}, [](const auto& item) { return item.rect.x; });
+    std::string title_text;
+    for (const auto& item : *title_res) {
+        title_text += strip_whitespace(item.text);
+    }
+
+    // 按设施名独立查询 InfrastPresetRoomTitle@<Facility>，避免数组下标耦合导致新增设施资源热更新破坏旧版 Core
+    std::string matched_facility;
+    std::optional<int> explicit_index;
+    for (const std::string_view facility : SupportedFacilities) {
+        const std::string task_name = "InfrastPresetRoomTitle@" + std::string(facility);
+        if (!Task.has(task_name)) {
+            continue;
+        }
+        const auto facility_title_task = Task.get<OcrTaskInfo>(task_name);
+        if (!facility_title_task) {
+            continue;
+        }
+        for (const auto& raw_keyword : facility_title_task->text) {
+            const std::string keyword = strip_whitespace(raw_keyword);
+            if (keyword.empty()) {
+                continue;
+            }
+            const size_t pos = title_text.find(keyword);
+            if (pos == std::string::npos) {
+                continue;
+            }
+            matched_facility = std::string(facility);
+            const size_t after = pos + keyword.size();
+            if (after < title_text.size() && title_text[after] >= '1' && title_text[after] <= '9') {
+                explicit_index = (title_text[after] - '1');
+            }
+            break;
+        }
+        if (!matched_facility.empty()) {
+            break;
+        }
+    }
+
+    // 成功读出 k/N 与 m/3 即说明弹窗页有效；未知新设施标题留空 facility 由上层跳过，避免中断后续房间
+    return DialogPage {
+        .facility = std::move(matched_facility),
+        .raw_title = std::move(title_text),
+        .explicit_index = explicit_index,
+        .room_num = room_ratio->first,
+        .room_total = room_ratio->second,
+        .queue_count = queue_ratio->first,
+    };
+}
+
+std::optional<DialogPage> read_dialog_page_with_retry(AbstractTask& task)
+{
+    const InstHelper helper(task.inst());
+    for (int attempt = 0; attempt < MaxPageReadRetries; ++attempt) {
+        if (helper.need_exit()) {
+            return std::nullopt;
+        }
+        if (auto page = read_dialog_page(task)) {
+            return page;
+        }
+        helper.sleep(300);
+    }
+    return std::nullopt;
+}
+
+std::optional<DialogPage> advance_to_next_room(AbstractTask& task, int current_room_num)
+{
+    const InstHelper helper(task.inst());
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        if (helper.need_exit()) {
+            return std::nullopt;
+        }
+        if (!ProcessTask(task, { "InfrastPresetNextRoom" }).set_retry_times(2).run()) {
+            continue;
+        }
+        if (auto next_page = read_dialog_page_with_retry(task); next_page && next_page->room_num != current_room_num) {
+            return next_page;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<Rect> locate_queue_button(AbstractTask& task, int target_queue, cv::Mat& out_image, bool allow_scroll_up)
+{
+    const InstHelper helper(task.inst());
+    auto find_buttons = [&](const cv::Mat& image) -> std::vector<Rect> {
+        MultiMatcher matcher(image);
+        matcher.set_task_info("InfrastPresetSwitchButton");
+        if (!matcher.analyze()) {
+            return {};
+        }
+        std::vector<Rect> rects;
+        for (const auto& match : matcher.get_result()) {
+            rects.emplace_back(match.rect);
+        }
+        std::ranges::sort(rects, {}, [](const Rect& r) { return r.y; });
+        return rects;
+    };
+
+    auto read_card_queue_digit = [&](const cv::Mat& image, const Rect& button_rect) -> std::optional<int> {
+        const int card_top = std::max(0, button_rect.y - ButtonToCardTopOffsetY);
+        const Rect label_roi = clamp_rect(Rect(255, card_top, 165, 50), image);
+        if (label_roi.width <= 0 || label_roi.height <= 0) {
+            return std::nullopt;
+        }
+        OCRer label_ocr(image);
+        label_ocr.set_roi(label_roi);
+        const auto res = label_ocr.analyze();
+        if (!res || res->empty()) {
+            return std::nullopt;
+        }
+        std::string text;
+        for (const auto& item : *res) {
+            text += item.text;
+        }
+        return extract_queue_digit(text);
+    };
+
+    auto match_on_current_screen = [&](int queue_num, bool allow_index_fallback) -> std::optional<Rect> {
+        out_image = helper.ctrler()->get_image();
+        if (out_image.empty()) {
+            return std::nullopt;
+        }
+        const auto buttons = find_buttons(out_image);
+        for (const auto& btn : buttons) {
+            if (read_card_queue_digit(out_image, btn) == queue_num) {
+                return btn;
+            }
+        }
+        if (allow_index_fallback) {
+            if (queue_num == 3) {
+                if (!buttons.empty() && buttons.back().y >= 550) {
+                    return buttons.back();
+                }
+            }
+            else {
+                const size_t fallback_idx = static_cast<size_t>(queue_num - 1);
+                if (fallback_idx < buttons.size()) {
+                    return buttons[fallback_idx];
+                }
+            }
+        }
+        return std::nullopt;
+    };
+
+    if (target_queue == 3) {
+        if (auto found = match_on_current_screen(3, false)) {
+            return found;
+        }
+        // 队列 3 位于滚屏底部，每次进入房间后列表默认停在顶部，需上划露出
+        for (int swipe_attempt = 0; swipe_attempt < 2; ++swipe_attempt) {
+            if (helper.need_exit()) {
+                return std::nullopt;
+            }
+            ProcessTask(task, { "InfrastPresetScrollDown" }).run();
+            if (auto found = match_on_current_screen(3, true)) {
+                return found;
+            }
+        }
+        return std::nullopt;
+    }
+
+    if (auto found = match_on_current_screen(target_queue, !allow_scroll_up)) {
+        return found;
+    }
+    if (allow_scroll_up) {
+        for (int swipe_attempt = 0; swipe_attempt < 2; ++swipe_attempt) {
+            if (helper.need_exit()) {
+                return std::nullopt;
+            }
+            ProcessTask(task, { "InfrastPresetScrollUp" }).run();
+            if (auto found = match_on_current_screen(target_queue, swipe_attempt == 1)) {
+                return found;
+            }
+        }
+    }
+    return std::nullopt;
+}
 } // namespace asst::infrast_preset
 
 asst::InfrastPresetQueueTask::InfrastPresetQueueTask(
@@ -167,7 +383,7 @@ bool asst::InfrastPresetQueueTask::_run()
     std::unordered_map<std::string, int> seen_facility_counts;
     std::set<int> visited_room_nums;
 
-    std::optional<DialogPage> current_page = read_dialog_page_with_retry();
+    std::optional<infrast_preset::DialogPage> current_page = infrast_preset::read_dialog_page_with_retry(*this);
     for (int step = 0; step < infrast_preset::MaxRoomTotalGuard && !remaining.empty(); ++step) {
         if (need_exit()) {
             return false;
@@ -177,7 +393,7 @@ bool asst::InfrastPresetQueueTask::_run()
             LogError << __FUNCTION__ << "failed to recognize preset dialog page at step" << step;
             return false;
         }
-        const DialogPage page = *current_page;
+        const infrast_preset::DialogPage page = *current_page;
 
         if (visited_room_nums.contains(page.room_num)) {
             LogInfo << __FUNCTION__ << "wrapped around to visited room" << page.room_num;
@@ -185,23 +401,29 @@ bool asst::InfrastPresetQueueTask::_run()
         }
         visited_room_nums.insert(page.room_num);
 
-        int room_index = 0;
-        if (!infrast_preset::is_single_room_facility(page.facility)) {
-            const int sequential_index = seen_facility_counts[page.facility];
-            room_index = page.explicit_index.value_or(sequential_index);
-            seen_facility_counts[page.facility] = std::max(sequential_index + 1, room_index + 1);
+        if (page.facility.empty()) {
+            LogInfo << __FUNCTION__ << "skip unknown facility at room" << page.room_num << "/" << page.room_total
+                    << page.raw_title;
         }
+        else {
+            int room_index = 0;
+            if (!infrast_preset::is_single_room_facility(page.facility)) {
+                const int sequential_index = seen_facility_counts[page.facility];
+                room_index = page.explicit_index.value_or(sequential_index);
+                seen_facility_counts[page.facility] = std::max(sequential_index + 1, room_index + 1);
+            }
 
-        LogInfo << __FUNCTION__ << "room" << page.room_num << "/" << page.room_total << page.facility << room_index
-                << "queues" << page.queue_count;
+            LogInfo << __FUNCTION__ << "room" << page.room_num << "/" << page.room_total << page.facility << room_index
+                    << "queues" << page.queue_count;
 
-        const auto key = std::make_pair(page.facility, room_index);
-        if (auto iter = remaining.find(key); iter != remaining.end()) {
-            const int target_queue = iter->second;
-            switch_room_preset(page, room_index, target_queue);
-            remaining.erase(iter);
-            if (remaining.empty()) {
-                break;
+            const auto key = std::make_pair(page.facility, room_index);
+            if (auto iter = remaining.find(key); iter != remaining.end()) {
+                const int target_queue = iter->second;
+                switch_room_preset(page, room_index, target_queue);
+                remaining.erase(iter);
+                if (remaining.empty()) {
+                    break;
+                }
             }
         }
 
@@ -209,7 +431,7 @@ bool asst::InfrastPresetQueueTask::_run()
             break;
         }
 
-        current_page = advance_to_next_room(page.room_num);
+        current_page = infrast_preset::advance_to_next_room(*this, page.room_num);
         if (!current_page) {
             LogWarn << __FUNCTION__ << "failed to advance past room" << page.room_num;
             break;
@@ -244,207 +466,6 @@ bool asst::InfrastPresetQueueTask::on_run_fails()
     recover.run();
 
     return true;
-}
-
-std::optional<asst::InfrastPresetQueueTask::DialogPage> asst::InfrastPresetQueueTask::read_dialog_page() const
-{
-    const cv::Mat image = ctrler()->get_image();
-    if (image.empty()) {
-        return std::nullopt;
-    }
-
-    const auto title_task = Task.get<OcrTaskInfo>("InfrastPresetRoomTitle");
-    const auto progress_task = Task.get<OcrTaskInfo>("InfrastPresetRoomProgress");
-    const auto count_task = Task.get<OcrTaskInfo>("InfrastPresetQueueCount");
-    if (!title_task || !progress_task || !count_task ||
-        title_task->text.size() != infrast_preset::TitleOrderFacilities.size()) {
-        LogError << __FUNCTION__ << "missing or malformed preset OCR task definitions";
-        return std::nullopt;
-    }
-
-    OCRer progress_ocr(image);
-    progress_ocr.set_roi(progress_task->roi);
-    const auto progress_res = progress_ocr.analyze();
-    if (!progress_res || progress_res->empty()) {
-        return std::nullopt;
-    }
-    std::string progress_text;
-    for (const auto& item : *progress_res) {
-        progress_text += item.text;
-    }
-    const auto room_ratio = infrast_preset::parse_ratio_numbers(progress_text);
-    if (!room_ratio || room_ratio->first < 1 || room_ratio->second < 1 || room_ratio->first > room_ratio->second ||
-        room_ratio->second > infrast_preset::MaxRoomTotalGuard) {
-        return std::nullopt;
-    }
-
-    OCRer count_ocr(image);
-    count_ocr.set_roi(count_task->roi);
-    const auto count_res = count_ocr.analyze();
-    if (!count_res || count_res->empty()) {
-        return std::nullopt;
-    }
-    std::string count_text;
-    for (const auto& item : *count_res) {
-        count_text += item.text;
-    }
-    const auto queue_ratio = infrast_preset::parse_ratio_numbers(count_text);
-    if (!queue_ratio || queue_ratio->first < 0 || queue_ratio->second < 1 || queue_ratio->first > queue_ratio->second) {
-        return std::nullopt;
-    }
-
-    OCRer title_ocr(image);
-    title_ocr.set_roi(title_task->roi);
-    auto title_res = title_ocr.analyze();
-    if (!title_res || title_res->empty()) {
-        return std::nullopt;
-    }
-    std::ranges::sort(*title_res, {}, [](const auto& item) { return item.rect.x; });
-    std::string title_text;
-    for (const auto& item : *title_res) {
-        title_text += infrast_preset::strip_whitespace(item.text);
-    }
-
-    std::string matched_facility;
-    std::optional<int> explicit_index;
-    for (size_t i = 0; i < title_task->text.size(); ++i) {
-        const std::string keyword = infrast_preset::strip_whitespace(title_task->text[i]);
-        if (keyword.empty()) {
-            continue;
-        }
-        const size_t pos = title_text.find(keyword);
-        if (pos == std::string::npos) {
-            continue;
-        }
-        matched_facility = std::string(infrast_preset::TitleOrderFacilities[i]);
-        const size_t after = pos + keyword.size();
-        if (after < title_text.size() && title_text[after] >= '1' && title_text[after] <= '9') {
-            explicit_index = (title_text[after] - '1');
-        }
-        break;
-    }
-    if (matched_facility.empty()) {
-        LogWarn << __FUNCTION__ << "unrecognized preset dialog title:" << title_text;
-        return std::nullopt;
-    }
-
-    return DialogPage {
-        .facility = std::move(matched_facility),
-        .explicit_index = explicit_index,
-        .room_num = room_ratio->first,
-        .room_total = room_ratio->second,
-        .queue_count = queue_ratio->first,
-    };
-}
-
-std::optional<asst::InfrastPresetQueueTask::DialogPage>
-    asst::InfrastPresetQueueTask::read_dialog_page_with_retry() const
-{
-    for (int attempt = 0; attempt < infrast_preset::MaxPageReadRetries; ++attempt) {
-        if (need_exit()) {
-            return std::nullopt;
-        }
-        if (auto page = read_dialog_page()) {
-            return page;
-        }
-        sleep(300);
-    }
-    return std::nullopt;
-}
-
-std::optional<asst::InfrastPresetQueueTask::DialogPage>
-    asst::InfrastPresetQueueTask::advance_to_next_room(int current_room_num) const
-{
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        if (need_exit()) {
-            return std::nullopt;
-        }
-        if (!ProcessTask(*this, { "InfrastPresetNextRoom" }).set_retry_times(2).run()) {
-            continue;
-        }
-        if (auto next_page = read_dialog_page_with_retry(); next_page && next_page->room_num != current_room_num) {
-            return next_page;
-        }
-    }
-    return std::nullopt;
-}
-
-std::optional<asst::Rect> asst::InfrastPresetQueueTask::locate_queue_button(int target_queue, cv::Mat& out_image) const
-{
-    auto find_buttons = [&](const cv::Mat& image) -> std::vector<Rect> {
-        MultiMatcher matcher(image);
-        matcher.set_task_info("InfrastPresetSwitchButton");
-        if (!matcher.analyze()) {
-            return {};
-        }
-        std::vector<Rect> rects;
-        for (const auto& match : matcher.get_result()) {
-            rects.emplace_back(match.rect);
-        }
-        std::ranges::sort(rects, {}, [](const Rect& r) { return r.y; });
-        return rects;
-    };
-
-    auto read_card_queue_digit = [&](const cv::Mat& image, const Rect& button_rect) -> std::optional<int> {
-        const int card_top = std::max(0, button_rect.y - infrast_preset::ButtonToCardTopOffsetY);
-        const Rect label_roi = infrast_preset::clamp_rect(Rect(255, card_top, 165, 50), image);
-        if (label_roi.width <= 0 || label_roi.height <= 0) {
-            return std::nullopt;
-        }
-        OCRer label_ocr(image);
-        label_ocr.set_roi(label_roi);
-        const auto res = label_ocr.analyze();
-        if (!res || res->empty()) {
-            return std::nullopt;
-        }
-        std::string text;
-        for (const auto& item : *res) {
-            text += item.text;
-        }
-        return infrast_preset::extract_queue_digit(text);
-    };
-
-    if (target_queue == 3) {
-        // 队列 3 位于滚屏底部，每次进入房间后列表默认停在顶部，需上划露出
-        for (int swipe_attempt = 0; swipe_attempt < 2; ++swipe_attempt) {
-            if (need_exit()) {
-                return std::nullopt;
-            }
-            ProcessTask(*this, { "InfrastPresetScrollDown" }).run();
-            out_image = ctrler()->get_image();
-            if (out_image.empty()) {
-                continue;
-            }
-            const auto buttons = find_buttons(out_image);
-            for (const auto& btn : buttons) {
-                if (read_card_queue_digit(out_image, btn) == 3) {
-                    return btn;
-                }
-            }
-            // 若标签 OCR 漏读，仅在底部按钮明显落于滚到底后的低位区间时兜底命中
-            if (!buttons.empty() && buttons.back().y >= 550) {
-                return buttons.back();
-            }
-        }
-        return std::nullopt;
-    }
-
-    out_image = ctrler()->get_image();
-    if (out_image.empty()) {
-        return std::nullopt;
-    }
-    const auto buttons = find_buttons(out_image);
-    for (const auto& btn : buttons) {
-        if (read_card_queue_digit(out_image, btn) == target_queue) {
-            return btn;
-        }
-    }
-
-    const size_t fallback_idx = static_cast<size_t>(target_queue - 1);
-    if (fallback_idx < buttons.size()) {
-        return buttons[fallback_idx];
-    }
-    return std::nullopt;
 }
 
 bool asst::InfrastPresetQueueTask::is_queue_empty(const cv::Mat& image, const Rect& button_rect) const
@@ -558,7 +579,10 @@ bool asst::InfrastPresetQueueTask::is_queue_already_active(
     return true;
 }
 
-void asst::InfrastPresetQueueTask::switch_room_preset(const DialogPage& page, int room_index, int target_queue)
+void asst::InfrastPresetQueueTask::switch_room_preset(
+    const infrast_preset::DialogPage& page,
+    int room_index,
+    int target_queue)
 {
     LogTraceFunction;
 
@@ -570,7 +594,7 @@ void asst::InfrastPresetQueueTask::switch_room_preset(const DialogPage& page, in
     }
 
     cv::Mat image;
-    const auto button_opt = locate_queue_button(target_queue, image);
+    const auto button_opt = infrast_preset::locate_queue_button(*this, target_queue, image);
     if (!button_opt || image.empty()) {
         LogWarn << __FUNCTION__ << "failed to locate switch button:" << page.facility << room_index << "queue"
                 << target_queue;
