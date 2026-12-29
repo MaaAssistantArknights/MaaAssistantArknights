@@ -14,6 +14,22 @@
         "roi": [589, 584, 231, 121],
         "templThreshold": 0.8
     },
+    "Sarkaz@Roguelike@DeepExplorationName": {
+        "ocrReplace": [
+            ["^selbaF *edisecanruF$", "语奇终无"],
+            ["^Portal *Descent$", "机械降门"],
+            ["^Kings *of *Sarkaz *and *Suffering$", "魔王与苦难"],
+            ["^Psychokinesis$", "念力"],
+            ["^Spectator$", "旁观者"],
+            ["^A *Duck['’]?s *Tale$", "鸭个故事"],
+            ["^Novel *Path$", "另辟蹊径"],
+            ["^Focused *Epic$", "焦点史诗"],
+            ["^Steady *and *Solid$", "脚踏实地"],
+            ["^Sideways *is *Right$", "旁门正道"],
+            ["^Antisocial$", "自闭"],
+            ["^Gold[- ]?Winged *Glory$", "金翼辉煌"]
+        ]
+    },
     "Sarkaz@Roguelike@NextLevel": {
         "text": [
             "Furnace Origin",

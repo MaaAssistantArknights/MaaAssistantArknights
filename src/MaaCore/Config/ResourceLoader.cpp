@@ -26,6 +26,7 @@
 #include "Roguelike/BlackFlow/BlackFlowStrategyConfig.h"
 #include "Roguelike/JieGarden/RoguelikeCoppersConfig.h"
 #include "Roguelike/RoguelikeCopilotConfig.h"
+#include "Roguelike/RoguelikeDeepExplorationConfig.h"
 #include "Roguelike/RoguelikeMapConfig.h"
 #include "Roguelike/RoguelikeMonthlySquadConfig.h"
 #include "Roguelike/RoguelikeRecruitConfig.h"
@@ -287,6 +288,19 @@ bool asst::ResourceLoader::load(const std::filesystem::path& path)
                 if (!load_resource<RoguelikeMonthlySquadConfig>(path / monthly_squad_path)) {
                     LogError << __FUNCTION__ << "RoguelikeMonthlySquadConfig load failed, path:"
                              << format_log_path(path / monthly_squad_path);
+                    return false;
+                }
+                ++config_files;
+            }
+        }
+
+        // Deep Exploration Config
+        for (auto theme : roguelike_themes) {
+            const auto config_path = path / roguelike_path(theme, "deep_exploration.json"_p);
+            if (std::filesystem::exists(config_path)) {
+                if (!load_resource<RoguelikeDeepExplorationConfig>(config_path)) {
+                    LogError << __FUNCTION__ << "RoguelikeDeepExplorationConfig load failed"
+                             << format_log_path(config_path);
                     return false;
                 }
                 ++config_files;

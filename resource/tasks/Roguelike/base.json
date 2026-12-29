@@ -584,6 +584,7 @@
         "action": "ClickSelf",
         "roi": [320, 620, 270, 95],
         "maskRange": [1, 255],
+        "postDelay": 500,
         "onErrorNext": ["Roguelike@DeepExplorationNotUnlockedComplain"]
     },
     "Roguelike@DeepExplorationEnd": {
@@ -591,6 +592,12 @@
         "action": "ClickSelf",
         "roi": [600, 620, 90, 90],
         "next": ["Roguelike@StartExplore", "Roguelike@StartUpThemes#next"]
+    },
+    "Roguelike@DeepExplorationName": {
+        "Doc": "当前调查卡片的标题，对应各主题 deep_exploration.json 中的条目名",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [550, 300, 345, 47]
     },
     "Roguelike@DeepExplorationNotUnlockedComplain": {
         "Doc": "base_task 深入调查没解锁",

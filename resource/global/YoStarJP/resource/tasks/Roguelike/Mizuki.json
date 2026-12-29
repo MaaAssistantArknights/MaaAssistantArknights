@@ -15,6 +15,22 @@
     "Mizuki@Roguelike@CheckLevel": {
         "text": ["進化系図", "進化", "系図"]
     },
+    "Mizuki@Roguelike@DeepExplorationName": {
+        "ocrReplace": [
+            ["^過ぎ去る予感$", "感知流逝"],
+            ["^激化する異変$", "畸变加剧"],
+            ["^迸るアドレナリン$", "肾上腺素飙升"],
+            ["^狂騒$", "躁狂"],
+            ["^テラの夜明け$", "泰拉的晨曦"],
+            ["^議会の使者$", "议会使者"],
+            ["^女帝の声$", "女皇之声"],
+            ["^戴冠$", "加冕"],
+            ["^完全武装$", "全副武装"],
+            ["^ゴッドハンド$", "妙手回春"],
+            ["^不意打ち$", "出其不意"],
+            ["^横やり$", "旁敲侧击"]
+        ]
+    },
     "Mizuki@Roguelike@MissionFailedFlag2": {
         "roi": [400, 7, 485, 203],
         "template": "Mizuki@Roguelike@MissionFailedFlag2.png"

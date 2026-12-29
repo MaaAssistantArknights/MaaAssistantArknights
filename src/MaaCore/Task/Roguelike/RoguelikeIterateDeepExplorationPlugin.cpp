@@ -1,68 +1,129 @@
 #include "RoguelikeIterateDeepExplorationPlugin.h"
 
+#include <unordered_set>
+
+#include "Config/Roguelike/RoguelikeDeepExplorationConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
+#include "Vision/Matcher.h"
+#include "Vision/OCRer.h"
 
-bool asst::RoguelikeIterateDeepExplorationPlugin::load_params([[maybe_unused]] const json::value& params)
+bool asst::RoguelikeIterateDeepExplorationPlugin::load_params(const json::value& params)
 {
-    m_iterateDE = params.find<bool>("deep_exploration_auto_iterate").value_or(false);
+    m_auto_iterate = params.get("deep_exploration_auto_iterate", false);
     return m_config->get_mode() == RoguelikeMode::Exploration;
 }
 
 bool asst::RoguelikeIterateDeepExplorationPlugin::verify(AsstMsg msg, const json::value& details) const
 {
-    if (msg != AsstMsg::SubTaskStart || details.get("subtask", std::string()) != "ProcessTask") {
+    if (msg != AsstMsg::SubTaskStart || details.get("subtask", "") != "ProcessTask") {
         return false;
     }
 
-    if (!RoguelikeConfig::is_valid_theme(m_config->get_theme())) {
-        Log.error("Roguelike name doesn't exist!");
-        return false;
-    }
-
-    const std::string roguelike_name = m_config->get_theme() + "@";
-    const std::string& task = details.get("details", "task", "");
-    std::string_view task_view = task;
-    if (task_view.starts_with(roguelike_name)) {
-        task_view.remove_prefix(roguelike_name.length());
-    }
-    if (task_view == "Roguelike@StartExplore") {
-        return true;
-    }
-    else {
-        return false;
-    }
+    const auto task = details.get("details", "task", "");
+    return task == "Roguelike@StartExplore" || task == m_config->get_theme() + "@Roguelike@StartExplore";
 }
 
 bool asst::RoguelikeIterateDeepExplorationPlugin::_run()
 {
     LogTraceFunction;
 
-    m_completed = true;
-    if (deepExplorationCount[m_config->get_theme()] > 0) {
-        ProcessTask(*this, { m_config->get_theme() + "@Roguelike@DeepExploration" }).run();
-    }
-
-    if (!m_iterateDE) {
-        return true;
-    }
-
-    bool ret;
-    for (int i = 0; i < deepExplorationCount[m_config->get_theme()]; i++) {
-        ret = ProcessTask(*this, { m_config->get_theme() + "@Roguelike@DeepExplorationRewardMiss" }).run();
-        if (!ret) {
-            m_completed = false;
-            break;
+    m_config->status().deep_exploration_task.reset();
+    if (!select_task() && !need_exit()) {
+        // SubTaskStart 回调不会传递插件的返回值，选关失败时须阻止外层点击开始探索
+        LogError << __FUNCTION__ << "failed to select deep exploration task" << m_config->get_theme();
+        if (auto* process = dynamic_cast<ProcessTask*>(m_task_ptr)) {
+            process->set_failed();
         }
     }
-    // todo: 深入调查目标识别+策略适配
+    return true;
+}
 
-    if (m_completed) {
-        callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("DeepExplorationCompleted"));
-        m_task_ptr->set_enable(false);
+bool asst::RoguelikeIterateDeepExplorationPlugin::select_task()
+{
+    const auto& theme = m_config->get_theme();
+    const auto& tasks = RoguelikeDeepExploration.get_tasks(theme);
+    const auto entry = theme + "@Roguelike@DeepExploration";
+    ProcessTask enter(*this, { entry, entry + "NotUnlockedComplain" });
+    if (tasks.empty() || !enter.run() || enter.get_last_task_name() != entry) {
+        return false;
     }
 
-    return true;
+    std::unordered_set<std::string> claimed;
+    std::string previous;
+    while (!need_exit()) {
+        auto page = recognize_page(previous);
+        if (!page || claimed.contains(page->name)) {
+            return false;
+        }
+        LogInfo << __FUNCTION__ << "deep exploration task" << theme << page->name;
+        if (!page->claimed) {
+            m_config->status().deep_exploration_task = tasks.at(page->name);
+            return true;
+        }
+
+        // 只统计不同条目，最后一项已领奖时不用再点右箭头
+        claimed.insert(page->name);
+        if (claimed.size() == tasks.size()) {
+            callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("DeepExplorationCompleted"));
+            m_task_ptr->set_enable(false);
+            return true;
+        }
+        previous = std::move(page->name);
+        const auto next = Task.get(entry + "RewardMiss");
+        if (!next || need_exit() || !ctrler()->click(next->specific_rect) || !sleep(next->post_delay)) {
+            return false;
+        }
+    }
+    return false;
+}
+
+std::optional<asst::RoguelikeIterateDeepExplorationPlugin::Page>
+    asst::RoguelikeIterateDeepExplorationPlugin::recognize_page(const std::string& previous) const
+{
+    const auto& theme = m_config->get_theme();
+    const auto& tasks = RoguelikeDeepExploration.get_tasks(theme);
+    const auto title = Task.get<OcrTaskInfo>(theme + "@Roguelike@DeepExplorationName");
+    if (!title) {
+        return std::nullopt;
+    }
+
+    // 翻页动画中可能仍读到上一项，只重新截图，不重复点击
+    constexpr int MaxAttempts = 5;
+    std::string unclaimed;
+    for (int i = 0; i < MaxAttempts && !need_exit(); ++i) {
+        if (i > 0 && !sleep(500)) {
+            break;
+        }
+        const auto image = ctrler()->get_image();
+        OCRer analyzer(image);
+        analyzer.set_task_info(title);
+        const auto results = analyzer.analyze();
+        if (!results || results->size() != 1) {
+            continue;
+        }
+        const auto& name = results->front().text;
+        if (name == previous || !tasks.contains(name)) {
+            continue;
+        }
+
+        Page page { name };
+        if (m_auto_iterate) {
+            // 标题和领奖状态必须来自同一帧
+            Matcher reward(image);
+            reward.set_task_info(theme + "@Roguelike@DeepExplorationRewardMiss");
+            page.claimed = reward.analyze().has_value();
+            // 标题可能比领奖标记先出现，同一条目再确认一次才开局
+            if (!page.claimed && unclaimed != name) {
+                unclaimed = name;
+                continue;
+            }
+        }
+        return page;
+    }
+
+    LogWarn << __FUNCTION__ << "no new deep exploration title found" << theme << previous;
+    return std::nullopt;
 }
