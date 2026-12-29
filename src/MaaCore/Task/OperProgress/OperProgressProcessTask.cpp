@@ -216,9 +216,18 @@ asst::OperProgressProcessTask::ResultDetail
 
         const auto& operators = analyzer.get_result();
         auto target_iter = std::ranges::find(operators, name, &OperBoxInfo::name);
-        if (page > 0 && target_iter != operators.cend()) {
-            // 翻到末页时列表会回弹，原坐标可能落在相邻干员上。等回弹后按名字重新定位。
-            if (!sleep(Config.get_options().task_delay)) {
+        // 末页可能回弹。即使任务间隔为零，也要间隔截图，连续两帧同名干员的旗标位置稳定后再点击。
+        constexpr int RecheckInterval = 150;
+        constexpr int MaxRechecks = 4;
+        constexpr int PositionTolerance = 4;
+        for (int retry = 0; page > 0 && target_iter != operators.cend(); ++retry) {
+            if (retry == MaxRechecks) {
+                LogWarn << __FUNCTION__ << "operator position did not settle" << name;
+                return ResultDetail::RecognitionFailed;
+            }
+            const Rect previous = target_iter->rect;
+            const int delay = retry == 0 ? std::max(Config.get_options().task_delay, RecheckInterval) : RecheckInterval;
+            if (!sleep(delay)) {
                 return ResultDetail::Interrupt;
             }
             analyzer.set_image(ctrler()->get_image());
@@ -226,6 +235,10 @@ asst::OperProgressProcessTask::ResultDetail
                 return ResultDetail::RecognitionFailed;
             }
             target_iter = std::ranges::find(operators, name, &OperBoxInfo::name);
+            if (target_iter != operators.cend() && std::abs(target_iter->rect.x - previous.x) <= PositionTolerance &&
+                std::abs(target_iter->rect.y - previous.y) <= PositionTolerance) {
+                break;
+            }
         }
         if (target_iter != operators.cend()) {
             if (need_exit()) {
