@@ -404,7 +404,8 @@ bool asst::InfrastAbstractTask::is_facility_config_empty() const
 bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     bool is_dorm_order,
     bool is_assistant_select,
-    bool* room_kept_unchanged)
+    bool* room_kept_unchanged,
+    bool strict_order_badge)
 {
     LogTraceFunction;
 
@@ -431,23 +432,24 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
         callback(AsstMsg::SubTaskExtraInfo, cb_info);
     }
 
-    // 非宿舍、非协助者且为纯固定名单时，若当前已选干员（及要求排序时的顺序）已完全一致，
-    // 直接跳过清空与重新翻页选人，避免无谓重选（宿舍涉及菲亚梅塔先下后上触发机制，不跳过）
-    if (!is_dorm_order && !is_assistant_select && room_config.candidates.empty() && !room_config.autofill &&
-        !room_config.names.empty()) {
-        if (verify_selected_operators(room_config.names, room_config.sort, true)) {
-            LogInfo << __FUNCTION__ << "custom operators already matched, skip reselection:" << facility_name()
-                    << m_cur_facility_index;
-            reset_current_room_opers();
-            return true;
-        }
-    }
-
     if (!is_dorm_order) {
         ProcessTask(*this, { "InfrastOperListTabSkillUnClicked", "Stop" }).run();
     }
     else {
         ProcessTask(*this, { "InfrastOperListTabMoodDoubleClickWhenUnclicked" }).run();
+    }
+
+    // 非宿舍、非协助者且为纯固定名单时，若当前已选干员（及要求排序时的顺序）已完全一致，
+    // 直接跳过清空与重新翻页选人，避免无谓重选（宿舍涉及菲亚梅塔先下后上触发机制，不跳过）；
+    // 技能排序下游戏同样将当前设施已选干员置顶在第一页最左，复用上方排序避免无谓来回切标签
+    if (!is_dorm_order && !is_assistant_select && room_config.candidates.empty() && !room_config.autofill &&
+        !room_config.names.empty()) {
+        if (verify_selected_operators(room_config.names, room_config.sort, false)) {
+            LogInfo << __FUNCTION__ << "custom operators already matched, skip reselection:" << facility_name()
+                    << m_cur_facility_index;
+            reset_current_room_opers();
+            return true;
+        }
     }
 
     // 候补模式在清空前采样一次本设施现任干员名，重试轮复用已采结果不重采；
@@ -587,7 +589,8 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     const bool skip_review = is_dorm_order || (is_assistant_select && room_config.selected == 0);
     const size_t num_of_opers_expect = max_num_of_opers() == 1 ? static_cast<size_t>(room_config.selected) : 0;
     if (!room_config.names.empty() ||
-        (!skip_review && !select_opers_review(origin_room_config, num_of_opers_expect, selected_opers_order))) {
+        (!skip_review &&
+         !select_opers_review(origin_room_config, num_of_opers_expect, selected_opers_order, strict_order_badge))) {
         // 复核失败，说明current_room_config与OCR识别是不符的，current_room_config是无效信息，还原到用户原来的配置，重选
         current_room_config() = std::move(origin_room_config);
         return false;
@@ -715,7 +718,7 @@ bool asst::InfrastAbstractTask::verify_selected_operators(
         return false;
     }
 
-    const bool enforce_order = check_order && max_num_of_opers() > 1;
+    const bool enforce_order = check_order && expected_opers.size() > 1 && max_num_of_opers() > 1;
     std::vector<std::string> ordered(expected_opers.size());
     std::vector<std::string> unordered;
     unordered.reserve(expected_opers.size());
@@ -787,12 +790,14 @@ bool asst::InfrastAbstractTask::verify_selected_operators(
 /// @brief 调用该函数前，需保证停留在干员选择页面第一页，且已选干员排在最前面。
 /// @param origin_room_config 期望的配置
 /// @param num_of_opers_expect 期望选中的人数，空置则按names.size()判断
-/// @param expected_order 需校验的 1-5 顺序名单（空时不校验顺序）
+/// @param expected_order 需校验的 1-5 顺序名单（人数 > 1 且房间容量 > 1 时校验顺序）
+/// @param strict_order_badge 为 false 时，徽章识别失败仅记警告并核对已识别槽位不冲突；为 true 时任何徽章未识别均打回
 /// @return 是否符合期望
 bool asst::InfrastAbstractTask::select_opers_review(
     infrast::CustomRoomConfig const& origin_room_config,
     size_t num_of_opers_expect,
-    const std::vector<std::string>& expected_order)
+    const std::vector<std::string>& expected_order,
+    bool strict_order_badge)
 {
     LogTraceFunction;
     // save_img("debug/");
@@ -831,9 +836,16 @@ bool asst::InfrastAbstractTask::select_opers_review(
         return false;
     }
 
-    const bool check_order = !expected_order.empty() && max_num_of_opers() > 1;
+    const bool check_order = expected_order.size() > 1 && max_num_of_opers() > 1;
+    if (check_order && strict_order_badge && selected_count != expected_order.size()) {
+        LogWarn << __FUNCTION__ << "select opers review fail: selected count mismatch in strict mode, expected:"
+                << expected_order.size() << "actual:" << selected_count;
+        return false;
+    }
     std::vector<std::string> actual_order(check_order ? expected_order.size() : 0);
+    std::vector<bool> badge_conflicted(check_order ? expected_order.size() : 0, false);
     size_t badged_count = 0;
+    bool order_incomplete = false;
 
     const auto& ocr_replace = Task.get<OcrTaskInfo>("CharsNameOcrReplace");
     for (const auto& oper : oper_analyzer_res) {
@@ -849,8 +861,11 @@ bool asst::InfrastAbstractTask::select_opers_review(
         name_analyzer.set_bin_expansion(0);
         if (!name_analyzer.analyze()) {
             if (check_order) {
-                LogWarn << __FUNCTION__ << "failed to recognize selected operator name for order review";
-                return false;
+                if (strict_order_badge) {
+                    LogWarn << __FUNCTION__ << "failed to recognize selected operator name for order review";
+                    return false;
+                }
+                order_incomplete = true;
             }
             continue;
         }
@@ -870,12 +885,36 @@ bool asst::InfrastAbstractTask::select_opers_review(
 
         if (check_order) {
             const auto badge_idx = recognize_selection_order_badge(image, oper.rect);
-            if (!badge_idx || *badge_idx >= actual_order.size() || !actual_order[*badge_idx].empty()) {
-                LogWarn << __FUNCTION__ << "select opers review fail: order badge mismatch for" << name;
-                return false;
+            if (!badge_idx) {
+                if (strict_order_badge) {
+                    LogWarn << __FUNCTION__ << "select opers review fail: order badge unrecognized for" << name;
+                    return false;
+                }
+                LogWarn << __FUNCTION__ << "order badge unrecognized for" << name << ", skip strict order check";
+                order_incomplete = true;
             }
-            actual_order[*badge_idx] = name;
-            ++badged_count;
+            else if (*badge_idx >= actual_order.size()) {
+                if (strict_order_badge) {
+                    LogWarn << __FUNCTION__ << "select opers review fail: order badge out of range for" << name;
+                    return false;
+                }
+                LogWarn << __FUNCTION__ << "order badge out of range for" << name << ", skip strict order check";
+                order_incomplete = true;
+            }
+            else if (!actual_order[*badge_idx].empty() || badge_conflicted[*badge_idx]) {
+                if (strict_order_badge) {
+                    LogWarn << __FUNCTION__ << "select opers review fail: duplicate order badge for" << name;
+                    return false;
+                }
+                LogWarn << __FUNCTION__ << "duplicate order badge for" << name << ", skip conflicted slot check";
+                actual_order[*badge_idx].clear();
+                badge_conflicted[*badge_idx] = true;
+                order_incomplete = true;
+            }
+            else {
+                actual_order[*badge_idx] = name;
+                ++badged_count;
+            }
         }
     }
 
@@ -884,10 +923,23 @@ bool asst::InfrastAbstractTask::select_opers_review(
         return false;
     }
 
-    if (check_order && (badged_count != expected_order.size() || actual_order != expected_order)) {
-        LogWarn << __FUNCTION__ << "select opers review fail: selection order mismatch, expected:" << expected_order
-                << "actual:" << actual_order;
-        return false;
+    if (check_order) {
+        if (order_incomplete) {
+            // 非严格模式下仍有部分卡片识别出徽章，校验已识别槽位与期望顺序不冲突即可放行
+            for (size_t i = 0; i < actual_order.size(); ++i) {
+                if (!actual_order[i].empty() && actual_order[i] != expected_order[i]) {
+                    LogWarn << __FUNCTION__
+                            << "select opers review fail: partial selection order mismatch, expected:" << expected_order
+                            << "actual:" << actual_order;
+                    return false;
+                }
+            }
+        }
+        else if (badged_count != expected_order.size() || actual_order != expected_order) {
+            LogWarn << __FUNCTION__ << "select opers review fail: selection order mismatch, expected:" << expected_order
+                    << "actual:" << actual_order;
+            return false;
+        }
     }
 
     Log.info("select opers review passed");
