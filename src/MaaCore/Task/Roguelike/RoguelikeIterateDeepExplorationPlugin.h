@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AbstractRoguelikeTaskPlugin.h"
+#include "MaaUtils/NoWarningCVMat.hpp"
 
 namespace asst
 {
@@ -18,7 +19,7 @@ private:
     struct Page
     {
         std::string name;
-        bool claimed = false;
+        cv::Mat claimed_image {};
     };
 
     std::optional<Page> recognize_page(const std::string& previous) const;

@@ -59,7 +59,7 @@ bool asst::RoguelikeIterateDeepExplorationPlugin::select_task()
             return false;
         }
         LogInfo << __FUNCTION__ << "deep exploration task" << theme << page->name;
-        if (!page->claimed) {
+        if (page->claimed_image.empty()) {
             m_config->status().deep_exploration_task = tasks.at(page->name);
             return true;
         }
@@ -72,8 +72,10 @@ bool asst::RoguelikeIterateDeepExplorationPlugin::select_task()
             return true;
         }
         previous = std::move(page->name);
-        const auto next = Task.get(entry + "RewardMiss");
-        if (!next || need_exit() || !ctrler()->click(next->specific_rect) || !sleep(next->post_delay)) {
+        // 只在已核对标题的这一帧上执行翻页任务，避免重试时点到下一项
+        ProcessTask next(*this, { entry + "RewardMiss" });
+        next.set_reusable_image(page->claimed_image).set_check_click_result(true).set_retry_times(0);
+        if (!next.run()) {
             return false;
         }
     }
@@ -114,9 +116,11 @@ std::optional<asst::RoguelikeIterateDeepExplorationPlugin::Page>
             // 标题和领奖状态必须来自同一帧
             Matcher reward(image);
             reward.set_task_info(theme + "@Roguelike@DeepExplorationRewardMiss");
-            page.claimed = reward.analyze().has_value();
+            if (reward.analyze()) {
+                page.claimed_image = image;
+            }
             // 标题可能比领奖标记先出现，同一条目再确认一次才开局
-            if (!page.claimed && unclaimed != name) {
+            else if (unclaimed != name) {
                 unclaimed = name;
                 continue;
             }

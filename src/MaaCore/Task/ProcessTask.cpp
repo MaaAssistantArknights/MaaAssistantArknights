@@ -113,6 +113,12 @@ ProcessTask& ProcessTask::set_reusable_image(const cv::Mat& reusable)
     return *this;
 }
 
+ProcessTask& ProcessTask::set_check_click_result(bool check) noexcept
+{
+    m_check_click_result = check;
+    return *this;
+}
+
 ProcessTask& asst::ProcessTask::set_override_next(std::unordered_map<std::string, TaskList> next_override)
 {
     m_next_override = std::move(next_override);
@@ -308,21 +314,18 @@ ProcessTask::HitDetail ProcessTask::find_first(const TaskList& list) /* const, e
     return { .image = std::make_shared<cv::Mat>(std::move(image)), .rect = res_opt->rect, .task_ptr = task_ptr };
 }
 
-// action 为 Stop 时返回 Interrupted, 其它返回 Success
 ProcessTask::NodeStatus ProcessTask::run_action(const HitDetail& hits) const
 {
     const auto& task = hits.task_ptr;
     switch (task->action) {
     case ProcessTaskAction::ClickRect:
-        exec_click_task(task->specific_rect);
-        return NodeStatus::Success;
+        return exec_click_task(task->specific_rect);
     case ProcessTaskAction::ClickSelf: {
         Rect rect = hits.rect;
         if (const auto& res_move = task->rect_move; !res_move.empty()) {
             rect = rect.move(res_move);
         }
-        exec_click_task(rect);
-        return NodeStatus::Success;
+        return exec_click_task(rect);
     }
     case ProcessTaskAction::Input: {
         exec_input_task(task->input_text);
@@ -541,9 +544,13 @@ json::value ProcessTask::basic_info() const
            json::object { { "first", json::array(m_begin_task_list) }, { "pre_task", m_pre_task_name } };
 }
 
-void ProcessTask::exec_click_task(const Rect& matched_rect) const
+ProcessTask::NodeStatus ProcessTask::exec_click_task(const Rect& matched_rect) const
 {
-    ctrler()->click(matched_rect);
+    if (!ctrler()->click(matched_rect) && m_check_click_result) {
+        LogWarn << __FUNCTION__ << "controller rejected click" << m_last_task_name;
+        return NodeStatus::InternalError;
+    }
+    return NodeStatus::Success;
 }
 
 void ProcessTask::exec_input_task(const std::string& text) const
