@@ -10,6 +10,7 @@ namespace asst
 class ProcessTask;
 class InfrastInfoTask;
 class InfrastPresetQueueTask;
+class InfrastPresetSyncTask;
 class InfrastMfgTask;
 class InfrastTradeTask;
 class InfrastPowerTask;
@@ -45,11 +46,13 @@ public:
 
 private:
     bool parse_and_set_custom_config(const std::filesystem::path& path, int index);
+    bool parse_and_set_preset_sync_config(const std::filesystem::path& path);
 
     std::shared_ptr<ProcessTask> m_infrast_begin_task_ptr = nullptr;
     std::shared_ptr<ProcessTask> m_queue_rotation_task = nullptr;
     std::shared_ptr<InfrastInfoTask> m_info_task_ptr = nullptr;
     std::shared_ptr<InfrastPresetQueueTask> m_preset_queue_task_ptr = nullptr;
+    std::shared_ptr<InfrastPresetSyncTask> m_preset_sync_task_ptr = nullptr;
     std::shared_ptr<InfrastMfgTask> m_mfg_task_ptr = nullptr;
     std::shared_ptr<InfrastMfgTask> m_mfg_info_task_ptr = nullptr;
     std::shared_ptr<InfrastTradeTask> m_trade_task_ptr = nullptr;

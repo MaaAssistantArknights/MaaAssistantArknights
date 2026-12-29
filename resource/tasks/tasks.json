@@ -3135,6 +3135,34 @@
         "postDelay": 700,
         "next": ["Stop"]
     },
+    "InfrastPresetAddQueue": {
+        "algorithm": "OcrDetect",
+        "text": ["新增预设工作队列"],
+        "roi": [460, 350, 430, 300],
+        "action": "ClickSelf",
+        "postDelay": 800,
+        "next": ["Stop"]
+    },
+    "InfrastPresetEditorConfirmFlag": {
+        "algorithm": "OcrDetect",
+        "text": ["确认"],
+        "fullMatch": true,
+        "roi": [930, 630, 330, 90],
+        "action": "DoNothing",
+        "next": ["Stop"]
+    },
+    "InfrastPresetEditorConfirm": {
+        "baseTask": "InfrastPresetEditorConfirmFlag",
+        "action": "ClickSelf",
+        "postDelay": 800,
+        "next": ["InfrastPresetDialogFlag"]
+    },
+    "InfrastPresetEditorBack": {
+        "baseTask": "Infrast@ReturnButton",
+        "template": "Return.png",
+        "postDelay": 800,
+        "next": ["InfrastPresetDialogFlag"]
+    },
     "DroneAssistMfg": {
         "action": "ClickSelf",
         "roi": [1180, 500, 100, 100],

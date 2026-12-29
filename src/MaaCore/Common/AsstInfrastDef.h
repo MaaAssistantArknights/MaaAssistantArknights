@@ -401,6 +401,14 @@ struct CustomPresetQueueTarget
     int preset_queue = 0;
 };
 
+struct CustomPresetQueueSyncTarget
+{
+    std::string facility;
+    int index = 0;
+    int preset_queue = 0;
+    std::vector<std::string> operators;
+};
+
 struct CustomDronesConfig
 {
     enum class Order
