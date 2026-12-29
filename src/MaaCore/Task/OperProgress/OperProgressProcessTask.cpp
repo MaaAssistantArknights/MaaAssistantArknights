@@ -215,8 +215,22 @@ asst::OperProgressProcessTask::ResultDetail
         }
 
         const auto& operators = analyzer.get_result();
-        const auto target_iter = std::ranges::find(operators, name, &OperBoxInfo::name);
+        auto target_iter = std::ranges::find(operators, name, &OperBoxInfo::name);
+        if (page > 0 && target_iter != operators.cend()) {
+            // 翻到末页时列表会回弹，原坐标可能落在相邻干员上。等回弹后按名字重新定位。
+            if (!sleep(Config.get_options().task_delay)) {
+                return ResultDetail::Interrupt;
+            }
+            analyzer.set_image(ctrler()->get_image());
+            if (!analyzer.analyze()) {
+                return ResultDetail::RecognitionFailed;
+            }
+            target_iter = std::ranges::find(operators, name, &OperBoxInfo::name);
+        }
         if (target_iter != operators.cend()) {
+            if (need_exit()) {
+                return ResultDetail::Interrupt;
+            }
             // OperBoxImageAnalyzer 同时使用八职业标志、OperBoxNameOCR 和精英标志；卡片点击锚定于识别结果。
             // 精英化等级不取此处的识别值,由 execute_xxx 在档案页现场识别。
             // 卡片顶部不响应点击，向右下偏移 50px。
