@@ -22,6 +22,10 @@ namespace asst::infrast_preset
 constexpr double BlueButtonMinRatio = 0.30;
 constexpr double ActiveSlotMatchThreshold = 0.78;
 constexpr int MaxPageReadRetries = 3;
+constexpr double OverviewUnchangedDiffThreshold = 2.0;
+constexpr int MaxOverviewScrolls = 8;
+// 弹窗内预设队列滚动列表可视区顶边，隔离上方固定标题 ｢预设队列 (m/3)｣（y ∈ [295, 343]）
+constexpr int ListViewportTopY = 345;
 
 int facility_slot_capacity(std::string_view facility)
 {
@@ -65,6 +69,10 @@ std::optional<std::pair<int, int>> parse_ratio_numbers(const std::string& text)
 
 std::optional<int> extract_queue_digit(const std::string& text)
 {
+    // 拒绝含比率（如固定标题 ｢m/3｣）的文本，防止分母 3 被误判为队列 3
+    if (parse_ratio_numbers(text).has_value()) {
+        return std::nullopt;
+    }
     for (auto it = text.rbegin(); it != text.rend(); ++it) {
         if (*it >= '1' && *it <= '3') {
             return *it - '0';
@@ -111,6 +119,205 @@ double match_slot_patch(const cv::Mat& image, int q_slot_x, int q_slot_y, int cu
     return max_val;
 }
 
+bool is_overview_list_unchanged(const cv::Mat& before, const cv::Mat& after)
+{
+    if (before.empty() || after.empty() || before.size() != after.size() || before.type() != after.type()) {
+        return false;
+    }
+    // 进驻总览房间列表核心内容区（避开顶栏与右下角悬浮 ｢队列轮换｣ 按钮），用于滚动到底/到顶判定
+    const Rect roi = clamp_rect(Rect(430, 195, 580, 440), before);
+    if (roi.width <= 0 || roi.height <= 0) {
+        return false;
+    }
+    cv::Mat diff;
+    cv::absdiff(make_roi(before, roi), make_roi(after, roi), diff);
+    const cv::Scalar mean_diff = cv::mean(diff);
+    const int channels = std::max(1, diff.channels());
+    double avg = 0.0;
+    for (int c = 0; c < channels; ++c) {
+        avg += mean_diff[c];
+    }
+    avg /= static_cast<double>(channels);
+    return avg < OverviewUnchangedDiffThreshold;
+}
+
+bool enter_preset_dialog(AbstractTask& task, bool allow_add_queue)
+{
+    const InstHelper helper(task.inst());
+
+    auto is_dialog_open_on = [](const cv::Mat& img) -> bool {
+        if (img.empty()) {
+            return false;
+        }
+        Matcher dialog_matcher(img);
+        dialog_matcher.set_task_info("InfrastPresetDialogFlag");
+        return dialog_matcher.analyze().has_value();
+    };
+
+    auto is_dialog_open = [&]() -> bool {
+        return is_dialog_open_on(helper.ctrler()->get_image());
+    };
+
+    auto is_in_overview = [&]() -> bool {
+        const cv::Mat img = helper.ctrler()->get_image();
+        if (img.empty()) {
+            return false;
+        }
+        Matcher overview_matcher(img);
+        overview_matcher.set_task_info("InfrastPresetOverviewFlag");
+        if (overview_matcher.analyze().has_value()) {
+            return true;
+        }
+        Matcher add_matcher(img);
+        add_matcher.set_task_info("InfrastPresetSyncAdd");
+        return add_matcher.analyze().has_value();
+    };
+
+    auto has_edit_button = [&](const cv::Mat& img) -> bool {
+        if (img.empty()) {
+            return false;
+        }
+        Matcher edit_matcher(img);
+        edit_matcher.set_task_info("InfrastPresetOpenEdit");
+        return edit_matcher.analyze().has_value();
+    };
+
+    // 优先打开已有预设队列的房间（首行优先以减少翻页绕行，且避免误点 ｢+ 添加队列｣ 为房间新建预设队列）；
+    // 首屏无 ｢编辑队列｣ 时经 InfrastPresetOverviewFlag 正常收口，不产生空重试告警
+    ProcessTask(
+        task,
+        { "InfrastPresetDialogFlag",
+          "InfrastPresetOpenEditFirst",
+          "InfrastPresetOpenEdit",
+          "InfrastPresetEnterOverview",
+          "InfrastPresetOverviewFlag" })
+        .set_retry_times(5)
+        .run();
+    if (helper.need_exit()) {
+        return false;
+    }
+    if (is_dialog_open()) {
+        return true;
+    }
+    if (!is_in_overview()) {
+        LogWarn << __FUNCTION__ << "not in preset dialog or overview after initial entry";
+        return false;
+    }
+
+    // 逐段向下滚动总览列表寻找靠后房间的 ｢编辑队列｣ 入口（兼容首屏传统排班与靠后 preset_queue 混用）
+    int scrolled_count = 0;
+    int unchanged_streak = 0;
+    bool reached_bottom = false;
+    for (int scroll = 0; scroll <= MaxOverviewScrolls; ++scroll) {
+        if (helper.need_exit()) {
+            return false;
+        }
+        const cv::Mat before_img = helper.ctrler()->get_image();
+        if (before_img.empty()) {
+            return false;
+        }
+
+        if (is_dialog_open_on(before_img)) {
+            return true;
+        }
+
+        if (has_edit_button(before_img)) {
+            const bool opened =
+                ProcessTask(task, { "InfrastPresetDialogFlag", "InfrastPresetOpenEditFirst", "InfrastPresetOpenEdit" })
+                    .set_retry_times(2)
+                    .run();
+            if (helper.need_exit()) {
+                return false;
+            }
+            if (opened || is_dialog_open()) {
+                return true;
+            }
+            if (!is_in_overview()) {
+                LogWarn << __FUNCTION__ << "left overview unexpectedly after clicking edit queue";
+                return false;
+            }
+        }
+
+        if (scroll == MaxOverviewScrolls) {
+            break;
+        }
+
+        ProcessTask(task, { "InfrastPresetOverviewScrollDown" }).run();
+        if (helper.need_exit()) {
+            return false;
+        }
+
+        const cv::Mat after_img = helper.ctrler()->get_image();
+        if (after_img.empty()) {
+            return false;
+        }
+        if (is_overview_list_unchanged(before_img, after_img)) {
+            ++unchanged_streak;
+            if (unchanged_streak >= 2) {
+                reached_bottom = true;
+                LogInfo << __FUNCTION__ << "reached bottom of overview list after" << scrolled_count << "scrolls";
+                break;
+            }
+        }
+        else {
+            unchanged_streak = 0;
+            ++scrolled_count;
+        }
+    }
+
+    // 全工作区均无已有预设队列时，仅写入模式允许点击 ｢+ 添加队列｣ 切入弹窗从零建队
+    if (!allow_add_queue || helper.need_exit()) {
+        if (!helper.need_exit()) {
+            LogWarn << __FUNCTION__
+                    << "no existing preset queue found across overview, reached_bottom:" << reached_bottom
+                    << "scrolled_count:" << scrolled_count;
+        }
+        return false;
+    }
+
+    // 全工作区均无已有预设队列时弹窗无其他入口，先滚回顶部再点击首屏 ｢+ 添加队列｣（游戏会复制该房当前进驻为队列 1），
+    // 优先从首房切入而非停留在列表末段
+    if (scrolled_count > 0) {
+        int top_unchanged_streak = 0;
+        const int max_scroll_up = scrolled_count + 2;
+        for (int up = 0; up < max_scroll_up; ++up) {
+            if (helper.need_exit()) {
+                return false;
+            }
+            const cv::Mat before_up = helper.ctrler()->get_image();
+            if (before_up.empty()) {
+                return false;
+            }
+            ProcessTask(task, { "InfrastPresetOverviewScrollUp" }).run();
+            if (helper.need_exit()) {
+                return false;
+            }
+            const cv::Mat after_up = helper.ctrler()->get_image();
+            if (after_up.empty()) {
+                return false;
+            }
+            if (is_overview_list_unchanged(before_up, after_up)) {
+                ++top_unchanged_streak;
+                if (top_unchanged_streak >= 2) {
+                    break;
+                }
+            }
+            else {
+                top_unchanged_streak = 0;
+            }
+        }
+    }
+
+    if (helper.need_exit()) {
+        return false;
+    }
+
+    return ProcessTask(task, { "InfrastPresetDialogFlag", "InfrastPresetSyncAddFirst", "InfrastPresetSyncAdd" })
+               .set_retry_times(2)
+               .run() &&
+           !helper.need_exit();
+}
+
 std::optional<DialogPage> read_dialog_page(AbstractTask& task)
 {
     const InstHelper helper(task.inst());
@@ -128,7 +335,7 @@ std::optional<DialogPage> read_dialog_page(AbstractTask& task)
     }
 
     OCRer progress_ocr(image);
-    progress_ocr.set_roi(progress_task->roi);
+    progress_ocr.set_task_info(progress_task);
     const auto progress_res = progress_ocr.analyze();
     if (!progress_res || progress_res->empty()) {
         return std::nullopt;
@@ -144,7 +351,7 @@ std::optional<DialogPage> read_dialog_page(AbstractTask& task)
     }
 
     OCRer count_ocr(image);
-    count_ocr.set_roi(count_task->roi);
+    count_ocr.set_task_info(count_task);
     const auto count_res = count_ocr.analyze();
     if (!count_res || count_res->empty()) {
         return std::nullopt;
@@ -159,7 +366,7 @@ std::optional<DialogPage> read_dialog_page(AbstractTask& task)
     }
 
     OCRer title_ocr(image);
-    title_ocr.set_roi(title_base->roi);
+    title_ocr.set_task_info(title_base);
     auto title_res = title_ocr.analyze();
     if (!title_res || title_res->empty()) {
         return std::nullopt;
@@ -170,7 +377,7 @@ std::optional<DialogPage> read_dialog_page(AbstractTask& task)
         title_text += strip_whitespace(item.text);
     }
 
-    // 按设施名独立查询 InfrastPresetRoomTitle@<Facility>，避免数组下标耦合导致新增设施资源热更新破坏旧版 Core
+    // 按设施名独立查询 InfrastPresetRoomTitle@<Facility>，避免数组下标耦合导致新增设施资源更新破坏旧版 Core
     std::string matched_facility;
     std::optional<int> explicit_index;
     for (const std::string_view facility : SupportedFacilities) {
@@ -192,9 +399,16 @@ std::optional<DialogPage> read_dialog_page(AbstractTask& task)
                 continue;
             }
             matched_facility = std::string(facility);
-            const size_t after = pos + keyword.size();
-            if (after < title_text.size() && title_text[after] >= '1' && title_text[after] <= '9') {
-                explicit_index = (title_text[after] - '1');
+            size_t digit_pos = pos + keyword.size();
+            while (digit_pos < title_text.size() && title_text[digit_pos] == '0') {
+                ++digit_pos;
+            }
+            const bool is_single_digit = digit_pos < title_text.size() && title_text[digit_pos] >= '1' &&
+                                         title_text[digit_pos] <= '9' &&
+                                         (digit_pos + 1 >= title_text.size() ||
+                                          !std::isdigit(static_cast<unsigned char>(title_text[digit_pos + 1])));
+            if (is_single_digit) {
+                explicit_index = (title_text[digit_pos] - '1');
             }
             break;
         }
@@ -239,11 +453,38 @@ std::optional<DialogPage> advance_to_next_room(AbstractTask& task, int current_r
         if (!ProcessTask(task, { "InfrastPresetNextRoom" }).set_retry_times(2).run()) {
             continue;
         }
-        if (auto next_page = read_dialog_page_with_retry(task); next_page && next_page->room_num != current_room_num) {
+        auto next_page = read_dialog_page_with_retry(task);
+        if (!next_page) {
+            // 点击翻页后未能读出当前页码时不确定是否已翻动，不再重复点击避免跳过房间
+            return std::nullopt;
+        }
+        if (next_page->room_num != current_room_num) {
             return next_page;
         }
     }
     return std::nullopt;
+}
+
+bool rewind_to_first_room(AbstractTask& task, DialogPage& current_page)
+{
+    const InstHelper helper(task.inst());
+    std::set<int> visited;
+    for (int step = 0; step < MaxRoomTotalGuard && current_page.room_num != 1; ++step) {
+        if (helper.need_exit()) {
+            return false;
+        }
+        if (!visited.insert(current_page.room_num).second) {
+            LogWarn << __FUNCTION__ << "wrapped around before reaching room 1, current:" << current_page.room_num;
+            return false;
+        }
+        auto next_page = advance_to_next_room(task, current_page.room_num);
+        if (!next_page) {
+            LogWarn << __FUNCTION__ << "failed to advance toward room 1 from:" << current_page.room_num;
+            return false;
+        }
+        current_page = std::move(*next_page);
+    }
+    return current_page.room_num == 1;
 }
 
 std::optional<Rect> locate_queue_button(AbstractTask& task, int target_queue, cv::Mat& out_image, bool allow_scroll_up)
@@ -264,8 +505,13 @@ std::optional<Rect> locate_queue_button(AbstractTask& task, int target_queue, cv
     };
 
     auto read_card_queue_digit = [&](const cv::Mat& image, const Rect& button_rect) -> std::optional<int> {
-        const int card_top = std::max(0, button_rect.y - ButtonToCardTopOffsetY);
-        const Rect label_roi = clamp_rect(Rect(255, card_top, 165, 50), image);
+        const int card_top = button_rect.y - ButtonToCardTopOffsetY;
+        const int label_top = std::max(card_top, ListViewportTopY);
+        const int label_bottom = card_top + 50;
+        if (label_bottom - label_top < 12) {
+            return std::nullopt;
+        }
+        const Rect label_roi = clamp_rect(Rect(255, label_top, 165, label_bottom - label_top), image);
         if (label_roi.width <= 0 || label_roi.height <= 0) {
             return std::nullopt;
         }
@@ -288,20 +534,27 @@ std::optional<Rect> locate_queue_button(AbstractTask& task, int target_queue, cv
             return std::nullopt;
         }
         const auto buttons = find_buttons(out_image);
+        std::vector<std::optional<int>> digits;
+        digits.reserve(buttons.size());
         for (const auto& btn : buttons) {
-            if (read_card_queue_digit(out_image, btn) == queue_num) {
+            const auto digit = read_card_queue_digit(out_image, btn);
+            if (digit == queue_num) {
                 return btn;
             }
+            digits.emplace_back(digit);
         }
-        if (allow_index_fallback) {
+        if (allow_index_fallback && !buttons.empty()) {
+            // 已明确 OCR 出其他队列号或与相邻卡片顺序互斥的按钮不参与位置回退，防止滚屏未到位时误选错队列
             if (queue_num == 3) {
-                if (!buttons.empty() && buttons.back().y >= 550) {
+                const bool adjacent_is_q1 = buttons.size() == 2 && digits.front() == 1;
+                if (buttons.back().y >= 550 && !digits.back().has_value() && !adjacent_is_q1) {
                     return buttons.back();
                 }
             }
             else {
                 const size_t fallback_idx = static_cast<size_t>(queue_num - 1);
-                if (fallback_idx < buttons.size()) {
+                const bool adjacent_is_q3 = queue_num == 1 && buttons.size() == 2 && digits.back() == 3;
+                if (fallback_idx < buttons.size() && !digits[fallback_idx].has_value() && !adjacent_is_q3) {
                     return buttons[fallback_idx];
                 }
             }
@@ -350,6 +603,8 @@ asst::InfrastPresetQueueTask::InfrastPresetQueueTask(
     std::string_view task_chain) :
     AbstractTask(callback, inst, task_chain)
 {
+    // 设为 3 供内部 ProcessTask 拷贝继承合理重试次数；外层重试由 on_run_fails 返回 false 禁止
+    m_retry_times = 3;
 }
 
 asst::InfrastPresetQueueTask&
@@ -367,23 +622,43 @@ bool asst::InfrastPresetQueueTask::_run()
         return true;
     }
 
-    // 兼容从基建主界面、进驻总览或已打开的编辑队列弹窗三种起点切入
-    if (!ProcessTask(*this, { "InfrastPresetDialogFlag", "InfrastPresetOpenEdit", "InfrastPresetEnterOverview" })
-             .run()) {
-        LogError << __FUNCTION__ << "failed to enter preset queue dialog";
-        return false;
-    }
-    sleep(300);
-
     std::map<std::pair<std::string, int>, int> remaining;
     for (const auto& target : m_targets) {
         remaining[{ target.facility, target.index }] = target.preset_queue;
     }
+    auto notify_remaining_switch_failed = [&]() {
+        if (need_exit()) {
+            return;
+        }
+        for (const auto& [key, target_queue] : remaining) {
+            notify_preset_result(key.first, key.second, target_queue, "switch_failed");
+        }
+    };
+
+    // 兼容从基建主界面、进驻总览或已打开的编辑队列弹窗三种起点切入；仅切换任务不点 ｢+ 添加队列｣
+    if (!infrast_preset::enter_preset_dialog(*this, /* allow_add_queue = */ false)) {
+        LogError << __FUNCTION__ << "failed to enter preset queue dialog";
+        notify_remaining_switch_failed();
+        return false;
+    }
+    sleep(300);
 
     std::unordered_map<std::string, int> seen_facility_counts;
     std::set<int> visited_room_nums;
 
     std::optional<infrast_preset::DialogPage> current_page = infrast_preset::read_dialog_page_with_retry(*this);
+    if (!current_page) {
+        LogError << __FUNCTION__ << "failed to recognize initial preset dialog page";
+        notify_remaining_switch_failed();
+        return false;
+    }
+    // 非首房切入弹窗时先翻回第 1 间，确保多房间设施在序号漏读回退时按固定顺序计号
+    if (current_page->room_num != 1 && !infrast_preset::rewind_to_first_room(*this, *current_page)) {
+        LogError << __FUNCTION__ << "failed to rewind preset dialog to room 1";
+        notify_remaining_switch_failed();
+        return false;
+    }
+
     for (int step = 0; step < infrast_preset::MaxRoomTotalGuard && !remaining.empty(); ++step) {
         if (need_exit()) {
             return false;
@@ -420,6 +695,9 @@ bool asst::InfrastPresetQueueTask::_run()
             if (auto iter = remaining.find(key); iter != remaining.end()) {
                 const int target_queue = iter->second;
                 switch_room_preset(page, room_index, target_queue);
+                if (need_exit()) {
+                    return false;
+                }
                 remaining.erase(iter);
                 if (remaining.empty()) {
                     break;
@@ -433,9 +711,17 @@ bool asst::InfrastPresetQueueTask::_run()
 
         current_page = infrast_preset::advance_to_next_room(*this, page.room_num);
         if (!current_page) {
+            if (need_exit()) {
+                return false;
+            }
             LogWarn << __FUNCTION__ << "failed to advance past room" << page.room_num;
-            break;
+            notify_remaining_switch_failed();
+            return false;
         }
+    }
+
+    if (need_exit()) {
+        return false;
     }
 
     for (const auto& [key, target_queue] : remaining) {
@@ -444,7 +730,7 @@ bool asst::InfrastPresetQueueTask::_run()
         notify_preset_result(key.first, key.second, target_queue, "room_not_found");
     }
 
-    if (!ProcessTask(*this, { "InfrastPresetCloseDialog" }).run()) {
+    if (!ProcessTask(*this, { "InfrastPresetCloseDialog" }).set_retry_times(3).run()) {
         LogWarn << __FUNCTION__ << "close preset dialog chain failed, fallback recovery";
         on_run_fails();
     }
@@ -457,15 +743,20 @@ bool asst::InfrastPresetQueueTask::on_run_fails()
     LogTraceFunction;
 
     if (ProcessTask(*this, { "InfrastPresetDialogFlag" }).set_retry_times(0).set_ignore_error(true).run()) {
-        ProcessTask(*this, { "InfrastPresetCloseDialog" }).set_retry_times(2).set_ignore_error(true).run();
+        // InfrastPresetCloseDialog 链末尾已执行 InfrastRotationReturn 返回基建主界面，成功后不可重复点返回
+        if (ProcessTask(*this, { "InfrastPresetCloseDialog" }).set_retry_times(2).set_ignore_error(true).run()) {
+            return false;
+        }
     }
 
-    ProcessTask recover(*this, { "InfrastRotationReturn", "Infrast@ReturnButton" });
+    // 兜底走 InfrastBegin：已在基建主界面直接命中 InfrastEnteredFlag 不误点返回，仍在子页则安全退回基建
+    ProcessTask recover(*this, { "InfrastBegin" });
     recover.set_retry_times(3);
     recover.set_ignore_error(true);
     recover.run();
 
-    return true;
+    // 返回 false 禁止框架重跑整轮扫描，避免重试放大与重复回调
+    return false;
 }
 
 bool asst::InfrastPresetQueueTask::is_queue_empty(const cv::Mat& image, const Rect& button_rect) const
@@ -595,6 +886,9 @@ void asst::InfrastPresetQueueTask::switch_room_preset(
 
     cv::Mat image;
     const auto button_opt = infrast_preset::locate_queue_button(*this, target_queue, image);
+    if (need_exit()) {
+        return;
+    }
     if (!button_opt || image.empty()) {
         LogWarn << __FUNCTION__ << "failed to locate switch button:" << page.facility << room_index << "queue"
                 << target_queue;
@@ -629,39 +923,107 @@ void asst::InfrastPresetQueueTask::switch_room_preset(
         if (need_exit()) {
             return;
         }
-        LogInfo << __FUNCTION__ << "click preset switch:" << page.facility << room_index << "queue" << target_queue
-                << "rect" << current_button_rect;
-        ctrler()->click(current_button_rect);
-        sleep(900);
 
-        // 若目标预设队列中的干员正在其他设施工作，点击切换后会弹出跨房干员变动二次确认页
+        // 重试轮先确认画面停在预设弹窗：不在弹窗则探查延迟弹出的跨房冲突页；
+        // 已在弹窗则重新定位目标队列按钮并复核状态，避免前次冲突确认使列表回顶后盲点旧坐标
         bool handled_conflict = false;
-        cv::Mat after_image = ctrler()->get_image();
-        if (!after_image.empty()) {
-            Matcher conflict_matcher(after_image);
-            conflict_matcher.set_task_info("InfrastPresetConflictConfirm");
-            if (conflict_matcher.analyze()) {
-                LogInfo << __FUNCTION__ << "detected operator conflict confirm page:" << page.facility << room_index
-                        << "queue" << target_queue;
-                if (!ProcessTask(*this, { "InfrastPresetConflictConfirm" }).set_retry_times(2).run()) {
-                    LogWarn << __FUNCTION__ << "failed to confirm operator conflict page:" << page.facility
-                            << room_index << "queue" << target_queue;
-                    continue;
+        if (attempt > 0) {
+            const bool dialog_visible = ProcessTask(*this, { "InfrastPresetDialogFlag" }).set_retry_times(0).run();
+            if (need_exit()) {
+                return;
+            }
+            if (!dialog_visible) {
+                const cv::Mat probe_image = ctrler()->get_image();
+                if (!probe_image.empty()) {
+                    Matcher conflict_matcher(probe_image);
+                    conflict_matcher.set_task_info("InfrastPresetConflictConfirm");
+                    if (conflict_matcher.analyze()) {
+                        const bool confirmed =
+                            ProcessTask(*this, { "InfrastPresetConflictConfirm" }).set_retry_times(2).run();
+                        if (need_exit()) {
+                            return;
+                        }
+                        if (confirmed) {
+                            handled_conflict = true;
+                        }
+                    }
                 }
-                handled_conflict = true;
+                if (!handled_conflict) {
+                    LogWarn << __FUNCTION__ << "preset dialog not visible before retry click:" << page.facility
+                            << room_index << "queue" << target_queue;
+                    break;
+                }
+            }
+            else {
+                cv::Mat probe_image;
+                const auto relocated_btn = infrast_preset::locate_queue_button(*this, target_queue, probe_image, true);
+                if (need_exit()) {
+                    return;
+                }
+                if (!relocated_btn || probe_image.empty()) {
+                    LogWarn << __FUNCTION__ << "failed to relocate switch button before retry click:" << page.facility
+                            << room_index << "queue" << target_queue;
+                    break;
+                }
+                current_button_rect = *relocated_btn;
+                if (!is_button_blue(probe_image, current_button_rect)) {
+                    notify_preset_result(page.facility, room_index, target_queue, "switched");
+                    return;
+                }
+            }
+        }
+
+        if (!handled_conflict) {
+            LogInfo << __FUNCTION__ << "click preset switch:" << page.facility << room_index << "queue" << target_queue
+                    << "rect" << current_button_rect;
+            ctrler()->click(current_button_rect);
+            sleep(900);
+            if (need_exit()) {
+                return;
+            }
+
+            // 若目标预设队列中的干员正在其他设施工作，点击切换后会弹出跨房干员变动二次确认页
+            cv::Mat after_image = ctrler()->get_image();
+            if (!after_image.empty()) {
+                Matcher conflict_matcher(after_image);
+                conflict_matcher.set_task_info("InfrastPresetConflictConfirm");
+                if (conflict_matcher.analyze()) {
+                    LogInfo << __FUNCTION__ << "detected operator conflict confirm page:" << page.facility << room_index
+                            << "queue" << target_queue;
+                    const bool confirmed =
+                        ProcessTask(*this, { "InfrastPresetConflictConfirm" }).set_retry_times(2).run();
+                    if (need_exit()) {
+                        return;
+                    }
+                    if (!confirmed) {
+                        LogWarn << __FUNCTION__ << "failed to confirm operator conflict page:" << page.facility
+                                << room_index << "queue" << target_queue;
+                        continue;
+                    }
+                    handled_conflict = true;
+                }
             }
         }
 
         // 确认回到预设弹窗后再校验切换按钮状态，避免被确认页或其他弹窗遮挡而误判 switched
-        if (!ProcessTask(*this, { "InfrastPresetDialogFlag" }).set_retry_times(2).run()) {
+        // ProcessTask 在 need_exit() 中断时返回 true，须额外判 need_exit() 防误报 switched
+        const bool back_to_dialog = ProcessTask(*this, { "InfrastPresetDialogFlag" }).set_retry_times(2).run();
+        if (need_exit()) {
+            return;
+        }
+        if (!back_to_dialog) {
             LogWarn << __FUNCTION__ << "preset dialog not visible after switch click:" << page.facility << room_index
                     << "queue" << target_queue;
             continue;
         }
 
+        cv::Mat after_image;
         if (handled_conflict) {
             // 跨房确认返回弹窗后队列列表可能重置回顶部，重新定位目标队列按钮再核对状态
-            const auto refreshed_btn = infrast_preset::locate_queue_button(*this, target_queue, after_image, false);
+            const auto refreshed_btn = infrast_preset::locate_queue_button(*this, target_queue, after_image, true);
+            if (need_exit()) {
+                return;
+            }
             if (!refreshed_btn || after_image.empty()) {
                 LogWarn << __FUNCTION__ << "failed to relocate switch button after conflict confirm:" << page.facility
                         << room_index << "queue" << target_queue;
@@ -679,6 +1041,9 @@ void asst::InfrastPresetQueueTask::switch_room_preset(
         }
     }
 
+    if (need_exit()) {
+        return;
+    }
     LogWarn << __FUNCTION__ << "preset switch did not take effect:" << page.facility << room_index << "queue"
             << target_queue;
     notify_preset_result(page.facility, room_index, target_queue, "switch_failed");

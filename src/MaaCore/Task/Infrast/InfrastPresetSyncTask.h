@@ -30,7 +30,7 @@ private:
     bool ensure_queue_exists(infrast_preset::DialogPage& page, int target_queue);
     bool open_queue_editor(int target_queue);
     bool exit_editor_without_save(infrast_preset::DialogPage& page);
-    void sync_room_preset_queue(
+    bool sync_room_preset_queue(
         infrast_preset::DialogPage& page,
         int room_index,
         int target_queue,

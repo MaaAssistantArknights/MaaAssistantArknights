@@ -15,7 +15,7 @@ asst::InfrastPresetSyncTask::InfrastPresetSyncTask(
     std::string_view task_chain) :
     InfrastAbstractTask(callback, inst, task_chain)
 {
-    m_retry_times = 0;
+    // 沿用基类 TaskRetryTimes (3) 供内部及基类选人 ProcessTask 继承；外层重试由 on_run_fails 返回 false 禁止
 }
 
 asst::InfrastPresetSyncTask&
@@ -33,8 +33,7 @@ bool asst::InfrastPresetSyncTask::_run()
         return true;
     }
 
-    if (!ProcessTask(*this, { "InfrastPresetDialogFlag", "InfrastPresetOpenEdit", "InfrastPresetEnterOverview" })
-             .run()) {
+    if (!infrast_preset::enter_preset_dialog(*this, /* allow_add_queue = */ true)) {
         LogError << __FUNCTION__ << "failed to enter preset queue dialog";
         return false;
     }
@@ -50,6 +49,16 @@ bool asst::InfrastPresetSyncTask::_run()
     std::set<int> visited_room_nums;
 
     std::optional<infrast_preset::DialogPage> current_page = infrast_preset::read_dialog_page_with_retry(*this);
+    if (!current_page) {
+        LogError << __FUNCTION__ << "failed to recognize initial preset dialog page";
+        return false;
+    }
+    // 非首房切入弹窗时先翻回第 1 间，确保多房间设施在序号漏读回退时按固定顺序计号
+    if (current_page->room_num != 1 && !infrast_preset::rewind_to_first_room(*this, *current_page)) {
+        LogError << __FUNCTION__ << "failed to rewind preset dialog to room 1";
+        return false;
+    }
+
     for (int step = 0; step < infrast_preset::MaxRoomTotalGuard && !remaining.empty(); ++step) {
         if (need_exit()) {
             return false;
@@ -91,7 +100,9 @@ bool asst::InfrastPresetSyncTask::_run()
                     if (need_exit()) {
                         return false;
                     }
-                    sync_room_preset_queue(page, room_index, target_queue, operators);
+                    if (!sync_room_preset_queue(page, room_index, target_queue, operators)) {
+                        return false;
+                    }
                 }
 
                 remaining.erase(iter);
@@ -107,9 +118,21 @@ bool asst::InfrastPresetSyncTask::_run()
 
         current_page = infrast_preset::advance_to_next_room(*this, page.room_num);
         if (!current_page) {
+            if (need_exit()) {
+                return false;
+            }
             LogWarn << __FUNCTION__ << "failed to advance past room" << page.room_num;
-            break;
+            for (const auto& [key, queues] : remaining) {
+                for (const auto& [target_queue, _] : queues) {
+                    notify_sync_result(key.first, key.second, target_queue, "write_failed");
+                }
+            }
+            return false;
         }
+    }
+
+    if (need_exit()) {
+        return false;
     }
 
     for (const auto& [key, queues] : remaining) {
@@ -120,7 +143,7 @@ bool asst::InfrastPresetSyncTask::_run()
         }
     }
 
-    if (!ProcessTask(*this, { "InfrastPresetCloseDialog" }).run()) {
+    if (!ProcessTask(*this, { "InfrastPresetCloseDialog" }).set_retry_times(3).run()) {
         LogWarn << __FUNCTION__ << "close preset dialog chain failed, fallback recovery";
         on_run_fails();
     }
@@ -141,15 +164,20 @@ bool asst::InfrastPresetSyncTask::on_run_fails()
     }
 
     if (ProcessTask(*this, { "InfrastPresetDialogFlag" }).set_retry_times(0).set_ignore_error(true).run()) {
-        ProcessTask(*this, { "InfrastPresetCloseDialog" }).set_retry_times(2).set_ignore_error(true).run();
+        // InfrastPresetCloseDialog 链末尾已执行 InfrastRotationReturn 返回基建主界面，成功后不可重复点返回
+        if (ProcessTask(*this, { "InfrastPresetCloseDialog" }).set_retry_times(2).set_ignore_error(true).run()) {
+            return false;
+        }
     }
 
-    ProcessTask recover(*this, { "InfrastRotationReturn", "Infrast@ReturnButton" });
+    // 兜底走 InfrastBegin：已在基建主界面直接命中 InfrastEnteredFlag 不误点返回，仍在子页则安全退回基建
+    ProcessTask recover(*this, { "InfrastBegin" });
     recover.set_retry_times(3);
     recover.set_ignore_error(true);
     recover.run();
 
-    return true;
+    // 返回 false 禁止框架重跑整轮写入，避免重复写入与重试放大
+    return false;
 }
 
 bool asst::InfrastPresetSyncTask::ensure_queue_exists(infrast_preset::DialogPage& page, int target_queue)
@@ -170,8 +198,11 @@ bool asst::InfrastPresetSyncTask::ensure_queue_exists(infrast_preset::DialogPage
                 return false;
             }
             if (ProcessTask(*this, { "InfrastPresetAddQueue" }).set_retry_times(0).run()) {
-                const auto after = infrast_preset::read_dialog_page_with_retry(*this);
+                auto after = infrast_preset::read_dialog_page_with_retry(*this);
                 if (after && after->room_num == page.room_num && after->queue_count > page.queue_count) {
+                    if (after->facility.empty()) {
+                        after->facility = page.facility;
+                    }
                     page = *after;
                     added = true;
                     break;
@@ -226,7 +257,11 @@ bool asst::InfrastPresetSyncTask::open_queue_editor(int target_queue)
         ctrler()->click(slot_click_rect);
         sleep(800);
 
-        if (ProcessTask(*this, { "InfrastPresetEditorConfirmFlag" }).set_retry_times(2).run()) {
+        const bool editor_opened = ProcessTask(*this, { "InfrastPresetEditorConfirmFlag" }).set_retry_times(2).run();
+        if (need_exit()) {
+            return false;
+        }
+        if (editor_opened) {
             return true;
         }
     }
@@ -253,7 +288,7 @@ bool asst::InfrastPresetSyncTask::exit_editor_without_save(infrast_preset::Dialo
     return true;
 }
 
-void asst::InfrastPresetSyncTask::sync_room_preset_queue(
+bool asst::InfrastPresetSyncTask::sync_room_preset_queue(
     infrast_preset::DialogPage& page,
     int room_index,
     int target_queue,
@@ -262,36 +297,48 @@ void asst::InfrastPresetSyncTask::sync_room_preset_queue(
     LogTraceFunction;
 
     if (!ensure_queue_exists(page, target_queue)) {
+        if (need_exit()) {
+            return false;
+        }
         LogWarn << __FUNCTION__ << "failed to ensure queue exists:" << page.facility << room_index << "queue"
                 << target_queue;
         notify_sync_result(page.facility, room_index, target_queue, "write_failed");
-        return;
+        return true;
     }
 
     if (!open_queue_editor(target_queue)) {
+        if (need_exit()) {
+            return false;
+        }
         notify_sync_result(page.facility, room_index, target_queue, "write_failed");
-        return;
+        return true;
     }
 
     if (!ensure_notstationed_filter_off()) {
+        if (need_exit()) {
+            return false;
+        }
         LogWarn << __FUNCTION__ << "failed to reset notstationed filter in preset editor";
-        exit_editor_without_save(page);
+        const bool returned = exit_editor_without_save(page);
         notify_sync_result(page.facility, room_index, target_queue, "write_failed");
-        return;
+        return returned;
     }
 
     if (verify_selected_operators(operators, /* check_order = */ true, /* ensure_work_status_sort = */ true)) {
+        if (need_exit()) {
+            return false;
+        }
         LogInfo << __FUNCTION__ << "preset queue already matches target roster:" << page.facility << room_index
                 << "queue" << target_queue;
-        exit_editor_without_save(page);
+        const bool returned = exit_editor_without_save(page);
         notify_sync_result(page.facility, room_index, target_queue, "already_matched");
-        return;
+        return returned;
     }
 
     bool selection_verified = false;
     for (int attempt = 0; attempt < 2; ++attempt) {
         if (need_exit()) {
-            return;
+            return false;
         }
         close_quick_formation_expand_role();
 
@@ -301,26 +348,40 @@ void asst::InfrastPresetSyncTask::sync_room_preset_queue(
         set_custom_config({ std::move(room_config) });
         m_cur_facility_index = 0;
 
-        // 传入 is_assistant_select = true 抑制普通换班的选人日志回调；
-        // 多人名单由 select_opers_review 同步完成人员与 1-5 顺序复核，单人名单补做一次人数防多余核对
-        if (swipe_and_select_custom_opers(false, true) &&
-            (operators.size() > 1 || verify_selected_operators(operators, true, false))) {
+        // 传入 is_assistant_select = true 抑制普通换班的选人日志回调，strict_order_badge = true 严格校验 1-5 顺序徽章；
+        // 多人名单由 select_opers_review 同步完成人员与顺序复核，单人名单补做一次人数防多余核对
+        if (swipe_and_select_custom_opers(false, true, nullptr, true) && !need_exit() &&
+            (operators.size() > 1 || verify_selected_operators(operators, false, false))) {
             selection_verified = true;
             break;
         }
+        if (need_exit()) {
+            return false;
+        }
         LogWarn << __FUNCTION__ << "preset selection attempt failed:" << attempt << page.facility << room_index
                 << "queue" << target_queue;
+        if (attempt == 0) {
+            swipe_to_the_left_of_operlist();
+        }
     }
 
     if (!selection_verified) {
+        if (need_exit()) {
+            return false;
+        }
         LogWarn << __FUNCTION__ << "preset selection verification failed, discard changes:" << page.facility
                 << room_index << "queue" << target_queue;
-        exit_editor_without_save(page);
+        const bool returned = exit_editor_without_save(page);
         notify_sync_result(page.facility, room_index, target_queue, "write_failed");
-        return;
+        return returned;
     }
 
-    if (ProcessTask(*this, { "InfrastPresetEditorConfirm" }).set_retry_times(2).run()) {
+    // ProcessTask 在 need_exit() 中断时返回 true，须额外判 need_exit() 防误报 written
+    const bool confirmed = ProcessTask(*this, { "InfrastPresetEditorConfirm" }).set_retry_times(4).run();
+    if (need_exit()) {
+        return false;
+    }
+    if (confirmed) {
         const std::string facility = page.facility;
         if (auto refreshed = infrast_preset::read_dialog_page_with_retry(*this);
             refreshed && refreshed->room_num == page.room_num) {
@@ -331,13 +392,31 @@ void asst::InfrastPresetSyncTask::sync_room_preset_queue(
         }
         LogInfo << __FUNCTION__ << "preset queue written:" << facility << room_index << "queue" << target_queue;
         notify_sync_result(facility, room_index, target_queue, "written");
-        return;
+        return true;
     }
 
     LogWarn << __FUNCTION__ << "failed to confirm preset queue edit:" << page.facility << room_index << "queue"
             << target_queue;
-    exit_editor_without_save(page);
+    // 若弱网保存刚在超时后完成并已回到预设弹窗，刷新页状态继续后续房间，避免盲点返回误离弹窗
+    const bool already_in_dialog = ProcessTask(*this, { "InfrastPresetDialogFlag" }).set_retry_times(0).run();
+    if (need_exit()) {
+        return false;
+    }
+    if (already_in_dialog) {
+        const std::string facility = page.facility;
+        if (auto refreshed = infrast_preset::read_dialog_page_with_retry(*this);
+            refreshed && refreshed->room_num == page.room_num) {
+            if (refreshed->facility.empty()) {
+                refreshed->facility = facility;
+            }
+            page = *refreshed;
+        }
+        notify_sync_result(facility, room_index, target_queue, "write_failed");
+        return true;
+    }
+    const bool returned = exit_editor_without_save(page);
     notify_sync_result(page.facility, room_index, target_queue, "write_failed");
+    return returned;
 }
 
 void asst::InfrastPresetSyncTask::notify_sync_result(

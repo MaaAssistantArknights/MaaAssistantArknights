@@ -41,9 +41,11 @@ struct DialogPage
 int facility_slot_capacity(std::string_view facility);
 bool is_single_room_facility(std::string_view facility);
 Rect clamp_rect(const Rect& rect, const cv::Mat& image);
+bool enter_preset_dialog(AbstractTask& task, bool allow_add_queue);
 std::optional<DialogPage> read_dialog_page(AbstractTask& task);
 std::optional<DialogPage> read_dialog_page_with_retry(AbstractTask& task);
 std::optional<DialogPage> advance_to_next_room(AbstractTask& task, int current_room_num);
+bool rewind_to_first_room(AbstractTask& task, DialogPage& current_page);
 std::optional<Rect>
     locate_queue_button(AbstractTask& task, int target_queue, cv::Mat& out_image, bool allow_scroll_up = false);
 } // namespace asst::infrast_preset

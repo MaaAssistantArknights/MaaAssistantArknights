@@ -3029,15 +3029,54 @@
     "InfrastPresetEnterOverview": {
         "baseTask": "InfrastEnterRotation",
         "template": "InfrastOverviewEnter.png",
-        "next": ["InfrastPresetOpenEdit"]
+        "next": ["InfrastPresetOpenEditFirst", "InfrastPresetOpenEdit", "InfrastPresetOverviewFlag"]
+    },
+    "InfrastPresetOverviewFlag": {
+        "baseTask": "InfrastRotationClick",
+        "template": "InfrastQueueRotation.png",
+        "action": "DoNothing",
+        "next": ["Stop"]
+    },
+    "InfrastPresetOpenEditFirst": {
+        "baseTask": "InfrastPresetOpenEdit",
+        "template": "InfrastPresetEditQueue.png",
+        "roi": [430, 195, 160, 115]
     },
     "InfrastPresetOpenEdit": {
-        "template": ["InfrastPresetEditQueue.png", "InfrastPresetAddQueue.png"],
+        "template": "InfrastPresetEditQueue.png",
         "roi": [430, 195, 160, 460],
         "templThreshold": 0.8,
         "postDelay": 800,
         "action": "ClickSelf",
         "next": ["InfrastPresetDialogFlag"]
+    },
+    "InfrastPresetOverviewScrollDown": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 580, 40, 40],
+        "rectMove": [700, 260, 40, 40],
+        "specialParams": [400, 3, 10, 10],
+        "postDelay": 700,
+        "next": ["Stop"]
+    },
+    "InfrastPresetOverviewScrollUp": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 260, 40, 40],
+        "rectMove": [700, 580, 40, 40],
+        "specialParams": [400, 3, 10, 10],
+        "postDelay": 700,
+        "next": ["Stop"]
+    },
+    "InfrastPresetSyncAddFirst": {
+        "baseTask": "InfrastPresetOpenEdit",
+        "template": "InfrastPresetAddQueue.png",
+        "roi": [430, 195, 160, 115]
+    },
+    "InfrastPresetSyncAdd": {
+        "baseTask": "InfrastPresetOpenEdit",
+        "template": "InfrastPresetAddQueue.png",
+        "roi": [430, 195, 160, 460]
     },
     "InfrastPresetDialogFlag": {
         "template": "InfrastPresetNextRoom.png",
@@ -3155,17 +3194,24 @@
         "baseTask": "InfrastPresetEditorConfirmFlag",
         "action": "ClickSelf",
         "postDelay": 800,
-        "next": ["InfrastPresetDialogFlag"]
+        "next": ["InfrastPresetEditorConfirmWait", "InfrastPresetDialogFlag"]
+    },
+    "InfrastPresetEditorConfirmWait": {
+        "baseTask": "LoadingText",
+        "postDelay": 500,
+        "next": ["InfrastPresetEditorConfirmWait", "InfrastPresetDialogFlag"]
     },
     "InfrastPresetEditorBack": {
-        "baseTask": "Infrast@ReturnButton",
+        "baseTask": "InfrastRotationReturn",
         "template": "Return.png",
+        "templThreshold": 0.7,
         "postDelay": 800,
         "next": ["InfrastPresetDialogFlag"]
     },
     "InfrastPresetConflictConfirm": {
         "baseTask": "InfrastDormDoubleConfirmButton",
         "template": "InfrastOperConflictConfirm.png",
+        "maxTimes": 5,
         "postDelay": 1000,
         "next": ["InfrastPresetDialogFlag", "InfrastPresetConflictConfirm"]
     },
