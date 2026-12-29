@@ -3032,7 +3032,7 @@
         "next": ["InfrastPresetOpenEdit"]
     },
     "InfrastPresetOpenEdit": {
-        "template": "InfrastPresetEditQueue.png",
+        "template": ["InfrastPresetEditQueue.png", "InfrastPresetAddQueue.png"],
         "roi": [430, 195, 160, 460],
         "templThreshold": 0.8,
         "postDelay": 800,
