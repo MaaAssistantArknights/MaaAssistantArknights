@@ -159,6 +159,11 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
     m_blackflow_preparation_roles = std::move(blackflow_preparation_roles);
     m_blackflow_preparation_opers = std::move(blackflow_preparation_opers);
 
+    // 此时 m_mode 仍是上一次设参的模式：同一个未开始的任务从刷开局改设为其他模式时，
+    // 清掉刷开局留下的准备局标记，免得难度、开局分队继续用准备局配置
+    if (m_mode == RoguelikeMode::BlackFlowStartRun || m_mode == RoguelikeMode::Collectible) {
+        m_run_for_collectible = false;
+    }
     m_theme = std::move(theme);
     m_mode = mode;
     m_difficulty = params.get("difficulty", -1);

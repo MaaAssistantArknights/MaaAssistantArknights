@@ -1182,6 +1182,64 @@
         ],
         "onErrorNext": ["Sami@Roguelike@ExitThenAbandon"]
     },
+    "Sami@Roguelike@Stages_deepBoons": {
+        "Doc": "深入调查，优先赠礼节点",
+        "baseTask": "Sami@Roguelike@Stages_pragmatic",
+        "next": [
+            "Sami@Roguelike@NextLevel",
+            "Sami@Roguelike@FoldartalGainNextLevel",
+            "Sami@Roguelike@StagesChaosZero",
+            "Sami@Roguelike@StageVerticalBoons",
+            "Sami@Roguelike@StageVerticalBoonsAI6",
+            "Sami@Roguelike@StageBoons",
+            "Sami@Roguelike@StageBoonsAI6",
+            "Sami@Roguelike@Stages_pragmatic#next"
+        ]
+    },
+    "Sami@Roguelike@Stages_deepCombat": {
+        "Doc": "深入调查，优先普通作战，其次紧急作战",
+        "baseTask": "Sami@Roguelike@Stages_pragmatic",
+        "next": [
+            "Sami@Roguelike@NextLevel",
+            "Sami@Roguelike@FoldartalGainNextLevel",
+            "Sami@Roguelike@StagesChaosZero",
+            "Sami@Roguelike@StageVerticalCombatOps",
+            "Sami@Roguelike@StageVerticalCombatOpsAI6",
+            "Sami@Roguelike@StageCombatOps",
+            "Sami@Roguelike@StageCombatOpsAI6",
+            "Sami@Roguelike@StageVerticalEmergencyOps",
+            "Sami@Roguelike@StageVerticalEmergencyOpsAI6",
+            "Sami@Roguelike@StageEmergencyOps",
+            "Sami@Roguelike@StageEmergencyOpsAI6",
+            "Sami@Roguelike@Stages_pragmatic#next"
+        ]
+    },
+    "Sami@Roguelike@Stages_deepDreadfulFoe": {
+        "Doc": "深入调查，优先险路恶敌",
+        "baseTask": "Sami@Roguelike@Stages_pragmatic",
+        "next": [
+            "Sami@Roguelike@NextLevel",
+            "Sami@Roguelike@FoldartalGainNextLevel",
+            "Sami@Roguelike@StagesChaosZero",
+            "Sami@Roguelike@StageDreadfulFoe",
+            "Sami@Roguelike@StageDreadfulFoe-5",
+            "Sami@Roguelike@Stages_pragmatic#next"
+        ]
+    },
+    "Sami@Roguelike@Stages_deepWindAndRain": {
+        "Doc": "深入调查，优先失与得",
+        "baseTask": "Sami@Roguelike@Stages_pragmatic",
+        "next": [
+            "Sami@Roguelike@NextLevel",
+            "Sami@Roguelike@FoldartalGainNextLevel",
+            "Sami@Roguelike@StagesChaosZero",
+            "Sami@Roguelike@StageWindAndRain",
+            "Sami@Roguelike@StageWindAndRainAI6",
+            "Sami@Roguelike@StageVerticalWindAndRain",
+            "Sami@Roguelike@StageVerticalWindAndRainAI6",
+            "Sami@Roguelike@Stages_pragmatic#next"
+        ]
+    },
     "Sami@Roguelike@Stages_default": {
         "Doc": "avoid battle,其他模式和5-6层策略",
         "algorithm": "JustReturn",

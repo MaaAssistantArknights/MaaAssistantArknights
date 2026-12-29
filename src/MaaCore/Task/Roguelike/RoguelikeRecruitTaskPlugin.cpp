@@ -474,9 +474,7 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         return true;
     }
 
-    // 选择优先级最高的干员
-    auto selected_oper =
-        std::ranges::max_element(recruit_list, std::less {}, std::mem_fn(&RoguelikeRecruitInfo::priority));
+    const auto selected_oper = choose_recruit(recruit_list);
     if (selected_oper == recruit_list.cend()) {
         Log.trace(__FUNCTION__, "| No opers in recruit list.");
         return false;
@@ -508,6 +506,40 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     }
 
     return recruit_appointed_char(char_name, is_rtl);
+}
+
+std::vector<asst::RoguelikeRecruitInfo>::const_iterator
+    asst::RoguelikeRecruitTaskPlugin::choose_recruit(const std::vector<RoguelikeRecruitInfo>& candidates) const
+{
+    const auto& task = m_config->status().deep_exploration_task;
+    if (!task || !task->recruit) {
+        return std::ranges::max_element(candidates, std::less {}, &RoguelikeRecruitInfo::priority);
+    }
+
+    const auto& target = *task->recruit;
+    const auto matches = [&](const std::string& name) {
+        // 仅凭名字无法区分同名干员的职业或星级，全部符合时才优先招募。
+        bool found = false;
+        for (const auto& oper : BattleData.find_opers(battle::Role::Unknown, name)) {
+            if (oper->role == battle::Role::Drone) {
+                continue;
+            }
+            if (oper->rarity < target.min_rarity ||
+                (!target.roles.empty() && std::ranges::find(target.roles, oper->role) == target.roles.end())) {
+                return false;
+            }
+            found = true;
+        }
+        return found;
+    };
+
+    // 当前队伍人数只用于调整招募顺序，任务完成仍以调查页的奖励标记为准。
+    const auto& owned = m_config->status().opers;
+    const auto count = std::ranges::count_if(owned, [&](const auto& oper) { return matches(oper.first); });
+    return std::ranges::max_element(candidates, std::less {}, [&](const RoguelikeRecruitInfo& candidate) {
+        const bool preferred = count < target.count && !owned.contains(candidate.name) && matches(candidate.name);
+        return std::pair { preferred, candidate.priority };
+    });
 }
 
 void asst::RoguelikeRecruitTaskPlugin::reset_in_run_variables()

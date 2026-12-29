@@ -1,14 +1,46 @@
 {
-    "感知流逝": {},
-    "畸变加剧": {},
-    "肾上腺素飙升": {},
-    "躁狂": {},
-    "泰拉的晨曦": {},
-    "议会使者": {},
-    "女皇之声": {},
+    "感知流逝": {
+        "strategy": "default"
+    },
+    "畸变加剧": {
+        "strategy": "pragmatic",
+        "recruit": {
+            "count": 15
+        }
+    },
+    "肾上腺素飙升": {
+        "strategy": "pragmatic"
+    },
+    "躁狂": {
+        "strategy": "pragmatic"
+    },
+    "泰拉的晨曦": {
+        "strategy": "deepCombat",
+        "use_dice": true
+    },
+    "议会使者": {
+        "strategy": "pragmatic"
+    },
+    "女皇之声": {
+        "strategy": "deepBoons"
+    },
     "加冕": {},
-    "全副武装": {},
-    "妙手回春": {},
-    "出其不意": {},
-    "旁敲侧击": {}
+    "全副武装": {
+        "strategy": "deepCombat"
+    },
+    "妙手回春": {
+        "strategy": "aggressive"
+    },
+    "出其不意": {
+        "recruit": {
+            "count": 3,
+            "roles": ["特种"]
+        }
+    },
+    "旁敲侧击": {
+        "recruit": {
+            "count": 3,
+            "roles": ["辅助"]
+        }
+    }
 }
