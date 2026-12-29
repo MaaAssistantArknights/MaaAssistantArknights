@@ -91,20 +91,25 @@ public class AsstProxy
     /// 输出 ｢当前设施 xxx NN｣ + 原因行的两句形态：同房间已有 EnterFacility 开出的设施卡片时，
     /// 原因行普通追加到该卡，不再重打设施行另起新卡；进设施前的拦截场景没有设施卡片，维持自起。
     /// </summary>
-    private static void AddFacilityReasonLog(string facility, int index, string reasonText, string color = UiLogColor.Trace)
+    private static void AddFacilityReasonLog(
+        string facility,
+        int index,
+        string reasonText,
+        string color = UiLogColor.Trace,
+        bool updateCardImage = false)
     {
         var displayIndex = index + 1;
         var key = $"{facility}#{displayIndex}";
         if (key == _lastFacilityCardKey)
         {
-            Instances.TaskQueueViewModel.AddLog(reasonText, color);
+            Instances.TaskQueueViewModel.AddLog(reasonText, color, updateCardImage: updateCardImage);
             return;
         }
 
         Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Infrast.ThisFacility") +
                                             LocalizationHelper.GetString(FacilityLocalizationKey(facility)) + " " + displayIndex.ToString("D2"),
                                             splitMode: TaskQueueViewModel.LogCardSplitMode.Before);
-        Instances.TaskQueueViewModel.AddLog(reasonText, color);
+        Instances.TaskQueueViewModel.AddLog(reasonText, color, updateCardImage: updateCardImage);
 
         // 自起卡的首行就是该设施行，语义为 ｢最近一张以该设施行为首的卡片｣，
         // 同房间后续的原因提示据此正确追加
@@ -2987,11 +2992,14 @@ public class AsstProxy
                         "room_not_found" => ("Asst.Infrast.PresetQueue.RoomNotFound", UiLogColor.Warning),
                         _ => ("Asst.Infrast.PresetQueue.SwitchFailed", UiLogColor.Warning),
                     };
+
+                    // room_not_found 在翻页结束后补发，当前画面已非该房间，不附缩略图；其余状态均停在对应房间弹窗
                     AddFacilityReasonLog(
                         $"{subTaskDetails?["facility"]}",
                         (int)(subTaskDetails?["index"] ?? -2),
                         LocalizationHelper.GetStringFormat(key, presetQueue),
-                        color);
+                        color,
+                        updateCardImage: status != "room_not_found");
                     break;
                 }
 
@@ -3009,7 +3017,8 @@ public class AsstProxy
                         $"{subTaskDetails?["facility"]}",
                         (int)(subTaskDetails?["index"] ?? -2),
                         LocalizationHelper.GetStringFormat(key, presetQueue),
-                        color);
+                        color,
+                        updateCardImage: status != "room_not_found");
                     break;
                 }
 
