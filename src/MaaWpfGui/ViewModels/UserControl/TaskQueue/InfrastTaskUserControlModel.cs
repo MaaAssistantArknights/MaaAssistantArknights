@@ -18,6 +18,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using MaaWpfGui.Configuration.Single.MaaTask;
@@ -68,6 +69,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
 
     private readonly RunningState _runningState = RunningState.Instance;
     private bool _presetImportStarting;
+    private byte[] _rotationFileHash = [];
 
     public string RotationFile { get; private set => SetAndNotify(ref field, value); } = string.Empty;
 
@@ -92,6 +94,14 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         var started = false;
         try
         {
+            // 读取和内核解析期间禁止替换同名排班文件。
+            using var file = File.OpenRead(RotationFile);
+            if (!SHA256.HashData(file).SequenceEqual(_rotationFileHash))
+            {
+                RotationFile = string.Empty;
+                queue.AddLog(LocalizationHelper.GetString("Infrast.PresetImport.Changed"), UiLogColor.Error);
+                return;
+            }
             var parameters = new Newtonsoft.Json.Linq.JObject { ["mode"] = (int)Mode.Rotation, ["preset_init"] = true, ["filename"] = RotationFile };
             _presetImportStarting = true;
             _runningState.BeginRun(RunOwner.InfrastPresetImport);
@@ -100,8 +110,15 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
             var connected = await Task.Run(() => proxy.AsstConnect(ref error));
             if (_runningState.Owner == RunOwner.InfrastPresetImport && !_runningState.Stopping)
             {
-                started = connected && proxy.AsstStop() &&
-                    proxy.AsstAppendTaskWithEncoding(TaskType.Infrast, AsstTaskType.Infrast, parameters) && proxy.AsstStart();
+                if (connected && proxy.AsstStop())
+                {
+                    if (!proxy.AsstAppendTaskWithEncoding(TaskType.Infrast, AsstTaskType.Infrast, parameters))
+                    {
+                        // 内核通过 InfrastPresetImport 回调报告具体配置错误。
+                        return;
+                    }
+                    started = proxy.AsstStart();
+                }
                 if (!started)
                 {
                     queue.AddLog(connected ? invalid : error, UiLogColor.Error);
@@ -527,18 +544,25 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
 
         if (InfrastMode == Mode.Rotation)
         {
-            RotationFile = dialog.FileName;
+            RotationFile = string.Empty;
             try
             {
-                var info = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(RotationFile));
+                using var file = File.OpenRead(dialog.FileName);
+                _rotationFileHash = SHA256.HashData(file);
+                file.Position = 0;
+                using var reader = new StreamReader(file);
+                var info = Newtonsoft.Json.Linq.JObject.Parse(reader.ReadToEnd());
                 var title = info.Value<string>("title");
+                var description = info.Value<string>("description");
+                RotationFile = dialog.FileName;
                 var queue = Instances.TaskQueueViewModel;
                 queue.AddLog(LocalizationHelper.GetString("Infrast.Mode.Rotation"), UiLogColor.Message, splitMode: UI.TaskQueueViewModel.LogCardSplitMode.Before);
                 queue.AddLog(string.IsNullOrWhiteSpace(title) ? Path.GetFileName(RotationFile) : title, UiLogColor.Info);
-                queue.AddLog(info.Value<string>("description"), UiLogColor.Trace, splitMode: UI.TaskQueueViewModel.LogCardSplitMode.After);
+                queue.AddLog(description, UiLogColor.Trace, splitMode: UI.TaskQueueViewModel.LogCardSplitMode.After);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                _logger.Warning(ex, "Failed to read preset schedule");
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Infrast.Custom.FileParseFailed"), UiLogColor.Error);
             }
             return;

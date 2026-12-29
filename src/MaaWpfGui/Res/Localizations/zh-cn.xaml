@@ -1418,13 +1418,21 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Infrast.Preset.333Time3">333 一天 3 换</system:String>
     <system:String x:Key="Infrast.Preset.UserDefined">自定义</system:String>
     <system:String x:Key="Infrast.PresetImport.CancelledSummary">导入已取消 · 已复核 {0}/{1} 条，已生效的改动不会撤销。</system:String>
-    <system:String x:Key="Infrast.PresetImport.Checked">预检通过 · 共 {0} 条队列</system:String>
+    <system:String x:Key="Infrast.PresetImport.Changed">排班文件已更改，请重新选择。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Checked">房间预检完成 · 共 {0} 条队列</system:String>
     <system:String x:Key="Infrast.PresetImport.Completed">导入完成 · 已复核 {0} 条队列</system:String>
     <system:String x:Key="Infrast.PresetImport.Deleted">已删除 {0}</system:String>
     <system:String x:Key="Infrast.PresetImport.Failed">导入失败 {0} · 已复核 {1}/{2} 条</system:String>
     <system:String x:Key="Infrast.PresetImport.Invalid">导入启动失败：请检查连接、JSON 格式及固定干员名单。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Pending">产物待进房确认</system:String>
     <system:String x:Key="Infrast.PresetImport.Queue">队列 {0}：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.capacity">配置了 {0} 名干员，房间最多容纳 {1} 名。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.conflict">同一房间的计划产物不一致：{0}、{1}。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.create">未能确认新队列已创建，请检查游戏中的队列。</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.delete">未能确认多余队列已删除，请检查游戏中的队列。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.duplicate">同一计划中重复配置了干员：{0}。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.empty">前 3 个计划中没有可导入的固定干员名单。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.format">无法读取排班文件或配置格式有误，请检查 plans 和房间字段。</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.missing" xml:space="preserve">未能选齐干员。&#10;文件要求：{0}&#10;未选到：{1}</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.navigation" xml:space="preserve">未能进入或返回目标页面，请检查游戏弹窗。&#10;画面文字：{1}</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.order" xml:space="preserve">干员选择序号无法确认或顺序不符。&#10;文件要求：{0}&#10;实际识别：{1}</system:String>

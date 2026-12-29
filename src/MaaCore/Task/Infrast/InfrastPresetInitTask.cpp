@@ -53,7 +53,7 @@ class InfrastPresetInitTask final : public InfrastAbstractTask
 
     struct Room
     {
-        int referenced = 0;
+        int mentions = 0;
         std::string product;
         std::map<int, Config> slots;
     };
@@ -61,7 +61,7 @@ class InfrastPresetInitTask final : public InfrastAbstractTask
     std::map<std::pair<int, int>, Room> rooms;
     std::set<std::string> warnings, known, assigned;
     json::array layout;
-    int total = 0, completed = 0, slot = -1;
+    int plan_count = 0, total = 0, completed = 0, slot = -1;
     const Facility* facility = nullptr;
     std::string reason, expected_product;
     std::vector<std::string> observed;
@@ -90,19 +90,32 @@ class InfrastPresetInitTask final : public InfrastAbstractTask
         const bool dynamic = data.get("autofill", false) || data.get("use_operator_groups", false) ||
                              (candidates && std::ranges::any_of(*candidates, [](const auto& n) { return !n.empty(); }));
         // 跳过写入的占位队列仍受保护。
-        room.referenced = q + 1;
+        ++room.mentions;
         if (data.get("skip", false) || dynamic || config.names.empty()) {
             if (dynamic && !data.get("skip", false)) {
                 warnings.insert("dynamic_room");
             }
             return true;
         }
-        const auto invalid = [&](const auto& name) {
-            return name.find_first_not_of(" \t\r\n") == std::string::npos || !assigned.insert(name).second;
-        };
-        if (config.names.size() > size_t(InfrastData.get_facility_info(type.name).max_num_of_opers) ||
-            std::ranges::any_of(config.names, invalid) ||
-            (!product.empty() && !room.product.empty() && room.product != product)) {
+        const auto limit = InfrastData.get_facility_info(type.name).max_num_of_opers;
+        if (config.names.size() > size_t(limit)) {
+            reason = "capacity";
+            observed = { std::to_string(config.names.size()), std::to_string(limit) };
+            return false;
+        }
+        for (const auto& name : config.names) {
+            if (name.find_first_not_of(" \t\r\n") == std::string::npos) {
+                return false;
+            }
+            if (!assigned.insert(name).second) {
+                reason = "duplicate";
+                observed = { name };
+                return false;
+            }
+        }
+        if (!product.empty() && !room.product.empty() && room.product != product) {
+            reason = "conflict";
+            observed = { room.product, product };
             return false;
         }
         room.product = product.empty() ? room.product : product;
@@ -125,7 +138,9 @@ public:
         if (plans.size() > 3) {
             warnings.insert("extra_plans");
         }
-        for (int q = 0; q < 3 && size_t(q) < plans.size(); ++q) {
+        plan_count = static_cast<int>(std::min<size_t>(plans.size(), 3));
+        for (int q = 0; q < plan_count; ++q) {
+            slot = q;
             assigned.clear();
             const auto& plan = plans.at(q);
             if (!plan.is_object() || (plan.contains("rooms") && !plan.at("rooms").is_object())) {
@@ -141,14 +156,29 @@ public:
                 }
                 int i = 0;
                 for (const auto& item : list.as_array()) {
+                    facility = type;
+                    m_cur_facility_index = i;
                     if (!item.is_object() || !parse_room(rooms[{ int(type - facilities), i++ }], *type, item, q)) {
                         return false;
                     }
+                    facility = nullptr;
+                    m_cur_facility_index = 0;
                 }
             }
         }
+        slot = -1;
         std::erase_if(rooms, [](const auto& entry) { return entry.second.slots.empty(); });
-        return total > 0;
+        if (!total) {
+            reason = "empty";
+            return false;
+        }
+        return true;
+    }
+
+    void reject()
+    {
+        LogError << __FUNCTION__ << reason << facility_name() << m_cur_facility_index << slot << observed;
+        report("invalid", reason.empty() ? "format" : reason);
     }
 
 private:
@@ -241,9 +271,12 @@ private:
                 }
                 if (overview) {
                     const auto number = facility->count > 1 ? m_cur_facility_index + 1 : 0;
-                    const auto text = observed.size() == 1 ? observed.front() : "—";
+                    const auto text = found.size() == 1 && observed.size() == 1 ? observed.front() : "—";
                     layout.emplace_back(
-                        json::array { facility->name, number, order || facility->name == "Mfg" ? text : "" });
+                        json::array { facility->name,
+                                      number,
+                                      order || facility->name == "Mfg" ? text : "",
+                                      !expected.empty() && found.size() != 1 });
                 }
                 const bool matches = expected.empty() || found.contains(expected);
                 return found.size() != 1 ? Uncertain : matches ? Matched : Mismatched;
@@ -416,10 +449,12 @@ private:
             return false;
         }
         if (slot == count) {
+            reason = "create";
             if (!click_queue(0) || identity() != Matched || queue_count() != slot + 1) {
                 return false;
             }
             report("created");
+            reason = "navigation";
         }
         return click_queue(slot + 1) && step(capacity == 1 ? "OK" : "Selector", 5) && selector() && prepare();
     }
@@ -485,7 +520,7 @@ private:
         return count <= capacity && count == size_t(std::ranges::count_if(opers, &infrast::Oper::selected));
     }
 
-    Result review(const Config& config)
+    Result review(const Config& config, bool after_selection = false)
     {
         return retry([&] {
             reason = "verify";
@@ -540,6 +575,14 @@ private:
             }
             if (!std::ranges::is_permutation(names, config.names)) {
                 reason = "verify";
+                if (after_selection && names.size() < config.names.size() &&
+                    std::ranges::all_of(names, [&](const auto& name) {
+                        return std::ranges::find(config.names, name) != config.names.end();
+                    })) {
+                    observed = config.names;
+                    std::erase_if(observed, [&](const auto& name) { return names.contains(name); });
+                    reason = "missing";
+                }
                 return Mismatched;
             }
             return selected.empty() || std::ranges::equal(selected | std::views::values, config.names) ? Matched
@@ -547,21 +590,57 @@ private:
         });
     }
 
+    bool select_preset(const Config& config)
+    {
+        for (int attempt = 0; attempt < 2 && !need_exit(); ++attempt) {
+            if (capacity > 1 && (!click_clear_button() || review({}) != Matched)) {
+                return false;
+            }
+            infrast::CustomFacilityConfig list(m_cur_facility_index + 1);
+            list.back() = config;
+            // 普通换班会清空后仅在当前页重选。预设先核对序号，确实乱序才重排。
+            list.back().sort = false;
+            set_custom_config(std::move(list));
+            bool prepared = false;
+            const auto reset = [&] {
+                observed = current_room_config().names;
+                reason = observed.empty() ? "verify" : "missing";
+                prepared = prepare();
+                return prepared;
+            };
+            const bool selected = swipe_and_select_custom_opers(false, false, nullptr, reset);
+            if (need_exit() || !prepared || reason == "missing" || !selector()) {
+                return false;
+            }
+            auto check = review(config, true);
+            if (selected && check == Mismatched && reason == "order" && !need_exit()) {
+                if (!click_clear_button() || review({}) != Matched || need_exit()) {
+                    return false;
+                }
+                order_opers_selection(config.names);
+                check = review(config, true);
+            }
+            if (check == Matched) {
+                reason = "verify";
+                return selected;
+            }
+            // 只在可确认漏选时重新全列表选人，识别不确定时不继续操作。
+            if (check != Mismatched || reason != "missing" || capacity == 1) {
+                return false;
+            }
+            LogWarn << __FUNCTION__ << "Missing after selection" << observed;
+            if (attempt || !prepare() || !selector()) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     bool import_slot(const Config& config)
     {
         auto result = review(config);
         if (result == Mismatched) {
-            infrast::CustomFacilityConfig list(m_cur_facility_index + 1);
-            list.back() = config;
-            set_custom_config(std::move(list));
-            const auto reset = [this] {
-                observed = current_room_config().names;
-                reason = observed.empty() ? "verify" : "missing";
-                return prepare();
-            };
-            if ((capacity > 1 && (!click_clear_button() || review({}) != Matched)) ||
-                !swipe_and_select_custom_opers(false, false, nullptr, reset) || need_exit() || !selector() ||
-                review(config) != Matched || need_exit()) {
+            if (!select_preset(config) || need_exit()) {
                 if (!need_exit()) {
                     step("CancelSelection");
                 }
@@ -589,7 +668,7 @@ private:
         details["status"] = status;
         details["layout"] = status == "checked" ? std::move(layout) : json::array {};
         details["reason"] = why;
-        if (status == "failed") {
+        if (status == "failed" || status == "invalid") {
             details["observed"] = json::array(observed);
             details["product"] = expected_product;
         }
@@ -672,7 +751,8 @@ private:
                 report("saved", "", &config);
             }
             reason = "queue_count";
-            if (room.referenced < 3 && !trim(room.referenced)) {
+            // 只有每个计划都显式列出该房间时，才按计划数删除末尾队列。
+            if (plan_count < 3 && room.mentions == plan_count && !trim(plan_count)) {
                 return failed(reason);
             }
             slot = -1;
@@ -693,7 +773,7 @@ bool InfrastTask::set_preset_import(const json::value& params)
     auto task = std::make_shared<InfrastPresetInitTask>(m_callback, m_inst, TaskType);
     if (!config || !config->is_object() || !config->contains("plans") || !config->at("plans").is_array() ||
         !task->parse(config->at("plans").as_array())) {
-        LogError << __FUNCTION__ << "Invalid preset configuration" << path;
+        task->reject();
         return false;
     }
     task->set_retry_times(0);

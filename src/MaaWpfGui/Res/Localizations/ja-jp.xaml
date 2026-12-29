@@ -1421,13 +1421,21 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Infrast.Preset.333Time3">333 3周/日</system:String>
     <system:String x:Key="Infrast.Preset.UserDefined">ユーザー定義</system:String>
     <system:String x:Key="Infrast.PresetImport.CancelledSummary">取り込みをキャンセルしました · 確認済み {0}/{1} 件。適用済みの変更は元に戻りません。</system:String>
-    <system:String x:Key="Infrast.PresetImport.Checked">事前確認完了 · 隊列数 {0}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Changed">シフト表が変更されました。ファイルを選択し直してください。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Checked">部屋の事前確認完了 · 隊列数 {0}</system:String>
     <system:String x:Key="Infrast.PresetImport.Completed">取り込み完了 · 確認済み {0} 件</system:String>
     <system:String x:Key="Infrast.PresetImport.Deleted">削除済み {0}</system:String>
     <system:String x:Key="Infrast.PresetImport.Failed">取り込み失敗 {0} · 確認済み {1}/{2} 件</system:String>
     <system:String x:Key="Infrast.PresetImport.Invalid">インポートを開始できません。接続、JSON 形式、固定オペレーター一覧を確認してください。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Pending">生産物は入室時に確認</system:String>
     <system:String x:Key="Infrast.PresetImport.Queue">隊列 {0}：{1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.capacity">指定人数は {0} 人ですが、この部屋の定員は {1} 人です。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.conflict">同じ部屋の生産物がプラン間で異なります：{0}、{1}。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.create">新しいキューの作成を確認できませんでした。ゲーム内のキューを確認してください。</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.delete">余分なキューの削除を確認できませんでした。ゲーム内のキューを確認してください。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.duplicate">同じプランでオペレーターが重複しています：{0}。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.empty">最初の 3 プランに取り込める固定メンバーがありません。</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.format">シフト表を読み込めないか、形式が正しくありません。plans と部屋の設定を確認してください。</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.missing" xml:space="preserve">一部のオペレーターを選択できません。&#10;ファイル：{0}&#10;未選択：{1}</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.navigation" xml:space="preserve">画面遷移に失敗しました。ゲーム内のダイアログを確認してください。&#10;画面の文字：{1}</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.order" xml:space="preserve">選択番号を読み取れないか、順番が一致しません。&#10;ファイル：{0}&#10;認識結果：{1}</system:String>

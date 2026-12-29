@@ -2910,10 +2910,17 @@ public class AsstProxy
                         {
                             var lines = group.GroupBy(r => r[0]!.ToString()).SelectMany(g => {
                                 var title = LocalizationHelper.GetString(FacilityLocalizationKey(g.Key));
-                                return group.Key == 1 ? g.Select(r => $"{title} {r[1]} · {r[2]}") : new[] { g.Count() > 1 ? $"{title} ×{g.Count()}" : title };
+                                return group.Key == 1 ? g.Select(r => $"{title} {r[1]} · {(r is JArray { Count: > 3 } && (bool?)r[3] == true ? Format("Pending") : r[2]?.ToString())}") : new[] { g.Count() > 1 ? $"{title} ×{g.Count()}" : title };
                             });
                             queue.AddLog(string.Join(group.Key == 1 ? "\n" : " · ", lines), UiLogColor.Trace);
                         }
+                        break;
+                    }
+                    if (status == "invalid")
+                    {
+                        var values = preset["observed"] as JArray;
+                        var detail = Format("Reason." + reason, values?.ElementAtOrDefault(0), values?.ElementAtOrDefault(1));
+                        queue.AddLog(string.IsNullOrEmpty(target) ? detail : location + "\n" + detail, UiLogColor.Error);
                         break;
                     }
                     var expected = reason switch {

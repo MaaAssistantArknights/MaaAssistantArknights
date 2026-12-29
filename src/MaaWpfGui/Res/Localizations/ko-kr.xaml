@@ -1419,13 +1419,21 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="Infrast.Preset.333Time3">333 1일 3회 교체</system:String>
     <system:String x:Key="Infrast.Preset.UserDefined">사용자 설정</system:String>
     <system:String x:Key="Infrast.PresetImport.CancelledSummary">가져오기 취소 · {0}/{1}개 확인 완료. 이미 적용된 변경 사항은 유지됩니다.</system:String>
-    <system:String x:Key="Infrast.PresetImport.Checked">사전 확인 완료 · 대기열 {0}개</system:String>
+    <system:String x:Key="Infrast.PresetImport.Changed">근무표가 변경되었습니다. 파일을 다시 선택하세요.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Checked">시설 사전 확인 완료 · 대기열 {0}개</system:String>
     <system:String x:Key="Infrast.PresetImport.Completed">가져오기 완료 · 대기열 {0}개 확인</system:String>
     <system:String x:Key="Infrast.PresetImport.Deleted">삭제 완료 {0}</system:String>
     <system:String x:Key="Infrast.PresetImport.Failed">가져오기 실패 {0} · {1}/{2}개 확인 완료</system:String>
     <system:String x:Key="Infrast.PresetImport.Invalid">가져오기를 시작하지 못했습니다. 연결, JSON 형식 및 고정 오퍼레이터 목록을 확인하세요.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Pending">입장 후 생산품 확인 예정</system:String>
     <system:String x:Key="Infrast.PresetImport.Queue">대기열 {0}: {1}</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.capacity">설정 인원은 {0}명이며 이 시설의 정원은 {1}명입니다.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.conflict">동일 시설의 생산품이 계획마다 다릅니다: {0}, {1}.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.create">새 대기열 생성을 확인하지 못했습니다. 게임 내 대기열을 확인하세요.</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.delete">초과 대기열 삭제를 확인하지 못했습니다. 게임 내 대기열을 확인하세요.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.duplicate">같은 계획에 중복 배치된 오퍼레이터: {0}.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.empty">처음 3개 계획에 가져올 고정 명단이 없습니다.</system:String>
+    <system:String x:Key="Infrast.PresetImport.Reason.format">근무표를 읽을 수 없거나 형식이 잘못되었습니다. plans 및 시설 항목을 확인하세요.</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.missing" xml:space="preserve">일부 오퍼레이터를 선택하지 못했습니다.&#10;파일: {0}&#10;미선택: {1}</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.navigation" xml:space="preserve">화면 전환에 실패했습니다. 게임 내 팝업을 확인하세요.&#10;화면 텍스트: {1}</system:String>
     <system:String x:Key="Infrast.PresetImport.Reason.order" xml:space="preserve">선택 번호를 인식하지 못했거나 순서가 다릅니다.&#10;파일: {0}&#10;인식 결과: {1}</system:String>
