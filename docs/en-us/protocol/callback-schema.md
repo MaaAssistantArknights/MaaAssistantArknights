@@ -576,6 +576,26 @@ Todo
 - `CustomInfrastRoomsNotConfigured`  
   The facility is not covered by the custom rooms array and is kept unchanged. The `details` field contains only the default `facility` (facility name) and `index` (facility index).
 
+- `CustomInfrastPresetQueue`  
+  Result of switching a single room to a preset queue via `preset_queue` in custom infrastructure scheduling. The `details` field always includes `facility` (facility name) and `index` (facility index), plus:
+
+  ```json
+  // Corresponding details field example
+  {
+    "preset_queue": 1, // Target preset queue number (1-3)
+    "status": "switched" // Switch outcome, see below
+  }
+  ```
+
+  `status` values:
+  - `switched`: switched to the target preset queue.
+  - `already_active`: already stationed with the target preset queue; no switch needed.
+  - `queue_not_found`: the target preset queue number is not created in this room; kept unchanged.
+  - `queue_empty`: the target preset queue has no operators configured; kept unchanged.
+  - `queue_unavailable`: the target preset queue cannot be switched (button disabled and differs from current staffing); kept unchanged.
+  - `room_not_found`: the target room was not found in the deployment overview; kept unchanged.
+  - `switch_failed`: clicking switch did not take effect or dialog recognition failed; kept unchanged.
+
 - `CustomInfrastTraineeNotFound`  
   None of the training room candidate operators is matched. The `details` field always includes `facility` (facility name) and `index` (facility index), plus:
 

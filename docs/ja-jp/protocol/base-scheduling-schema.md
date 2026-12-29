@@ -142,6 +142,15 @@ JSON ファイルはコメントをサポートしていません。テキスト
                             "B"                      // グループ A に気分がしきい値を下回るオペレーターがいる場合、グループ B が使用されます
                             // すべてのグループが利用できない場合、候補リスト（candidates）は通常どおり適用されます。候補も autofill も未設定の場合、この部屋は元のまま変更されず、デフォルトのアルゴリズムによる自動選択も行われません
                         ]
+                    },
+                    {
+                        "preset_queue": 1 // ゲーム内の施設プリセットシフトに切り替え、任意、有効値 1-3（シフト編成編集画面の 1 / 2 / 3 に対応）
+                        // プリセット対応の作業エリア 7 施設のみ有効：control / meeting / manufacture / trading / power / hire / recycle。
+                        // 宿舎、加工所、訓練室への記載や 1-3 以外の値は警告ログを出して無視されます。
+                        // 優先順位：skip が最優先。旧版 MAA との互換性のため operators / candidates / autofill と併用可能で、新版では preset_queue を優先します。
+                        // プリセット切替は配属一覧の編集ダイアログでまとめて実行され、その後は施設内での人員選択をスキップしつつ product 確認、交代後ドローン、源石の欠片補充、応接室の手がかり処理は引き続き実行されます。
+                        // 交代前（pre）ドローンが preset_queue 指定の部屋を対象とする場合、プリセット切替の前にドローンを消費します。
+                        // 対象のプリセットが未作成、空、または切替不可の場合はコールバックで通知して現状維持となり、従来の人員選択にはフォールバックしません。
                     }
                 ],
                 "meeting": [
@@ -189,6 +198,68 @@ JSON ファイルはコメントをサポートしていません。テキスト
         {
             "name": "夜勤組"
             // ...
+        }
+    ]
+}
+```
+
+## プリセットシフト切り替えサンプル
+
+ゲーム内の各作業エリア施設にプリセットシフトを設定済みで、指定した時間帯に特定のシフト番号へ切り替えたい場合（ゲーム内の一括シフト休暇のように体力が 0 になるのを待たずに切り替える場合）は、`period` と部屋単位の `preset_queue` を組み合わせて使用できます。同じプラン内で他の部屋の従来カスタム配置と混在させることも可能です。
+
+```json
+{
+    "title": "プリセットシフト 2 交代サンプル",
+    "plans": [
+        {
+            "name": "日勤（プリセット 1）",
+            "period": [["08:00", "19:59"]],
+            "rooms": {
+                "control": [{ "preset_queue": 1 }],
+                "meeting": [{ "preset_queue": 1 }],
+                "manufacture": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "trading": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "power": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "hire": [{ "preset_queue": 1 }],
+                "recycle": [{ "preset_queue": 1 }]
+            }
+        },
+        {
+            "name": "夜勤（プリセット 2）",
+            "period": [["20:00", "23:59"], ["00:00", "07:59"]],
+            "rooms": {
+                "control": [{ "preset_queue": 2 }],
+                "meeting": [{ "preset_queue": 2 }],
+                "manufacture": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "trading": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "power": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "hire": [{ "preset_queue": 2 }],
+                "recycle": [{ "preset_queue": 2 }]
+            }
         }
     ]
 }

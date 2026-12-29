@@ -128,6 +128,15 @@ icon: material-symbols:view-quilt-rounded
                             "清流" // 如 ｢古+銀｣ 組中有幹員心情低於門檻值，將使用 ｢清流｣ 組
                             // 所有編組均不可用時，候補名單（candidates）照常生效；未配置候補且未配置 autofill 時保持該房間原樣不動，不回落預設演算法自動選人
                         ]
+                    },
+                    {
+                        "preset_queue": 1 // 切換至遊戲內該設施的預設隊列，可選，取值範圍 1-3（對應 ｢編輯隊列｣ 中的 ｢隊列 1 / 2 / 3｣）
+                        // 僅支援工作區 7 類可編輯隊列的設施：control / meeting / manufacture / trading / power / hire / recycle；
+                        // 宿舍、加工站、訓練室誤寫該欄位或取值超出 1-3 時記警告並忽略。
+                        // 優先順序：skip 最高；允許與 operators / candidates / autofill 並存以相容舊版 MAA，新版優先執行 preset_queue。
+                        // 預設切換在進駐總覽彈窗中集中完成，隨後該房間在對應設施內跳過選人，仍保留 product、post 無人機、源石碎片補貨與會客室線索等操作；
+                        // 若 pre 無人機指向啟用了 preset_queue 的房間，會在預設切換前先執行無人機。
+                        // 若目標預設隊列未建立、未設定幹員或目前無法切換，會發出回呼提示並保持該房間原樣，不回退到傳統選人。
                     }
                 ],
                 "meeting": [
@@ -161,6 +170,68 @@ icon: material-symbols:view-quilt-rounded
         {
             "name": "晚班"
             // ...
+        }
+    ]
+}
+```
+
+## 預設隊列輪換範例
+
+若已在遊戲內各工作區設施設定好預設隊列，並希望在指定時間段切換到指定隊列編號（不受遊戲右下角一鍵輪換 ｢需有幹員心情為 0｣ 的限制），可在排班表中結合 `period` 與房間級 `preset_queue` 使用，也可在同一班次中與其他房間的傳統自訂排班混用：
+
+```json
+{
+    "title": "預設隊列兩班倒範例",
+    "plans": [
+        {
+            "name": "早班（隊列 1）",
+            "period": [["08:00", "19:59"]],
+            "rooms": {
+                "control": [{ "preset_queue": 1 }],
+                "meeting": [{ "preset_queue": 1 }],
+                "manufacture": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "trading": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "power": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "hire": [{ "preset_queue": 1 }],
+                "recycle": [{ "preset_queue": 1 }]
+            }
+        },
+        {
+            "name": "晚班（隊列 2）",
+            "period": [["20:00", "23:59"], ["00:00", "07:59"]],
+            "rooms": {
+                "control": [{ "preset_queue": 2 }],
+                "meeting": [{ "preset_queue": 2 }],
+                "manufacture": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "trading": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "power": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "hire": [{ "preset_queue": 2 }],
+                "recycle": [{ "preset_queue": 2 }]
+            }
         }
     ]
 }

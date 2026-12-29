@@ -132,6 +132,15 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
                             "清流" // 만약 古+银 그룹에 컨디션이 임계값보다 낮은 오퍼레이터가 있다면 清流 그룹 사용
                             // 모든 편성을 사용할 수 없는 경우 후보 명단(candidates)은 정상적으로 적용됨. 후보도 autofill도 설정하지 않은 경우 해당 방은 그대로 유지되며 기본 알고리즘 자동 선택으로 대체되지 않음
                         ]
+                    },
+                    {
+                        "preset_queue": 1 // 게임 내 해당 시설의 프리셋 대열로 전환, 선택 사항, 유효값 1-3(대열 편집 창의 1 / 2 / 3에 대응)
+                        // 프리셋을 지원하는 근무 구역 7개 시설에서만 유효: control / meeting / manufacture / trading / power / hire / recycle.
+                        // 숙소, 가공소, 훈련실에 기재하거나 1-3 범위를 벗어난 값은 경고 로그를 남기고 무시됨.
+                        // 우선순위: skip이 최우선이며, 구버전 MAA와의 호환을 위해 operators / candidates / autofill과 함께 기재할 수 있고 신버전은 preset_queue를 우선 실행함.
+                        // 프리셋 전환은 배치 현황 편집 창에서 일괄 수행되며, 이후 해당 시설에서는 오퍼레이터 선택만 건너뛰고 product 확인, 교대 후 드론, 오리지늄 조각 보충, 응접실 단서 처리는 그대로 유지됨.
+                        // 교대 전(pre) 드론이 preset_queue 방을 가리키는 경우 프리셋 전환 전에 먼저 드론을 사용함.
+                        // 대상 프리셋 대열이 생성되지 않았거나 비어 있거나 전환할 수 없는 경우 콜백 알림 후 해당 방을 그대로 유지하며 기존 인원 선택으로 되돌리지 않음.
                     }
                 ],
                 "meeting": [
@@ -174,6 +183,68 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
         {
             "name": "晚班"
             // ...
+        }
+    ]
+}
+```
+
+## 프리셋 대열 교대 예시
+
+게임 내 각 근무 구역 시설에 프리셋 대열을 미리 설정해 두고, 지정한 시간대에 원하는 대열 번호로 전환하려는 경우(게임 내 일괄 교대처럼 컨디션이 0이 될 때까지 기다리지 않고 전환하는 경우) `period`와 방 단위의 `preset_queue`를 함께 사용할 수 있습니다. 같은 계획 안에서 다른 방의 기존 사용자 정의 배치와 혼용할 수도 있습니다.
+
+```json
+{
+    "title": "프리셋 대열 2교대 예시",
+    "plans": [
+        {
+            "name": "주간(대열 1)",
+            "period": [["08:00", "19:59"]],
+            "rooms": {
+                "control": [{ "preset_queue": 1 }],
+                "meeting": [{ "preset_queue": 1 }],
+                "manufacture": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "trading": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "power": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "hire": [{ "preset_queue": 1 }],
+                "recycle": [{ "preset_queue": 1 }]
+            }
+        },
+        {
+            "name": "야간(대열 2)",
+            "period": [["20:00", "23:59"], ["00:00", "07:59"]],
+            "rooms": {
+                "control": [{ "preset_queue": 2 }],
+                "meeting": [{ "preset_queue": 2 }],
+                "manufacture": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "trading": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "power": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "hire": [{ "preset_queue": 2 }],
+                "recycle": [{ "preset_queue": 2 }]
+            }
         }
     ]
 }

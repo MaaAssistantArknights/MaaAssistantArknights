@@ -638,6 +638,31 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `CustomInfrastRoomsNotConfigured`  
   自定义基建排班的 rooms 数组未覆盖到该设施，该设施保持原样。`details` 字段仅包含默认的 `facility`（设施名）与 `index`（设施序号）。
 
+- `CustomInfrastPresetQueue`  
+  自定义基建排班按 `preset_queue` 切换单个房间预设队列后的结果。`details` 字段默认附带 `facility`（设施名）与 `index`（设施序号），其余内容如下：
+
+  :::: field-group  
+  ::: field preset_queue  
+  @type number  
+  @required  
+  目标预设队列号（1-3）。  
+  :::  
+  ::: field status  
+  @type string  
+  @required  
+  切换结果状态，取值如下：
+
+  - `switched`: 已成功切换至目标预设队列。
+  - `already_active`: 当前进驻已是目标预设队列，无需切换。
+  - `queue_not_found`: 该房间未创建对应编号的预设队列，保持原样。
+  - `queue_empty`: 目标预设队列未配置干员，保持原样。
+  - `queue_unavailable`: 目标预设队列当前不可切换（按钮置灰且与当前进驻不一致），保持原样。
+  - `room_not_found`: 进驻总览中未找到对应房间，保持原样。
+  - `switch_failed`: 点击切换未生效或弹窗识别失败，保持原样。
+
+  :::  
+  ::::
+
 - `CustomInfrastTraineeNotFound`  
   自定义基建排班中，训练位的候选干员均未命中。`details` 字段默认附带 `facility`（设施名）与 `index`（设施序号），其余内容如下：
 

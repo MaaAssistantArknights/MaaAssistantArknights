@@ -132,6 +132,15 @@ Please note that JSON files do not support comments. The comments in this docume
                             "清流" // If Gummy+Silver group has operators below threshold, will use Purestream group ("清流" = "Purestream")
                             // If all groups are unavailable, the candidates list still applies; with neither candidates nor autofill configured, the room stays unchanged without falling back to the default algorithm
                         ]
+                    },
+                    {
+                        "preset_queue": 1 // Switch to an in-game preset queue of this facility, optional, valid values 1-3 (corresponding to Queue 1 / 2 / 3 in the queue editor)
+                        // Supported only for the 7 working-area facilities with preset queues: control / meeting / manufacture / trading / power / hire / recycle;
+                        // ignored with a warning on dormitory / processing / training or when the value is outside 1-3.
+                        // Priority: skip takes highest precedence; may coexist with operators / candidates / autofill for backward compatibility with older MAA versions, while newer versions prefer preset_queue.
+                        // Preset switching runs together inside the deployment overview dialog; afterwards operator selection is skipped in that facility while product checks, post drones, Originium Shard replenishment, and reception clue handling still run.
+                        // If a pre-shift drone targets a room using preset_queue, the drone is used before preset switching.
+                        // If the target preset queue is not created, empty, or unavailable, MAA emits a callback notice and keeps the room unchanged without falling back to traditional operator selection.
                     }
                 ],
                 "meeting": [
@@ -182,6 +191,68 @@ Please note that JSON files do not support comments. The comments in this docume
         {
             "name": "晚班" // ("晚班" = "Night Shift")
             // ...
+        }
+    ]
+}
+```
+
+## Preset Queue Rotation Example
+
+If you have already configured in-game preset queues and want to switch to a specific queue number on a schedule (without waiting for an operator's morale to hit 0 as required by the in-game one-click rotation), combine `period` with room-level `preset_queue`. You can also mix `preset_queue` rooms with traditional custom staffing in the same plan:
+
+```json
+{
+    "title": "Two-shift Preset Queue Example",
+    "plans": [
+        {
+            "name": "Day Shift (Queue 1)",
+            "period": [["08:00", "19:59"]],
+            "rooms": {
+                "control": [{ "preset_queue": 1 }],
+                "meeting": [{ "preset_queue": 1 }],
+                "manufacture": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "trading": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "power": [
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 },
+                    { "preset_queue": 1 }
+                ],
+                "hire": [{ "preset_queue": 1 }],
+                "recycle": [{ "preset_queue": 1 }]
+            }
+        },
+        {
+            "name": "Night Shift (Queue 2)",
+            "period": [["20:00", "23:59"], ["00:00", "07:59"]],
+            "rooms": {
+                "control": [{ "preset_queue": 2 }],
+                "meeting": [{ "preset_queue": 2 }],
+                "manufacture": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "trading": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "power": [
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 },
+                    { "preset_queue": 2 }
+                ],
+                "hire": [{ "preset_queue": 2 }],
+                "recycle": [{ "preset_queue": 2 }]
+            }
         }
     ]
 }
