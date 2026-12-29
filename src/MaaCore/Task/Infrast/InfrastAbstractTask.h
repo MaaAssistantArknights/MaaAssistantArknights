@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <set>
 #include <unordered_set>
 
@@ -139,8 +140,18 @@ protected:
     bool select_custom_opers_by_role(bool is_dorm_order);
     // 扫描当前页满足心情条件的所有干员名
     bool get_opers(std::vector<std::string>& result, double mood = 1);
-    // 复核干员选择是否符合期望
-    bool select_opers_review(infrast::CustomRoomConfig const& origin_room_config, size_t num_of_opers_expect = 0);
+    // 识别干员卡片右上角的 1-5 选择顺序徽章（返回 0-based 序号；优先 HSV 纯白前景 + 连通域过滤，失败回退原图）
+    static std::optional<size_t> recognize_selection_order_badge(const cv::Mat& image, const Rect& oper_rect);
+    // 核对第一页已选干员名单是否与期望完全一致；check_order 为真且房间容量 > 1 时同时核对 1-5 顺序徽章
+    bool verify_selected_operators(
+        const std::vector<std::string>& expected_opers,
+        bool check_order,
+        bool ensure_work_status_sort);
+    // 复核干员选择是否符合期望；expected_order 非空且容量 > 1 时同步复核 1-5 顺序徽章
+    bool select_opers_review(
+        infrast::CustomRoomConfig const& origin_room_config,
+        size_t num_of_opers_expect = 0,
+        const std::vector<std::string>& expected_order = {});
     void order_opers_selection(const std::vector<std::string>& names);
     // 关闭按职业筛选
     void close_quick_formation_expand_role() const;

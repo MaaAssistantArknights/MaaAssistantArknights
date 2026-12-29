@@ -1,18 +1,13 @@
 #include "InfrastPresetSyncTask.h"
 
 #include <algorithm>
-#include <cctype>
 #include <map>
 #include <set>
 #include <unordered_map>
 
-#include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
-#include "Vision/Infrast/InfrastOperImageAnalyzer.h"
-#include "Vision/OCRer.h"
-#include "Vision/RegionOCRer.h"
 
 asst::InfrastPresetSyncTask::InfrastPresetSyncTask(
     const AsstCallback& callback,
@@ -258,100 +253,6 @@ bool asst::InfrastPresetSyncTask::exit_editor_without_save(infrast_preset::Dialo
     return true;
 }
 
-bool asst::InfrastPresetSyncTask::verify_selection(const std::vector<std::string>& operators)
-{
-    LogTraceFunction;
-
-    if (need_exit()) {
-        return false;
-    }
-
-    // 按工作状态排序会把所有已选干员置顶到第一页且不改变当前选中状态
-    if (!ProcessTask(*this, { "InfrastOperListTabWorkStatusUnClicked", "Stop" }).run()) {
-        return false;
-    }
-    swipe_to_the_left_of_operlist();
-    sleep(500);
-
-    const cv::Mat image = ctrler()->get_image();
-    if (image.empty()) {
-        return false;
-    }
-
-    InfrastOperImageAnalyzer analyzer(image);
-    analyzer.set_to_be_calced(InfrastOperImageAnalyzer::ToBeCalced::Selected);
-    if (!analyzer.analyze()) {
-        LogWarn << __FUNCTION__ << "no operator detected in preset editor";
-        return false;
-    }
-
-    const auto ocr_replace = Task.get<OcrTaskInfo>("CharsNameOcrReplace");
-    if (!ocr_replace) {
-        LogError << __FUNCTION__ << "missing CharsNameOcrReplace task";
-        return false;
-    }
-
-    std::vector<std::string> selected(operators.size());
-    size_t selected_count = 0;
-
-    for (const auto& oper : analyzer.get_result()) {
-        if (!oper.selected) {
-            continue;
-        }
-        ++selected_count;
-        if (selected_count > operators.size()) {
-            LogInfo << __FUNCTION__ << "selected count exceeds expected:" << selected_count << ">" << operators.size();
-            return false;
-        }
-
-        RegionOCRer name_ocr;
-        name_ocr.set_replace(ocr_replace->replace_map, ocr_replace->replace_full);
-        name_ocr.set_image(oper.name_img);
-        name_ocr.set_bin_expansion(0);
-        if (!name_ocr.analyze()) {
-            LogWarn << __FUNCTION__ << "failed to recognize selected operator name";
-            return false;
-        }
-
-        size_t order_idx = 0;
-        if (m_current_capacity > 1) {
-            // 多人房间读取右上角 1-5 顺序徽章而非卡片排列位置，确保干员顺序与排班一致
-            const Rect badge_roi = infrast_preset::clamp_rect(oper.rect.move(Rect(65, 5, 55, 70)), image);
-            if (badge_roi.width <= 0 || badge_roi.height <= 0) {
-                return false;
-            }
-            OCRer order_ocr(image, badge_roi);
-            const auto results = order_ocr.analyze();
-            if (!results || results->size() != 1 || results->front().score < 0.85) {
-                LogWarn << __FUNCTION__ << "failed to recognize selection order badge for"
-                        << name_ocr.get_result().text;
-                return false;
-            }
-            std::string badge_text = results->front().text;
-            std::erase_if(badge_text, [](unsigned char ch) { return std::isspace(ch) != 0; });
-            if (badge_text.size() != 1 || badge_text[0] < '1' || badge_text[0] > '5') {
-                LogWarn << __FUNCTION__ << "invalid selection order badge:" << badge_text;
-                return false;
-            }
-            order_idx = static_cast<size_t>(badge_text[0] - '1');
-        }
-
-        // 单人房间没有顺序徽章；重复徽章或超出期望人数一律判不匹配
-        if (order_idx >= selected.size() || !selected[order_idx].empty()) {
-            LogWarn << __FUNCTION__ << "duplicate or out-of-range selection order:" << (order_idx + 1);
-            return false;
-        }
-        selected[order_idx] = name_ocr.get_result().text;
-    }
-
-    const bool matched = selected_count == operators.size() && selected == operators;
-    if (!matched) {
-        LogInfo << __FUNCTION__ << "selection mismatch, expected:" << operators << "actual:" << selected
-                << "count:" << selected_count;
-    }
-    return matched;
-}
-
 void asst::InfrastPresetSyncTask::sync_room_preset_queue(
     infrast_preset::DialogPage& page,
     int room_index,
@@ -379,7 +280,7 @@ void asst::InfrastPresetSyncTask::sync_room_preset_queue(
         return;
     }
 
-    if (verify_selection(operators)) {
+    if (verify_selected_operators(operators, /* check_order = */ true, /* ensure_work_status_sort = */ true)) {
         LogInfo << __FUNCTION__ << "preset queue already matches target roster:" << page.facility << room_index
                 << "queue" << target_queue;
         exit_editor_without_save(page);
@@ -401,8 +302,9 @@ void asst::InfrastPresetSyncTask::sync_room_preset_queue(
         m_cur_facility_index = 0;
 
         // 传入 is_assistant_select = true 抑制普通换班的选人日志回调；
-        // 单人编辑页没有清空按钮，点击目标干员直接替换，swipe_and_select_custom_opers 仅在容量 > 1 时清空
-        if (swipe_and_select_custom_opers(false, true) && verify_selection(operators)) {
+        // 多人名单由 select_opers_review 同步完成人员与 1-5 顺序复核，单人名单补做一次人数防多余核对
+        if (swipe_and_select_custom_opers(false, true) &&
+            (operators.size() > 1 || verify_selected_operators(operators, true, false))) {
             selection_verified = true;
             break;
         }
