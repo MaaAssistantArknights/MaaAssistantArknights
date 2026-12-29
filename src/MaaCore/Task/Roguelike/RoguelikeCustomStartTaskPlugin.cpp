@@ -137,6 +137,35 @@ bool asst::RoguelikeCustomStartTaskPlugin::_run()
     return it->second();
 }
 
+static std::optional<asst::TextRect> find_single_squad(asst::OCRer& analyzer, asst::OCRer::RawCache& cache)
+{
+    // 复用本帧的识别结果，去掉目标分队过滤，保留各服替换后的实际分队名。
+    analyzer.set_required({});
+    auto results = analyzer.analyze(&cache);
+    const auto name_task = asst::Task.get("Roguelike@Squad-Random");
+    if (!results || !name_task) {
+        return std::nullopt;
+    }
+
+    // 单卡的名称居中，说明文字在下方。名称行有其他文字（包括残缺的卡名）时仍按列表处理。
+    const auto& name_row = name_task->roi;
+    std::erase_if(*results, [&](const auto& item) {
+        const int y = item.rect.y + item.rect.height / 2;
+        return y < name_row.y || y >= name_row.y + name_row.height;
+    });
+    if (results->size() != 1) {
+        return std::nullopt;
+    }
+    const auto& candidate = results->front();
+    constexpr int CenterTolerance = 20;
+    const int center = candidate.rect.x + candidate.rect.width / 2;
+    if (std::abs(center - asst::WindowWidthDefault / 2) > CenterTolerance || candidate.text == "分队" ||
+        !candidate.text.ends_with("分队")) {
+        return std::nullopt;
+    }
+    return candidate;
+}
+
 bool asst::RoguelikeCustomStartTaskPlugin::hijack_squad()
 {
     std::string squad = !m_config->get_run_for_collectible() ? m_squad : m_collectible_mode_squad;
@@ -148,6 +177,7 @@ bool asst::RoguelikeCustomStartTaskPlugin::hijack_squad()
             .run();
     }
 
+    std::string previous_single_squad;
     constexpr size_t SwipeTimes = 7;
     for (size_t i = 0; i != SwipeTimes; ++i) {
         if (need_exit()) {
@@ -158,16 +188,28 @@ bool asst::RoguelikeCustomStartTaskPlugin::hijack_squad()
         analyzer.set_task_info("RoguelikeCustom-HijackSquad");
         analyzer.set_required({ squad });
 
-        if (!analyzer.analyze()) {
-            ProcessTask(*this, { "Roguelike@SquadSlowlySwipeToTheRight" }).run();
-            sleep(Task.get("RoguelikeCustom-HijackSquad")->post_delay);
-            continue;
+        // 傀影深入调查的 ｢逢生｣、｢经营｣ 固定分队。只比较首次滑动前后，避免在列表末尾误选。
+        const bool check_fixed_squad = i < 2 && m_config->get_theme() == RoguelikeTheme::Phantom &&
+                                       m_config->get_mode() == RoguelikeMode::Exploration;
+        OCRer::RawCache cache;
+        if (auto target = analyzer.analyze(check_fixed_squad ? &cache : nullptr)) {
+            ctrler()->click(target->front().rect);
+            m_config->set_squad(std::move(squad));
+            return true;
         }
-        const auto& rect = analyzer.get_result().front().rect;
-        ctrler()->click(rect);
 
-        m_config->set_squad(std::move(squad));
-        return true;
+        if (check_fixed_squad) {
+            auto single = find_single_squad(analyzer, cache);
+            if (single && single->text == previous_single_squad) {
+                LogInfo << "Using fixed squad for deep exploration:" << single->text;
+                ctrler()->click(single->rect);
+                m_config->set_squad(std::move(single->text));
+                return true;
+            }
+            previous_single_squad = single ? single->text : std::string();
+        }
+        ProcessTask(*this, { "Roguelike@SquadSlowlySwipeToTheRight" }).run();
+        sleep(Task.get("RoguelikeCustom-HijackSquad")->post_delay);
     }
     ProcessTask(*this, { "SwipeToTheLeft" }).run();
     return false;
