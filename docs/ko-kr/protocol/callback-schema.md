@@ -130,6 +130,10 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   연결 끊김 (adb / 에뮬레이터 충돌), 재연결 성공
 - `Disconnect`  
   연결 끊김 (adb / 에뮬레이터 충돌), 재시도 실패
+
+  Win32 연결에서는 `why`로 끊김 원인을 구분합니다.
+  - `Win32ScreencapFailed`: 작업 스크린샷 재시도가 실패했습니다. `details`는 빈 객체 `{}`입니다.
+  - `Win32WindowUnavailable`: 창의 클라이언트 영역을 조회할 수 없습니다. `details.error` (number)는 Win32 오류 코드입니다.
 - `ScreencapFailed`  
   스크린샷 실패 (adb / 에뮬레이터 충돌), 재시도 실패
 - `TouchModeNotAvailable`  

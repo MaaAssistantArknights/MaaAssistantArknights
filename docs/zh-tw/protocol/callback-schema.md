@@ -130,6 +130,10 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   連線中斷（adb / 模擬器 炸了），重連成功
 - `Disconnect`  
   連線中斷（adb / 模擬器 炸了），並重試失敗
+
+  Win32 連線中斷時透過 `why` 區分原因：
+  - `Win32ScreencapFailed`：任務截圖重試失敗，`details` 為空物件 `{}`。
+  - `Win32WindowUnavailable`：無法讀取視窗用戶區，`details.error`（number）為 Win32 錯誤碼。
 - `ScreencapFailed`  
   截圖失敗（adb / 模擬器 炸了），並重試失敗
 - `TouchModeNotAvailable`  

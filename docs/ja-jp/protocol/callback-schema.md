@@ -109,6 +109,10 @@ Todo
   接続切断 (adb/emulator クラッシュ), 再接続成功
 - `Disconnect`  
   接続切断 (adb/emulator クラッシュ), 再接続失敗
+
+  Win32 接続では `why` が切断理由を示します。
+  - `Win32ScreencapFailed`：タスクのスクリーンショットの再試行に失敗しました。`details` は空のオブジェクト `{}` です。
+  - `Win32WindowUnavailable`：ウィンドウのクライアント領域を取得できませんでした。`details.error` (number) は Win32 エラーコードです。
 - `ScreencapFailed`  
   画面取得失敗 (adb/emulator クラッシュ), 再接続失敗
 - `TouchModeNotAvailable`  
