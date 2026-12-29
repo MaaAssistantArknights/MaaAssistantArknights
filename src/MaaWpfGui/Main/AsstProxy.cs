@@ -91,20 +91,20 @@ public class AsstProxy
     /// 输出 ｢当前设施 xxx NN｣ + 原因行的两句形态：同房间已有 EnterFacility 开出的设施卡片时，
     /// 原因行普通追加到该卡，不再重打设施行另起新卡；进设施前的拦截场景没有设施卡片，维持自起。
     /// </summary>
-    private static void AddFacilityReasonLog(string facility, int index, string reasonText)
+    private static void AddFacilityReasonLog(string facility, int index, string reasonText, string color = UiLogColor.Trace)
     {
         var displayIndex = index + 1;
         var key = $"{facility}#{displayIndex}";
         if (key == _lastFacilityCardKey)
         {
-            Instances.TaskQueueViewModel.AddLog(reasonText);
+            Instances.TaskQueueViewModel.AddLog(reasonText, color);
             return;
         }
 
         Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Infrast.ThisFacility") +
                                             LocalizationHelper.GetString(FacilityLocalizationKey(facility)) + " " + displayIndex.ToString("D2"),
                                             splitMode: TaskQueueViewModel.LogCardSplitMode.Before);
-        Instances.TaskQueueViewModel.AddLog(reasonText);
+        Instances.TaskQueueViewModel.AddLog(reasonText, color);
 
         // 自起卡的首行就是该设施行，语义为 ｢最近一张以该设施行为首的卡片｣，
         // 同房间后续的原因提示据此正确追加
@@ -2973,6 +2973,27 @@ public class AsstProxy
                     ((int)(subTaskDetails?["index"] ?? -2) + 1).ToString("D2") + " " +
                     LocalizationHelper.GetString("Asst.Infrast.RoomsNotConfigured"));
                 break;
+
+            case "CustomInfrastPresetQueue":
+                {
+                    var status = subTaskDetails?["status"]?.ToString();
+                    var presetQueue = (int)(subTaskDetails?["preset_queue"] ?? 0);
+                    var (key, color) = status switch {
+                        "switched" => ("Asst.Infrast.PresetQueue.Switched", UiLogColor.Info),
+                        "already_active" => ("Asst.Infrast.PresetQueue.AlreadyActive", UiLogColor.Trace),
+                        "queue_not_found" => ("Asst.Infrast.PresetQueue.NotFound", UiLogColor.Warning),
+                        "queue_empty" => ("Asst.Infrast.PresetQueue.Empty", UiLogColor.Warning),
+                        "queue_unavailable" => ("Asst.Infrast.PresetQueue.Unavailable", UiLogColor.Warning),
+                        "room_not_found" => ("Asst.Infrast.PresetQueue.RoomNotFound", UiLogColor.Warning),
+                        _ => ("Asst.Infrast.PresetQueue.SwitchFailed", UiLogColor.Warning),
+                    };
+                    AddFacilityReasonLog(
+                        $"{subTaskDetails?["facility"]}",
+                        (int)(subTaskDetails?["index"] ?? -2),
+                        LocalizationHelper.GetStringFormat(key, presetQueue),
+                        color);
+                    break;
+                }
 
             case "InfrastTrainingIdle":
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Infrast.TrainingIdle"), updateCardImage: true);

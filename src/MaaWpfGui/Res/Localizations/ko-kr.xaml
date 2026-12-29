@@ -450,6 +450,13 @@
     <system:String x:Key="Asst.Infrast.ClueExchangeUnlocked">단서 공유 개방</system:String>
     <system:String x:Key="Asst.Infrast.DormDoubleConfirmed">다른 시설에서 근무 중인 {key=Game.Operator}가 있어 이차 확인을 자동으로 진행했습니다</system:String>
     <system:String x:Key="Asst.Infrast.FacilityKeptUnchanged">은(는) 스케줄에서 방이 미구성되어 시설 전체를 그대로 유지합니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.AlreadyActive">현재 배치가 이미 프리셋 대열 {0}이므로 전환할 필요가 없습니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Empty">프리셋 대열 {0}에 배치된 오퍼레이터가 없어 그대로 유지됩니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.NotFound">이 방에 프리셋 대열 {0}이 생성되어 있지 않아 그대로 유지됩니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.RoomNotFound">배치 현황에서 해당 방을 찾지 못해 프리셋 대열 {0}으로 전환하지 못했습니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.SwitchFailed">프리셋 대열 {0} 전환에 실패하여 그대로 유지됩니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Switched">프리셋 대열 {0}으로 전환했습니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Unavailable">프리셋 대열 {0}은 현재 전환할 수 없어 그대로 유지됩니다</system:String>
     <system:String x:Key="Asst.Infrast.ProductChangeFail">생산품 전환 실패</system:String>
     <system:String x:Key="Asst.Infrast.ProductChanged">생산품이 변경됨</system:String>
     <system:String x:Key="Asst.Infrast.ProductIncorrect">생산품이 구성과 맞지 않습니다.</system:String>

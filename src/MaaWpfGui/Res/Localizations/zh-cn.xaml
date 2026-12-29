@@ -451,6 +451,13 @@
     <system:String x:Key="Asst.Infrast.ClueExchangeUnlocked">已开启线索交流</system:String>
     <system:String x:Key="Asst.Infrast.DormDoubleConfirmed">检测到{key=Game.Operator}已进驻其他设施，已自动确认将其调动</system:String>
     <system:String x:Key="Asst.Infrast.FacilityKeptUnchanged">排班表该设施未配置房间，整个设施保持原样，未换班</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.AlreadyActive">当前进驻已是预设队列 {0}，无需切换</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Empty">预设队列 {0} 未配置干员，保持原样，未换班</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.NotFound">该房间未创建预设队列 {0}，保持原样，未换班</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.RoomNotFound">进驻总览中未找到该房间，未能切换预设队列 {0}，保持原样</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.SwitchFailed">预设队列 {0} 切换失败，保持原样，未换班</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Switched">已切换至预设队列 {0}</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Unavailable">预设队列 {0} 当前不可切换，保持原样，未换班</system:String>
     <system:String x:Key="Asst.Infrast.ProductChangeFail">产物切换失败</system:String>
     <system:String x:Key="Asst.Infrast.ProductChanged">产物已切换</system:String>
     <system:String x:Key="Asst.Infrast.ProductIncorrect">产物与配置不相符。</system:String>
