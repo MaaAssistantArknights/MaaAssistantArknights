@@ -274,11 +274,18 @@ public sealed class CustomInfrastPresetSyncPlan
         presetQueue = 0;
         if (token.Type == JTokenType.Integer)
         {
-            long val = token.Value<long>();
-            if (val is >= 1 and <= 3)
+            try
             {
-                presetQueue = (int)val;
-                return true;
+                long val = token.Value<long>();
+                if (val is >= 1 and <= 3)
+                {
+                    presetQueue = (int)val;
+                    return true;
+                }
+            }
+            catch (OverflowException)
+            {
+                return false;
             }
             return false;
         }
