@@ -166,14 +166,6 @@
         "text": ["准备就绪"],
         "roi": [1125, 85, 140, 60]
     },
-    "StrongholdProtocol@Roi@GoldDigits": {
-        "baseTask": "StrongholdProtocol@Roi@ShopCardY",
-        "roi": [1182, 516, 35, 24]
-    },
-    "StrongholdProtocol@Roi@RefreshColor": {
-        "baseTask": "StrongholdProtocol@Roi@ShopCardY",
-        "roi": [1176, 466, 10, 8]
-    },
     "StrongholdProtocol@ShopGoldOcr": {
         "doc": "休整期的剩余资金",
         "baseTask": "NumberOcrReplace",

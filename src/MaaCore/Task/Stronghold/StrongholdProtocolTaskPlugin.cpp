@@ -953,43 +953,11 @@ bool StrongholdProtocolTaskPlugin::pick_squad(BoardState& board)
 
 // ---------------- 局内：商店读取与操作 ----------------
 
-static bool visible_zero_gold(const cv::Mat& image)
-{
-    const auto digits = make_rect<cv::Rect>(task_roi("StrongholdProtocol@Roi@GoldDigits"));
-    const auto refresh = make_rect<cv::Rect>(task_roi("StrongholdProtocol@Roi@RefreshColor"));
-    const cv::Rect screen(0, 0, image.cols, image.rows);
-    if (digits.empty() || refresh.empty() || (digits & screen) != digits || (refresh & screen) != refresh) {
-        return false;
-    }
-    // Refresh costs one coin. A grey button corroborates the single hollow zero.
-    const auto button = cv::mean(image(refresh));
-    if (std::abs(button[2] - button[0]) > 15 || button[0] < 55) {
-        return false;
-    }
-    cv::Mat hsv, ink;
-    cv::cvtColor(image(digits), hsv, cv::COLOR_BGR2HSV);
-    cv::inRange(hsv, cv::Scalar(13, 120, 145), cv::Scalar(36, 255, 255), ink);
-    std::vector<std::vector<cv::Point>> contours;
-    std::vector<cv::Vec4i> hierarchy;
-    cv::findContours(ink, contours, hierarchy, cv::RETR_CCOMP, cv::CHAIN_APPROX_SIMPLE);
-    if (contours.size() != 2 || hierarchy[0][2] != 1) {
-        return false;
-    }
-    const auto glyph = cv::boundingRect(contours[0]);
-    const auto hole = cv::boundingRect(contours[1]);
-    return glyph.width >= 10 && glyph.height >= 13 && hole.height >= glyph.height * 0.6 &&
-           std::abs((2 * hole.y + hole.height) - (2 * glyph.y + glyph.height)) <= 3;
-}
-
 std::optional<int> StrongholdProtocolTaskPlugin::read_number(
     const cv::Mat& image,
     const std::string& task_name,
     const std::optional<Rect>& roi) const
 {
-    if ((task_name == "StrongholdProtocol@ShopGoldOcr" || task_name == "StrongholdProtocol@ShopGoldWideOcr") &&
-        visible_zero_gold(image)) {
-        return 0;
-    }
     // 任务自身的 [^\d] 剔除表会整体覆盖 baseTask NumberOcrReplace 的纠错表（baseTask 不合并数组），
     // 串联回纠错表让 O→0、l→1 等误识别先纠正再剔除，而不是被删掉
     const auto task = Task.get<OcrTaskInfo>(task_name);
@@ -1132,40 +1100,6 @@ static std::vector<Rect> locate_tier_badges(const cv::Mat& image, const Rect& sc
         }
     }
     return badges;
-}
-
-// V and VI have distinct gold/orange outlines. Verify the square frame and its
-// matching inner glyph when the fine Roman numeral strokes cannot be segmented.
-static int high_shop_badge(const cv::Mat& image, const Rect& expected)
-{
-    const cv::Rect search(expected.x - 5, expected.y - 10, expected.width + 10, expected.height + 20);
-    if ((search & cv::Rect(0, 0, image.cols, image.rows)) != search) {
-        return 0;
-    }
-    cv::Mat hsv;
-    cv::cvtColor(image(search), hsv, cv::COLOR_BGR2HSV);
-    const auto& config = StrongholdProtocol.get_tier_badges();
-    for (int tier : { 5, 6 }) {
-        const auto& [lo, hi] = config.hsv[tier - 1];
-        cv::Mat mask;
-        cv::inRange(hsv, cv::Scalar(lo[0], lo[1], lo[2]), cv::Scalar(hi[0], hi[1], hi[2]), mask);
-        std::vector<std::vector<cv::Point>> contours;
-        cv::findContours(mask, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
-        for (const auto& contour : contours) {
-            const auto box = cv::boundingRect(contour);
-            if (std::abs(box.width - expected.width) > 4 || std::abs(box.height - expected.height) > 4 ||
-                cv::contourArea(contour) < box.area() * 0.75) {
-                continue;
-            }
-            const auto center = box - cv::Size(10, 10) + cv::Point(5, 5);
-            const double ink = cv::countNonZero(mask(center)) / static_cast<double>(center.area());
-            if (ink >= config.foreground_fraction[0] && ink <= config.foreground_fraction[1] &&
-                cv::mean(hsv(center), ~mask(center))[2] <= config.max_background_value) {
-                return tier;
-            }
-        }
-    }
-    return 0;
 }
 
 std::vector<StrongholdProtocolTaskPlugin::ShopCard>
@@ -1329,9 +1263,6 @@ std::vector<StrongholdProtocolTaskPlugin::ShopCard>
                         break;
                     }
                 }
-            }
-            if (!card.tier && card.is_oper) {
-                card.tier = high_shop_badge(image, card_rect(tier_frame, x));
             }
         }
         card.is_oper = card.is_oper && !card.empty;
