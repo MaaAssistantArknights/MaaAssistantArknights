@@ -3163,6 +3163,12 @@
         "postDelay": 800,
         "next": ["InfrastPresetDialogFlag"]
     },
+    "InfrastPresetConflictConfirm": {
+        "baseTask": "InfrastDormDoubleConfirmButton",
+        "template": "InfrastOperConflictConfirm.png",
+        "postDelay": 1000,
+        "next": ["InfrastPresetDialogFlag", "InfrastPresetConflictConfirm"]
+    },
     "DroneAssistMfg": {
         "action": "ClickSelf",
         "roi": [1180, 500, 100, 100],

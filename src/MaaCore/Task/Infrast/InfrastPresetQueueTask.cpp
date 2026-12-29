@@ -624,17 +624,56 @@ void asst::InfrastPresetQueueTask::switch_room_preset(
         return;
     }
 
+    Rect current_button_rect = button_rect;
     for (int attempt = 0; attempt < 2; ++attempt) {
         if (need_exit()) {
             return;
         }
         LogInfo << __FUNCTION__ << "click preset switch:" << page.facility << room_index << "queue" << target_queue
-                << "rect" << button_rect;
-        ctrler()->click(button_rect);
+                << "rect" << current_button_rect;
+        ctrler()->click(current_button_rect);
         sleep(900);
 
-        const cv::Mat after_image = ctrler()->get_image();
-        if (!after_image.empty() && !is_button_blue(after_image, button_rect)) {
+        // 若目标预设队列中的干员正在其他设施工作，点击切换后会弹出跨房干员变动二次确认页
+        bool handled_conflict = false;
+        cv::Mat after_image = ctrler()->get_image();
+        if (!after_image.empty()) {
+            Matcher conflict_matcher(after_image);
+            conflict_matcher.set_task_info("InfrastPresetConflictConfirm");
+            if (conflict_matcher.analyze()) {
+                LogInfo << __FUNCTION__ << "detected operator conflict confirm page:" << page.facility << room_index
+                        << "queue" << target_queue;
+                if (!ProcessTask(*this, { "InfrastPresetConflictConfirm" }).set_retry_times(2).run()) {
+                    LogWarn << __FUNCTION__ << "failed to confirm operator conflict page:" << page.facility
+                            << room_index << "queue" << target_queue;
+                    continue;
+                }
+                handled_conflict = true;
+            }
+        }
+
+        // 确认回到预设弹窗后再校验切换按钮状态，避免被确认页或其他弹窗遮挡而误判 switched
+        if (!ProcessTask(*this, { "InfrastPresetDialogFlag" }).set_retry_times(2).run()) {
+            LogWarn << __FUNCTION__ << "preset dialog not visible after switch click:" << page.facility << room_index
+                    << "queue" << target_queue;
+            continue;
+        }
+
+        if (handled_conflict) {
+            // 跨房确认返回弹窗后队列列表可能重置回顶部，重新定位目标队列按钮再核对状态
+            const auto refreshed_btn = infrast_preset::locate_queue_button(*this, target_queue, after_image, false);
+            if (!refreshed_btn || after_image.empty()) {
+                LogWarn << __FUNCTION__ << "failed to relocate switch button after conflict confirm:" << page.facility
+                        << room_index << "queue" << target_queue;
+                continue;
+            }
+            current_button_rect = *refreshed_btn;
+        }
+        else {
+            after_image = ctrler()->get_image();
+        }
+
+        if (!after_image.empty() && !is_button_blue(after_image, current_button_rect)) {
             notify_preset_result(page.facility, room_index, target_queue, "switched");
             return;
         }
