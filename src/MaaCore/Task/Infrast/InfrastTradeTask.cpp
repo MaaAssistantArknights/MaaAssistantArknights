@@ -9,6 +9,9 @@ bool asst::InfrastTradeTask::_run()
     if (is_facility_config_empty() && check_room_shift_intent() == RoomShiftIntent::KeepUnchanged) {
         return true;
     }
+    if (try_skip_preset_only_facility()) {
+        return true;
+    }
 
     swipe_to_the_left_of_main_ui();
     // 断点续跑：任务重试轮从失败的房间接着跑（m_cur_facility_index 停在失败间），

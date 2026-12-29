@@ -236,6 +236,48 @@ bool asst::InfrastProductionTask::change_product()
     return true;
 }
 
+bool asst::InfrastProductionTask::try_skip_preset_only_facility()
+{
+    if (!m_is_custom || m_custom_config.empty() || m_inspect_only || m_is_use_drones_from_custom) {
+        return false;
+    }
+
+    bool has_preset_room = false;
+    for (const auto& room : m_custom_config) {
+        if (room.product != infrast::CustomRoomConfig::Product::Unknown) {
+            return false;
+        }
+        if (room.preset_queue > 0 && !room.skip) {
+            has_preset_room = true;
+            continue;
+        }
+        if (!room.skip) {
+            return false;
+        }
+    }
+    if (!has_preset_room) {
+        return false;
+    }
+
+    if (facility_name() == "Mfg") {
+        for (const auto& plugin : get_plugins()) {
+            if (auto replenish = std::dynamic_pointer_cast<ReplenishOriginiumShardTaskPlugin>(plugin);
+                replenish && replenish->get_enable()) {
+                return false;
+            }
+        }
+    }
+
+    const auto recognized_count = status()->get_number("NumOf" + facility_name());
+    if (recognized_count && static_cast<size_t>(*recognized_count) > m_custom_config.size()) {
+        m_cur_facility_index = static_cast<int>(m_custom_config.size());
+        notify_rooms_not_configured();
+    }
+    LogInfo << __FUNCTION__ << "all rooms handled by preset_queue or skip with no in-room work, skip entering"
+            << facility_name();
+    return true;
+}
+
 bool asst::InfrastProductionTask::shift_facility_list()
 {
     LogTraceFunction;
@@ -413,9 +455,8 @@ bool asst::InfrastProductionTask::shift_facility_list()
 
         /* 进入干员选择页面 */
         if (!m_skip_shift) {
-            // 产物等其他字段的处理已在上方完成，空意图拦截不影响它们；
-            // 空数组与 skip 已在先前位置消费，此处结果只可能 Shift 或 KeepUnchanged（空意图）
-            if (check_room_shift_intent() == RoomShiftIntent::KeepUnchanged) {
+            // 产物与补货已在上方完成，空意图与 preset_queue 房间在此拦截选人并照常执行 Post 无人机
+            if (check_room_shift_intent() != RoomShiftIntent::Shift) {
                 try_use_custom_post_drone();
                 continue;
             }

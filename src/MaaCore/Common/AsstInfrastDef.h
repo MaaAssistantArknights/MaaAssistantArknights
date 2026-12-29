@@ -388,9 +388,18 @@ struct CustomRoomConfig
     std::vector<std::string> trainee_names;
     // 训练室专用：协助者候选池，空时不选择协助者
     std::vector<std::string> assistant_names;
+    // 预设队列号（1-based，有效取值 1-3；0 表示未启用预设队列）
+    int preset_queue = 0;
 };
 
 using CustomFacilityConfig = std::vector<CustomRoomConfig>;
+
+struct CustomPresetQueueTarget
+{
+    std::string facility;
+    int index = 0;
+    int preset_queue = 0;
+};
 
 struct CustomDronesConfig
 {

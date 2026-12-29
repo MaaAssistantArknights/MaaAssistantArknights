@@ -35,6 +35,8 @@ public:
 
 protected:
     bool shift_facility_list();
+    // 已配房间均由 preset_queue 或 skip 接管且无产物、无人机或补货需求时免进房直接返回
+    bool try_skip_preset_only_facility();
     bool facility_list_detect();
     bool opers_detect_with_swipe();
     // 返回当前页面的干员数 (可用?

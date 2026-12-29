@@ -340,16 +340,17 @@ bool asst::InfrastAbstractTask::is_room_config_specified() const
 
 bool asst::InfrastAbstractTask::is_room_config_without_intent() const
 {
-    // trainee_names / assistant_names 仅由训练室解析（见 InfrastTask 的配置解析），
-    // 任一非空即视为有换人意图；其余设施这两个字段恒空，不影响判定
-    return is_room_config_specified() && !current_room_config().skip && current_room_config().names.empty() &&
-           current_room_config().candidates.empty() && current_room_config().trainee_names.empty() &&
-           current_room_config().assistant_names.empty() && !current_room_config().autofill;
+    // trainee_names / assistant_names 仅由训练室解析，preset_queue 仅由支持预设的工作区设施解析；
+    // 任一有效即视为有换人意图
+    return is_room_config_specified() && !current_room_config().skip && current_room_config().preset_queue <= 0 &&
+           current_room_config().names.empty() && current_room_config().candidates.empty() &&
+           current_room_config().trainee_names.empty() && current_room_config().assistant_names.empty() &&
+           !current_room_config().autofill;
 }
 
 asst::RoomShiftIntent asst::InfrastAbstractTask::check_room_shift_intent()
 {
-    // 判定顺序固定为 空数组 → skip → 空意图；GUI 按回调 reason 自带设施名与序号自行分卡
+    // 判定顺序固定为 空数组 → skip → preset_queue → 空意图；GUI 按回调 reason 自带设施名与序号自行分卡
     if (is_facility_config_empty()) {
         LogInfo << "custom room array is empty, keep facility unchanged";
         notify_room_kept_unchanged("facility_empty");
@@ -357,6 +358,11 @@ asst::RoomShiftIntent asst::InfrastAbstractTask::check_room_shift_intent()
     }
     if (m_is_custom && current_room_config().skip) {
         LogInfo << "skip this room";
+        return RoomShiftIntent::Skip;
+    }
+    if (m_is_custom && current_room_config().preset_queue > 0) {
+        LogInfo << "room uses preset_queue, skip facility operator selection" << facility_name()
+                << m_cur_facility_index;
         return RoomShiftIntent::Skip;
     }
     if (is_room_config_without_intent()) {

@@ -3026,6 +3026,78 @@
         "action": "ClickSelf",
         "next": ["Stop"]
     },
+    "InfrastPresetEnterOverview": {
+        "baseTask": "InfrastEnterRotation",
+        "template": "InfrastOverviewEnter.png",
+        "next": ["InfrastPresetOpenEdit"]
+    },
+    "InfrastPresetOpenEdit": {
+        "template": "InfrastPresetEditQueue.png",
+        "roi": [430, 195, 160, 65],
+        "templThreshold": 0.8,
+        "postDelay": 800,
+        "action": "ClickSelf",
+        "next": ["InfrastPresetDialogFlag"]
+    },
+    "InfrastPresetDialogFlag": {
+        "template": "InfrastPresetNextRoom.png",
+        "method": "RGBCount",
+        "pureColor": true,
+        "colorScales": [[245, 255]],
+        "templThreshold": 0.75,
+        "roi": [1100, 275, 115, 125],
+        "action": "DoNothing",
+        "next": ["Stop"]
+    },
+    "InfrastPresetNextRoom": {
+        "baseTask": "InfrastPresetDialogFlag",
+        "template": "InfrastPresetNextRoom.png",
+        "postDelay": 600,
+        "action": "ClickSelf",
+        "next": ["Stop"]
+    },
+    "InfrastPresetCloseDialog": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [40, 320, 60, 80],
+        "postDelay": 600,
+        "next": ["InfrastRotationReturn"]
+    },
+    "InfrastPresetRoomTitle": {
+        "algorithm": "OcrDetect",
+        "roi": [240, 35, 500, 60],
+        "text": ["控制中枢", "会客室", "制造站", "贸易站", "发电站", "办公室", "回收站"],
+        "text_Doc": "顺序固定对应 control / meeting / manufacture / trading / power / hire / recycle，外服按相同顺序覆写"
+    },
+    "InfrastPresetRoomProgress": {
+        "algorithm": "OcrDetect",
+        "roi": [900, 35, 200, 60],
+        "text": []
+    },
+    "InfrastPresetQueueCount": {
+        "algorithm": "OcrDetect",
+        "roi": [240, 295, 360, 48],
+        "text": []
+    },
+    "InfrastPresetSwitchButton": {
+        "template": "InfrastPresetSwitchButton.png",
+        "roi": [1015, 340, 58, 330],
+        "templThreshold": 0.85
+    },
+    "InfrastPresetEmptySlot": {
+        "template": "InfrastPresetEmptySlot.png",
+        "roi": [460, 350, 550, 300],
+        "templThreshold": 0.85
+    },
+    "InfrastPresetScrollDown": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 580, 40, 40],
+        "rectMove": [700, 340, 40, 40],
+        "specialParams": [400],
+        "postDelay": 700,
+        "next": ["Stop"]
+    },
     "DroneAssistMfg": {
         "action": "ClickSelf",
         "roi": [1180, 500, 100, 100],
