@@ -663,6 +663,28 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   :::  
   ::::
 
+- `CustomInfrastPresetQueueSync`  
+  自定义基建排班在 `sync_preset_queues = true` 模式下写入单个房间预设队列后的结果。`details` 字段默认附带 `facility`（设施名）与 `index`（设施序号），其余内容如下：
+
+  :::: field-group  
+  ::: field preset_queue  
+  @type number  
+  @required  
+  目标预设队列号（1-3）。  
+  :::  
+  ::: field status  
+  @type string  
+  @required  
+  写入结果状态，取值如下：
+
+  - `written`: 已写入目标预设队列并核对干员与顺序无误。
+  - `already_matched`: 游戏内该预设队列的干员与顺序已和排班一致，跳过写入。
+  - `room_not_found`: 进驻总览中未找到对应房间。
+  - `write_failed`: 创建、打开、选人核对或保存失败，已放弃保存修改。
+
+  :::  
+  ::::
+
 - `CustomInfrastTraineeNotFound`  
   自定义基建排班中，训练位的候选干员均未命中。`details` 字段默认附带 `facility`（设施名）与 `index`（设施序号），其余内容如下：
 

@@ -657,6 +657,28 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   :::  
   ::::
 
+- `CustomInfrastPresetQueueSync`  
+  사용자 정의 기반시설 스케줄링의 `sync_preset_queues = true` 모드에서 방의 프리셋 대열을 기록한 결과입니다. `details` 필드는 기본적으로 `facility`(시설명)와 `index`(시설 순서)를 포함하며, 나머지 내용은 다음과 같습니다:
+
+  :::: field-group  
+  ::: field preset_queue  
+  @type number  
+  @required  
+  대상 프리셋 대열 번호(1-3).  
+  :::  
+  ::: field status  
+  @type string  
+  @required  
+  기록 결과 상태, 값은 다음과 같습니다:
+
+  - `written`: 대상 프리셋 대열에 기록하고 오퍼레이터와 순서를 확인함.
+  - `already_matched`: 게임 내 프리셋 대열의 오퍼레이터와 순서가 이미 근무표와 일치하여 건너뜀.
+  - `room_not_found`: 배치 현황에서 해당 방을 찾지 못함.
+  - `write_failed`: 생성, 열기, 선택 확인 또는 저장에 실패하여 변경 사항을 저장하지 않음.
+
+  :::  
+  ::::
+
 - `CustomInfrastTraineeNotFound`  
   사용자 정의 기반시설 스케줄링에서 훈련 슬롯의 후보 오퍼레이터가 일치하지 않았습니다. `details` 필드는 기본적으로 `facility`(시설명)와 `index`(시설 순서)를 포함하며, 나머지 내용은 다음과 같습니다:
 

@@ -587,7 +587,15 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 ::: field plan_index  
 @type number  
 @required  
-使用配置中的方案序號。不支援在執行中更改設定。
+使用配置中的方案序號。不支援在執行中更改設定。`sync_preset_queues` 為 `true` 時忽略此欄位。
+<br>
+<Badge type="warning" text="僅在 mode = 10000 時才適用" />  
+:::  
+::: field sync_preset_queues  
+@type boolean  
+@default false  
+@optional  
+是否僅將配置中含 `preset_queue` 與固定 `operators` 名單的房間寫入遊戲內預設隊列，不執行常規換班。不支援在執行中更改設定。僅寫入 `facility` 中啟用的工作區設施；含 `use_operator_groups`、`autofill` 或非空 `candidates` 的房間自動略過；跨方案對同一房間同一隊列號設定不同名單，或存在人數超限、隊列內重複幹員時啟動前失敗。
 <br>
 <Badge type="warning" text="僅在 mode = 10000 時才適用" />  
 :::  

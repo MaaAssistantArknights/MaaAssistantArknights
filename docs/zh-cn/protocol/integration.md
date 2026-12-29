@@ -586,7 +586,15 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 ::: field plan_index  
 @type number  
 @required  
-使用配置中的方案序号。不支持运行中设置。
+使用配置中的方案序号。不支持运行中设置。`sync_preset_queues` 为 `true` 时忽略此字段。
+<br>
+<Badge type="warning" text="仅在 mode = 10000 时生效" />  
+:::  
+::: field sync_preset_queues  
+@type boolean  
+@default false  
+@optional  
+是否仅将配置中含 `preset_queue` 与固定 `operators` 名单的房间写入游戏内预设队列，不执行常规换班。不支持运行中设置。仅写入 `facility` 中启用的工作区设施；含 `use_operator_groups`、`autofill` 或非空 `candidates` 的房间自动跳过；跨方案对同一房间同一队列号配置不同名单或存在人数超限、队列内重复干员时启动前失败。
 <br>
 <Badge type="warning" text="仅在 mode = 10000 时生效" />  
 :::  

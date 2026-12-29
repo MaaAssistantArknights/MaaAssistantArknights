@@ -258,6 +258,8 @@ If you have already configured in-game preset queues and want to switch to a spe
 }
 ```
 
+If working-area rooms specify both `preset_queue` and a fixed `operators` list (without `use_operator_groups`, `autofill`, or non-empty `candidates`), you can use the ｢Write to in-game preset queues｣ button in Custom Infrastructure settings (or set `sync_preset_queues: true` via the integration protocol) to write those rosters into the in-game preset queues.
+
 ## Example
 
 [243_layout_3_times_a_day](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/master-v2/resource/custom_infrast/243_layout_3_times_a_day.json)

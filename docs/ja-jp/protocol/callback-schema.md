@@ -618,6 +618,23 @@ Todo
   - `room_not_found`：配属一覧で対象の部屋が見つからず現状維持。
   - `switch_failed`：切り替え操作が反映されない、またはダイアログ認識に失敗したため現状維持。
 
+- `CustomInfrastPresetQueueSync`  
+  カスタム基建の `sync_preset_queues = true` モードで部屋のプリセットシフトを書き込んだ結果です。`details` は常に `facility`（施設名）と `index`（施設 ID）を含み、さらに：
+
+  ```json
+  // 対応する詳細フィールドの例
+  {
+      "preset_queue": 1, // 対象のプリセットシフト番号（1-3）
+      "status": "written" // 書き込み結果、下記参照
+  }
+  ```
+
+  `status` の値：
+  - `written`：対象のプリセットシフトに書き込み、オペレーターと順序を確認済み。
+  - `already_matched`：ゲーム内のプリセットシフトがすでにシフト表の名簿と順序に一致しているためスキップ。
+  - `room_not_found`：配属一覧で対象の部屋が見つからなかった。
+  - `write_failed`：作成・画面遷移・選択確認・保存のいずれかに失敗し、変更を破棄。
+
 - `CustomInfrastTraineeNotFound`  
   カスタム基建のシフトで、訓練枠の候補オペレーターが誰も一致しませんでした。`details` は常に `facility`（施設名）と `index`（施設 ID）を含み、さらに：
 

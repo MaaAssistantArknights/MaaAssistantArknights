@@ -237,6 +237,8 @@ icon: material-symbols:view-quilt-rounded
 }
 ```
 
+若排班表同時為工作區房間設定了 `preset_queue` 與固定 `operators` 名單（不含 `use_operator_groups`、`autofill` 與非空 `candidates`），可在自訂基建設定中使用 ｢寫入遊戲預設隊列｣ 按鈕（或透過接入協定設定 `sync_preset_queues: true`）將對應名單寫入遊戲內預設隊列。
+
 ## 範例檔案
 
 [243 極限效率，一天三換](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/master-v2/resource/custom_infrast/243_layout_3_times_a_day.json)

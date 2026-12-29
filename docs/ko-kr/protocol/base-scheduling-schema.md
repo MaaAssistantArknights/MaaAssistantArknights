@@ -250,6 +250,8 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
 }
 ```
 
+근무 구역 방에 `preset_queue`와 고정 `operators` 명단(`use_operator_groups`, `autofill`, 비어 있지 않은 `candidates` 제외)이 함께 설정되어 있다면, 사용자 지정 기반시설 설정의 ｢게임 내 프리셋 대열에 기록｣ 버튼(또는 연동 프로토콜의 `sync_preset_queues: true`)으로 해당 명단을 게임 내 프리셋 대열에 기록할 수 있습니다.
+
 ## 예시
 
 [243 극한 효율, 하루 3회 교대](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/master-v2/resource/custom_infrast/243_layout_3_times_a_day.json)

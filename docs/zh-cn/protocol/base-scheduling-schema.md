@@ -237,6 +237,8 @@ icon: material-symbols:view-quilt-rounded
 }
 ```
 
+若排班表同时为工作区房间配置了 `preset_queue` 与固定 `operators` 名单（不含 `use_operator_groups`、`autofill` 与非空 `candidates`），可在自定义基建设置中使用 ｢写入游戏预设队列｣ 按钮（或通过接入协议设置 `sync_preset_queues: true`）将对应名单写入游戏内预设队列。
+
 ## 举例
 
 [243 极限效率，一天三换](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/master-v2/resource/custom_infrast/243_layout_3_times_a_day.json)

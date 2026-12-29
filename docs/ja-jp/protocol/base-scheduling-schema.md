@@ -265,6 +265,8 @@ JSON ファイルはコメントをサポートしていません。テキスト
 }
 ```
 
+作業エリアの部屋に `preset_queue` と固定の `operators` 名簿（`use_operator_groups`・`autofill`・空でない `candidates` を含まないもの）が両方設定されている場合、カスタム基地設定の ｢ゲーム内プリセットシフトへ書き込む｣ ボタン（または連携プロトコルの `sync_preset_queues: true`）から対応する名簿をゲーム内プリセットシフトへ書き込めます。
+
 ## サンプル
 
 [243 有効率が最も高い 一日三回](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/master-v2/resource/custom_infrast/243_layout_3_times_a_day.json)

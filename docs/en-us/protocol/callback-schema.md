@@ -596,6 +596,23 @@ Todo
   - `room_not_found`: the target room was not found in the deployment overview; kept unchanged.
   - `switch_failed`: clicking switch did not take effect or dialog recognition failed; kept unchanged.
 
+- `CustomInfrastPresetQueueSync`  
+  Result of writing a single room preset queue when `sync_preset_queues = true` in custom infrastructure scheduling. The `details` field always includes `facility` (facility name) and `index` (facility index), plus:
+
+  ```json
+  // Corresponding details field example
+  {
+    "preset_queue": 1, // Target preset queue number (1-3)
+    "status": "written" // Sync outcome, see below
+  }
+  ```
+
+  `status` values:
+  - `written`: target preset queue written and verified (operators and order match).
+  - `already_matched`: in-game preset queue already matches the schedule roster and order; skipped.
+  - `room_not_found`: the target room was not found in the deployment overview.
+  - `write_failed`: creating, opening, selecting/verifying, or saving failed; changes discarded.
+
 - `CustomInfrastTraineeNotFound`  
   None of the training room candidate operators is matched. The `details` field always includes `facility` (facility name) and `index` (facility index), plus:
 
