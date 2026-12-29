@@ -1385,6 +1385,8 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Infrast.Drones.NotUse">ドローンを使わない</system:String>
     <system:String x:Key="Infrast.Drones.OriginStone">製造所-源石の欠片</system:String>
     <system:String x:Key="Infrast.Drones.PureGold">製造所-純金</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones">貿易所でドローンを節約</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones.Tip" xml:space="preserve">加速時間が受注までの残り時間を超える場合は、ドローンを1機減らし、受注を待って納品してから次の注文を加速します。&#10;待ち時間の分だけ交代に時間がかかる場合があります。</system:String>
     <system:String x:Key="Infrast.Drones.SyntheticJade">貿易所-合成玉</system:String>
     <system:String x:Key="Infrast.FacilitySelection">交代対象施設</system:String>
     <system:String x:Key="Infrast.FacilitySelection.Tip" xml:space="preserve">｢{key=Infrast.Mode.Normal}｣ では交代順序はアルゴリズムが自動的に決定します。ここでは処理する施設の種類を選択するのみで、順序は反映されません。&#10;交代順序をカスタマイズしたい場合は ｢{key=Infrast.Mode.Custom}｣ をご利用ください。</system:String>

@@ -35,7 +35,7 @@ bool asst::DronesForShamareTaskPlugin::_run()
         return true;
     }
 
-    ProcessTask drone_task(*this, { "DroneAssistTrade" });
+    ProcessTask drone_task(*this, { m_cast_ptr->drone_task_name() });
     drone_task.set_retry_times(5);
     bool drone_ret = drone_task.run();
     if (drone_ret) {

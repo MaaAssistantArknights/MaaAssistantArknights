@@ -51,6 +51,8 @@ public class AsstInfrastTask : AsstBaseTask
     /// </summary>
     public string UsesOfDrones { get; set; } = "_NotUse";
 
+    public bool SaveTradingDrones { get; set; }
+
     /// <summary>
     /// Gets or sets a value indicating whether 训练室是否尝试连续专精
     /// </summary>
@@ -126,6 +128,7 @@ public class AsstInfrastTask : AsstBaseTask
         {
             ["facility"] = JArray.FromObject(Facilitys),
             ["drones"] = UsesOfDrones,
+            ["save_trading_drones"] = SaveTradingDrones,
             ["continue_training"] = ContinueTraining,
             ["threshold"] = DormThreshold,
             ["dorm_notstationed_enabled"] = DormFilterNotStationedEnabled,

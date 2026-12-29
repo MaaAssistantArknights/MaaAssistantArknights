@@ -1382,6 +1382,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Infrast.Drones.NotUse">不使用无人机</system:String>
     <system:String x:Key="Infrast.Drones.OriginStone">制造站-源石碎片</system:String>
     <system:String x:Key="Infrast.Drones.PureGold">制造站-赤金</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones">贸易站节省无人机</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones.Tip" xml:space="preserve">若加速时间超过订单剩余时间，则少用一架无人机，等订单完成并交付后再加速下一单。&#10;等待可能延长换班时间。</system:String>
     <system:String x:Key="Infrast.Drones.SyntheticJade">贸易站-合成玉</system:String>
     <system:String x:Key="Infrast.FacilitySelection">换班设施</system:String>
     <system:String x:Key="Infrast.FacilitySelection.Tip" xml:space="preserve">｢{key=Infrast.Mode.Normal}｣ 下换班顺序由算法统一安排，此处仅选择需要换班的设施类别，列表顺序不生效。&#10;若需自定义换班顺序，请使用 ｢{key=Infrast.Mode.Custom}｣。</system:String>

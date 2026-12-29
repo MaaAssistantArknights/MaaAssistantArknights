@@ -44,6 +44,11 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
     public string UsesOfDrones { get; set; } = "Money";
 
     /// <summary>
+    /// Gets or sets a value indicating whether to save drones when speeding up Trading Post orders.
+    /// </summary>
+    public bool SaveTradingDrones { get; set; } = false;
+
+    /// <summary>
     /// Gets or sets 基建心情阈值
     /// </summary>
     public int DormThreshold { get; set; } = 30;

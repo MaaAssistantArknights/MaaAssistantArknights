@@ -492,6 +492,16 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 <br>
 オプション：`_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
 :::  
+::: field save_trading_drones  
+@type boolean  
+@default false  
+@optional  
+有効にすると、貿易所で短縮できる時間が現在の注文の残り時間を超える場合に、使用するドローンを 1 機減らします。注文の完了を待って納品し、次の注文を加速します。
+<br>
+注文ごとに待ち時間の上限がありますが、シフト交代に時間がかかる場合があります。手持ちのドローンをすべて使っても注文が完了しない場合は待機しません。
+<br>
+カスタムシフト（`mode = 10000`）で貿易所にドローンを使用する場合にも適用されます。製造所には影響しません。  
+:::  
 ::: field threshold  
 @type number  
 @default 0.3  

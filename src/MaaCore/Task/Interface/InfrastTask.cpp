@@ -206,6 +206,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
         }
         m_info_task_ptr->set_layout_required(mode == Mode::Default);
         m_info_task_ptr->set_ignore_error(mode != Mode::Default);
+        m_trade_task_ptr->set_save_trading_drones(params.get("save_trading_drones", false));
     }
 
     bool continue_training = params.get("continue_training", false);
@@ -555,7 +556,9 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
         if (additional_advance_drones) {
             std::shared_ptr<InfrastProductionTask> drones_only_task_ptr = nullptr;
             if (room == "trading") {
-                drones_only_task_ptr = std::make_shared<InfrastTradeTask>(m_callback, m_inst, TaskType);
+                auto trade_task = std::make_shared<InfrastTradeTask>(m_callback, m_inst, TaskType);
+                trade_task->set_save_trading_drones(m_trade_task_ptr->save_trading_drones());
+                drones_only_task_ptr = std::move(trade_task);
             }
             else if (room == "manufacture") {
                 drones_only_task_ptr = std::make_shared<InfrastMfgTask>(m_callback, m_inst, TaskType);

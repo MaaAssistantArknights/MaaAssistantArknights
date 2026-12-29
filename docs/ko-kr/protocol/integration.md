@@ -495,6 +495,16 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 <br>
 옵션: `_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
 :::  
+::: field save_trading_drones  
+@type boolean  
+@default false  
+@optional  
+이 옵션을 켜면 무역소에서 드론으로 단축할 시간이 현재 주문의 남은 시간보다 길 때 드론을 한 대 덜 사용합니다. 주문이 완료될 때까지 기다렸다가 납품한 후 다음 주문을 가속합니다.
+<br>
+주문마다 대기 시간에 상한이 있으며 교대가 더 오래 걸릴 수 있습니다. 보유한 드론을 모두 사용해도 주문을 완료할 수 없으면 기다리지 않습니다.
+<br>
+사용자 정의 교대 계획(`mode = 10000`)에 따라 무역소에서 드론을 사용할 때도 적용됩니다. 제조소에는 영향을 주지 않습니다.  
+:::  
 ::: field threshold  
 @type number  
 @default 0.3  

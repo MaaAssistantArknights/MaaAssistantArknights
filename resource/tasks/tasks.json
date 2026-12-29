@@ -3071,6 +3071,115 @@
         "template": "DroneAssistTrade.png",
         "action": "Stop"
     },
+    "DroneAssistTradeSave": {
+        "baseTask": "DroneAssistTrade",
+        "template": "DroneAssistTrade.png",
+        "maxTimes": 24,
+        "next": ["#self", "DroneTradeMax", "DroneCancel"]
+    },
+    "DroneTradeMax": {
+        "baseTask": "DroneMax",
+        "template": "DroneMax.png",
+        "action": "ClickRect",
+        "specificRect": [950, 326, 20, 18],
+        "postDelay": 500,
+        "next": ["DroneTradeOverflow", "DroneTradeAtLimit", "DroneCancel"]
+    },
+    "DroneTradeOverflow": {
+        "doc": "仅检查加速时间下方的橙色溢出提示，避开剩余时间。只需一架且减号置灰时取消并等待。",
+        "method": "HSVCount",
+        "pureColor": true,
+        "colorScales": [
+            [
+                [4, 115, 105],
+                [27, 255, 255]
+            ]
+        ],
+        "roi": [570, 374, 370, 36],
+        "next": ["DroneTradeMinus", "DroneTradeCancelAndWait"]
+    },
+    "DroneTradeMinus": {
+        "method": "RGBCount",
+        "colorScales": [[172, 255]],
+        "colorWithClose": false,
+        "templThreshold": 0.55,
+        "roi": [559, 310, 66, 52],
+        "action": "ClickSelf",
+        "postDelay": 500,
+        "next": ["DroneTradeStillOverflow", "DroneTradeReduced", "DroneCancel"]
+    },
+    "DroneTradeAtLimit": {
+        "doc": "无溢出且加号置灰，库存不足以完成订单或刚好用完，沿用原有的交付判断。",
+        "method": "RGBCount",
+        "colorScales": [[76, 164]],
+        "colorWithClose": false,
+        "templThreshold": 0.55,
+        "roi": [848, 305, 66, 61],
+        "next": ["DroneTradeOverflow", "DroneTradeUseStock", "DroneCancel"]
+    },
+    "DroneTradeReduced": {
+        "doc": "减一后加号应当重新亮起，确认前再检查一次溢出提示。",
+        "method": "RGBCount",
+        "colorScales": [[172, 255]],
+        "colorWithClose": false,
+        "templThreshold": 0.55,
+        "roi": [848, 305, 66, 61],
+        "next": ["DroneTradeStillOverflow", "DroneTradeConfirmAndWait", "DroneTradeCancelAndWait"]
+    },
+    "DroneTradeStillOverflow": {
+        "doc": "减号未生效时取消，不对未加速的长订单轮询。",
+        "baseTask": "DroneTradeOverflow",
+        "template": "DroneTradeOverflow.png",
+        "next": ["DroneCancel"]
+    },
+    "DroneTradeUseStock": {
+        "baseTask": "DroneConfirm",
+        "template": "DroneConfirm.png",
+        "method": "HSVCount",
+        "colorScales": [
+            [
+                [83, 80, 75],
+                [120, 255, 255]
+            ]
+        ],
+        "templThreshold": 0.7,
+        "next": ["DroneTradeUseStock@LoadingText", "DroneTradeDeliver", "DroneAssist-Trade-Stop", "DroneCancel"]
+    },
+    "DroneTradeConfirmAndWait": {
+        "baseTask": "DroneTradeUseStock",
+        "template": "DroneConfirm.png",
+        "sub": ["DroneTradeWait"],
+        "next": ["DroneTradeDeliver", "DroneCancel", "Stop"]
+    },
+    "DroneTradeCancelAndWait": {
+        "doc": "仅需一架时取消加速，等订单自然完成。",
+        "baseTask": "DroneCancel",
+        "template": "DroneCancel.png",
+        "postDelay": 1000,
+        "sub": ["DroneTradeWait"],
+        "next": ["DroneTradeDeliver", "DroneCancel", "Stop"]
+    },
+    "DroneTradeWait": {
+        "doc": "每笔订单单独计数。出现交付按钮或加速弹窗未关闭时交回父任务处理，超时后停止加速。",
+        "algorithm": "JustReturn",
+        "postDelay": 2000,
+        "maxTimes": 95,
+        "next": ["DroneTradeReady", "DroneTradeDialog", "#self"]
+    },
+    "DroneTradeReady": {
+        "template": "DeliverableOrder.png",
+        "roi": [250, 300, 230, 250]
+    },
+    "DroneTradeDialog": {
+        "template": "DroneCancel.png",
+        "roi": [85, 498, 452, 162]
+    },
+    "DroneTradeDeliver": {
+        "baseTask": "DeliverableOrder",
+        "template": "DeliverableOrder.png",
+        "maxTimes": 24,
+        "next": ["#self", "DroneAssistTradeSave"]
+    },
     "ReplenishToMax": {
         "action": "ClickSelf",
         "roi": [882, 128, 165, 149],
