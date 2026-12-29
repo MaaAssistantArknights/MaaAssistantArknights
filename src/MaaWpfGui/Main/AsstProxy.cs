@@ -1692,6 +1692,7 @@ public class AsstProxy
                 _taskChainStartTimes.Clear();
 
                 Instances.TaskQueueViewModel.ResetAllTemporaryVariable();
+                var postActionToken = Instances.TaskQueueViewModel.CapturePostActionToken();
                 _runningState.SetIdle(true);
 
                 if (runOwner == RunOwner.TaskQueue && taskList?.Length > 0)
@@ -1756,7 +1757,7 @@ public class AsstProxy
                     }
 
                     // Instances.TaskQueueViewModel.CheckAndShutdown();
-                    _ = Instances.TaskQueueViewModel.CheckAfterCompleted(hasTaskErrors);
+                    _ = Instances.TaskQueueViewModel.CheckAfterCompleted(hasTaskErrors, postActionToken);
 
                     if (Instances.OverlayViewModel.IsCreated)
                     {
