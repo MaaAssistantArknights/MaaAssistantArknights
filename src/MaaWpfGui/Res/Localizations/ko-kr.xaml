@@ -456,6 +456,10 @@
     <system:String x:Key="Asst.Infrast.PresetQueue.RoomNotFound">배치 현황에서 해당 방을 찾지 못해 프리셋 대열 {0}으로 전환하지 못했습니다</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.SwitchFailed">프리셋 대열 {0} 전환에 실패하여 그대로 유지됩니다</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.Switched">프리셋 대열 {0}으로 전환했습니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.AlreadyMatched">프리셋 대열 {0}의 명단이 이미 일치하여 기록을 건너뛰었습니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.RoomNotFound">배치 개요에서 해당 방을 찾지 못해 프리셋 대열 {0}을(를) 기록하지 못했습니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.WriteFailed">프리셋 대열 {0} 기록에 실패하여 변경 사항을 저장하지 않았습니다</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.Written">프리셋 대열 {0}을(를) 기록하고 확인했습니다</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.Unavailable">프리셋 대열 {0}은 현재 전환할 수 없어 그대로 유지됩니다</system:String>
     <system:String x:Key="Asst.Infrast.ProductChangeFail">생산품 전환 실패</system:String>
     <system:String x:Key="Asst.Infrast.ProductChanged">생산품이 변경됨</system:String>
@@ -1374,6 +1378,21 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     </system:String>
     <system:String x:Key="Infrast.Custom.PlanIndexAutoSwitch">다음 계획용으로 자동 저장</system:String>
     <system:String x:Key="Infrast.Custom.PlanSelectOutOfIndex">사용자 지정 기반시설 구성 선택 항목이 인덱스를 초과했습니다.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues">게임 내 프리셋 대열에 기록</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Confirm" xml:space="preserve">{0}개 방에 총 {1}개의 게임 내 프리셋 대열을 기록합니다:&#10;&#10;{2}&#10;&#10;위 대상 프리셋 대열만 덮어씁니다. 관련 없는 기존 대열과 현재 배치는 변경되지 않습니다.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmMoreRooms">... 외 {0}개 방</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmQueueFormat">{0}: 대열 {1}</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmSkippedDynamic">그룹, 자동 충원 또는 후보 오퍼레이터가 포함된 {0}개 설정은 건너뛰었습니다.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.DisabledTip" xml:space="preserve">현재 근무표에 preset_queue와 고정 오퍼레이터 명단이 모두 설정된 방이 없어 기록할 수 없습니다.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.CapacityExceeded">{0} 프리셋 대열 {1}에 오퍼레이터 {2}명이 설정되어 시설 정원({3}명)을 초과했습니다.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.DuplicateOperator">{0} 프리셋 대열 {1}에 중복된 오퍼레이터가 있습니다: {2}.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.EmptyOperator">{0} 프리셋 대열 {1}의 오퍼레이터 명단에 빈 이름이 포함되어 있습니다.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.InvalidPresetQueue">{0}의 preset_queue 값({1})이 올바르지 않습니다. 1~3 사이의 정수만 지원됩니다.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.InvalidStructure">근무표 구조가 올바르지 않습니다: {0}</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.RosterConflict">{0} 프리셋 대열 {1}의 오퍼레이터 명단이 다른 근무 계획과 일치하지 않습니다. 수정 후 다시 기록하세요.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.IoError">사용자 지정 기반시설 설정 파일을 읽을 수 없습니다. 경로와 권한을 확인하세요.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.NoEnabledTarget">선택된 시설 중 프리셋 대열에 기록할 고정 명단 설정이 없습니다.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Tip" xml:space="preserve">현재 근무표에서 preset_queue와 고정 오퍼레이터 명단이 설정된 방을 게임 내 프리셋 대열에 기록합니다.&#10;대상 프리셋 대열만 덮어쓰며, 다른 기존 대열 삭제나 현재 배치 변경은 하지 않습니다.&#10;그룹, 자동 충원 또는 후보 오퍼레이터를 사용하는 방은 자동으로 건너뜁니다.</system:String>
     <system:String x:Key="Infrast.Custom.TimeSchedule">로테이션 시간 ({0})</system:String>
     <system:String x:Key="Infrast.Custom.Title" xml:space="preserve">기반시설 구성: </system:String>
     <system:String x:Key="Infrast.CustomInfrastGenerator">커스텀 기반시설 JSON 생성기</system:String>

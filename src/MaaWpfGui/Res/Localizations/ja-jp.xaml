@@ -456,6 +456,10 @@
     <system:String x:Key="Asst.Infrast.PresetQueue.RoomNotFound">配属一覧にこの部屋が見つからず、プリセットシフト {0} に切り替えられませんでした</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.SwitchFailed">プリセットシフト {0} への切り替えに失敗したため、そのまま維持されます</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.Switched">プリセットシフト {0} に切り替えました</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.AlreadyMatched">プリセットシフト {0} の名簿は既に一致しているため、書き込みをスキップしました</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.RoomNotFound">配属一覧で該当の部屋が見つからず、プリセットシフト {0} を書き込めませんでした</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.WriteFailed">プリセットシフト {0} の書き込みに失敗したため、変更を保存せず中止しました</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.Written">プリセットシフト {0} を書き込み・確認しました</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.Unavailable">プリセットシフト {0} は現在切り替えできないため、そのまま維持されます</system:String>
     <system:String x:Key="Asst.Infrast.ProductChangeFail">製産物の切り替えに失敗しました</system:String>
     <system:String x:Key="Asst.Infrast.ProductChanged">製産物が切り替わった</system:String>
@@ -1376,6 +1380,21 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     </system:String>
     <system:String x:Key="Infrast.Custom.PlanIndexAutoSwitch">次の計画を自動保存</system:String>
     <system:String x:Key="Infrast.Custom.PlanSelectOutOfIndex">カスタムインフラストラクチャ構成の選択がインデックスを超えています</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues">ゲーム内プリセットシフトへ書き込む</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Confirm" xml:space="preserve">{0} 部屋・計 {1} 件のゲーム内プリセットシフトを書き込みます：&#10;&#10;{2}&#10;&#10;対象となる上記のプリセットシフトのみを上書きします。他の既存シフトの削除や現在の配置変更は行いません。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmMoreRooms">……ほか {0} 部屋</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmQueueFormat">{0}：シフト {1}</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmSkippedDynamic">グループ・自動補充・候補オペレーターを含む {0} 件の設定はスキップされました。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.DisabledTip" xml:space="preserve">現在のシフト表には preset_queue と固定オペレーター名簿の両方が設定された部屋がないため、書き込めません。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.CapacityExceeded">{0} のプリセットシフト {1} に {2} 人のオペレーターが設定されており、施設上限（{3} 人）を超えています。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.DuplicateOperator">{0} のプリセットシフト {1} に重複するオペレーターが含まれています：{2}。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.EmptyOperator">{0} のプリセットシフト {1} のオペレーター名簿に空の名前が含まれています。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.InvalidPresetQueue">{0} の preset_queue の値（{1}）が無効です。1 ～ 3 の整数のみ指定できます。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.InvalidStructure">シフト表の構造が無効です：{0}</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.RosterConflict">{0} のプリセットシフト {1} のオペレーター名簿が異なるシフト間で一致していません。修正してから書き込んでください。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.IoError">カスタム基地設定ファイルを読み込めません。パスと権限を確認してください。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.NoEnabledTarget">選択中の施設にはプリセットシフトへ書き込める固定名簿の設定がありません。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Tip" xml:space="preserve">現在のシフト表で preset_queue と固定オペレーター名簿が設定された部屋をゲーム内のプリセットシフトに書き込みます。&#10;対象のプリセットシフトのみを上書きし、他の既存シフトの削除や現在の配置変更は行いません。&#10;グループ・自動補充・候補オペレーターを使う部屋は自動的にスキップされます。</system:String>
     <system:String x:Key="Infrast.Custom.TimeSchedule">時間ローテーション ({0})</system:String>
     <system:String x:Key="Infrast.Custom.Title" xml:space="preserve">基地構成ファイルの設定: </system:String>
     <system:String x:Key="Infrast.CustomInfrastGenerator">カスタム基地Json作成</system:String>

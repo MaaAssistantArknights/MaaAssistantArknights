@@ -100,6 +100,28 @@
                     Margin="0,5"
                     IsReadOnly="{Binding IsCustomInfrastFileReadOnly}"
                     Text="{Binding CustomInfrastFile}" />
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        Grid.Column="0"
+                        HorizontalAlignment="Stretch"
+                        Command="{s:Action SyncCustomInfrastPresetQueues}"
+                        Content="{DynamicResource Infrast.Custom.SyncPresetQueues}"
+                        IsEnabled="{Binding CanSyncPresetQueues}" />
+                    <controls:TooltipBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        TooltipText="{DynamicResource Infrast.Custom.SyncPresetQueues.Tip}"
+                        Visibility="{c:Binding HasSyncablePresetQueues}" />
+                    <controls:TooltipBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        TooltipText="{DynamicResource Infrast.Custom.SyncPresetQueues.DisabledTip}"
+                        Visibility="{c:Binding !HasSyncablePresetQueues}" />
+                </Grid>
             </StackPanel>
             <ComboBox
                 Margin="0,5"

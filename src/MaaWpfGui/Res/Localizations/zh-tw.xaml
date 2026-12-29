@@ -456,6 +456,10 @@
     <system:String x:Key="Asst.Infrast.PresetQueue.RoomNotFound">進駐總覽中未找到該房間，未能切換預設隊列 {0}，保持原樣</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.SwitchFailed">預設隊列 {0} 切換失敗，保持原樣，未換班</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.Switched">已切換至預設隊列 {0}</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.AlreadyMatched">預設隊列 {0} 幹員名單已一致，略過寫入</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.RoomNotFound">進駐總覽中找不到該房間，未能寫入預設隊列 {0}</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.WriteFailed">預設隊列 {0} 寫入失敗，已放棄儲存變更</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.Written">已寫入並核對預設隊列 {0}</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.Unavailable">預設隊列 {0} 目前無法切換，保持原樣，未換班</system:String>
     <system:String x:Key="Asst.Infrast.ProductChangeFail">產物切換失敗</system:String>
     <system:String x:Key="Asst.Infrast.ProductChanged">產物已切換</system:String>
@@ -1373,6 +1377,21 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     </system:String>
     <system:String x:Key="Infrast.Custom.PlanIndexAutoSwitch">自動儲存為下個計劃</system:String>
     <system:String x:Key="Infrast.Custom.PlanSelectOutOfIndex">自訂基建排班選擇超出索引範圍</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues">寫入遊戲預設隊列</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Confirm" xml:space="preserve">將寫入 {0} 個房間、共 {1} 個遊戲內預設隊列：&#10;&#10;{2}&#10;&#10;僅覆蓋上述目標預設隊列，不刪除未涉及的既有隊列，也不改變目前進駐幹員。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmMoreRooms">……以及其餘 {0} 個房間</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmQueueFormat">{0}：隊列 {1}</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmSkippedDynamic">另有 {0} 處含編組、自動補人或候補幹員的設定已自動略過。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.DisabledTip" xml:space="preserve">目前排班表未包含同時設定了 preset_queue 與固定幹員名單的房間，無法寫入遊戲內預設隊列。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.CapacityExceeded">{0} 預設隊列 {1} 設定了 {2} 名幹員，超過該設施上限（{3} 名）。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.DuplicateOperator">{0} 預設隊列 {1} 中存在重複幹員：{2}。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.EmptyOperator">{0} 預設隊列 {1} 的幹員名單包含空名稱。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.InvalidPresetQueue">{0} 的 preset_queue 值無效（{1}），僅支援 1 到 3 的整數。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.InvalidStructure">排班表結構無效：{0}</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.RosterConflict">{0} 預設隊列 {1} 在不同班次中設定的幹員名單不一致，請修正後再寫入。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.IoError">無法讀取自訂基建設定檔，請檢查檔案路徑與權限。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.NoEnabledTarget">目前勾選的設施中沒有可寫入預設隊列的固定名單設定。</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Tip" xml:space="preserve">將目前排班表中設定了 preset_queue 且為固定幹員名單的房間寫入遊戲內預設隊列。&#10;僅覆蓋涉及的預設隊列，不刪除其他既有隊列，也不改變目前進駐幹員。&#10;含編組、自動補人或候補幹員的房間會自動略過。</system:String>
     <system:String x:Key="Infrast.Custom.TimeSchedule">時間輪換 ({0})</system:String>
     <system:String x:Key="Infrast.Custom.Title" xml:space="preserve">自訂基建排班: </system:String>
     <system:String x:Key="Infrast.CustomInfrastGenerator">自訂基建排班產生器</system:String>

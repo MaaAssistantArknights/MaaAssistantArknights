@@ -2995,6 +2995,24 @@ public class AsstProxy
                     break;
                 }
 
+            case "CustomInfrastPresetQueueSync":
+                {
+                    var status = subTaskDetails?["status"]?.ToString();
+                    var presetQueue = (int)(subTaskDetails?["preset_queue"] ?? 0);
+                    var (key, color) = status switch {
+                        "written" => ("Asst.Infrast.PresetQueue.Sync.Written", UiLogColor.Info),
+                        "already_matched" => ("Asst.Infrast.PresetQueue.Sync.AlreadyMatched", UiLogColor.Trace),
+                        "room_not_found" => ("Asst.Infrast.PresetQueue.Sync.RoomNotFound", UiLogColor.Warning),
+                        _ => ("Asst.Infrast.PresetQueue.Sync.WriteFailed", UiLogColor.Warning),
+                    };
+                    AddFacilityReasonLog(
+                        $"{subTaskDetails?["facility"]}",
+                        (int)(subTaskDetails?["index"] ?? -2),
+                        LocalizationHelper.GetStringFormat(key, presetQueue),
+                        color);
+                    break;
+                }
+
             case "InfrastTrainingIdle":
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Infrast.TrainingIdle"), updateCardImage: true);
                 break;

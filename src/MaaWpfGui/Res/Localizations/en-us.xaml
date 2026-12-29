@@ -456,6 +456,10 @@
     <system:String x:Key="Asst.Infrast.PresetQueue.RoomNotFound">Room not found in deployment overview; failed to switch to preset queue {0}</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.SwitchFailed">Failed to switch to preset queue {0}; kept unchanged</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.Switched">Switched to preset queue {0}</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.AlreadyMatched">Preset queue {0} already matches the schedule roster, skipped</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.RoomNotFound">Room not found in the deployment overview; could not write preset queue {0}</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.WriteFailed">Failed to write preset queue {0}; changes were discarded</system:String>
+    <system:String x:Key="Asst.Infrast.PresetQueue.Sync.Written">Preset queue {0} written and verified</system:String>
     <system:String x:Key="Asst.Infrast.PresetQueue.Unavailable">Preset queue {0} is currently unavailable to switch; kept unchanged</system:String>
     <system:String x:Key="Asst.Infrast.ProductChangeFail">Failed to switch product</system:String>
     <system:String x:Key="Asst.Infrast.ProductChanged">Product has changed</system:String>
@@ -1373,6 +1377,21 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     </system:String>
     <system:String x:Key="Infrast.Custom.PlanIndexAutoSwitch">Auto save for next plan</system:String>
     <system:String x:Key="Infrast.Custom.PlanSelectOutOfIndex">Custom infrast plan selection is out of index</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues">Write to in-game preset queues</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Confirm" xml:space="preserve">Will write {1} in-game preset queue(s) across {0} room(s):&#10;&#10;{2}&#10;&#10;Only the targeted preset queues above will be overwritten. Untouched existing queues and current staffing will remain unchanged.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmMoreRooms">... and {0} more room(s)</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmQueueFormat">{0}: Queue {1}</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.ConfirmSkippedDynamic">{0} room entry/entries using operator groups, autofill, or candidates were skipped.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.DisabledTip" xml:space="preserve">The current schedule contains no room with both preset_queue and a fixed operator roster to write into in-game preset queues.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.CapacityExceeded">{0} preset queue {1} has {2} operators, exceeding the facility capacity ({3}).</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.DuplicateOperator">{0} preset queue {1} contains a duplicate operator: {2}.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.EmptyOperator">{0} preset queue {1} contains an empty operator name.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.InvalidPresetQueue">Invalid preset_queue value ({1}) for {0}; only integers from 1 to 3 are supported.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.InvalidStructure">Invalid schedule structure: {0}</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Error.RosterConflict">{0} preset queue {1} has conflicting operator rosters across different plans. Fix the schedule before writing.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.IoError">Cannot read the custom infrastructure schedule file. Check the path and file permissions.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.NoEnabledTarget">No enabled facility has a fixed operator roster configured for preset queues.</system:String>
+    <system:String x:Key="Infrast.Custom.SyncPresetQueues.Tip" xml:space="preserve">Write rooms with preset_queue and fixed operator rosters in the current schedule into in-game preset queues.&#10;Only targeted preset queues are overwritten; other existing queues and current staffing remain unchanged.&#10;Rooms using operator groups, autofill, or candidates are skipped automatically.</system:String>
     <system:String x:Key="Infrast.Custom.TimeSchedule">Rotation time ({0})</system:String>
     <system:String x:Key="Infrast.Custom.Title" xml:space="preserve">Base Configuration:&#160;</system:String>
     <system:String x:Key="Infrast.CustomInfrastGenerator">Custom Base JSON Generator</system:String>
