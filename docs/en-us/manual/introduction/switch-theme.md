@@ -8,12 +8,12 @@ icon: mdi:theme-light-dark
 Switches the game's main interface UI theme.
 
 ::: info Only ｢Daytime｣ theme is supported  
-MAA currently only supports the ｢Daytime｣ theme. If another theme is active when tasks run, MAA will automatically switch back to the ｢Daytime｣ theme to ensure proper main interface recognition. Place this task at the end of the task queue to restore your theme after all tasks finish.  
+MAA currently only supports the ｢Daytime｣ theme. If another theme is active when tasks run, MAA will automatically switch back to the ｢Daytime｣ theme to ensure proper main interface recognition. Place this task at the **end** of the task queue to restore your theme after all tasks finish.  
 :::
 
 ## Usage
 
-1. Add the ｢Switch Theme｣ task to the end of the task queue.
+1. Add the ｢Switch Theme｣ task to the **end** of the task queue.
 2. Enter candidate theme names in the task settings, as shown in the in-game theme list (e.g. ｢Daytime｣ for Light Theme, ｢Night｣ for Dark Theme on the EN server).
 3. With multiple names, one is picked at random each run; with a single name, it switches to it every time.
 4. If no theme name is entered, the task is skipped with a log message.
