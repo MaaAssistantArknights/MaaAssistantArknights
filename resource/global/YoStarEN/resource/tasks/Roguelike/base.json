@@ -1453,7 +1453,8 @@
             "Waiting for return to land",
             "Awaiting expedition reconstruction",
             "Organizing Thoughts",
-            "Maintaining Garden"
+            "Maintaining Garden",
+            "Initializing"
         ]
     },
     "Roguelike@StartExploreWithSeed-BackToMainPage": {
