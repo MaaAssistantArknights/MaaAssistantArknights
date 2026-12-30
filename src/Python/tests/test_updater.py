@@ -9,10 +9,11 @@ import unittest
 import zipfile
 from unittest.mock import patch
 
-# updater 引用的 downloader 依赖 requests，此处测试不涉及下载，缺失时用空模块占位
+# updater 引用的 downloader 依赖 requests，此处测试不实际联网，缺失时用空模块占位
 if importlib.util.find_spec("requests") is None:
     sys.modules["requests"] = types.ModuleType("requests")
 
+from asst import downloader  # noqa: E402
 from asst.updater import Updater  # noqa: E402
 from asst.utils import Version  # noqa: E402
 
@@ -45,6 +46,17 @@ def write_file(root, rel_path, content=b"maa"):
     os.makedirs(os.path.dirname(full_path), exist_ok=True)
     with open(full_path, "wb") as f:
         f.write(content)
+
+
+class DownloaderTest(unittest.TestCase):
+    @patch.object(downloader, "requests")
+    def test_length_skips_error_page(self, requests):
+        requests.head.side_effect = [
+            types.SimpleNamespace(status_code=404, headers={"Content-Length": "12"}),
+            types.SimpleNamespace(status_code=200, headers={"Content-Length": "345"}),
+        ]
+        self.assertEqual(downloader.length(["mirror1", "mirror2"]), 345)
+        requests.head.assert_called_with("mirror2", allow_redirects=True, timeout=5)
 
 
 class RemoveStaleResourceFilesTest(unittest.TestCase):
