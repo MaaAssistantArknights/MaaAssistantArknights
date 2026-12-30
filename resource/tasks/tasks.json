@@ -1642,6 +1642,15 @@
         "specificRect": [0, 200, 300, 400],
         "exceededNext": ["CloseStonePageExceeded"],
         "maxTimes": 2,
+        "next": ["StartButton1", "CloseMedicinePageRetry"]
+    },
+    "CloseMedicinePageRetry": {
+        "Doc": "关闭后仍能识别到用药界面时，再点一次左侧空白处，不重复触发用药插件。",
+        "baseTask": "UseMedicine",
+        "template": "UseMedicine.png",
+        "action": "ClickRect",
+        "specificRect": [0, 200, 300, 400],
+        "reduceOtherTimes": [],
         "next": ["StartButton1"]
     },
     "CloseStonePageExceeded": {
