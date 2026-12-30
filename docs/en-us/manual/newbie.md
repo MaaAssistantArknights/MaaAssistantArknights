@@ -62,7 +62,7 @@ Read the documentation!
 :::
 
 1. Use `Settings` - `Issue Report` - `Generate Support Payload` to generate a log package convenient for sharing. Logs are extremely important. When seeking help from others, always bring the log package with you.
-   If MAA fails to start entirely and you cannot access the settings panel, manually go to the MAA installation directory (the folder containing `MAA.exe`) and package the `debug`, `config`, and `cache` folders yourself.
+   If MAA fails to start, collect the relevant logs from the `debug` folder next to `MAA.exe`. Before uploading, check the logs and screenshots for sensitive information such as account details and tokens. Redact it and avoid sharing the entire `config` or `cache` folder publicly.
    Feedback: [GitHub Issues](https://github.com/MaaAssistantArknights/MaaAssistantArknights/issues) (also accessible via `Settings` - `Issue Report` - `Issues`).
 
 2. MAA provides many customization options to meet all users' various needs. If you think MAA is missing a feature, it might just be hard to find rather than non-existent, such as `Manual stage name input` and `Do not place stationed operators in dormitory`.
