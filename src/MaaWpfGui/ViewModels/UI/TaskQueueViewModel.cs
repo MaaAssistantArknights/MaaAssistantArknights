@@ -200,7 +200,7 @@ public class TaskQueueViewModel : Screen
             {
                 foreach (var item in e.OldItems?.OfType<TaskItemViewModel>() ?? [])
                 {
-                    (item as IDisposable)?.Dispose(); // 释放事件订阅; 暂未支持TaskItemViewModels.clear()
+                    (item as IDisposable)?.Dispose(); // 释放事件订阅
                 }
 
                 if (e.OldStartingIndex >= 0 && e.OldStartingIndex < ConfigFactory.CurrentConfig.TaskQueue.Count)
@@ -2272,6 +2272,12 @@ public class TaskQueueViewModel : Screen
                 MessageBoxImage.Warning);
             if (result == MessageBoxResult.Yes && _runningState.GetIdle())
             {
+                // Clear 只发出 Reset 通知，届时已无法取回旧条目。
+                foreach (IDisposable item in TaskItemViewModels)
+                {
+                    item.Dispose();
+                }
+
                 TaskItemViewModels.Clear();
             }
 
