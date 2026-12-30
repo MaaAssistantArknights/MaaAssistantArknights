@@ -264,7 +264,7 @@ public class AsstProxy
                 readSize = MaaService.AsstGetImage(handle, ptr, (ulong)buffer.Length);
             }
 
-            if (readSize == MaaService.AsstGetNullSize())
+            if (readSize == 0 || readSize == MaaService.AsstGetNullSize())
             {
                 return null;
             }
@@ -346,7 +346,7 @@ public class AsstProxy
             readSize = MaaService.AsstGetImageBgr(handle, ptr, TotalSize);
         }
 
-        if (readSize == MaaService.AsstGetNullSize())
+        if (readSize != TotalSize)
         {
             ArrayPool<byte>.Shared.Return(buffer);
             return null;
