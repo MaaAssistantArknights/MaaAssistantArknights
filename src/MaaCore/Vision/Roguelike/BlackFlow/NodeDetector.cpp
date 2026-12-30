@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <opencv2/imgproc.hpp>
 #include <sstream>
@@ -417,8 +418,31 @@ NodeDetectionResult NodeDetector::detect(const cv::Mat& image, int rows, int col
         const cv::Rect row_roi =
             cv::Rect(left, top, right - left, m_config.ocr_row_height) & cv::Rect(0, 0, image.cols, image.rows);
 
+        std::vector<OcrHit> row_hits;
+        for (auto& hit : m_bridge.recognize_row(image, row_roi)) {
+            std::vector<cv::Rect> cell_rois;
+            for (int column = 0; column < columns; ++column) {
+                const float center_x = output.grid.centers[static_cast<std::size_t>(row * columns + column)].x;
+                if (center_x > hit.rect.x && center_x < hit.rect.x + hit.rect.width) {
+                    cell_rois.emplace_back(
+                        static_cast<int>(std::lround(center_x - 0.5 * output.grid.spacing_x)),
+                        hit.rect.y,
+                        static_cast<int>(std::lround(output.grid.spacing_x)),
+                        hit.rect.height);
+                }
+            }
+            if (cell_rois.size() < 2) {
+                row_hits.push_back(std::move(hit));
+                continue;
+            }
+            // 外服的节点名称较长，相邻节点的名称可能被检测成同一个文本框，此时逐列重新识别
+            for (const auto& cell_roi : cell_rois) {
+                std::ranges::move(m_bridge.recognize_row(image, cell_roi, true), std::back_inserter(row_hits));
+            }
+        }
+
         std::vector<std::vector<OcrHit>> column_fragments(static_cast<std::size_t>(columns));
-        for (auto hit : m_bridge.recognize_row(image, row_roi)) {
+        for (auto& hit : row_hits) {
             output.ocr_diagnostics.push_back(hit);
             if (hit.normalized_text.empty()) {
                 continue;
