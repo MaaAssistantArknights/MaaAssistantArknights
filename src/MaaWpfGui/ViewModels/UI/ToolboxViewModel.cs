@@ -2901,6 +2901,7 @@ public class ToolboxViewModel : Screen
                 bool caught = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
                 if (!caught)
                 {
+                    Peeping = false;
                     GachaInfo = errMsg;
                     _runningState.SetIdle(true);
                     return;
