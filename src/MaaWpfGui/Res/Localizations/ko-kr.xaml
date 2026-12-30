@@ -939,7 +939,7 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Connection.MuMu.ExtrasTouchEnabled">MuMu 터치 강화 활성화 (실험적, MuMu 에뮬레이터 6.3.2+ 필요, 백그라운드 유지 지원)</system:String>
     <system:String x:Key="Connection.MuMu.Index">인스턴스 번호</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds">MuMu 팝업 광고 제거</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.Failed">작업 실패: 레지스트리를 변경하지 못했습니다. 보안 프로그램이 차단했을 수 있으니 허용한 후 다시 시도하세요.</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Failed">작업 실패: 시스템 설정을 변경하지 못했습니다. 보안 프로그램이 차단했을 수 있으니 허용한 후 다시 시도하세요.</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.NeedAdmin">작업 실패: 관리자 권한을 얻지 못했습니다. 다시 시도하고 Windows 권한 확인 창에서 ｢예｣를 선택하세요.</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.RestartRequired">MuMu 팝업 광고를 제거했지만 실행 중인 광고 서비스를 종료하지 못했습니다. 컴퓨터를 다시 시작하면 적용됩니다.</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.RestoreConfirm">MuMu 팝업 광고가 이미 제거되어 있습니다. 복원하시겠습니까?</system:String>
@@ -948,7 +948,7 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Connection.MuMu.RemoveAds.Succeeded">MuMu 팝업 광고를 제거했습니다. 에뮬레이터를 다시 시작할 필요가 없습니다.</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.Tip" xml:space="preserve">MuMu가 바탕 화면 오른쪽 아래에 표시하는 광고를 제거합니다(에뮬레이터 내부와 시작 화면의 광고는 제외).&#10;MAA가 시스템에 규칙을 추가하여 MuMu 광고 서비스의 실행과 네트워크 연결을 차단합니다.&#10;에뮬레이터와 ADB 연결에는 영향이 없으며, MuMu를 업데이트한 후에도 유지됩니다.&#10;규칙을 추가할 때 Windows가 관리자 권한을 요청하지만 MAA 자체를 관리자 권한으로 실행할 필요는 없습니다.&#10;제거한 후 다시 클릭하면 복원할 수 있습니다.</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.UrlBlocked">방화벽 규칙을 추가하여 광고 서비스의 접속을 차단했습니다: {0}</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.UrlNotBlocked">Windows 방화벽으로 {0} 접속을 차단하지 못했습니다. 광고 서비스를 실행할 수 없으므로 광고 제거에는 영향이 없습니다.</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.UrlNotBlocked">Windows 방화벽으로 {0} 접속을 차단하지 못했지만, 광고 서비스의 실행은 차단되어 있습니다.</system:String>
     <system:String x:Key="Connection.MuMuArm.ConnectionNotReady">MuMu ARM의 ADB 주소를 읽을 수 없습니다. 에뮬레이터가 완전히 시작된 후 다시 시도하거나 자동 감지를 끄고 연결 주소를 직접 입력하세요.</system:String>
     <system:String x:Key="Connection.MuMuArm.DetectAndTest">자동 감지 및 테스트</system:String>
     <system:String x:Key="Connection.MultipleAddressesDetected">여러 연결 주소가 감지되었습니다. 사용할 주소를 선택하세요:</system:String>

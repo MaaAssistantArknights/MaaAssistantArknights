@@ -1120,15 +1120,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         if (isServiceBlocked)
         {
             log.Add(LocalizationHelper.GetStringFormat("Connection.MuMu.RemoveAds.ServiceBlocked", string.Join(", ", MuMuAdBlocker.ServiceNames.Select(name => name + ".exe"))));
-        }
-
-        if (isUrlBlocked)
-        {
-            log.Add(LocalizationHelper.GetStringFormat("Connection.MuMu.RemoveAds.UrlBlocked", MuMuAdBlocker.AdUrl));
-        }
-        else if (isServiceBlocked)
-        {
-            log.Add(LocalizationHelper.GetStringFormat("Connection.MuMu.RemoveAds.UrlNotBlocked", MuMuAdBlocker.AdUrl));
+            log.Add(LocalizationHelper.GetStringFormat(isUrlBlocked ? "Connection.MuMu.RemoveAds.UrlBlocked" : "Connection.MuMu.RemoveAds.UrlNotBlocked", MuMuAdBlocker.AdUrl));
         }
 
         var isSucceeded = isServiceBlocked || outcome == MuMuAdBlocker.Outcome.Restored;

@@ -941,7 +941,7 @@ C:\Program Files\Netease\MuMuPlayer を入力してください。
     <system:String x:Key="Connection.MuMu.ExtrasTouchEnabled">MuMu タッチ強化を有効化（実験的、MuMu エミュレータ 6.3.2+、バックグラウンド常駐対応）</system:String>
     <system:String x:Key="Connection.MuMu.Index">インスタンス番号</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds">MuMu のポップアップ広告を削除</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.Failed">操作に失敗しました：レジストリを変更できませんでした。セキュリティソフトにブロックされた可能性があります。許可してから再試行してください。</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Failed">操作に失敗しました：システム設定を変更できませんでした。セキュリティソフトにブロックされた可能性があります。許可してから再試行してください。</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.NeedAdmin">操作に失敗しました：管理者権限を取得できませんでした。もう一度実行し、Windows の確認画面で ｢はい｣ を選択してください。</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.RestartRequired">MuMu のポップアップ広告を削除しましたが、実行中の広告サービスを終了できませんでした。パソコンの再起動後に有効になります。</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.RestoreConfirm">MuMu のポップアップ広告はすでに削除されています。元に戻しますか？</system:String>
@@ -950,7 +950,7 @@ C:\Program Files\Netease\MuMuPlayer を入力してください。
     <system:String x:Key="Connection.MuMu.RemoveAds.Succeeded">MuMu のポップアップ広告を削除しました。エミュレータの再起動は不要です。</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.Tip" xml:space="preserve">MuMu がデスクトップの右下に表示する広告を削除します（エミュレータ内と起動画面の広告は対象外）。&#10;MAA がシステムにルールを追加し、MuMu の広告サービスの起動と通信をブロックします。&#10;エミュレータと ADB 接続には影響せず、MuMu の更新後も有効です。&#10;ルールの追加時に Windows が管理者権限を要求しますが、MAA 自体を管理者として実行する必要はありません。&#10;削除後にもう一度クリックすると元に戻せます。</system:String>
     <system:String x:Key="Connection.MuMu.RemoveAds.UrlBlocked">ファイアウォールのルールを追加し、広告サービスの通信をブロックしました：{0}</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.UrlNotBlocked">Windows ファイアウォールで {0} をブロックできませんでした。広告サービスは起動できないため、広告の削除には影響しません。</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.UrlNotBlocked">Windows ファイアウォールで {0} をブロックできませんでしたが、広告サービスの起動はブロックされています。</system:String>
     <system:String x:Key="Connection.MuMuArm.ConnectionNotReady">MuMu ARM の ADB アドレスを読み取れません。エミュレータの起動完了後に再試行するか、自動検出を無効にして接続アドレスを手動で入力してください。</system:String>
     <system:String x:Key="Connection.MuMuArm.DetectAndTest">自動検出してテスト</system:String>
     <system:String x:Key="Connection.MultipleAddressesDetected">複数の接続アドレスが検出されました。使用するアドレスを選択してください：</system:String>
