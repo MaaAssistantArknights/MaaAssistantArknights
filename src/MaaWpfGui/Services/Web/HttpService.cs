@@ -279,7 +279,7 @@ public class HttpService : IHttpService
         string fileNameWithTemp = fileName + ".temp";
         string fullFilePath = Path.Combine(fileDir, fileName);
         string fullFilePathWithTemp = Path.Combine(fileDir, fileNameWithTemp);
-        _logger.Information("Start to download file from {Uri} and save to {TempPath}", uri, fullFilePathWithTemp);
+        _logger.Information("Start to download file from {Uri} and save to {TempPath}", uri.GetLeftPart(UriPartial.Path), fullFilePathWithTemp);
 
         HttpStatusCode? statusCode = null;
         try
@@ -288,7 +288,7 @@ public class HttpService : IHttpService
                 ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 : new Dictionary<string, string>(extraHeader, StringComparer.OrdinalIgnoreCase);
             headers["Accept"] = contentType ?? "application/octet-stream";
-            using var response = await GetAsync(uri, extraHeader: headers, httpCompletionOption: HttpCompletionOption.ResponseHeadersRead, token: token).ConfigureAwait(false);
+            using var response = await GetAsync(uri, extraHeader: headers, httpCompletionOption: HttpCompletionOption.ResponseHeadersRead, uriPartial: UriPartial.Path, token: token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             statusCode = response.StatusCode;
             if (response.StatusCode != HttpStatusCode.OK)

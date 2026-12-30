@@ -678,7 +678,7 @@ public static class ResourceUpdater
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to send GET request to {Uri}", url);
+            _logger.Error(e, "Failed to download game resource package");
             OutputDownloadProgress(downloading: false, output: LocalizationHelper.GetString("VersionUpdate.GameResource.Failed"), globalSource: globalSource);
             return false;
         }
