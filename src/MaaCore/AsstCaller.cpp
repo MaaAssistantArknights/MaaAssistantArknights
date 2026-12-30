@@ -186,14 +186,20 @@ AsstAsyncCallId
 
 void AsstSetConnectionExtras(const char* name, const char* extras)
 {
+    if (name == nullptr || extras == nullptr) {
+        LogError << __FUNCTION__ << "invalid connection extras";
+        return;
+    }
+
     auto jopt = json::parse(extras);
-    // meojson 的 as_object() 会把空值转换为空对象，保留清空旧配置的行为。
     if (!jopt || (!jopt->is_object() && !jopt->empty())) {
         LogError << __FUNCTION__ << "invalid connection extras";
         return;
     }
 
-    asst::ResourceLoader::get_instance().set_connection_extras(name, jopt->as_object());
+    asst::ResourceLoader::get_instance().set_connection_extras(
+        name,
+        jopt->is_object() ? jopt->as_object() : json::object {});
 }
 
 #ifdef _WIN32

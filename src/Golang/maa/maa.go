@@ -148,6 +148,9 @@ func (m *Maa) AsstCreate() error {
 }
 
 func (m *Maa) AsstConnect(path string, address string, config string) error {
+	if m.asstHandle == 0 {
+		return ErrorAsstConnect
+	}
 	fmt.Println("adb start connect")
 	a1, err := UintPtrFromString(path)
 	if err != nil {
@@ -196,6 +199,9 @@ func (m *Maa) GetVersion() string {
 }
 
 func (m *Maa) AsstAppendTask(typ TaskType, task Tasker) (TaskID, error) {
+	if m.asstHandle == 0 {
+		return 0, ErrorAsstAppendTask
+	}
 	a1, err := UintPtrFromString(typ.String())
 	if err != nil {
 		return 0, err
@@ -216,6 +222,9 @@ func (m *Maa) AsstAppendTask(typ TaskType, task Tasker) (TaskID, error) {
 }
 
 func (m *Maa) AsstSetTaskParams(taskID TaskID, task Tasker) bool {
+	if m.asstHandle == 0 {
+		return false
+	}
 	a1 := uintptr(taskID)
 	a2, err := UintPtrFromString(task.Serialize())
 	if err != nil {
@@ -231,6 +240,9 @@ func (m *Maa) AsstSetTaskParams(taskID TaskID, task Tasker) bool {
 }
 
 func (m *Maa) AsstStart() bool {
+	if m.asstHandle == 0 {
+		return false
+	}
 	r1, _, err := asstStart(m.asstHandle)
 	log.WithFields(log.Fields{
 		"r1":  r1,
@@ -240,6 +252,9 @@ func (m *Maa) AsstStart() bool {
 }
 
 func (m *Maa) AsstStop() bool {
+	if m.asstHandle == 0 {
+		return false
+	}
 	r1, _, err := asstStop(m.asstHandle)
 	log.WithFields(log.Fields{
 		"r1":  r1,
@@ -250,6 +265,9 @@ func (m *Maa) AsstStop() bool {
 }
 
 func (m *Maa) AsstRunning() bool {
+	if m.asstHandle == 0 {
+		return false
+	}
 	r1, _, err := asstRunning(m.asstHandle)
 	log.WithFields(log.Fields{
 		"r1":  r1,
@@ -259,13 +277,14 @@ func (m *Maa) AsstRunning() bool {
 }
 
 func (m *Maa) AsstDestroy() error {
-	r1, _, err := asstDestroy(m.asstHandle)
+	if m.asstHandle == 0 {
+		return nil
+	}
+	handle := m.asstHandle
+	m.asstHandle = 0
+	_, _, err := asstDestroy(handle)
 	log.WithFields(log.Fields{
-		"r1":  r1,
 		"err": err,
 	}).Println("AsstDestroy")
-	if r1 == 0 {
-		return ErrorAsstDestroy
-	}
 	return nil
 }

@@ -33,6 +33,9 @@ struct _TaskQueue
 static Task* task_new(TaskFunc function, void* arg)
 {
     Task* task = calloc(1, sizeof(Task));
+    if (!task) {
+        return NULL;
+    }
     task->function = function;
     task->arg = arg;
     pthread_mutex_init(&task->mutex, NULL);
@@ -77,6 +80,9 @@ void task_wait(Task* task)
 TaskQueue* task_queue_new(TaskQueueWorkerFactory worker_factory)
 {
     TaskQueue* queue = calloc(1, sizeof(TaskQueue));
+    if (!queue) {
+        return NULL;
+    }
     queue->head = 0;
     queue->tail = 0;
     queue->stop = 0;
@@ -99,6 +105,7 @@ void task_queue_free(TaskQueue* queue)
     pthread_mutex_lock(&queue->mutex);
     queue->stop = 1;
     pthread_cond_broadcast(&queue->cond_not_empty);
+    pthread_cond_broadcast(&queue->cond_not_full);
     pthread_mutex_unlock(&queue->mutex);
 
     for (int i = 0; i < queue->worker_count; i++) {
@@ -116,15 +123,20 @@ void task_queue_free(TaskQueue* queue)
 
 Task* task_queue_push(TaskQueue* queue, TaskFunc function, void* arg)
 {
-    if (queue->stop) {
-        return NULL;
-    }
     pthread_mutex_lock(&queue->mutex);
     // TODO: add worker if queue is full
-    while ((queue->tail + 1) % MAX_TASKS == queue->head) {
+    while ((queue->tail + 1) % MAX_TASKS == queue->head && !queue->stop) {
         pthread_cond_wait(&queue->cond_not_full, &queue->mutex);
     }
+    if (queue->stop) {
+        pthread_mutex_unlock(&queue->mutex);
+        return NULL;
+    }
     Task* task = task_new(function, arg);
+    if (!task) {
+        pthread_mutex_unlock(&queue->mutex);
+        return NULL;
+    }
 
     // 1 reference for the queue, 1 for the caller
     task_addref(task);

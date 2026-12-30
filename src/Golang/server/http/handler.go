@@ -14,7 +14,10 @@ func version(c *gin.Context) {
 }
 
 func destroy(c *gin.Context) {
+	taskMu.Lock()
+	defer taskMu.Unlock()
 	err := MAA.AsstDestroy()
+	cache.Clear()
 	if err != nil {
 		c.JSON(http.StatusOK, api.Failed(err))
 		return

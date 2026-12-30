@@ -78,6 +78,29 @@ class DownloaderTest(unittest.TestCase):
             open_file.assert_not_called()
         self.assertEqual(download.chunk_status, [2, 0])
 
+    def test_mismatched_merged_file_is_removed(self):
+        download = downloader.Downloader(["mirror"], chunksize=4, max_conn=1)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = os.path.join(temp_dir, "MAA.zip")
+            cwd = os.getcwd()
+            os.chdir(temp_dir)
+            try:
+
+                def write_short_chunk(url, chunk_id, total_size):
+                    with open(f"temp/{download.listhash}/{chunk_id}", "wb") as f:
+                        f.write(b"ab")
+                    download.chunk_status[chunk_id] = 2
+
+                with patch.object(
+                    download, "download_chunk", side_effect=write_short_chunk
+                ):
+                    self.assertIsNone(
+                        download.download_file(total_size=6, file_path=output_path)
+                    )
+                self.assertFalse(os.path.exists(output_path))
+            finally:
+                os.chdir(cwd)
+
 
 class RemoveStaleResourceFilesTest(unittest.TestCase):
     def setUp(self):

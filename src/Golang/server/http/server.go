@@ -46,6 +46,9 @@ func (s *Server) Run() {
 
 func (s *Server) Stop() {
 	log.Println("start destroy")
+	taskMu.Lock()
+	defer taskMu.Unlock()
 	MAA.AsstStop()
 	MAA.AsstDestroy()
+	cache.Clear()
 }

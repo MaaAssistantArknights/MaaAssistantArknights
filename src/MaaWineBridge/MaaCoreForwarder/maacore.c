@@ -52,6 +52,9 @@ typedef struct
 static CallbackState* cb_state_new()
 {
     CallbackState* fwd_state = malloc(sizeof(CallbackState));
+    if (!fwd_state) {
+        return NULL;
+    }
     memset(fwd_state, 0, sizeof(CallbackState));
     TaskQueue* queue = task_queue_new(task_queue_worker_wine_new);
     if (!queue) {
@@ -85,8 +88,10 @@ static void UnixCallbackShim(AsstMsgId msg, const char* details_json, void* cust
         .custom_arg = state->custom_arg,
     };
     Task* task = task_queue_push(state->queue, invoke_helper, &invocation);
-    task_wait(task);
-    task_release(task);
+    if (task) {
+        task_wait(task);
+        task_release(task);
+    }
     if (msg == AsstMsg_Destroyed) {
         cb_state_free(state);
     }
@@ -128,6 +133,9 @@ AsstHandle __stdcall WineShimAsstCreateEx(AsstApiCallbackMsAbi callback, void* c
     fwd_state->custom_arg = custom_arg;
     // callback needs to be called in a wine thread
     AsstHandle result = dl_AsstCreateEx(UnixCallbackShim, fwd_state);
+    if (!result) {
+        cb_state_free(fwd_state);
+    }
     return result;
 }
 
