@@ -241,6 +241,9 @@ impl Maa {
             let c_type = std::ffi::CString::new(type_)?;
             let c_params = std::ffi::CString::new(params)?;
             let task_id = AsstAppendTask(self.handle, c_type.as_ptr(), c_params.as_ptr());
+            if task_id == 0 {
+                return Err(Error::Unknown);
+            }
             self.tasks.insert(
                 task_id,
                 Task {
