@@ -121,11 +121,11 @@ AsstHandle __stdcall WineShimAsstCreate()
 AsstHandle __stdcall WineShimAsstCreateEx(AsstApiCallbackMsAbi callback, void* custom_arg)
 {
     CallbackState* fwd_state = cb_state_new();
-    fwd_state->x64abi_callback = callback;
-    fwd_state->custom_arg = custom_arg;
     if (!fwd_state) {
         return NULL;
     }
+    fwd_state->x64abi_callback = callback;
+    fwd_state->custom_arg = custom_arg;
     // callback needs to be called in a wine thread
     AsstHandle result = dl_AsstCreateEx(UnixCallbackShim, fwd_state);
     return result;
