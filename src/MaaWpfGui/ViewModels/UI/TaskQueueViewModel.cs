@@ -208,9 +208,10 @@ public class TaskQueueViewModel : Screen
                     (item as IDisposable)?.Dispose(); // 释放事件订阅
                 }
 
+                int currentIndex = TaskSettingVisibilities.CurrentIndex;
                 if (e.OldStartingIndex >= 0 && e.OldStartingIndex < ConfigFactory.CurrentConfig.TaskQueue.Count)
                 {
-                    TaskSettingVisibilities.SetTaskSettingVisible(ConfigFactory.CurrentConfig.TaskQueue[e.OldStartingIndex], false);
+                    TaskSettingVisibilities.Set(e.OldStartingIndex, false);
                     ConfigFactory.CurrentConfig.TaskQueue.RemoveAt(e.OldStartingIndex);
                 }
 
@@ -219,11 +220,15 @@ public class TaskQueueViewModel : Screen
                 {
                     TaskItemViewModels[i].Index = i;
                 }
-                if (e.OldStartingIndex == TaskSettingVisibilities.CurrentIndex)
+                if (e.OldStartingIndex == currentIndex)
                 {
                     var task = TaskItemViewModels.FirstOrDefault(i => i.Index == e.OldStartingIndex);
                     task ??= TaskItemViewModels.FirstOrDefault(i => i.Index == e.OldStartingIndex - 1);
                     task?.EnableSetting = true;
+                }
+                else if (e.OldStartingIndex < currentIndex)
+                {
+                    TaskSettingVisibilities.CurrentIndex = currentIndex - 1;
                 }
 
                 NotifyTaskMoveAvailability();
