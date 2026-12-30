@@ -790,13 +790,22 @@
         "Doc": "诡秘的预感",
         "baseTask": "Sami@Roguelike@Stage",
         "templThreshold": 0.9,
-        "next": ["Sami@Roguelike@StageMysteriousPresageEnter", "#self"]
+        "next": ["Sami@Roguelike@StageMysteriousPresageEnter", "#self"],
+        "onErrorNext": ["Sami@Roguelike@StageMysteriousPresageRescan"]
     },
     "Sami@Roguelike@StageMysteriousPresageEnter": {
         "baseTask": "Sami@Roguelike@StageEnter",
         "templThreshold": 0.85,
         "postDelay": 1000,
         "next": ["Sami@Roguelike@TraderCheck", "Sami@Roguelike@StageEncounterJudgeClick"]
+    },
+    "Sami@Roguelike@StageMysteriousPresageRescan": {
+        "Doc": "密文板可能改变节点类型。原节点和入口均识别超时后，确认仍在地图上，再按当前策略重选其他节点。",
+        "baseTask": "Sami@Roguelike@Foldartal",
+        "template": "Sami@Roguelike@Foldartal.png",
+        "action": "DoNothing",
+        "postDelay": 0,
+        "next": ["Sami@Roguelike@Stages#next ^ Sami@Roguelike@StageMysteriousPresage"]
     },
     "Sami@Roguelike@StageProphecy": {
         "Doc": "结局选择关卡",
