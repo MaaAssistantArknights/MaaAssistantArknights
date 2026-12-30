@@ -73,8 +73,7 @@ internal sealed class NotificationSettingsMigrationConverter : JsonConverter<Gui
     public override void Write(Utf8JsonWriter writer, Gui value, JsonSerializerOptions options) =>
         JsonSerializer.Serialize(writer, value, WithoutThisConverter(options));
 
-    // The pre-branch configuration and its gui.json importer share this mapping.
-    internal static void MigrateExternal(ExternalNotification.DeliverySettings delivery,
+    private static void MigrateExternal(ExternalNotification.DeliverySettings delivery,
         bool sendWhenComplete, bool sendWhenError, bool sendWhenStalled, bool includeDetails)
     {
         delivery.SendWhenComplete = sendWhenComplete;

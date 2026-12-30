@@ -2175,7 +2175,6 @@ Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS r
     <system:String x:Key="TaskQueue.Fight.PerformBattles">Perform Battles</system:String>
     <system:String x:Key="TaskQueue.Fight.PermanentStageBlocksStages">The selected stage ｢{0}｣ is a permanent stage or Current/Last; subsequent stages will not be selected</system:String>
     <system:String x:Key="TaskQueue.Fight.Quantity">Farm</system:String>
-    <system:String x:Key="TaskQueue.Fight.RemainingSanityStage">Remaining Sanity</system:String>
     <system:String x:Key="TaskQueue.Fight.Series">Series</system:String>
     <system:String x:Key="TaskQueue.Fight.Series.Tip" xml:space="preserve">• AUTO:
 Automatically identify the maximum proxy multiplier of the level, maintain the maximum proxy multiplier and do not overflow sanity after using sanity potion

@@ -15,7 +15,6 @@
 using System.Text.Json.Serialization;
 using MaaWpfGui.Configuration.Global;
 using MaaWpfGui.Configuration.Single;
-using MaaWpfGui.Constants;
 using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Models;
 using ObservableCollections;
