@@ -146,10 +146,8 @@ impl Maa {
         unsafe {
             let c_adb_path = std::ffi::CString::new(adb_path)?;
             let c_address = std::ffi::CString::new(address)?;
-            let c_cfg_ptr = match config {
-                Some(cfg) => std::ffi::CString::new(cfg)?.as_ptr(),
-                None => 0 as *const std::os::raw::c_char,
-            };
+            let c_cfg = config.map(std::ffi::CString::new).transpose()?;
+            let c_cfg_ptr = c_cfg.as_ref().map_or(std::ptr::null(), |cfg| cfg.as_ptr());
             let ret = AsstAsyncConnect(
                 self.handle,
                 c_adb_path.as_ptr(),
@@ -176,10 +174,8 @@ impl Maa {
     ) -> Result<(), Error> {
         let c_adb_path = std::ffi::CString::new(adb_path)?;
         let c_address = std::ffi::CString::new(address)?;
-        let c_cfg_ptr = match config {
-            Some(cfg) => std::ffi::CString::new(cfg)?.as_ptr(),
-            None => 0 as *const std::os::raw::c_char,
-        };
+        let c_cfg = config.map(std::ffi::CString::new).transpose()?;
+        let c_cfg_ptr = c_cfg.as_ref().map_or(std::ptr::null(), |cfg| cfg.as_ptr());
         unsafe {
             let ret = AsstConnect(
                 self.handle,
