@@ -716,6 +716,7 @@
     <system:String x:Key="Asst.TaskQueue.GpuDeviceRemoved">{0}任務因 GPU 推論裝置失效而停止，可能是顯示卡驅動程式更新或 GPU 重設所致。{key=Boot.RestartRecommendation}</system:String>
     <system:String x:Key="Asst.TaskQueue.HasReturned">已返回</system:String>
     <system:String x:Key="Asst.TaskQueue.OutOfMemory">{0}任務因記憶體不足停止，請關閉部分程式或重新啟動 MAA 後再試</system:String>
+    <system:String x:Key="Asst.TaskQueue.ScriptExitCode">{0}（結束碼 {1}）</system:String>
     <system:String x:Key="Asst.TaskQueue.StartTask" xml:space="preserve">開始任務: </system:String>
     <system:String x:Key="Asst.TaskQueue.TaskError" xml:space="preserve">任務出錯: </system:String>
     <system:String x:Key="Asst.TaskQueue.TaskErrorSummary.Title">本輪任務出現以下錯誤：</system:String>

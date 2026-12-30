@@ -716,6 +716,7 @@
     <system:String x:Key="Asst.TaskQueue.GpuDeviceRemoved">The {0} task stopped because the GPU inference device became unavailable, possibly after a graphics driver update or GPU reset. {key=Boot.RestartRecommendation}</system:String>
     <system:String x:Key="Asst.TaskQueue.HasReturned">Has returned</system:String>
     <system:String x:Key="Asst.TaskQueue.OutOfMemory">The {0} task stopped due to insufficient memory. Close some programs or restart MAA and try again</system:String>
+    <system:String x:Key="Asst.TaskQueue.ScriptExitCode">{0} (exit code {1})</system:String>
     <system:String x:Key="Asst.TaskQueue.StartTask" xml:space="preserve">Start task:&#160;</system:String>
     <system:String x:Key="Asst.TaskQueue.TaskError" xml:space="preserve">Task error:&#160;</system:String>
     <system:String x:Key="Asst.TaskQueue.TaskErrorSummary.Title">Errors occurred in this run:</system:String>

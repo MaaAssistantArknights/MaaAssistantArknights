@@ -716,6 +716,7 @@
     <system:String x:Key="Asst.TaskQueue.GpuDeviceRemoved">{0}タスクは GPU 推論デバイスが無効になったため停止しました。グラフィックスドライバーの更新または GPU のリセットが原因の可能性があります。{key=Boot.RestartRecommendation}</system:String>
     <system:String x:Key="Asst.TaskQueue.HasReturned">戻ります</system:String>
     <system:String x:Key="Asst.TaskQueue.OutOfMemory">メモリ不足により{0}タスクが停止しました。他のプログラムを閉じるか、MAA を再起動してもう一度お試しください</system:String>
+    <system:String x:Key="Asst.TaskQueue.ScriptExitCode">{0}（終了コード {1}）</system:String>
     <system:String x:Key="Asst.TaskQueue.StartTask" xml:space="preserve">タスク開始: </system:String>
     <system:String x:Key="Asst.TaskQueue.TaskError" xml:space="preserve">タスクエラー: </system:String>
     <system:String x:Key="Asst.TaskQueue.TaskErrorSummary.Title">今回の実行で以下のエラーが発生しました：</system:String>
