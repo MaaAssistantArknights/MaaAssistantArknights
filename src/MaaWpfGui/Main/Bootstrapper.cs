@@ -1441,7 +1441,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     public const string ShotsDirArg = "--shots";
 
     private static bool _isRestartingWithoutArgs;
-    private static bool _skipMinimizeOnRestart;
+    private static volatile bool _skipMinimizeOnRestart;
     private static ProcessStartInfo _restartStartInfo;
     private static bool _skipStartupAutoRun;
 
@@ -1660,8 +1660,13 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     /// <param name="skipStartupMinimize">仅在本次重启时跳过启动最小化。</param>
     public static void ShutdownAndRestartWithoutArgs([CallerMemberName] string caller = "", bool skipStartupMinimize = false)
     {
+        // 退出前可能收到多次重启请求，保留手动切换配置时的显示请求。
+        if (skipStartupMinimize)
+        {
+            _skipMinimizeOnRestart = true;
+        }
+
         _isRestartingWithoutArgs = true;
-        _skipMinimizeOnRestart = skipStartupMinimize;
         _logger.Information("Shutdown and restart without Args, call by `{Caller}`", caller);
         Execute.OnUIThread(Application.Current.Shutdown);
     }
