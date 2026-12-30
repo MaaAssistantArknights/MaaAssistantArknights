@@ -424,6 +424,15 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether to prioritize high-rarity base assistants.
+    /// </summary>
+    public bool AssistantPreferHighRarity
+    {
+        get => GetTaskConfig<InfrastTask>().AssistantPreferHighRarity;
+        set => SetTaskConfig<InfrastTask>(t => t.AssistantPreferHighRarity == value, t => t.AssistantPreferHighRarity = value);
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating whether trust in dorm is enabled.
     /// </summary>
     public bool DormTrustEnabled
@@ -748,6 +757,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
                 ContinueTraining = infrast.ContinueTraining,
                 DormThreshold = infrast.DormThreshold / 100.0,
                 DormFilterNotStationedEnabled = infrast.DormFilterNotStationed,
+                AssistantPreferHighRarity = infrast.AssistantPreferHighRarity,
                 DormTrustEnabled = infrast.DormTrustEnabled,
                 OriginiumShardAutoReplenishment = infrast.OriginiumShardAutoReplenishment,
                 ReceptionMessageBoard = infrast.ReceptionMessageBoard,

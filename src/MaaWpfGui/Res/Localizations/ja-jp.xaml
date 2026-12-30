@@ -441,8 +441,10 @@
     <system:String x:Key="Asst.Fight.TheEx">ステージ報酬がないため停止します</system:String>
     <system:String x:Key="Asst.Fight.TimesUnused">{0} 回の戦闘を完了しました。次回は {1} 回の乗数プロキシを実行します。参加後、{2} 回の戦闘を完了します。{3} 回の制限を超えたため、戦闘には参加しません。</system:String>
     <system:String x:Key="Asst.Fight.UnableToAgent">自動指揮利用不可</system:String>
+    <system:String x:Key="Asst.Infrast.AssistantChangeFailed">基地補佐の交代が完了しませんでした。配置と空き枠を確認してください。</system:String>
     <system:String x:Key="Asst.Infrast.AssistantLowMood">補佐者の候補の体力がしきい値未満のためスキップし、補佐者はそのまま維持されます: {0}</system:String>
     <system:String x:Key="Asst.Infrast.AssistantNotFound">補佐者の候補がすべて一致しなかったため、補佐者はそのまま維持されます: {0}</system:String>
+    <system:String x:Key="Asst.Infrast.AssistantPlan.Empty">信頼度が200%未満の候補がいないため、現在の補佐を維持します。</system:String>
     <system:String x:Key="Asst.Infrast.AssistantWorkingExcluded">補佐者の候補が他の施設で勤務中のためスキップし、補佐者はそのまま維持されます: {0}</system:String>
     <system:String x:Key="Asst.Infrast.CandidatesLowMood">候補オペレーターの体力が条件を満たさないため、そのまま維持されます</system:String>
     <system:String x:Key="Asst.Infrast.CandidatesUnavailable">候補オペレーターがいずれも利用できないため、そのまま維持されます</system:String>
@@ -1359,6 +1361,8 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="InferenceBackendDirectML">DirectML</system:String>
     <system:String x:Key="InferenceBackendTip" xml:space="preserve">モデル推論の実行バックエンドを選択します。&#10;自動モードでは最も安定したバックエンド（DirectML）が選択されます。WebGPU は現在実験的機能です。</system:String>
     <system:String x:Key="InferenceBackendWebGpu">WebGPU (実験的)</system:String>
+    <system:String x:Key="Infrast.Assistant.PreferHighRarity">基地補佐の交代で高レアリティを優先</system:String>
+    <system:String x:Key="Infrast.Assistant.PreferHighRarity.Tip" xml:space="preserve">信頼度が200%未満の高レアリティのオペレーターを優先し、同じレアリティでは信頼度が200%に近い順に選びます。&#10;交代に時間がかかる場合があります。</system:String>
     <system:String x:Key="Infrast.ContinueTraining">訓練完了後に現在スキルの継続特化を試みます</system:String>
     <system:String x:Key="Infrast.Custom.File">基地構成ファイルの指定</system:String>
     <system:String x:Key="Infrast.Custom.FileHasPlanNoPeriod">カスタムインフラストラクチャ設定では、一部のプランにのみ時間帯が設定されている場合があり、予期しない動作が発生する可能性があります。シフト交代時間帯を設定する必要がある場合は、すべてのプランに時間帯が設定されていることを確認してください。設定されていない場合は、すべてのプランを空白のままにしてください。</system:String>

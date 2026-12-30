@@ -54,6 +54,11 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
     public bool DormTrustEnabled { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether to prioritize high-rarity base assistants.
+    /// </summary>
+    public bool AssistantPreferHighRarity { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether 制造站搓玉是否补货
     /// </summary>
     public bool OriginiumShardAutoReplenishment { get; set; } = true;
