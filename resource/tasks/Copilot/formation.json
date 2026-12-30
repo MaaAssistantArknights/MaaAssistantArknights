@@ -123,10 +123,13 @@
         "doc": [
             "识别助战栏位时，应用于 MultiMatcher 的配置任务",
             "识别每个助战栏位底部的 Icon，后续根据相对位置识别其他信息",
-            "匹配模版为模版列表首项时，该助战干员提供者为好友；后续可利用 SupportListAnalyzer-Friendship 进一步识别是否为挚友"
+            "匹配模版为模版列表首项时，该助战干员提供者为好友；后续可利用 SupportListAnalyzer-Friendship 进一步识别是否为挚友",
+            "普通助战底栏 y=606，肉鸽约为 y=611~612，预留纵向搜索余量。",
+            "如果你又遇到了一个长得一模一样却偏了几个像素的助战页面，",
+            "先试试把这里的 ROI 调大一点，应该还没到要重构的时候。"
         ],
         "template": ["SupportListAnalyzer-Flag-Friend.png", "SupportListAnalyzer-Flag-Stranger.png"],
-        "roi": [95, 606, 1185, 50],
+        "roi": [95, 600, 1185, 68],
         "method": "RGBCount",
         "colorScales": [
             [

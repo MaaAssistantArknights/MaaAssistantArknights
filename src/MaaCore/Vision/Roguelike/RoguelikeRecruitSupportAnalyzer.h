@@ -1,6 +1,9 @@
 #pragma once
 #include "Vision/VisionHelper.h"
 
+#include <optional>
+#include <string>
+
 #include "Common/AsstBattleDef.h"
 
 namespace asst
@@ -23,15 +26,16 @@ public:
 
     const auto& get_result_refresh() { return m_refresh_result; }
 
+
 private:
+    std::optional<std::string> match_required_name(const std::string& name) const;
+    bool match_choose_support_btn(Rect* out_rect = nullptr) const;
+    std::optional<battle::roguelike::RefreshSupportInfo> analyze_refresh_btn() const;
+
     battle::roguelike::SupportAnalyzeMode m_mode = battle::roguelike::SupportAnalyzeMode::ChooseSupportBtn;
     Rect m_choose_support_result;
     battle::roguelike::RefreshSupportInfo m_refresh_result;
     std::vector<battle::roguelike::RecruitSupportCharInfo> m_char_result;
     std::vector<std::string> m_required;
-
-    int judge_is_friend(const Rect& roi, const double r_threshold);
-    int match_elite(const Rect& roi, const int threshold);
-    int match_level(const Rect& roi);
 };
 }
