@@ -3,12 +3,49 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include "MaaUtils/ImageIo.h"
 #include "MaaUtils/NoWarningCV.hpp"
 #include "Utils/Logger.hpp"
+
+std::filesystem::path asst::TemplResource::to_extended_length_path(const std::filesystem::path& path)
+{
+#ifdef _WIN32
+    if (path.empty()) {
+        return path;
+    }
+
+    const std::wstring& raw_native = path.native();
+    if (raw_native.starts_with(L"\\\\?\\") || raw_native.starts_with(L"\\\\.\\")) {
+        return path;
+    }
+
+    std::filesystem::path normalized = path;
+    if (!normalized.is_absolute()) {
+        std::error_code ec;
+        normalized = std::filesystem::absolute(normalized, ec);
+        if (ec || !normalized.is_absolute()) {
+            return path;
+        }
+    }
+    normalized = normalized.lexically_normal().make_preferred();
+
+    const std::wstring& native = normalized.native();
+    if (native.starts_with(L"\\\\?\\") || native.starts_with(L"\\\\.\\")) {
+        return normalized;
+    }
+    if (native.starts_with(L"\\\\")) {
+        return utils::path(L"\\\\?\\UNC\\" + native.substr(2));
+    }
+    return utils::path(L"\\\\?\\" + native);
+#else
+    return path;
+#endif
+}
 
 void asst::TemplResource::set_load_required(std::unordered_set<std::string> required) noexcept
 {
@@ -24,6 +61,8 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
     bool file_dumplicate = false;
 #endif
 
+    const std::filesystem::path scan_root = to_extended_length_path(path);
+
     // 收集完再建立后缀索引，避免 vector 扩容使 string_view 和路径指针失效。
     std::vector<std::pair<std::string, std::filesystem::path>> relative_path_index;
     auto collect_file = [&](const std::filesystem::directory_entry& entry) {
@@ -31,11 +70,11 @@ bool asst::TemplResource::load(const std::filesystem::path& path)
         if (!entry.is_regular_file(ec)) {
             return;
         }
-        auto rel_path_str = utils::path_to_utf8_string(entry.path().lexically_relative(path));
+        auto rel_path_str = utils::path_to_utf8_string(entry.path().lexically_relative(scan_root));
         std::replace(rel_path_str.begin(), rel_path_str.end(), '\\', '/');
         relative_path_index.emplace_back(std::move(rel_path_str), entry.path());
     };
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(scan_root)) {
         std::error_code ec;
         // MSVC 对 junction 的 is_symlink 返回 false，改为比较跟随链接前后的类型，以同时识别 symlink 和 junction。
         if (entry.is_directory(ec) && !std::filesystem::is_directory(entry.symlink_status(ec))) {

@@ -28,6 +28,8 @@ public:
     uint64_t revision() const noexcept { return m_revision.load(std::memory_order_acquire); }
 
 private:
+    static std::filesystem::path to_extended_length_path(const std::filesystem::path& path);
+
     std::unordered_set<std::string> m_load_required;
     std::unordered_set<std::string> m_required_templ_keys;
     std::unordered_map<std::string, cv::Mat> m_templs;
