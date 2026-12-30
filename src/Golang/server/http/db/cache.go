@@ -66,6 +66,6 @@ func (c *cache) Values() []interface{} {
 func (c *cache) Clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.data = nil
+	clear(c.data)
 	c.size = 0
 }

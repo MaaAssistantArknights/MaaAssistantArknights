@@ -11,79 +11,142 @@
 #include "Utils/Logger.hpp"
 
 asst::CustomTask::CustomTask(const AsstCallback& callback, Assistant* inst) :
-    InterfaceTask(callback, inst, TaskType),
-    m_custom_task_ptr(std::make_shared<ProcessTask>(callback, inst, TaskType))
+    InterfaceTask(callback, inst, TaskType)
 {
     LogTraceFunction;
-    m_custom_task_ptr->register_plugin<ScreenshotTaskPlugin>();
 }
 
 bool asst::CustomTask::set_params(const json::value& params)
 {
     LogTraceFunction;
 
-    auto tasks_opt = params.find<json::array>("task_names");
-    if (!tasks_opt) {
-        Log.error("set_params failed, task_names not found");
+    if (m_running) {
+        LogWarn << __FUNCTION__ << "| CustomTask does not support set_params while running";
         return false;
     }
-    std::vector<std::string> tasks;
 
-    for (const auto& t : *tasks_opt) {
-        if (!t.is_string()) {
-            Log.error("set_params failed, task is not string");
-            return false;
-        }
-
-        std::string task_name = t.as_string();
-        std::string resolved_task = task_name;
-
-        if (parse_and_register_secretfront(task_name, resolved_task)) {
-            Log.info("Parsed and registered SecretFront task: ", task_name, " -> ", resolved_task);
-        }
-        else if (parse_and_register_auto_raise_potential(task_name, params)) {
-            LogInfo << "Parsed and registered AutoRaisePotential task:" << task_name;
-        }
-        else if (parse_and_register_pixel_paint(task_name, params)) {
-            Log.info("Parsed and registered PixelPaint task: ", task_name);
-        }
-        else if (parse_and_register_material_synthesis(task_name)) {
-            Log.info("Parsed and registered MaterialSynthesis task: ", task_name);
-        }
-        else if (parse_and_register_event_shop(task_name, params)) {
-            LogInfo << "Parsed and registered EventShop task:" << task_name;
-        }
-
-        if (Task.get(resolved_task) == nullptr) {
-            Log.error("set_params failed, task not found: ", resolved_task);
-            return false;
-        }
-
-        tasks.emplace_back(std::move(resolved_task));
+    auto tasks_opt = params.find<json::array>("task_names");
+    if (!tasks_opt) {
+        LogError << __FUNCTION__ << "| set_params failed, task_names not found";
+        return false;
     }
-    m_custom_task_ptr->set_tasks(std::move(tasks));
-    m_subtasks.emplace_back(m_custom_task_ptr);
+
+    bool sequential = false;
+    if (auto seq_opt = params.find("sequential"); seq_opt) {
+        if (!seq_opt->is_boolean()) {
+            LogError << __FUNCTION__ << "| set_params failed, sequential is not boolean";
+            return false;
+        }
+        sequential = seq_opt->as_boolean();
+    }
+
+    auto make_process_task = [this]() {
+        auto task_ptr = std::make_shared<ProcessTask>(m_callback, m_inst, TaskType);
+        task_ptr->register_plugin<ScreenshotTaskPlugin>();
+        task_ptr->set_retry_times(m_retry_times);
+        return task_ptr;
+    };
+
+    std::vector<std::shared_ptr<AbstractTask>> subtasks;
+    if (sequential) {
+        subtasks.reserve(tasks_opt->size());
+        for (const auto& t : *tasks_opt) {
+            if (!t.is_string()) {
+                LogError << __FUNCTION__ << "| set_params failed, task is not string";
+                return false;
+            }
+
+            auto task_ptr = make_process_task();
+            std::string task_name = t.as_string();
+            std::string resolved_task = task_name;
+            register_task_plugins(*task_ptr, task_name, params, resolved_task);
+
+            if (Task.get(resolved_task) == nullptr) {
+                LogError << __FUNCTION__ << "| set_params failed, task not found:" << resolved_task;
+                return false;
+            }
+
+            task_ptr->set_tasks({ std::move(resolved_task) });
+            subtasks.emplace_back(std::move(task_ptr));
+        }
+    }
+    else {
+        auto task_ptr = make_process_task();
+        std::vector<std::string> tasks;
+        tasks.reserve(tasks_opt->size());
+
+        for (const auto& t : *tasks_opt) {
+            if (!t.is_string()) {
+                LogError << __FUNCTION__ << "| set_params failed, task is not string";
+                return false;
+            }
+
+            std::string task_name = t.as_string();
+            std::string resolved_task = task_name;
+            register_task_plugins(*task_ptr, task_name, params, resolved_task);
+
+            if (Task.get(resolved_task) == nullptr) {
+                LogError << __FUNCTION__ << "| set_params failed, task not found:" << resolved_task;
+                return false;
+            }
+
+            tasks.emplace_back(std::move(resolved_task));
+        }
+        task_ptr->set_tasks(std::move(tasks));
+        subtasks.emplace_back(std::move(task_ptr));
+    }
+
+    m_subtasks = std::move(subtasks);
+    if (m_task_id != 0) {
+        set_task_id(m_task_id);
+    }
     return true;
 }
 
-bool asst::CustomTask::parse_and_register_material_synthesis(const std::string& task_name)
+void asst::CustomTask::register_task_plugins(
+    ProcessTask& target_task,
+    const std::string& task_name,
+    const json::value& params,
+    std::string& resolved_task)
+{
+    if (parse_and_register_secretfront(target_task, task_name, resolved_task)) {
+        LogInfo << __FUNCTION__ << "| Parsed and registered SecretFront task:" << task_name << "->" << resolved_task;
+    }
+    else if (parse_and_register_auto_raise_potential(target_task, task_name, params)) {
+        LogInfo << __FUNCTION__ << "| Parsed and registered AutoRaisePotential task:" << task_name;
+    }
+    else if (parse_and_register_pixel_paint(target_task, task_name, params)) {
+        LogInfo << __FUNCTION__ << "| Parsed and registered PixelPaint task:" << task_name;
+    }
+    else if (parse_and_register_material_synthesis(target_task, task_name)) {
+        LogInfo << __FUNCTION__ << "| Parsed and registered MaterialSynthesis task:" << task_name;
+    }
+    else if (parse_and_register_event_shop(target_task, task_name, params)) {
+        LogInfo << __FUNCTION__ << "| Parsed and registered EventShop task:" << task_name;
+    }
+}
+
+bool asst::CustomTask::parse_and_register_material_synthesis(ProcessTask& target_task, const std::string& task_name)
 {
     if (task_name != "MiniGame@MaterialSynthesis@Begin") {
         return false;
     }
-    if (!m_custom_task_ptr->find_plugin<MaterialSynthesisTaskPlugin>()) {
-        m_custom_task_ptr->register_plugin<MaterialSynthesisTaskPlugin>()->set_retry_times(0);
+    if (!target_task.find_plugin<MaterialSynthesisTaskPlugin>()) {
+        target_task.register_plugin<MaterialSynthesisTaskPlugin>()->set_retry_times(0);
     }
     return true;
 }
 
-bool asst::CustomTask::parse_and_register_auto_raise_potential(const std::string& task_name, const json::value& params)
+bool asst::CustomTask::parse_and_register_auto_raise_potential(
+    ProcessTask& target_task,
+    const std::string& task_name,
+    const json::value& params)
 {
     if (task_name != "MiniGame@AutoRaisePotential@Begin") {
         return false;
     }
 
-    auto plugin_ptr = m_custom_task_ptr->register_plugin<AutoRaisePotentialTaskPlugin>();
+    auto plugin_ptr = target_task.register_plugin<AutoRaisePotentialTaskPlugin>();
     if (!plugin_ptr) {
         LogError << __FUNCTION__ << "| failed to register AutoRaisePotentialTaskPlugin";
         return false;
@@ -94,7 +157,7 @@ bool asst::CustomTask::parse_and_register_auto_raise_potential(const std::string
     if (params_opt && params_opt->get("auto_raise_potential", "use_normal_token", false)) {
         static constexpr std::string_view dialog_task = "MiniGame@AutoRaisePotential@TokenConfirmDialog";
         static constexpr std::string_view use_task = "MiniGame@AutoRaisePotential@TokenConfirmUse";
-        if (!m_custom_task_ptr->override_next(dialog_task, { std::string(use_task) })) {
+        if (!target_task.override_next(dialog_task, { std::string(use_task) })) {
             LogError << __FUNCTION__ << "| failed to override next for" << dialog_task;
             return false;
         }
@@ -104,7 +167,10 @@ bool asst::CustomTask::parse_and_register_auto_raise_potential(const std::string
     return true;
 }
 
-bool asst::CustomTask::parse_and_register_event_shop(const std::string& task_name, const json::value& params)
+bool asst::CustomTask::parse_and_register_event_shop(
+    ProcessTask& target_task,
+    const std::string& task_name,
+    const json::value& params)
 {
     if (task_name != "SS@Store@Begin") {
         return false;
@@ -135,16 +201,19 @@ bool asst::CustomTask::parse_and_register_event_shop(const std::string& task_nam
         return false;
     }
 
-    if (!m_custom_task_ptr->override_next("SS@Store@Begin", {})) {
+    if (!target_task.override_next("SS@Store@Begin", {})) {
         LogError << "Failed to override EventShop entry task";
         return false;
     }
-    auto plugin_ptr = m_custom_task_ptr->register_plugin<EventShopTaskPlugin>();
+    auto plugin_ptr = target_task.register_plugin<EventShopTaskPlugin>();
     plugin_ptr->set_blacklist(std::move(blacklist));
     return true;
 }
 
-bool asst::CustomTask::parse_and_register_pixel_paint(const std::string& task_name, const json::value& params)
+bool asst::CustomTask::parse_and_register_pixel_paint(
+    ProcessTask& target_task,
+    const std::string& task_name,
+    const json::value& params)
 {
     // 仅当任务名确实是像素画入口时才解析（资源只定义了 @Begin）
     if (task_name != "MiniGame@PixelPaint@Begin") {
@@ -205,7 +274,7 @@ bool asst::CustomTask::parse_and_register_pixel_paint(const std::string& task_na
         return false;
     }
 
-    auto plugin_ptr = m_custom_task_ptr->register_plugin<PixelPaintTaskPlugin>();
+    auto plugin_ptr = target_task.register_plugin<PixelPaintTaskPlugin>();
     plugin_ptr->set_groups(std::move(groups));
     plugin_ptr->set_swipe_enabled(pixel_opt->get("swipe", true));
     // grid_delay：每格额外等待；兼容旧键 grid_click_delay
@@ -215,7 +284,10 @@ bool asst::CustomTask::parse_and_register_pixel_paint(const std::string& task_na
     return true;
 }
 
-bool asst::CustomTask::parse_and_register_secretfront(const std::string& task_name, std::string& resolved_task)
+bool asst::CustomTask::parse_and_register_secretfront(
+    ProcessTask& target_task,
+    const std::string& task_name,
+    std::string& resolved_task)
 {
     if (!task_name.starts_with("MiniGame@SecretFront@Begin")) {
         return false;
@@ -251,7 +323,7 @@ bool asst::CustomTask::parse_and_register_secretfront(const std::string& task_na
         event_name = task_name.substr(next_at + 1);
     }
 
-    auto plugin_ptr = m_custom_task_ptr->register_plugin<SecretFrontTaskPlugin>();
+    auto plugin_ptr = target_task.register_plugin<SecretFrontTaskPlugin>();
     if (!plugin_ptr) {
         Log.error("Failed to register SecretFrontTaskPlugin");
         return false;

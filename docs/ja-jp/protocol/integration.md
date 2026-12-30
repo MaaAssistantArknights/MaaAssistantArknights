@@ -1631,8 +1631,14 @@ Sarkaz テーマ、Investment モード、 ｢破棘成金分隊｣ または �
 ::: field task_names  
 @type array<string>  
 @required  
-配列内の最初の一致（および後続の next など）でタスクを実行。複数のタスクを実行したい場合は、Custom task を複数回 append できます。  
+配列内の最初の一致（および後続の next など）でタスクを実行。複数のタスクを順番に実行したい場合は、`sequential` を `true` にするか、Custom task を複数回 append できます。  
 シークレットフロント（`MiniGame@SecretFront`）の連結形式に対応：`MiniGame@SecretFront@Begin@Ending[A-E](@イベント名)?`。イベント名は省略可（支援作战平台 / 游侠 / 诡影迷踪）、例：`MiniGame@SecretFront@Begin@EndingA@支援作战平台`。  
+:::  
+::: field sequential  
+@type boolean  
+@default false  
+@optional  
+`task_names` 内の各タスクを配列順に実行するかどうか。`true` の場合、同じタスクチェーン内で順番に実行され、いずれかが失敗すると後続タスクを中止します。`false` の場合は最初に一致したタスクのみ実行します。実行中の変更には非対応。  
 :::  
 ::: field params  
 @type object  

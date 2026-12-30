@@ -1067,6 +1067,7 @@
         "Doc": "指点迷津 粉色系",
         "baseTask": "JieGarden@Roguelike@Stage",
         "method": "HSVCount",
+        "templThreshold": 0.9,
         "colorWithClose": false,
         "colorScales": [
             [

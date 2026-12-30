@@ -2234,7 +2234,6 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Fight.PerformBattles">指定次数</system:String>
     <system:String x:Key="TaskQueue.Fight.PermanentStageBlocksStages">当前选中的关卡 ｢{0}｣ 为常驻关卡或当前/上次，其后的关卡不会被选中执行</system:String>
     <system:String x:Key="TaskQueue.Fight.Quantity">刷取数量</system:String>
-    <system:String x:Key="TaskQueue.Fight.RemainingSanityStage">剩余理智</system:String>
     <system:String x:Key="TaskQueue.Fight.Series">代理倍率</system:String>
     <system:String x:Key="TaskQueue.Fight.Series.Tip" xml:space="preserve">• AUTO:
 自动识别关卡最大代理倍率, 保持最大代理倍率且使用理智药后理智不溢出
@@ -2525,10 +2524,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Name.RedTicketStore.Tip" xml:space="preserve">只买模组数据块。&#10;每月最多 4 个。&#10;能买几个买几个。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore">活动商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.Name.SsStore.Tip" xml:space="preserve">请在活动商店页面开始。&#10;不买无限池。</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock">黄票商店模组数据块</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketModuleDataBlock.Tip" xml:space="preserve">每个 20 张黄票。&#10;每月最多 4 个。&#10;能买几个买几个。</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄票商店寻访凭证</system:String>
-    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore.Tip" xml:space="preserve">请确保自己至少有258张黄票。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Name.YellowTicketStore">黄票商店</system:String>
     <system:String x:Key="Toolbox.MiniGame.NameEmpty.Tip">在上方选择小游戏以开始运行。</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS">OS-喀兰贸易技术研发部</system:String>
     <system:String x:Key="Toolbox.MiniGame.OS.Tip">在活动主界面（右下角有 ｢开始重建｣ 处）开始任务。</system:String>
@@ -2692,6 +2688,9 @@ MAA 会从自选编队中每阶选 2 名六星干员，优先顺序如下：
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee">战时新闻委员会</system:String>
     <system:String x:Key="Toolbox.MiniGame.TL.WartimePressCommittee.Tip" xml:space="preserve">请从活动报纸选择界面（可见报纸名称与 ｢开始组版｣ 按钮）的状态开始。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Title">牛杂</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.HeadhuntingPermit.Tip">购买{key=TaskQueue.Award.YellowTicketHeadhuntingPermit}请确保至少有 258 张黄票。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.ModuleDataBlock.Tip">{key=TaskQueue.Award.YellowTicketModuleDataBlock}每个 20 张黄票，每月最多 4 个，能买几个买几个。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.YellowTicketStore.NeedTarget">请至少选择一项要兑换的商品。</system:String>
     <system:String x:Key="Toolbox.Title">小工具</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Coin">牛牛币</system:String>
     <system:String x:Key="Toolbox.TutorialChallenge.Completed">已通关</system:String>

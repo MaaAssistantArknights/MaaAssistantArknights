@@ -65,7 +65,6 @@ public static class ConfigFactory
 
     private static readonly List<string> _brokenConfigs = [];
 
-    // TODO: 参考 ConfigurationHelper ，拆几个函数出来
     private static readonly Lazy<Root> _rootConfig = new(() => {
         lock (_lock)
         {
@@ -527,19 +526,5 @@ public static class ConfigFactory
 
         Root.Configurations.Remove(configName);
         return true;
-    }
-
-    public static List<string> ConfigKeys
-    {
-        get {
-            var lists = new List<string>(Root.Configurations.Count);
-            using var enumerator = Root.Configurations.GetEnumerator();
-            while (enumerator.MoveNext())
-            {
-                lists.Add(enumerator.Current.Key);
-            }
-
-            return lists;
-        }
     }
 }

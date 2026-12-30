@@ -264,7 +264,7 @@ public class AsstProxy
                 readSize = MaaService.AsstGetImage(handle, ptr, (ulong)buffer.Length);
             }
 
-            if (readSize == MaaService.AsstGetNullSize())
+            if (readSize == 0 || readSize == MaaService.AsstGetNullSize())
             {
                 return null;
             }
@@ -346,7 +346,7 @@ public class AsstProxy
             readSize = MaaService.AsstGetImageBgr(handle, ptr, TotalSize);
         }
 
-        if (readSize == MaaService.AsstGetNullSize())
+        if (readSize != TotalSize)
         {
             ArrayPool<byte>.Shared.Return(buffer);
             return null;
@@ -552,6 +552,10 @@ public class AsstProxy
         {
             string pcPlatformRes = Path.Combine(mainRes, "platform_diff", "PC", "resource");
             loaded &= LoadResIfExists(pcPlatformRes);
+            if (clientType is not ClientType.Official and not ClientType.Bilibili)
+            {
+                loaded &= LoadResIfExists(Path.Combine(mainRes, "platform_diff", "PC", "global", clientType.ToCustomString(), "resource"));
+            }
         }
 
         return loaded;
@@ -988,13 +992,13 @@ public class AsstProxy
                 _lastFacilityCardKey = null; // 新任务链开始，上一链的设施卡片标识不再有效
                 goto case AsstMsg.TaskChainExtraInfo; // fallthrough
             case AsstMsg.AllTasksCompleted:
-            case AsstMsg.AsyncCallInfo:
             case AsstMsg.Destroyed:
             case AsstMsg.TaskChainError:
             case AsstMsg.TaskChainCompleted:
             case AsstMsg.TaskChainStopped:
                 Instances.TaskQueueViewModel.Running = false;
                 goto case AsstMsg.TaskChainExtraInfo; // fallthrough
+            case AsstMsg.AsyncCallInfo:
             case AsstMsg.TaskChainExtraInfo:
                 ProcTaskChainMsg(msg, details);
                 break;
@@ -4071,6 +4075,26 @@ public class AsstProxy
                 : null,
         };
 
+        var (type, param) = task.Serialize();
+        return AsstAppendTaskWithEncoding(TaskType.MiniGame, type, param) && AsstStart();
+    }
+
+    /// <summary>
+    /// 按顺序提交多条小游戏自定义任务并在单条任务链内依次执行。
+    /// </summary>
+    /// <param name="taskNames">要依次执行的任务名列表（tasks.json 中的 key）。</param>
+    /// <returns>追加并启动成功时返回 true。</returns>
+    public bool AsstMiniGame(IReadOnlyList<string> taskNames)
+    {
+        if (taskNames.Count == 0)
+        {
+            return false;
+        }
+
+        var task = new AsstCustomTask {
+            CustomTasks = [.. taskNames],
+            Sequential = taskNames.Count > 1 ? true : null,
+        };
         var (type, param) = task.Serialize();
         return AsstAppendTaskWithEncoding(TaskType.MiniGame, type, param) && AsstStart();
     }

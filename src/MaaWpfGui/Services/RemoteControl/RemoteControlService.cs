@@ -401,7 +401,6 @@ public class RemoteControlService
                     }
 
                 case "Settings-ConnectAddress":
-                    // ConfigurationHelper.SetValue(type.Split('-')[1], data);
                     await Execute.OnUIThreadAsync(() => {
                         SettingsViewModel.ConnectSettings.ConnectAddress = data;
                     });

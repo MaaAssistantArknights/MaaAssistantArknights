@@ -1631,8 +1631,14 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 ::: field task_names  
 @type array<string>  
 @required  
-执行数组中第一个匹配上的任务（及后续 next 等）。若想执行多个任务，可多次 append Custom task。  
+执行数组中第一个匹配上的任务（及后续 next 等）。若想按顺序执行多个任务，可将 `sequential` 设为 `true`，或多次 append Custom task。  
 支持秘密前线（`MiniGame@SecretFront`）拼接形式：`MiniGame@SecretFront@Begin@Ending[A-E](@事件名)?`，事件名可选（支援作战平台 / 游侠 / 诡影迷踪），例如 `MiniGame@SecretFront@Begin@EndingA@支援作战平台`。  
+:::  
+::: field sequential  
+@type boolean  
+@default false  
+@optional  
+是否按数组顺序依次执行 `task_names` 中的每个任务。设为 `true` 时，各任务在同一任务链内依次执行，任一项失败时中止后续任务；为 `false` 时仅执行第一个匹配上的任务。不支持运行中修改。  
 :::  
 ::: field params  
 @type object  

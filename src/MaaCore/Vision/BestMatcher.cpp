@@ -18,7 +18,7 @@ void BestMatcher::append_templ(std::string name, const cv::Mat& templ)
 BestMatcher::ResultOpt BestMatcher::analyze() const
 {
     if (m_image.empty() || m_roi.empty()) {
-        LogWarn << __FUNCTION__ << "image or roi is empty"; 
+        LogWarn << __FUNCTION__ << "image or roi is empty";
         return std::nullopt;
     }
     Matcher match_analyzer(m_image, m_roi);

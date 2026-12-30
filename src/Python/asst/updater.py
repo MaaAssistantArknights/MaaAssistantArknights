@@ -47,7 +47,7 @@ class Updater:
         self.latest_version = None
         self.assets_object = None
 
-        # 使用子线程获取当前版本后关闭，避免占用dll
+        # 使用子进程获取当前版本后关闭，避免占用dll
         q = queues.Queue(1, ctx=multiprocessing)
         p = Process(
             target=self._get_cur_version,
@@ -58,6 +58,8 @@ class Updater:
         )
         p.start()
         p.join()
+        if p.exitcode != 0:
+            raise RuntimeError(f"获取 MAA 当前版本失败，子进程退出码 {p.exitcode}")
         # MAA当前版本 self.cur_version
         self.cur_version = q.get()
 

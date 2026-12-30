@@ -26,6 +26,10 @@ public class AsstCustomTask : AsstBaseTask
     [JsonProperty("task_names")]
     public List<string> CustomTasks { get; set; } = [];
 
+    /// <summary>是否按顺序依次执行 <see cref="CustomTasks"/> 中的每个任务；未设置时按默认候选匹配语义执行。</summary>
+    [JsonProperty("sequential", NullValueHandling = NullValueHandling.Ignore)]
+    public bool? Sequential { get; set; }
+
     /// <summary>任务附加参数，如像素画的 params.pixel_paint.groups。无参数时不出现在 JSON 中。</summary>
     [JsonProperty("params", NullValueHandling = NullValueHandling.Ignore)]
     public JObject? Params { get; set; }

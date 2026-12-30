@@ -186,13 +186,20 @@ AsstAsyncCallId
 
 void AsstSetConnectionExtras(const char* name, const char* extras)
 {
-    auto jopt = json::parse(extras);
-    if (!jopt) {
-        LogError << "failed to parse json" << extras;
+    if (name == nullptr || extras == nullptr) {
+        LogError << __FUNCTION__ << "invalid connection extras";
         return;
     }
 
-    asst::ResourceLoader::get_instance().set_connection_extras(name, jopt->as_object());
+    auto jopt = json::parse(extras);
+    if (!jopt || (!jopt->is_object() && !jopt->empty())) {
+        LogError << __FUNCTION__ << "invalid connection extras";
+        return;
+    }
+
+    asst::ResourceLoader::get_instance().set_connection_extras(
+        name,
+        jopt->is_object() ? jopt->as_object() : json::object {});
 }
 
 #ifdef _WIN32

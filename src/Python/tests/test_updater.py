@@ -9,10 +9,11 @@ import unittest
 import zipfile
 from unittest.mock import patch
 
-# updater 引用的 downloader 依赖 requests，此处测试不涉及下载，缺失时用空模块占位
+# updater 引用的 downloader 依赖 requests，此处测试不实际联网，缺失时用空模块占位
 if importlib.util.find_spec("requests") is None:
     sys.modules["requests"] = types.ModuleType("requests")
 
+from asst import downloader  # noqa: E402
 from asst.updater import Updater  # noqa: E402
 from asst.utils import Version  # noqa: E402
 
@@ -45,6 +46,60 @@ def write_file(root, rel_path, content=b"maa"):
     os.makedirs(os.path.dirname(full_path), exist_ok=True)
     with open(full_path, "wb") as f:
         f.write(content)
+
+
+class UpdaterTest(unittest.TestCase):
+    @patch("asst.updater.queues.Queue")
+    @patch("asst.updater.Process")
+    def test_version_process_failure_does_not_wait_for_result(self, process, queue):
+        process.return_value.exitcode = 1
+        with self.assertRaises(RuntimeError):
+            Updater("maa", Version.Stable)
+        queue.return_value.get.assert_not_called()
+
+
+class DownloaderTest(unittest.TestCase):
+    @patch.object(downloader, "requests")
+    def test_length_skips_error_page(self, requests):
+        requests.head.side_effect = [
+            types.SimpleNamespace(status_code=404, headers={"Content-Length": "12"}),
+            types.SimpleNamespace(status_code=200, headers={"Content-Length": "345"}),
+        ]
+        self.assertEqual(downloader.length(["mirror1", "mirror2"]), 345)
+        requests.head.assert_called_with("mirror2", allow_redirects=True, timeout=5)
+
+    @patch.object(downloader, "requests")
+    def test_short_chunk_is_not_written(self, requests):
+        download = downloader.Downloader(["mirror"], chunksize=4, max_conn=1)
+        download.chunk_status = [2, 0]
+        requests.get.return_value = types.SimpleNamespace(status_code=206, content=b"x")
+        with patch("builtins.open") as open_file:
+            download.download_chunk("mirror", 1, total_size=6)
+            open_file.assert_not_called()
+        self.assertEqual(download.chunk_status, [2, 0])
+
+    def test_mismatched_merged_file_is_removed(self):
+        download = downloader.Downloader(["mirror"], chunksize=4, max_conn=1)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = os.path.join(temp_dir, "MAA.zip")
+            cwd = os.getcwd()
+            os.chdir(temp_dir)
+            try:
+
+                def write_short_chunk(url, chunk_id, total_size):
+                    with open(f"temp/{download.listhash}/{chunk_id}", "wb") as f:
+                        f.write(b"ab")
+                    download.chunk_status[chunk_id] = 2
+
+                with patch.object(
+                    download, "download_chunk", side_effect=write_short_chunk
+                ):
+                    self.assertIsNone(
+                        download.download_file(total_size=6, file_path=output_path)
+                    )
+                self.assertFalse(os.path.exists(output_path))
+            finally:
+                os.chdir(cwd)
 
 
 class RemoveStaleResourceFilesTest(unittest.TestCase):

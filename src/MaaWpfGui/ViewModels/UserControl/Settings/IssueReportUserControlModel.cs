@@ -24,8 +24,6 @@ using HandyControl.Data;
 using JetBrains.Annotations;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Helper;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using Serilog;
 using Stylet;
 
@@ -233,7 +231,6 @@ public class IssueReportUserControlModel : PropertyChangedBase
                 CopyDirectoryIfExists(PathsHelper.ResourceDir, Path.Combine(tempPath, "resource"),
                     f => { return Path.GetFileName(f).Contains("_custom.", StringComparison.OrdinalIgnoreCase); });
                 CopyDirectoryIfExists(PathsHelper.ConfigDir, Path.Combine(tempPath, "config"));
-                RedactUpdateCredentials(Path.Combine(tempPath, "config"));
                 CopyDirectoryIfExists(PathsHelper.CacheDir, Path.Combine(tempPath, "cache"));
 
                 string partsFolder = Path.Combine(PathsHelper.ReportsDir, $"{reportNameBase}_parts");
@@ -281,13 +278,16 @@ public class IssueReportUserControlModel : PropertyChangedBase
 
                 // ====== part02：debug 子目录文件按 PartSize 分卷 ======
                 var threeDaysAgo = DateTime.Now.AddDays(-3);
-                var debugSubFiles = Directory.EnumerateFiles(debugPath, "*", SearchOption.AllDirectories)
-                    .Where(f => Path.GetDirectoryName(f) != debugPath)
-                    .Where(f => new FileInfo(f).LastWriteTime >= threeDaysAgo)
-                    .ToList();
+                var debugSubFiles = Directory.Exists(debugPath)
+                    ? Directory.EnumerateFiles(debugPath, "*", SearchOption.AllDirectories)
+                        .Where(f => Path.GetDirectoryName(f) != debugPath)
+                        .Where(f => new FileInfo(f).LastWriteTime >= threeDaysAgo)
+                        .ToList()
+                    : [];
 
                 int partNumber = 2;
-                while (debugSubFiles.Count > 0)
+                int fileIndex = 0;
+                while (fileIndex < debugSubFiles.Count)
                 {
                     string partFileName = $"{reportNameBase}_part{partNumber:D2}.zip";
                     string partPath = Path.Combine(partsFolder, partFileName);
@@ -296,10 +296,10 @@ public class IssueReportUserControlModel : PropertyChangedBase
                     {
                         using var archive = new ZipArchive(fs, ZipArchiveMode.Create);
                         long currentSize = 0;
-                        List<string> processedFiles = [];
 
-                        foreach (var file in debugSubFiles.ToList())
+                        while (fileIndex < debugSubFiles.Count)
                         {
+                            var file = debugSubFiles[fileIndex];
                             var fileInfo = new FileInfo(file);
 
                             if (currentSize + fileInfo.Length > PartSize && currentSize > 0)
@@ -317,10 +317,8 @@ public class IssueReportUserControlModel : PropertyChangedBase
                             }
 
                             currentSize += fileInfo.Length;
-                            processedFiles.Add(file);
+                            fileIndex++;
                         }
-
-                        debugSubFiles.RemoveAll(f => processedFiles.Contains(f));
                     }
 
                     partNumber++;
@@ -344,46 +342,6 @@ public class IssueReportUserControlModel : PropertyChangedBase
         finally
         {
             IsGeneratingSupportPayload = false;
-        }
-    }
-
-    private static void RedactUpdateCredentials(string configDir)
-    {
-        if (!Directory.Exists(configDir))
-        {
-            return;
-        }
-
-        foreach (string file in Directory.EnumerateFiles(configDir, "gui.new.json*", SearchOption.AllDirectories))
-        {
-            JObject config;
-            try
-            {
-                config = JObject.Parse(File.ReadAllText(file));
-            }
-            catch (JsonException ex)
-            {
-                // 损坏的配置无法可靠移除凭据，不将其收入反馈包；仅删除临时副本。
-                File.Delete(file);
-                _logger.Warning(ex, "Excluded unreadable configuration from support payload: {File}", Path.GetFileName(file));
-                continue;
-            }
-
-            var credentials = config.Descendants().OfType<JProperty>()
-                .Where(property => property.Name.Equals("GitHubToken", StringComparison.OrdinalIgnoreCase) ||
-                    property.Name.Equals("MirrorChyanCdk", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            if (credentials.Count == 0)
-            {
-                continue;
-            }
-
-            foreach (var credential in credentials)
-            {
-                credential.Remove();
-            }
-
-            File.WriteAllText(file, config.ToString());
         }
     }
 

@@ -54,85 +54,86 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <!--  齿轮整行铺底：点击空白处也能打开任务设置；悬浮操作按钮在其上层。不用 hc:ButtonGroup 包装（其 ItemsControl 容器把子项封成 DataItem，UIA 拿不到 RadioButton 原生 pattern），单裸 RadioButton 加 GroupName 即够  -->
-                                <RadioButton
-                                    Grid.ColumnSpan="2"
-                                    Margin="0,0,4,0"
-                                    Padding="0"
-                                    HorizontalContentAlignment="Right"
-                                    hc:VisualElement.HighlightBackground="Transparent"
-                                    hc:VisualElement.HighlightForeground="{DynamicResource PrimaryBrush}"
-                                    AutomationProperties.Name="{DynamicResource TaskQueue.TaskSettings}"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    GroupName="SandboxTaskSettings"
-                                    IsChecked="{Binding EnableSetting}"
-                                    Style="{DynamicResource RadioGroupItemSingle}">
-                                    <Grid
-                                        Width="16"
-                                        Height="16"
-                                        HorizontalAlignment="Right">
-                                        <Path
-                                            Data="{StaticResource ConfigGeometry}"
-                                            Stretch="Uniform"
-                                            Visibility="{c:Binding !EnableSetting}">
-                                            <Path.Style>
-                                                <Style TargetType="Path">
-                                                    <Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
-                                                            <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Path.Style>
-                                        </Path>
-                                        <Path
-                                            Data="{StaticResource ConfigGeometry2}"
-                                            Fill="{DynamicResource PrimaryBrush}"
-                                            Stretch="Uniform"
-                                            Visibility="{c:Binding EnableSetting}" />
-                                    </Grid>
-                                    <RadioButton.ToolTip>
-                                        <ToolTip>
-                                            <StackPanel>
-                                                <TextBlock FontWeight="SemiBold" Text="{DynamicResource TaskQueue.LeftClick}" />
-                                                <TextBlock Text="{DynamicResource TaskQueue.TaskSettings}" />
-                                                <TextBlock FontWeight="SemiBold" Text="{DynamicResource TaskQueue.RightClick}" />
-                                                <TextBlock>
-                                                    <Run Text="{DynamicResource TaskQueue.MoveUp}" /><Run Text="/" /><Run Text="{DynamicResource TaskQueue.MoveDown}" /><Run Text="/" /><Run Text="{DynamicResource Common.Copy}" /><Run Text="/" /><Run Text="{DynamicResource TaskQueue.Rename}" /><Run Text="/" /><Run Text="{DynamicResource Common.Delete}" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                        </ToolTip>
-                                    </RadioButton.ToolTip>
-                                    <RadioButton.ContextMenu>
-                                        <ContextMenu Width="150">
-                                            <MenuItem
-                                                Command="{s:Action MoveTaskUp}"
-                                                CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                Header="{DynamicResource TaskQueue.MoveUp}"
-                                                IsEnabled="{Binding PlacementTarget.DataContext.CanMoveUp, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem
-                                                Command="{s:Action MoveTaskDown}"
-                                                CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                Header="{DynamicResource TaskQueue.MoveDown}"
-                                                IsEnabled="{Binding PlacementTarget.DataContext.CanMoveDown, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem
-                                                Command="{s:Action CopyTask}"
-                                                CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                Header="{DynamicResource Common.Copy}"
-                                                IsEnabled="{Binding PlacementTarget.DataContext.CanCopy, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem
-                                                Command="{s:Action RenameTask}"
-                                                CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                Header="{DynamicResource TaskQueue.Rename}" />
-                                            <MenuItem
-                                                Command="{s:Action RemoveTask}"
-                                                CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                Header="{DynamicResource Common.Delete}" />
-                                        </ContextMenu>
-                                    </RadioButton.ContextMenu>
-                                </RadioButton>
+                                <!--  齿轮整行铺底：点击空白处也能打开任务设置，悬浮操作按钮在其上层；套 hc:ButtonGroup 隔离 RadioGroupItemBaseStyle 选中时提升的 Panel.ZIndex，避免遮挡同级 CheckBox 与悬浮按钮  -->
+                                <hc:ButtonGroup Grid.ColumnSpan="2">
+                                    <RadioButton
+                                        Margin="0,0,4,0"
+                                        Padding="0"
+                                        HorizontalContentAlignment="Right"
+                                        hc:VisualElement.HighlightBackground="Transparent"
+                                        hc:VisualElement.HighlightForeground="{DynamicResource PrimaryBrush}"
+                                        AutomationProperties.Name="{DynamicResource TaskQueue.TaskSettings}"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        GroupName="SandboxTaskSettings"
+                                        IsChecked="{Binding EnableSetting}"
+                                        Style="{DynamicResource RadioGroupItemSingle}">
+                                        <Grid
+                                            Width="16"
+                                            Height="16"
+                                            HorizontalAlignment="Right">
+                                            <Path
+                                                Data="{StaticResource ConfigGeometry}"
+                                                Stretch="Uniform"
+                                                Visibility="{c:Binding !EnableSetting}">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                                                                <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
+                                            <Path
+                                                Data="{StaticResource ConfigGeometry2}"
+                                                Fill="{DynamicResource PrimaryBrush}"
+                                                Stretch="Uniform"
+                                                Visibility="{c:Binding EnableSetting}" />
+                                        </Grid>
+                                        <RadioButton.ToolTip>
+                                            <ToolTip>
+                                                <StackPanel>
+                                                    <TextBlock FontWeight="SemiBold" Text="{DynamicResource TaskQueue.LeftClick}" />
+                                                    <TextBlock Text="{DynamicResource TaskQueue.TaskSettings}" />
+                                                    <TextBlock FontWeight="SemiBold" Text="{DynamicResource TaskQueue.RightClick}" />
+                                                    <TextBlock>
+                                                        <Run Text="{DynamicResource TaskQueue.MoveUp}" /><Run Text="/" /><Run Text="{DynamicResource TaskQueue.MoveDown}" /><Run Text="/" /><Run Text="{DynamicResource Common.Copy}" /><Run Text="/" /><Run Text="{DynamicResource TaskQueue.Rename}" /><Run Text="/" /><Run Text="{DynamicResource Common.Delete}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </ToolTip>
+                                        </RadioButton.ToolTip>
+                                        <RadioButton.ContextMenu>
+                                            <ContextMenu Width="150">
+                                                <MenuItem
+                                                    Command="{s:Action MoveTaskUp}"
+                                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                    Header="{DynamicResource TaskQueue.MoveUp}"
+                                                    IsEnabled="{Binding PlacementTarget.DataContext.CanMoveUp, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                <MenuItem
+                                                    Command="{s:Action MoveTaskDown}"
+                                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                    Header="{DynamicResource TaskQueue.MoveDown}"
+                                                    IsEnabled="{Binding PlacementTarget.DataContext.CanMoveDown, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                <MenuItem
+                                                    Command="{s:Action CopyTask}"
+                                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                    Header="{DynamicResource Common.Copy}"
+                                                    IsEnabled="{Binding PlacementTarget.DataContext.CanCopy, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                <MenuItem
+                                                    Command="{s:Action RenameTask}"
+                                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                    Header="{DynamicResource TaskQueue.Rename}" />
+                                                <MenuItem
+                                                    Command="{s:Action RemoveTask}"
+                                                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                    Header="{DynamicResource Common.Delete}" />
+                                            </ContextMenu>
+                                        </RadioButton.ContextMenu>
+                                    </RadioButton>
+                                </hc:ButtonGroup>
 
                                 <CheckBox
                                     Grid.Column="0"
