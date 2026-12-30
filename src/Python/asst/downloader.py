@@ -126,6 +126,10 @@ class Downloader:
         # 验证下载文件
         if os.path.getsize(file_path) != total_size:
             print("文件大小不一致，下载可能出错。")
+            try:
+                os.remove(file_path)
+            except OSError:
+                pass
             return
 
         return True
