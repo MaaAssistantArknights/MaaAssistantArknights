@@ -480,7 +480,7 @@ Shift mode. Editing in run-time is not supported.
 @required  
 Facilities for shifting. Editing in run-time is not supported.
 <br>
-When `mode = 0`, this array acts as an enabled set; the order and duplicates do not affect scheduling (the shift order is planned automatically by the algorithm). When `mode = 10000` / `20000`, facilities are processed in array order.
+When `mode = 0`, this array acts as an enabled set; the order and duplicates do not affect scheduling (the shift order is planned automatically by the algorithm). When `mode = 10000` / `20000`, facilities are processed in array order. See `drones` for the ordering exception in `Auto`.
 <br>
 Facility name: `Mfg` | `Trade` | `Power` | `Control` | `Reception` | `Office` | `Recycle` | `Dorm` | `Processing` | `Training` | `AssistantChange`  
 :::  
@@ -490,7 +490,13 @@ Facility name: `Mfg` | `Trade` | `Power` | `Control` | `Reception` | `Office` | 
 @optional  
 Usage of drones. This field is ignored when `mode = 10000`.
 <br>
-Options: `_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
+Options: `_NotUse` | `Auto` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`
+<br>
+`Auto` speeds up LMD orders first, then uses any remaining drones for Pure Gold.
+<br>
+If `facility` lists only one of `Trade` and `Mfg`, only that facility receives drones. If neither is listed, no drones are used. In Normal Mode, listing only `Trade` still triggers a factory inspection for operator scoring. While the task is running, you cannot switch to or from `Auto` or change `mode` while using `Auto`.
+<br>
+When both facilities are enabled, `mode = 0` and `mode = 20000` process `Mfg` before `Trade`. In `mode = 20000`, only the first occurrence of each is used and their positions are swapped if needed. MAA uses no drones on the first visit to `Mfg`. After `Trade`, MAA revisits the Factories previously identified as producing Pure Gold in order. It checks the product again before using drones. If it cannot confirm Pure Gold production or the speedup fails, it tries the next Factory. It stops after the first successful speedup.  
 :::  
 ::: field threshold  
 @type number  

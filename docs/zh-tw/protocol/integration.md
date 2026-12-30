@@ -481,7 +481,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 @required  
 要換班的設施。不支援在執行中更改設定。
 <br>
-`mode = 0` 時該陣列為啟用集合，順序與重複項不參與調度（換班順序由演算法統一安排）；`mode = 10000` / `20000` 時按陣列順序執行。
+`mode = 0` 時該陣列為啟用集合，順序與重複項不參與調度（換班順序由演算法統一安排）；`mode = 10000` / `20000` 時按陣列順序執行。智慧分配時兩站的執行順序請參閱 `drones`。
 <br>
 設施名稱：`Mfg` | `Trade` | `Power` | `Control` | `Reception` | `Office` | `Recycle` | `Dorm` | `Processing` | `Training` | `AssistantChange`  
 :::  
@@ -491,7 +491,13 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 @optional  
 無人機用途。當 `mode = 10000` 時，此欄位無效。
 <br>
-選項：`_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
+選項：`_NotUse` | `Auto` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`
+<br>
+`Auto` 優先加速龍門幣訂單，再用剩餘無人機加速赤金生產。
+<br>
+`facility` 中只列出一站時僅加速該站，兩站皆未列出時不使用無人機。一般模式下僅列出 `Trade` 時，仍會巡查製造站以供評分。執行中無法切入或切出 `Auto`，也無法在 `Auto` 下切換模式。
+<br>
+同時啟用兩站時，`mode = 0` 和 `mode = 20000` 都會先處理 `Mfg`，再處理 `Trade`。`mode = 20000` 只採用兩站各自首次出現的位置，必要時交換位置。首次處理 `Mfg` 時不使用無人機。處理完 `Trade` 後，依序回訪已辨識的赤金生產線，確認產物後嘗試加速。若無法確認產物或加速失敗，則嘗試下一間，成功後停止。  
 :::  
 ::: field threshold  
 @type number  

@@ -18,17 +18,19 @@ using Stylet;
 
 namespace MaaWpfGui.ViewModels;
 
-public class InfrastRoomItemViewModel(InfrastRoomType roomType, bool isEnabled) : PropertyChangedBase
+public class InfrastRoomItemViewModel(InfrastRoomType roomType, bool isEnabled, bool isRequired) : PropertyChangedBase
 {
     public InfrastRoomType RoomType { get; init; } = roomType;
 
     public string Name => LocalizationHelper.GetString(RoomType.LocalizationKey());
 
-    private bool _isEnabled = isEnabled;
+    public bool CanToggle { get; } = !isRequired;
+
+    private bool _isEnabled = isEnabled || isRequired;
 
     public bool IsEnabled
     {
         get => _isEnabled;
-        set => SetAndNotify(ref _isEnabled, value);
+        set => SetAndNotify(ref _isEnabled, value || !CanToggle);
     }
 }
