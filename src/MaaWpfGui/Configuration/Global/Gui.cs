@@ -72,6 +72,8 @@ public class Gui : NotifyPropertyChangedWithValue, IJsonOnDeserialized
 
     public bool UseCardLog { get; set; } = true;
 
+    public bool CompactDropLog { get; set; }
+
     public int MaxNumberOfLogThumbnails { get; set; } = 100;
 
     public string SoberLanguage { get; set; } = LocalizationHelper.DefaultLanguage;

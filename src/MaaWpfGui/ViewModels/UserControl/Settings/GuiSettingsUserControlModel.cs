@@ -287,6 +287,14 @@ public class GuiSettingsUserControlModel : PropertyChangedBase
         }
     } = ConfigFactory.Root.Gui.UseCardLog;
 
+    public bool CompactDropLog
+    {
+        get; set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.Root.Gui.CompactDropLog = value;
+        }
+    } = ConfigFactory.Root.Gui.CompactDropLog;
+
     public int MaxNumberOfLogThumbnails
     {
         get; set {

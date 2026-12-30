@@ -412,6 +412,7 @@
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">不支持的关卡，请检查关卡名或前往 ｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ 尝试更新资源版本！</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">不支持的关卡 {0}，如果是新活动的关卡，请等待地图资源更新后再使用自动战斗</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">追加自定{key=Game.Operator}名称无效: {0}，请检查拼写</system:String>
+    <system:String x:Key="Asst.Drop.CompactSummary">{0}种（悬停查看明细）</system:String>
     <system:String x:Key="Asst.Drop.CurTimes">当前次数</system:String>
     <system:String x:Key="Asst.Drop.Furniture">家具</system:String>
     <system:String x:Key="Asst.Drop.GiveUpUploadingPenguins">放弃上传企鹅物流</system:String>
@@ -1441,6 +1442,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Infrast.UsePinusSylvestris.Tip" xml:space="preserve">必要干员：焰尾(精二)、薇薇安娜(精二)、野鬃(精二)/灰毫(精二)/远牙(精二)至少一个&#10;参与计算干员：砾</system:String>
     <system:String x:Key="Infrast.UseWorldlyPlight">使用人间烟火跨设施组合</system:String>
     <system:String x:Key="Infrast.UseWorldlyPlight.Tip" xml:space="preserve">必要干员：桑葚(精二)、乌有(精二)&#10;参与计算干员：重岳、令、夕</system:String>
+    <system:String x:Key="Logging.CompactDropLog">精简掉落统计</system:String>
     <system:String x:Key="Logging.LogItemDateFormatString">日期格式字符串</system:String>
     <system:String x:Key="Logging.MaxNumberOfLogThumbnails">日志缩略图最大数量</system:String>
     <system:String x:Key="Logging.Overlay.Tip" xml:space="preserve">左键：开/关日志悬浮窗

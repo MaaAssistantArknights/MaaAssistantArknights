@@ -1609,6 +1609,7 @@ public class TaskQueueViewModel : Screen
     /// <param name="useCardImageAsToolTip">Whether to use the current card's image as toolTip.</param>
     /// <param name="splitMode">Whether to split cards before/after this log.</param>
     /// <param name="notifyActivity">Whether this log should notify activity (and reset idle timer).</param>
+    /// <param name="displayContent">Optional shorter text for the UI. Notifications and file logs keep the full content.</param>
     public void AddLog(string? content,
         string color = UiLogColor.Trace,
         string weight = "Regular",
@@ -1617,7 +1618,8 @@ public class TaskQueueViewModel : Screen
         bool fetchLatestImage = false,
         bool useCardImageAsToolTip = false,
         LogCardSplitMode splitMode = LogCardSplitMode.None,
-        bool notifyActivity = true)
+        bool notifyActivity = true,
+        string? displayContent = null)
     {
         if (notifyActivity)
         {
@@ -1625,7 +1627,7 @@ public class TaskQueueViewModel : Screen
         }
 
         Instances.NotificationService.PublishLog(NotificationSource.TaskQueue, content,
-            () => DisplayLog(content, color, weight, toolTip, updateCardImage, fetchLatestImage, useCardImageAsToolTip, splitMode), color);
+            () => DisplayLog(content, color, weight, toolTip, updateCardImage, fetchLatestImage, useCardImageAsToolTip, splitMode, displayContent), color);
     }
 
     // Presentation only: mirrors and notification callbacks do not publish another event.
@@ -1636,7 +1638,8 @@ public class TaskQueueViewModel : Screen
         bool updateCardImage = false,
         bool fetchLatestImage = false,
         bool useCardImageAsToolTip = false,
-        LogCardSplitMode splitMode = LogCardSplitMode.None)
+        LogCardSplitMode splitMode = LogCardSplitMode.None,
+        string? displayContent = null)
     {
         bool isEmpty = string.IsNullOrEmpty(content);
         bool needsBeforeSplit = splitMode == LogCardSplitMode.Before || splitMode == LogCardSplitMode.Both;
@@ -1675,7 +1678,7 @@ public class TaskQueueViewModel : Screen
             {
                 if (!isEmpty)
                 {
-                    TryMergeIntoLastCard(content!, color, weight, toolTip);
+                    TryMergeIntoLastCard(displayContent ?? content!, color, weight, toolTip);
                 }
 
                 if (updateCardImage)
