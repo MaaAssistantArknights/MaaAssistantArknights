@@ -384,7 +384,12 @@ public static class ResourceUpdater
         _isReloading = true;
         try
         {
-            await Instances.AsstProxy.LoadResourceWhenIdleAsync();
+            if (!await Instances.AsstProxy.LoadResourceWhenIdleAsync())
+            {
+                ToastNotification.ShowDirect(LocalizationHelper.GetString("VersionUpdate.GameResource.Failed"));
+                return;
+            }
+
             DataHelper.Reload();
             SettingsViewModel.VersionUpdateSettings.ResourceInfoUpdate();
             ToastNotification.ShowDirect(LocalizationHelper.GetString("VersionUpdate.GameResource.Updated"));
