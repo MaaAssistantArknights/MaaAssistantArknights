@@ -96,6 +96,8 @@ func taskModify(c *gin.Context) {
 }
 
 func start(c *gin.Context) {
+	taskMu.Lock()
+	defer taskMu.Unlock()
 	res := MAA.AsstStart()
 	c.JSON(http.StatusOK, api.Data(api.H{
 		"status": res,
