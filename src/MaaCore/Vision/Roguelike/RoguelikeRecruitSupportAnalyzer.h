@@ -26,11 +26,13 @@ public:
 
     const auto& get_result_refresh() { return m_refresh_result; }
 
+    [[nodiscard]] battle::roguelike::SupportPageState detect_page() const;
 
 private:
     std::optional<std::string> match_required_name(const std::string& name) const;
     bool match_choose_support_btn(Rect* out_rect = nullptr) const;
     std::optional<battle::roguelike::RefreshSupportInfo> analyze_refresh_btn() const;
+    bool match_own_recruit_list() const;
 
     battle::roguelike::SupportAnalyzeMode m_mode = battle::roguelike::SupportAnalyzeMode::ChooseSupportBtn;
     Rect m_choose_support_result;

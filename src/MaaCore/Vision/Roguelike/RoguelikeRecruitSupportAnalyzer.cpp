@@ -7,6 +7,7 @@
 #include "Config/TaskData.h"
 #include "Utils/Logger.hpp"
 #include "Vision/OCRer.h"
+#include "Vision/Roguelike/RoguelikeRecruitImageAnalyzer.h"
 #include "Vision/SupportUnitAnalyzer.h"
 
 bool asst::RoguelikeRecruitSupportAnalyzer::analyze()
@@ -84,6 +85,31 @@ bool asst::RoguelikeRecruitSupportAnalyzer::analyze()
     return false;
 }
 
+asst::battle::roguelike::SupportPageState asst::RoguelikeRecruitSupportAnalyzer::detect_page() const
+{
+    LogTraceFunction;
+
+    if (match_choose_support_btn() || match_own_recruit_list()) {
+        LogDebug << __FUNCTION__ << "OwnRecruit";
+        return battle::roguelike::SupportPageState::OwnRecruit;
+    }
+
+    // 助战页面已加载不代表存在可招募干员。
+    // 肉鸽希望不足时整页可能灰化，此时正常 Flag 可能全部失配。
+    // 后续调整页面判定时，别又把这两件事绑在一起。
+    if (SupportUnitAnalyzer::match_flags(m_image).has_value()) {
+        LogDebug << __FUNCTION__ << "SupportWithCards";
+        return battle::roguelike::SupportPageState::SupportWithCards;
+    }
+    if (analyze_refresh_btn()) {
+        LogDebug << __FUNCTION__ << "SupportLoadedNoFlags";
+        return battle::roguelike::SupportPageState::SupportLoadedNoFlags;
+    }
+
+    LogDebug << __FUNCTION__ << "Unknown";
+    return battle::roguelike::SupportPageState::Unknown;
+}
+
 bool asst::RoguelikeRecruitSupportAnalyzer::match_choose_support_btn(Rect* out_rect) const
 {
     OCRer analyzer(m_image);
@@ -126,6 +152,12 @@ std::optional<asst::battle::roguelike::RefreshSupportInfo>
         }
     }
     return std::nullopt;
+}
+
+bool asst::RoguelikeRecruitSupportAnalyzer::match_own_recruit_list() const
+{
+    RoguelikeRecruitImageAnalyzer recruit(m_image);
+    return recruit.analyze();
 }
 
 std::optional<std::string> asst::RoguelikeRecruitSupportAnalyzer::match_required_name(const std::string& ocr_text) const

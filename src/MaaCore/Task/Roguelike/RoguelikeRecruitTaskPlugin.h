@@ -32,8 +32,17 @@ protected:
     void slowly_swipe(bool to_left, int swipe_dist = 500);
 
 private:
-    // 尝试招募指定助战干员
-    bool recruit_support_char(const std::string& name, const int max_refresh);
+    enum class SupportRecruitResult
+    {
+        Recruited,     // 已确认招募助战
+        FallbackToOwn, // 已回到普通招募页，可继续自有干员
+        PageLost,      // 未确认回到普通招募，禁止继续招募流程
+    };
+
+    SupportRecruitResult recruit_support_char(const std::string& name, int max_refresh);
+    bool wait_support_panel_ready();
+    bool wait_support_refresh_ready();
+    bool leave_support_panel();
     // 招募指定的自有干员
     bool recruit_own_char(const std::string& name);
     // 直接招募第一个干员
