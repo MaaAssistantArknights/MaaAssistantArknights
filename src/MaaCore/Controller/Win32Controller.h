@@ -67,6 +67,7 @@ public: // ControllerAPI 接口
     virtual bool inject_input_event(const InputEvent& event) override;
 
     virtual bool press_esc() override;
+    virtual bool close_overlay_popup() override;
     virtual void set_main_screen_recognition(bool on) override;
     virtual ControlFeat::Feat support_features() const noexcept override;
 
