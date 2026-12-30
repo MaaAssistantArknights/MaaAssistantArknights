@@ -2234,7 +2234,6 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="TaskQueue.Fight.PerformBattles">指定次数</system:String>
     <system:String x:Key="TaskQueue.Fight.PermanentStageBlocksStages">当前选中的关卡 ｢{0}｣ 为常驻关卡或当前/上次，其后的关卡不会被选中执行</system:String>
     <system:String x:Key="TaskQueue.Fight.Quantity">刷取数量</system:String>
-    <system:String x:Key="TaskQueue.Fight.RemainingSanityStage">剩余理智</system:String>
     <system:String x:Key="TaskQueue.Fight.Series">代理倍率</system:String>
     <system:String x:Key="TaskQueue.Fight.Series.Tip" xml:space="preserve">• AUTO:
 自动识别关卡最大代理倍率, 保持最大代理倍率且使用理智药后理智不溢出

@@ -1842,8 +1842,6 @@ public class ToolboxViewModel : Screen
 
     private void LoadOperBoxDetails()
     {
-        // TODO: 删除老数据节省 gui.json 的大小，后续版本可以删除
-        // var json = ConfigurationHelper.GetValue(ConfigurationKeys.OperBoxData, string.Empty);
         var json = JsonDataHelper.Get(JsonDataKey.OperBoxData, string.Empty);
         if (string.IsNullOrWhiteSpace(json))
         {
@@ -2623,7 +2621,7 @@ public class ToolboxViewModel : Screen
     // 請勿更改
     // このコードを変更しないでください
     // 변경하지 마십시오
-    private bool _gachaShowDisclaimer = true; // !ConfigurationHelper.GetValue(ConfigurationKeys.ShowDisclaimerNoMore, false);
+    private bool _gachaShowDisclaimer = true;
 
     public bool GachaShowDisclaimer
     {

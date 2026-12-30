@@ -2235,7 +2235,6 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
     <system:String x:Key="TaskQueue.Fight.PerformBattles">횟수 제한</system:String>
     <system:String x:Key="TaskQueue.Fight.PermanentStageBlocksStages">선택된 스테이지 ｢{0}｣ 는 상설 스테이지 또는 현재/마지막이므로 이후 스테이지는 선택되지 않습니다</system:String>
     <system:String x:Key="TaskQueue.Fight.Quantity">드롭 수</system:String>
-    <system:String x:Key="TaskQueue.Fight.RemainingSanityStage">남은 이성</system:String>
     <system:String x:Key="TaskQueue.Fight.Series">연속 전투</system:String>
     <system:String x:Key="TaskQueue.Fight.Series.Tip" xml:space="preserve">• AUTO:
 스테이지의 가능한 최대 대리 지휘 횟수의 배수를 감지하고, 자동으로 최대 대리 지휘 횟수를 유지하며, 이성 회복제 사용 후 이성이 남지 않도록 합니다.

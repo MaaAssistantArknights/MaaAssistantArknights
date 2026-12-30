@@ -2236,7 +2236,6 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Fight.PerformBattles">周回数指定</system:String>
     <system:String x:Key="TaskQueue.Fight.PermanentStageBlocksStages">選択されたステージ ｢{0}｣ は常設ステージまたは現在/最後のため、後続のステージは選択されません</system:String>
     <system:String x:Key="TaskQueue.Fight.Quantity">ドロップ数</system:String>
-    <system:String x:Key="TaskQueue.Fight.RemainingSanityStage">余剰理性の消費</system:String>
     <system:String x:Key="TaskQueue.Fight.Series">連戦回数</system:String>
     <system:String x:Key="TaskQueue.Fight.Series.Tip" xml:space="preserve">• 自動:
 レベルの最大代理乗数を自動で判別し、最大代理乗数を維持し、正気ポーション使用後に正気度オーバーフローが発生しないようにします。

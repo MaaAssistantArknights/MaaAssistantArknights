@@ -38,7 +38,7 @@ internal class ResourceStageMigrationConverter : JsonConverter<Root>
     /// </summary>
     /// <param name="stage">原始关卡代号。</param>
     /// <returns>迁移后的关卡代号。</returns>
-    internal static string MigrateLegacyResourceStage(string stage)
+    private static string MigrateLegacyResourceStage(string stage)
     {
         return !string.IsNullOrEmpty(stage) && LegacyResourceStageMap.TryGetValue(stage, out var migrated)
             ? migrated
