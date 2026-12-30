@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <ranges>
 
+#include "Config/GeneralConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "Task/OperProgress/OperProgressFormation.h"
@@ -413,8 +414,47 @@ bool asst::InfrastTrainingTask::change_trainee()
 bool asst::InfrastTrainingTask::wait_for_mastery_page()
 {
     LogTraceFunction;
-    // OCR 识别 ｢协助者｣ 文字即视为当前在专精页，作为切 tab、关面板等固定坐标点击后的统一实测依据
-    return ProcessTask(*this, { "InfrastTrainingMasteryPage" }).set_retry_times(10).run();
+
+    // UI 等待与二次确认由资源任务链负责，保底最小间隔避免高速空转耗尽重试
+    constexpr int MinMasteryRetryIntervalMs = 200;
+    ProcessTask wait_task(*this, { "InfrastTrainingWaitMasteryPage" });
+    const bool ok = wait_task.set_task_delay((std::max)(Config.get_options().task_delay, MinMasteryRetryIntervalMs))
+                        .set_retry_times(10)
+                        .run();
+    if (!ok || need_exit()) {
+        return false;
+    }
+    if (wait_task.get_last_task_name() != "InfrastTrainingMasteryPage") {
+        LogWarn << __FUNCTION__ << "mastery page not confirmed, ended at:" << wait_task.get_last_task_name();
+        return false;
+    }
+    return true;
+}
+
+bool asst::InfrastTrainingTask::open_assistant_panel()
+{
+    LogTraceFunction;
+
+    // 点击协助者槽位与加载遮罩等待/重试由资源任务链（next / onErrorNext）负责；
+    // 面板未打开时不调用 click_return_button()，避免在专精页误触返回离开训练室
+    constexpr int MinPanelRetryIntervalMs = 500;
+    ProcessTask open_task(*this, { "InfrastTrainingOpenAssistant" });
+    const bool ok = open_task.set_task_delay((std::max)(Config.get_options().task_delay, MinPanelRetryIntervalMs))
+                        .set_retry_times(3)
+                        .run();
+    if (!ok || need_exit()) {
+        return false;
+    }
+
+    const auto& last_task = open_task.get_last_task_name();
+    const bool panel_ready =
+        last_task == "InfrastTrainingAssistantPanelFilterSelected" ||
+        last_task == "InfrastTrainingAssistantPanelFilter" || last_task == "InfrastTrainingAssistantPanelSkillTab" ||
+        last_task == "InfrastTrainingAssistantPanelWorkTab" || last_task == "InfrastTrainingAssistantPanelClearBtn";
+    if (!panel_ready) {
+        LogWarn << __FUNCTION__ << "failed to open assistant selection panel, ended at:" << last_task;
+    }
+    return panel_ready;
 }
 
 bool asst::InfrastTrainingTask::select_assistant()
@@ -425,7 +465,7 @@ bool asst::InfrastTrainingTask::select_assistant()
         return true;
     }
 
-    if (!ProcessTask(*this, { "OperProgress@MasterySelectTrainer" }).run()) {
+    if (!open_assistant_panel()) {
         return false;
     }
 
