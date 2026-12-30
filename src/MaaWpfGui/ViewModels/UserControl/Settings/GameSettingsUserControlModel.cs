@@ -14,6 +14,8 @@
 #nullable enable
 using System;
 using System.Diagnostics;
+using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using MaaWpfGui.Configuration.Factory;
@@ -208,45 +210,41 @@ public class GameSettingsUserControlModel : PropertyChangedBase
             return;
         }
 
-        Func<bool> func = str switch {
-            StartWithScriptKey => () => ExecuteScript(StartsWithScript),
-            EndWithScriptKey => () => ExecuteScript(EndsWithScript),
-            _ => () => false,
-        };
+        var scriptPath = str == StartWithScriptKey ? StartsWithScript : EndsWithScript;
+        if (showLog)
+        {
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.StartTask") + LocalizationHelper.GetString(str));
+        }
 
+        var (exitCode, error) = ExecuteScript(scriptPath, showLog);
         if (!showLog)
         {
-            if (!func())
-            {
-                _logger.Warning("Failed to execute the script.");
-            }
-
             return;
         }
 
-        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.StartTask") + LocalizationHelper.GetString(str));
-        if (func())
+        var name = LocalizationHelper.GetString(str);
+        if (exitCode == 0)
         {
-            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.CompleteTask") + LocalizationHelper.GetString(str));
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.CompleteTask") + name);
+            return;
         }
-        else
+
+        if (exitCode.HasValue)
         {
-            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.TaskError") + LocalizationHelper.GetString(str), UiLogColor.Warning);
+            name = LocalizationHelper.GetStringFormat("Asst.TaskQueue.ScriptExitCode", name, exitCode.Value);
         }
+
+        // 脚本输出可能含敏感信息，只在本地悬浮提示中显示，不写入任务日志正文和通知。
+        var message = LocalizationHelper.GetString("Asst.TaskQueue.TaskError") + name;
+        Execute.OnUIThread(() => Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning,
+            toolTip: string.IsNullOrWhiteSpace(error) ? null : error.CreateTooltip()));
     }
 
-    private static bool ExecuteScript(string scriptPath)
+    private static (int? ExitCode, string? Error) ExecuteScript(string scriptPath, bool captureError)
     {
         try
         {
-            scriptPath = scriptPath.Trim();
-
-            if (string.IsNullOrWhiteSpace(scriptPath))
-            {
-                return false;
-            }
-
-            scriptPath = Regex.Replace(scriptPath, @"\p{C}", string.Empty);
+            scriptPath = Regex.Replace(scriptPath.Trim(), @"\p{C}", string.Empty);
 
             string fileName;
             string arguments;
@@ -276,23 +274,67 @@ public class GameSettingsUserControlModel : PropertyChangedBase
                 arguments = arguments.Replace("-minimized", string.Empty).Trim();
             }
 
-            var process = new Process {
+            using var process = new Process {
                 StartInfo = new ProcessStartInfo {
                     FileName = fileName,
                     Arguments = arguments,
                     WindowStyle = minimized ? ProcessWindowStyle.Minimized : ProcessWindowStyle.Normal,
                     CreateNoWindow = createNoWindow,
                     UseShellExecute = !createNoWindow,
+                    RedirectStandardError = createNoWindow && captureError,
                 },
             };
-            process.Start();
+            if (!process.Start())
+            {
+                _logger.Warning("Failed to start script");
+                return (null, null);
+            }
+
+            using var reader = process.StartInfo.RedirectStandardError ? process.StandardError : null;
+            var error = new StringBuilder();
+            var readError = reader is null ? null : ReadScriptErrorAsync(reader, error);
             process.WaitForExit();
-            return true;
+            var exitCode = process.ExitCode;
+            if (exitCode == 0)
+            {
+                return (exitCode, null);
+            }
+
+            _logger.Warning("Script exited with code {ExitCode}", exitCode);
+
+            // 子进程可能继承管道，超时后只显示已收到的内容。
+            readError?.Wait(TimeSpan.FromSeconds(1));
+            lock (error)
+            {
+                return (exitCode, error.ToString().Trim());
+            }
         }
         catch (Exception ex)
         {
-            _logger.Warning(ex, "Failed to execute script {ScriptPath}", scriptPath);
-            return false;
+            // 启动异常的消息可能包含命令行参数。
+            _logger.Warning("Failed to execute script: {ExceptionType} ({HResult})", ex.GetType().Name, ex.HResult);
+            return (null, ex.Message);
+        }
+    }
+
+    private static async Task ReadScriptErrorAsync(StreamReader reader, StringBuilder error)
+    {
+        try
+        {
+            var buffer = new char[1024];
+            int count;
+            while ((count = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
+            {
+                // 提示只保留开头的报错，读满后仍需排空管道，否则脚本可能阻塞。
+                lock (error)
+                {
+                    error.Append(buffer, 0, Math.Min(count, buffer.Length - error.Length));
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+        {
+            _logger.Debug(ex, "Script stderr pipe closed while reading");
         }
     }
 
