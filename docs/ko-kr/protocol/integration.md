@@ -509,7 +509,15 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 @type boolean  
 @default false  
 @optional  
-무역소 "오리지늄 조각" 자동 보충 여부  
+제조소 ｢오리지늄 조각｣ 자동 보충 여부  
+:::  
+::: field originium_shard_recipe  
+@type string  
+@default ""  
+@optional  
+제조소 ｢오리지늄 조각｣ 제조 레시피 (ASCII 대소문자 구분 없음). 생략하거나 빈 문자열이면 기본 동작을 유지합니다 (보충 시 기존 레시피를 변경하지 않으며, 커스텀 생산품 전환 시 기본으로 원암 큐브를 선택).
+<br>
+옵션: `""` | `"OrirockCube"` (원암 큐브) | `"Device"` (장치). `replenish`가 `true`일 때의 자동 보충과 커스텀 모드의 오리지늄 조각 전환에 적용됩니다.  
 :::  
 ::: field dorm_notstationed_enabled  
 @type boolean  

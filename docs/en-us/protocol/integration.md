@@ -506,7 +506,15 @@ This field is ignored when `mode = 20000`.
 @type boolean  
 @default false  
 @optional  
-Whether to replenish Originium Shard in trading post.  
+Whether to replenish Originium Shard in the Factory.  
+:::  
+::: field originium_shard_recipe  
+@type string  
+@default ""  
+@optional  
+Factory recipe for Originium Shard (ASCII case-insensitive). Omitting this field or passing an empty string keeps the default behavior (existing recipes are left untouched during replenishment, and custom product switching defaults to Orirock Cube).
+<br>
+Options: `""` | `"OrirockCube"` | `"Device"`. Applies to replenishment when `replenish` is `true`, and to custom mode product switching to Originium Shard.  
 :::  
 ::: field dorm_notstationed_enabled  
 @type boolean  

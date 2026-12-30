@@ -80,6 +80,16 @@ void asst::InfrastProductionTask::set_product(std::string product_name) noexcept
     }
 }
 
+bool asst::InfrastProductionTask::is_switching_away_from_originium_shard() const
+{
+    if (!m_is_custom) {
+        return false;
+    }
+    const auto target = current_room_config().product;
+    return target == infrast::CustomRoomConfig::Product::BattleRecord ||
+           target == infrast::CustomRoomConfig::Product::PureGold;
+}
+
 bool asst::InfrastProductionTask::change_product()
 {
     auto has_confirm_product_change_button = [&]() {
@@ -186,10 +196,10 @@ bool asst::InfrastProductionTask::change_product()
         break;
     }
     case infrast::CustomRoomConfig::Product::OriginiumShard: {
-        if (!run_change_task(
-                "ChangeProductToOriginiumShard",
-                "VerifyProductChangedToOriginiumShard",
-                "OriginiumShard")) {
+        const std::string task_name = originium_shard_recipe() == infrast::OriginiumShardRecipe::Device
+                                          ? "ChangeProductToOriginiumShardDevice"
+                                          : "ChangeProductToOriginiumShard";
+        if (!run_change_task(task_name, "VerifyProductChangedToOriginiumShard", "OriginiumShard")) {
             return false;
         }
         m_product = "OriginStone";

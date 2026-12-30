@@ -5748,6 +5748,14 @@
         "roi": [890, 540, 120, 120],
         "next": ["ProductFinalConfirm", "Stop"]
     },
+    "ConfirmProductChangeWait": {
+        "Doc": "显式指定源石碎片配方补货时，确认按钮有弹出动画；已是同配方最多份数时不会弹出确认，等满次数后 Stop",
+        "algorithm": "JustReturn",
+        "postDelay": 500,
+        "maxTimes": 2,
+        "next": ["ConfirmProductChange", "ConfirmProductChangeWait"],
+        "exceededNext": ["Stop"]
+    },
     "ClickProductIncrease": {
         "action": "ClickSelf",
         "cache": true,
@@ -5759,6 +5767,12 @@
         "cache": true,
         "roi": [920, 170, 85, 60],
         "next": ["ConfirmProductChange"]
+    },
+    "ClickProductMaxReplenish": {
+        "baseTask": "ClickProductMax",
+        "template": "ClickProductMax.png",
+        "postDelay": 1000,
+        "next": ["ConfirmProductChange", "ConfirmProductChangeWait"]
     },
     "ChooseBattleRecord": {
         "action": "ClickSelf",
@@ -5812,6 +5826,42 @@
         "exceededNext": ["ClickProductMax"],
         "preDelay": 500,
         "Doc": "加前延时等动画结束再执行点击"
+    },
+    "ChooseOriginiumShardDevice": {
+        "baseTask": "ChooseOriginiumShard",
+        "template": "ChooseOriginiumShard.png",
+        "roi": [748, 90, 165, 165],
+        "Doc": "制造站源石碎片页签第二列（装置配方），与固源岩配方共用输出图标模板，按列 ROI 区分"
+    },
+    "ChooseOriginiumShardTabDevice": {
+        "baseTask": "ChooseOriginiumShardTab",
+        "template": "ChooseOriginiumShardTab.png",
+        "next": ["ChooseOriginiumShardDevice", "#self"],
+        "exceededNext": ["ChooseOriginiumShardDevice"]
+    },
+    "ChooseOriginiumShardReplenish": {
+        "baseTask": "ChooseOriginiumShard",
+        "template": "ChooseOriginiumShard.png",
+        "next": ["ClickProductMaxReplenish", "#self"],
+        "exceededNext": ["ClickProductMaxReplenish"]
+    },
+    "ChooseOriginiumShardDeviceReplenish": {
+        "baseTask": "ChooseOriginiumShardDevice",
+        "template": "ChooseOriginiumShard.png",
+        "next": ["ClickProductMaxReplenish", "#self"],
+        "exceededNext": ["ClickProductMaxReplenish"]
+    },
+    "ChooseOriginiumShardTabReplenish": {
+        "baseTask": "ChooseOriginiumShardTab",
+        "template": "ChooseOriginiumShardTab.png",
+        "next": ["ChooseOriginiumShardReplenish", "#self"],
+        "exceededNext": ["ChooseOriginiumShardReplenish"]
+    },
+    "ChooseOriginiumShardTabDeviceReplenish": {
+        "baseTask": "ChooseOriginiumShardTab",
+        "template": "ChooseOriginiumShardTab.png",
+        "next": ["ChooseOriginiumShardDeviceReplenish", "#self"],
+        "exceededNext": ["ChooseOriginiumShardDeviceReplenish"]
     },
     "ChooseChipTab": {
         "action": "ClickSelf",
@@ -5888,8 +5938,26 @@
         "roi": [1000, 117, 115, 60],
         "specificRect": [1075, 345, 102, 98],
         "maxTimes": 3,
-        "next": ["ChooseOriginiumShardTab", "#self"],
-        "exceededNext": ["ChooseOriginiumShardTab"]
+        "next": ["ChooseOriginiumShard", "ChooseOriginiumShardTab", "#self"],
+        "exceededNext": ["ChooseOriginiumShard", "ChooseOriginiumShardTab"]
+    },
+    "ChangeProductToOriginiumShardDevice": {
+        "baseTask": "ChangeProductToOriginiumShard",
+        "template": "ChooseProductList.png",
+        "next": ["ChooseOriginiumShardDevice", "ChooseOriginiumShardTabDevice", "#self"],
+        "exceededNext": ["ChooseOriginiumShardDevice", "ChooseOriginiumShardTabDevice"]
+    },
+    "ReplenishOriginiumShardOrirock": {
+        "baseTask": "ChangeProductToOriginiumShard",
+        "template": "ChooseProductList.png",
+        "next": ["ChooseOriginiumShardReplenish", "ChooseOriginiumShardTabReplenish", "#self"],
+        "exceededNext": ["ChooseOriginiumShardReplenish", "ChooseOriginiumShardTabReplenish"]
+    },
+    "ReplenishOriginiumShardDevice": {
+        "baseTask": "ChangeProductToOriginiumShard",
+        "template": "ChooseProductList.png",
+        "next": ["ChooseOriginiumShardDeviceReplenish", "ChooseOriginiumShardTabDeviceReplenish", "#self"],
+        "exceededNext": ["ChooseOriginiumShardDeviceReplenish", "ChooseOriginiumShardTabDeviceReplenish"]
     },
     "GachaOnce": {
         "algorithm": "JustReturn",

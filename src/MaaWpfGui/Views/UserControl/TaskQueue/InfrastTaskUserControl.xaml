@@ -244,6 +244,15 @@
             <CheckBox Margin="0,10" IsChecked="{Binding OriginiumShardAutoReplenishment}">
                 <controls:TextBlock Text="{DynamicResource Infrast.OriginiumShardAutoReplenishment}" TextWrapping="Wrap" />
             </CheckBox>
+            <ComboBox
+                Margin="0,5"
+                d:IsEnabled="True"
+                hc:InfoElement.Title="{DynamicResource Infrast.OriginiumShardRecipe}"
+                DisplayMemberPath="Display"
+                IsEnabled="{Binding IsOriginiumShardRecipeEnabled}"
+                ItemsSource="{Binding OriginiumShardRecipeList}"
+                SelectedValue="{Binding OriginiumShardRecipe}"
+                SelectedValuePath="Value" />
             <CheckBox Margin="0,10" IsChecked="{Binding ReceptionMessageBoardReceive}">
                 <controls:TextBlock Text="{DynamicResource Infrast.Reception.MessageBoardReceive}" TextWrapping="Wrap" />
             </CheckBox>

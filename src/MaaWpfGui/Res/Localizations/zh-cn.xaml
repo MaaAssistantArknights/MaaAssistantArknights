@@ -1411,6 +1411,10 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
 当当前班次中任意干员心情值为 0 时，会整队替换为下一班干员。
 若需自定义轮换班次，请使用 ｢{key=Infrast.Mode.Custom}｣。</system:String>
     <system:String x:Key="Infrast.OriginiumShardAutoReplenishment">源石碎片自动补货</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe">源石碎片配方</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.Default">默认（不指定）</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.Device">装置</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.OrirockCube">固源岩</system:String>
     <system:String x:Key="Infrast.Preset.153Time3">153 一天 3 换</system:String>
     <system:String x:Key="Infrast.Preset.153Time4">153 一天 4 换</system:String>
     <system:String x:Key="Infrast.Preset.243Time3">243 一天 3 换</system:String>

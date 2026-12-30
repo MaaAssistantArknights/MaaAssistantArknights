@@ -1414,6 +1414,10 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
 現在の班にいるオペレーターの中で、いずれかの士気が0になると、班全体が次の班に交代します。
 交代スケジュールをカスタマイズする場合は ｢{key=Infrast.Mode.Custom}｣ をご利用ください。</system:String>
     <system:String x:Key="Infrast.OriginiumShardAutoReplenishment">源石の欠片を自動で補充</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe">源石の欠片レシピ</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.Default">デフォルト（指定なし）</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.Device">初級装置</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.OrirockCube">初級源岩</system:String>
     <system:String x:Key="Infrast.Preset.153Time3">153 3周/日</system:String>
     <system:String x:Key="Infrast.Preset.153Time4">153 4周/日</system:String>
     <system:String x:Key="Infrast.Preset.243Time3">243 3周/日</system:String>
