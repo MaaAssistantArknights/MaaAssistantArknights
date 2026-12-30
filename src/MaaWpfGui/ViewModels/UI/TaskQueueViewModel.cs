@@ -2693,6 +2693,7 @@ public class TaskQueueViewModel : Screen
                 _logger.Error(ex, "Failed to serialize task {TaskType} ({TaskName})", item.TaskType, item.NameOrTaskType);
                 serializeFailed = true;
                 AddLog(LocalizationHelper.GetStringFormat("TaskQueue.TaskSerialize.Error", LocalizationHelper.GetString(item.TaskType.LocalizationKey()), item.NameOrTaskType) + "\n" + ex.Message, UiLogColor.Error);
+                SetTaskItemStatus(index, TaskItemStatus.Error);
             }
         }
 
