@@ -1,4 +1,4 @@
-## v6.24.0-beta.1
+## v6.24.0-beta.2
 
 ### Highlights
 
@@ -44,6 +44,60 @@ MAA completed migrating all settings to the new `gui.new.json` format in v6.15.0
 以下是详细内容：
 
 <details open>
+<summary><b>v6.24.0-beta.2 (2026-12-30)</b></summary>
+
+### 新增 | New
+
+* ｢理智作战｣ 中的 ｢龙门币｣ 与 ｢经验｣ 资源关提示新增仓库库存显示，｢经验｣ 关自动将各级作战记录按经验值折算汇总 @ABA2396
+* `Custom` 任务接口新增 `sequential` 参数，支持在同一任务链内按数组顺序依次执行 `task_names` 中的多个任务，并同步更新五语言集成协议文档 @ABA2396
+* PC 端非国服客户端加载资源时增加外服专属差异目录 `platform_diff/PC/global/<ClientType>/resource` 支持 ([#19825](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19825)) @status102
+
+### 改进 | Improved
+
+* 移除旧版配置 `gui.json` 读取与自动迁移逻辑（统一使用 `gui.new.json`），并修复 `--config` 启动参数检测旧配置文件路径的问题 ([#19747](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19747)) @status102 @ABA2396
+* ｢小工具 - 牛杂｣ 的黄票商店合并为单入口 ｢黄票商店｣，支持独立勾选兑换 ｢寻访凭证｣ 与 ｢模组数据块｣（同时勾选时按顺序依次兑换），并同步更新五语言文档 @ABA2396
+* 移除 ｢生成日志压缩包｣ 中冗余的更新凭据移除逻辑，配置损坏时仍保留配置文件供排查 ([#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @ABA2396
+* 优化 ｢生成日志压缩包｣ 分卷打包时的文件遍历方式 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 优化 Python 绑定截图接口，仅复制实际返回的图像字节 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+
+### 修复 | Fix
+
+* 修复 ｢小工具 - 牛币｣ 教程关中选中任务后无法切换勾选状态或点击悬浮操作按钮的问题 @ABA2396
+* 修复关闭 ｢自定义配置选择｣ 时仍提前触发切档判定，导致同时间段其他定时任务未启动的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 修复任务队列中移动任务跨过选中行或删除任务后，右侧设置页指向错位的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 修复 ｢牛牛监控｣ 连接失败后按钮与监控状态未恢复的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 修复异步截图等异步调用完成时将任务链运行状态置为未运行的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 修复资源更新重载失败时仍提示更新成功的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870), [#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @MistEO @ABA2396
+* 支持在 `debug` 目录不存在时正常生成反馈日志压缩包 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 修复任务序列化抛出异常时未将对应任务条目标记为出错的问题，并在清空任务队列前解除条目事件订阅 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 截图接口忽略空图像与不完整的 BGR 帧，下载及 `HEAD` 请求日志记录链接时省略查询参数 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870), [#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @MistEO @ABA2396
+* 修复肉鸽任务重新设参切换模式时未按新模式重置准备局标记的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 提高界园肉鸽 ｢指点迷津｣ 的模板匹配阈值至 0.9 @Constrat
+* 修复生息演算中 ｢丰饶灌木林｣ 识别为 ｢饶潜木｣ 的问题 ([#19836](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19836)) @Qingying828
+* 修复 `AsstSetConnectionExtras` 传入空指针或非空数组等非对象 Json 时的异常处理问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870), [#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @MistEO @ABA2396
+* 修复 MaaWineBridge 回调队列多线程、生命周期与初始化问题：同步工作线程启动、启动前初始化同步对象、持锁检查入队与出队停止状态、入队前持有调用方引用、补齐分配判空，并在创建失败时释放回调状态 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870), [#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @MistEO @ABA2396
+* 修复 Go 绑定与 HTTP 服务任务缓存、并发及销毁问题：停止任务后保留可写缓存、修改任务成功后更新缓存并只返回一次结果、通过读写锁串行化任务操作与销毁清理，以及销毁时清零句柄并拦截后续空句柄调用 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870), [#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @MistEO @ABA2396
+* 修复 Rust 绑定与 HTTP 服务问题：延长连接配置字符串生命周期至原生调用结束、内核拒绝创建任务时返回错误，以及修改任务成功后同步更新任务列表参数 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 修复 Python 更新器与下载器异常场景：获取包大小时跳过错误响应并跟随重定向、拒绝长度不符的分片与合并包并清理损坏目标文件，以及获取版本子进程失败时报错退出 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870), [#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @MistEO @ABA2396
+* YostarEN prioritize full class names for Reserve Operator OCR replacement rules ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* YostarEN remove stray `THRM-EX` replacement rule in character OCR hotfix ([#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @ABA2396
+* YostarEN point the resolution help link directly to the newbie guide ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* YostarKR update outdated character, summon, and device names in OCR replacement rules ([#19822](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19822)) @dss1222
+* YostarKR tolerate missing last character when recognizing Cannot in BlackFlow ([#19832](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19832)) @dss1222
+
+### 文档 | Docs
+
+* 五语言新手指南提醒手动收集启动日志时检查并遮盖敏感信息，避免直接公开整个 `config` 或 `cache` 目录 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 修正繁中、日、韩文档中多处失效的章节与教程链接 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870), [#19875](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19875)) @MistEO @ABA2396
+
+### 其他 | Other
+
+* 修复 `tools/ResourceUpdater` 外服资源生成顺序影响 `THRM-EX` 识别规则的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+* 修复 zsh 冒烟测试脚本循环下标导致漏等末项客户端结果的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
+
+</details>
+
+<details>
 <summary><b>v6.24.0-beta.1 (2026-12-28)</b></summary>
 
 ### 新增 | New
