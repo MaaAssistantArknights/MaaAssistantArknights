@@ -255,13 +255,16 @@ impl Maa {
             Ok(task_id)
         }
     }
-    pub fn set_task(&self, id: i32, params: &str) -> Result<(), Error> {
+    pub fn set_task(&mut self, id: i32, params: &str) -> Result<(), Error> {
         unsafe {
             let c_params = std::ffi::CString::new(params)?;
-            match AsstSetTaskParams(self.handle, id, c_params.as_ptr()) {
-                1 => Ok(()),
-                _ => Err(Error::Unknown),
+            if AsstSetTaskParams(self.handle, id, c_params.as_ptr()) != 1 {
+                return Err(Error::Unknown);
             }
+            if let Some(task) = self.tasks.get_mut(&id) {
+                task.params = params.to_string();
+            }
+            Ok(())
         }
     }
     pub fn get_uuid(&mut self) -> Result<String, Error> {

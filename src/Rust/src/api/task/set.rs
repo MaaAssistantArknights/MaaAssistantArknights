@@ -13,8 +13,8 @@ pub struct Req {
 
 }
 pub async fn set(req: web::Json<Req>, maa_manager:web::Data<Mutex<MaaManager>>) -> Result<impl Responder, Error> {
-    let manager = maa_manager.lock().map_err(|_|Error::Internal)?;
-    let maa = manager.get(req.id).ok_or(Error::InstanceNotFound)?;
+    let mut manager = maa_manager.lock().map_err(|_|Error::Internal)?;
+    let maa = manager.get_mut(req.id).ok_or(Error::InstanceNotFound)?;
     let params = match req.params {
         Value::Null => "{}".to_string(),
         Value::Object(_) => req.params.to_string(),
