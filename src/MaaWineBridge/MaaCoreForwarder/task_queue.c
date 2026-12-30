@@ -99,6 +99,7 @@ void task_queue_free(TaskQueue* queue)
     pthread_mutex_lock(&queue->mutex);
     queue->stop = 1;
     pthread_cond_broadcast(&queue->cond_not_empty);
+    pthread_cond_broadcast(&queue->cond_not_full);
     pthread_mutex_unlock(&queue->mutex);
 
     for (int i = 0; i < queue->worker_count; i++) {
@@ -116,13 +117,14 @@ void task_queue_free(TaskQueue* queue)
 
 Task* task_queue_push(TaskQueue* queue, TaskFunc function, void* arg)
 {
-    if (queue->stop) {
-        return NULL;
-    }
     pthread_mutex_lock(&queue->mutex);
     // TODO: add worker if queue is full
-    while ((queue->tail + 1) % MAX_TASKS == queue->head) {
+    while ((queue->tail + 1) % MAX_TASKS == queue->head && !queue->stop) {
         pthread_cond_wait(&queue->cond_not_full, &queue->mutex);
+    }
+    if (queue->stop) {
+        pthread_mutex_unlock(&queue->mutex);
+        return NULL;
     }
     Task* task = task_new(function, arg);
 
