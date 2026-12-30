@@ -652,16 +652,41 @@ asst::RoguelikeRecruitTaskPlugin::SupportRecruitResult
     auto screen_choose = ctrler()->get_image();
     RoguelikeRecruitSupportAnalyzer analyzer_choose(screen_choose);
     analyzer_choose.set_mode(SupportAnalyzeMode::ChooseSupportBtn);
-    if (!analyzer_choose.analyze()) { // 非开局招募，无助战按钮
-        const auto page = analyzer_choose.detect_page();
+    bool found_entry = analyzer_choose.analyze();
+    if (!found_entry) {
+        auto page = analyzer_choose.detect_page();
         if (page == SupportPageState::OwnRecruit) {
-            return SupportRecruitResult::FallbackToOwn;
+            constexpr int kEntryRetries = 2;
+            for (int i = 0; i < kEntryRetries && !need_exit(); ++i) {
+                LogDebug << __FUNCTION__ << "retry choose support btn" << i;
+                sleep(300);
+                analyzer_choose.set_image(ctrler()->get_image());
+                found_entry = analyzer_choose.analyze();
+                if (found_entry) {
+                    break;
+                }
+                page = analyzer_choose.detect_page();
+                if (page != SupportPageState::OwnRecruit) {
+                    break;
+                }
+            }
         }
-        // 重入时可能仍停在助战列表（含全灰无助战 Flag），不能当成已在普通招募
-        if (page == SupportPageState::SupportWithCards || page == SupportPageState::SupportLoadedNoFlags) {
-            return abort_or_fallback();
+        if (!found_entry) {
+            if (need_exit()) {
+                return SupportRecruitResult::PageLost;
+            }
+            if (page == SupportPageState::OwnRecruit) {
+                return SupportRecruitResult::FallbackToOwn;
+            }
+            // 重入时可能仍停在助战列表（含全灰无助战 Flag），不能当成已在普通招募
+            if (page == SupportPageState::SupportWithCards || page == SupportPageState::SupportLoadedNoFlags) {
+                return abort_or_fallback();
+            }
+            LogWarn << __FUNCTION__ << "support entry page unknown";
+            return SupportRecruitResult::PageLost;
         }
-        LogWarn << __FUNCTION__ << "support entry page unknown";
+    }
+    if (need_exit()) {
         return SupportRecruitResult::PageLost;
     }
     const auto& choose_btn_rect = analyzer_choose.get_result_choose_support();

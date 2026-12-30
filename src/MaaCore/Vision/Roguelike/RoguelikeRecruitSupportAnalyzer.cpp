@@ -69,14 +69,14 @@ bool asst::RoguelikeRecruitSupportAnalyzer::analyze()
     else if (m_mode == battle::roguelike::SupportAnalyzeMode::RefreshSupportBtn) {
         const auto refresh = analyze_refresh_btn();
         if (!refresh) {
-            Log.info(__FUNCTION__, "| RefreshSupportBtn analyze failed");
+            LogInfo << __FUNCTION__ << "RefreshSupportBtn analyze failed";
             return false;
         }
         if (!refresh->in_cooldown) {
-            Log.info(__FUNCTION__, "| RefreshSupportBtn no cooldown");
+            LogInfo << __FUNCTION__ << "RefreshSupportBtn no cooldown";
         }
         else {
-            Log.info(__FUNCTION__, "| RefreshSupportBtn cooldown", refresh->remain_secs);
+            LogInfo << __FUNCTION__ << "RefreshSupportBtn cooldown" << refresh->remain_secs;
         }
         m_refresh_result = *refresh;
         return true;
