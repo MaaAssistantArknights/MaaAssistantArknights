@@ -72,16 +72,18 @@ func taskModify(c *gin.Context) {
 	for _, v := range tasks {
 		t := v.(*task)
 		if t.TaskID == arg.TaskID {
-			cache.Set(t.TaskType, &task{
-				TaskID:     arg.TaskID,
-				TaskType:   t.TaskType,
-				TaskParams: string(arg.Params),
-			})
-
 			status := MAA.AsstSetTaskParams(arg.TaskID, arg.Params)
+			if status {
+				cache.Set(t.TaskType, &task{
+					TaskID:     arg.TaskID,
+					TaskType:   t.TaskType,
+					TaskParams: string(arg.Params),
+				})
+			}
 			c.JSON(http.StatusOK, api.Data(api.H{
 				"status": status,
 			}))
+			return
 		}
 	}
 	c.JSON(http.StatusOK, api.ErrFunc(errorTaskIDNotFound))
