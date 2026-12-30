@@ -1104,7 +1104,8 @@ public class TaskQueueViewModel : Screen
                 restartDateTime = restartDateTime.AddDays(1);
             }
 
-            if (currentTime == restartDateTime && Instances.SettingsViewModel.CurrentConfiguration != timer.Config)
+            if (currentTime == restartDateTime && SettingsViewModel.TimerSettings.CustomConfig &&
+                Instances.SettingsViewModel.CurrentConfiguration != timer.Config)
             {
                 timeToChangeConfig = true;
                 configIndex = i;
@@ -1193,8 +1194,7 @@ public class TaskQueueViewModel : Screen
 
     private void HandleConfigChange(int timerIndex)
     {
-        if (SettingsViewModel.TimerSettings.CustomConfig &&
-            (_runningState.GetIdle() || SettingsViewModel.TimerSettings.ForceScheduledStart))
+        if (_runningState.GetIdle() || SettingsViewModel.TimerSettings.ForceScheduledStart)
         {
             Instances.SettingsViewModel.CurrentConfiguration = SettingsViewModel.TimerSettings.TimerList[timerIndex].Config;
         }
