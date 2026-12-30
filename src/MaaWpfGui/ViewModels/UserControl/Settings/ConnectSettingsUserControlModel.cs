@@ -1063,6 +1063,79 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
     public bool AdbReplaced { get; set; } = ConfigFactory.CurrentConfig.Gui.ConnectSettings.AdbReplaced;
 
+    /// <summary>
+    /// Gets a value indicating whether to show the button for removing MuMu desktop ads.
+    /// </summary>
+    [PropertyDependsOn(nameof(ConnectConfig))]
+    public bool ShowRemoveMuMuAdsButton => ConnectConfig == ConnectConfig.MuMuEmulator12 && !WineRuntimeInformation.IsRunningUnderWine;
+
+    /// <summary>
+    /// Gets a value indicating whether 当前可移除或恢复 MuMu 弹窗广告（非进行中）。
+    /// </summary>
+    public bool CanRemoveMuMuAds { get; private set => SetAndNotify(ref field, value); } = true;
+
+    /// <summary>
+    /// 移除 MuMu 弹窗广告；已移除时询问是否恢复。
+    /// UI 绑定的方法
+    /// </summary>
+    /// <returns>Task</returns>
+    [UsedImplicitly]
+    public async Task RemoveMuMuAds()
+    {
+        var isRestoring = MuMuAdBlocker.IsBlocked;
+        if (isRestoring && MessageBoxHelper.Show(
+                LocalizationHelper.GetString("Connection.MuMu.RemoveAds.RestoreConfirm"),
+                buttons: MessageBoxButton.YesNo,
+                icon: MessageBoxImage.Question,
+                defaultResult: MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        CanRemoveMuMuAds = false;
+        try
+        {
+            // 系统请求管理员权限时会阻塞线程，不能在 UI 线程上执行
+            var (outcome, isUrlBlocked) = await Task.Run(() => isRestoring ? MuMuAdBlocker.RestoreAsync() : MuMuAdBlocker.BlockAsync());
+            ReportMuMuAdsResult(outcome, isUrlBlocked);
+        }
+        finally
+        {
+            CanRemoveMuMuAds = true;
+        }
+    }
+
+    private static void ReportMuMuAdsResult(MuMuAdBlocker.Outcome outcome, bool isUrlBlocked)
+    {
+        var message = LocalizationHelper.GetString(outcome switch {
+            MuMuAdBlocker.Outcome.Removed => "Connection.MuMu.RemoveAds.Succeeded",
+            MuMuAdBlocker.Outcome.RestartRequired => "Connection.MuMu.RemoveAds.RestartRequired",
+            MuMuAdBlocker.Outcome.Restored => "Connection.MuMu.RemoveAds.Restored",
+            MuMuAdBlocker.Outcome.PermissionDenied => "Connection.MuMu.RemoveAds.NeedAdmin",
+            _ => "Connection.MuMu.RemoveAds.Failed",
+        });
+
+        List<string> log = [message];
+        var isServiceBlocked = outcome is MuMuAdBlocker.Outcome.Removed or MuMuAdBlocker.Outcome.RestartRequired;
+        if (isServiceBlocked)
+        {
+            log.Add(LocalizationHelper.GetStringFormat("Connection.MuMu.RemoveAds.ServiceBlocked", string.Join(", ", MuMuAdBlocker.ServiceNames.Select(name => name + ".exe"))));
+        }
+
+        if (isUrlBlocked)
+        {
+            log.Add(LocalizationHelper.GetStringFormat("Connection.MuMu.RemoveAds.UrlBlocked", MuMuAdBlocker.AdUrl));
+        }
+        else if (isServiceBlocked)
+        {
+            log.Add(LocalizationHelper.GetStringFormat("Connection.MuMu.RemoveAds.UrlNotBlocked", MuMuAdBlocker.AdUrl));
+        }
+
+        var isSucceeded = isServiceBlocked || outcome == MuMuAdBlocker.Outcome.Restored;
+        Instances.TaskQueueViewModel.AddLog(string.Join("\n", log), isSucceeded ? UiLogColor.Success : UiLogColor.Error, splitMode: TaskQueueViewModel.LogCardSplitMode.Before);
+        MessageBoxHelper.Show(message, icon: isSucceeded ? MessageBoxImage.Information : MessageBoxImage.Error);
+    }
+
     #region AttachWindow (Win32窗口绑定) 配置
 
     /// <summary>
