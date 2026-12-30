@@ -2566,7 +2566,8 @@ public class AsstProxy
 
                     var entries = assistants.Select((item, index) =>
                     {
-                        var slot = index == 0 ? LocalizationHelper.GetString("Infrast.Room.Control") : $"B{index}";
+                        var position = item["slot"]?.Value<int>() ?? (index + 1);
+                        var slot = position == 1 ? LocalizationHelper.GetString("Infrast.Room.Control") : $"B{position - 1}";
                         return $"{slot}  {item["name"]}  {item["rarity"]}★  {item["trust"]}%";
                     });
                     Instances.TaskQueueViewModel.AddLog(assistants.Count == 0

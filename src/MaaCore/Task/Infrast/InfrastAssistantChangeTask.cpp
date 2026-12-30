@@ -1,6 +1,7 @@
 #include "InfrastAssistantChangeTask.h"
 
 #include "Config/Miscellaneous/BattleDataConfig.h"
+#include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "MaaUtils/NoWarningCV.hpp"
 #include "Task/ProcessTask.h"
@@ -22,13 +23,19 @@ bool asst::InfrastAssistantChangeTask::_run()
         return false;
     }
 
-    const auto initial_empty = m_prefer_high_rarity ? InfrastAssistantAnalyzer(ctrler()->get_image()).empty_slots() : 0;
+    InfrastAssistantAnalyzer::EmptySlots initial_empty;
+    if (m_prefer_high_rarity) {
+        const auto empty = InfrastAssistantAnalyzer(ctrler()->get_image()).empty_slots();
+        if (!empty) {
+            LogWarn << __FUNCTION__ << "Invalid assistant overview";
+            click_return_button();
+            return false;
+        }
+        initial_empty = *empty;
+    }
     Plan plan;
     bool pin_unchecked = true;
     for (int i = 1; i <= Slots; ++i) {
-        if (m_prefer_high_rarity && i > 1 && static_cast<size_t>(i) > plan.size()) {
-            break;
-        }
         const std::string entry_task = "InfrastAssistantChangeEntry" + std::to_string(i);
         const bool entry_result = ProcessTask(*this, { entry_task }).set_retry_times(ProcessRetryTimes).run();
         if (need_exit() || !entry_result) {
@@ -48,14 +55,26 @@ bool asst::InfrastAssistantChangeTask::_run()
         }
 
         if (m_prefer_high_rarity) {
-            if (!apply_plan_slot(plan, i, entry_task)) {
-                LogWarn << __FUNCTION__ << "Failed to select assistant for slot" << i;
-                if (!need_exit() && ProcessTask(*this, { "InfrastAssistantOperatorList" }).set_retry_times(0).run()) {
-                    click_return_button();
-                }
+            std::string current;
+            if (!build_plan(plan, current) || !allocate_slots(plan, current, initial_empty)) {
                 return false;
             }
-            continue;
+            for (const auto& target : plan) {
+                if (target.keep) {
+                    LogInfo << __FUNCTION__ << "Keeping assistant" << target.name;
+                    continue;
+                }
+                const auto entry = "InfrastAssistantChangeEntry" + std::to_string(target.slot);
+                if (!ProcessTask(*this, { entry }).run() || !apply_plan_slot(target, entry)) {
+                    LogWarn << __FUNCTION__ << "Failed to select assistant for slot" << target.slot;
+                    if (!need_exit() &&
+                        ProcessTask(*this, { "InfrastAssistantOperatorList" }).set_retry_times(0).run()) {
+                        click_return_button();
+                    }
+                    return false;
+                }
+            }
+            break;
         }
 
         if (!ProcessTask(*this, { "InfrastAssistantChangeOperator7" }).set_retry_times(ProcessRetryTimes).run() ||
@@ -71,36 +90,24 @@ bool asst::InfrastAssistantChangeTask::_run()
         return false;
     }
 
-    const int allowed_empty = std::min(initial_empty, Slots - static_cast<int>(plan.size()));
-    if (m_prefer_high_rarity && InfrastAssistantAnalyzer(ctrler()->get_image()).empty_slots() > allowed_empty) {
-        LogWarn << __FUNCTION__ << "Empty assistant slot after assignment";
-        click_return_button();
-        return false;
+    if (m_prefer_high_rarity) {
+        for (const auto& target : plan) {
+            initial_empty.reset(target.slot - 1);
+        }
+        const auto remaining = InfrastAssistantAnalyzer(ctrler()->get_image()).empty_slots();
+        if (!remaining || (*remaining & ~initial_empty).any()) {
+            LogWarn << __FUNCTION__ << "Unexpected empty assistant slot after assignment";
+            click_return_button();
+            return false;
+        }
     }
     callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("InfrastConfirmButton"));
     click_return_button();
     return true;
 }
 
-bool asst::InfrastAssistantChangeTask::apply_plan_slot(Plan& plan, int slot, const std::string& entry)
+bool asst::InfrastAssistantChangeTask::apply_plan_slot(const Candidate& target, const std::string& entry)
 {
-    if (slot == 1) {
-        std::string current;
-        if (!build_plan(plan, current)) {
-            return false;
-        }
-        if (plan.empty()) {
-            return true;
-        }
-        if (plan.front().name == current) {
-            LogInfo << __FUNCTION__ << "Keeping assistant" << current;
-            return true;
-        }
-        if (!ProcessTask(*this, { entry }).run()) {
-            return false;
-        }
-    }
-    const auto& target = plan.at(slot - 1);
     if (assign_assistant(target)) {
         return true;
     }
@@ -108,7 +115,7 @@ bool asst::InfrastAssistantChangeTask::apply_plan_slot(Plan& plan, int slot, con
     if (need_exit() || !ProcessTask(*this, { "InfrastAssistantOperatorList" }).set_retry_times(0).run()) {
         return false;
     }
-    LogWarn << __FUNCTION__ << "Retrying assistant selection" << slot;
+    LogWarn << __FUNCTION__ << "Retrying assistant selection" << target.slot;
     return ProcessTask(*this, { "Return" }).run() && ProcessTask(*this, { "InfrastAssistantFlag" }).run() &&
            ProcessTask(*this, { entry }).run() && assign_assistant(target);
 }
@@ -117,10 +124,9 @@ bool asst::InfrastAssistantChangeTask::walk_pages(const PageVisitor& visit)
 {
     auto image = ctrler()->get_image();
     if (!InfrastAssistantAnalyzer(image).is_descending()) {
-        if (!ctrler()->click(Point(1049, 35))) {
+        if (!ProcessTask(*this, { "InfrastAssistantTrustSort" }).run()) {
             return false;
         }
-        sleep(600);
         image = ctrler()->get_image();
     }
 
@@ -136,9 +142,9 @@ bool asst::InfrastAssistantChangeTask::walk_pages(const PageVisitor& visit)
         if (cards.empty()) {
             return false;
         }
-        // 同时比较两排信赖栏。首次未移动时等待回弹，仍未移动再补滑一次。
+        // 同时比较两排等级和信赖栏，避免同信赖值的相邻页被判为重复。首次未移动时等待回弹，仍未移动再补滑一次。
         cv::Mat strip;
-        cv::vconcat(image(cv::Rect(370, 312, 900, 20)), image(cv::Rect(370, 589, 900, 20)), strip);
+        cv::vconcat(image(cv::Rect(370, 264, 900, 68)), image(cv::Rect(370, 541, 900, 68)), strip);
         if (!previous.empty() && cv::norm(previous, strip, cv::NORM_L1) / strip.total() < 2) {
             if (++unchanged == 1) {
                 sleep(500);
@@ -166,7 +172,18 @@ bool asst::InfrastAssistantChangeTask::walk_pages(const PageVisitor& visit)
         if (need_exit()) {
             return false;
         }
-        swipe_of_operlist();
+        if (unchanged == 2) {
+            // 公共滑动任务不传递控制器返回值。补滑复用其起止区域，放慢手势并检查发送结果。
+            const auto swipe = Task.get("InfrastOperListSlowlySwipeToTheRight");
+            if (!swipe || !ctrler()->swipe(swipe->specific_rect, swipe->rect_move, 450)) {
+                LogWarn << __FUNCTION__ << "Assistant list retry swipe failed";
+                return false;
+            }
+            sleep(swipe->post_delay);
+        }
+        else if (!swipe_of_operlist()) {
+            return false;
+        }
         sleep(350);
         image = ctrler()->get_image();
     }
@@ -270,19 +287,73 @@ bool asst::InfrastAssistantChangeTask::build_plan(Plan& plan, std::string& curre
                    ? PageResult::Stop
                    : PageResult::Next;
     });
-    if (!ok || need_exit()) {
+    if (need_exit()) {
         return false;
     }
+    if (!ok && !ProcessTask(*this, { "InfrastAssistantOperatorList" }).set_retry_times(0).run()) {
+        return false;
+    }
+    return ProcessTask(*this, { "Return" }).run() && ProcessTask(*this, { "InfrastAssistantFlag" }).run() && ok;
+}
+
+bool asst::InfrastAssistantChangeTask::allocate_slots(
+    Plan& plan,
+    const std::string& current,
+    const InfrastAssistantAnalyzer::EmptySlots& empty)
+{
+    // 名单不足五人时保留已在岗的候选，避免跨楼层调动后留下空位。
+    std::vector<int> available;
+    for (int slot = 1; slot <= Slots && !plan.empty(); ++slot) {
+        if (plan.size() == Slots || empty[slot - 1]) {
+            available.push_back(slot);
+            continue;
+        }
+        std::string name = current;
+        if (slot != 1) {
+            if (!ProcessTask(*this, { "InfrastAssistantChangeEntry" + std::to_string(slot) }).run()) {
+                return false;
+            }
+            name = InfrastAssistantAnalyzer(ctrler()->get_image()).selected_name();
+            if (!ProcessTask(*this, { "Return" }).run() || !ProcessTask(*this, { "InfrastAssistantFlag" }).run()) {
+                return false;
+            }
+        }
+        auto match = std::ranges::find(plan, name, &Candidate::name);
+        if (name.empty() || (match != plan.end() && match->keep)) {
+            LogWarn << __FUNCTION__ << "Invalid incumbent in slot" << slot;
+            return false;
+        }
+        if (match == plan.end()) {
+            available.push_back(slot);
+            continue;
+        }
+        match->slot = slot;
+        match->keep = true;
+    }
+    if (plan.size() < Slots) {
+        std::stable_partition(available.begin(), available.end(), [&](int slot) { return empty[slot - 1]; });
+    }
+    auto next = available.begin();
+    for (auto& candidate : plan) {
+        if (!candidate.keep) {
+            candidate.slot = *next++;
+            candidate.keep = candidate.slot == 1 && candidate.name == current;
+        }
+    }
+    std::ranges::sort(plan, {}, &Candidate::slot);
     json::array assistants;
     for (const auto& candidate : plan) {
         assistants.emplace_back(
-            json::object { { "name", candidate.name }, { "rarity", candidate.rarity }, { "trust", candidate.trust } });
+            json::object { { "slot", candidate.slot },
+                           { "name", candidate.name },
+                           { "rarity", candidate.rarity },
+                           { "trust", candidate.trust } });
         LogInfo << __FUNCTION__ << "Planned assistant" << candidate.name << candidate.rarity << candidate.trust;
     }
     auto info = basic_info_with_what("InfrastAssistantPlan");
     info["details"]["assistants"] = std::move(assistants);
     callback(AsstMsg::SubTaskExtraInfo, info);
-    return ProcessTask(*this, { "Return" }).run() && ProcessTask(*this, { "InfrastAssistantFlag" }).run();
+    return true;
 }
 
 bool asst::InfrastAssistantChangeTask::assign_assistant(const Candidate& target)

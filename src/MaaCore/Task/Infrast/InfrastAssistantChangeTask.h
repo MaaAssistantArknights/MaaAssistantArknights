@@ -23,12 +23,15 @@ private:
         std::string name;
         int rarity;
         int trust;
+        int slot = 0;
+        bool keep = false;
     };
 
     using Plan = std::vector<Candidate>;
     using Card = InfrastAssistantAnalyzer::Card;
 
-    bool apply_plan_slot(Plan& plan, int slot, const std::string& entry);
+    bool apply_plan_slot(const Candidate& target, const std::string& entry);
+    bool allocate_slots(Plan& plan, const std::string& current, const InfrastAssistantAnalyzer::EmptySlots& empty);
     bool build_plan(Plan& plan, std::string& current);
     bool assign_assistant(const Candidate& target);
     enum class PageResult

@@ -3462,6 +3462,34 @@
         "baseTask": "InfrastAssistantChangeEntry1",
         "specificRect": [634, 484, 63, 94]
     },
+    "InfrastAssistantTrustIcon": {
+        "baseTask": "BattleQuickFormationTrustIcon",
+        "template": "BattleQuickFormationTrustIcon.png",
+        "templThreshold": 0.74,
+        "roi": [360, 280, 920, 360],
+        "specialParams_Doc": ["星级黄色 HSV 下限与上限", "单星匹配阈值百分比"],
+        "specialParams": [21, 135, 175, 32, 255, 255, 65]
+    },
+    "InfrastAssistantTrustSort": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1049, 35, 1, 1],
+        "postDelay": 600,
+        "specialParams_Doc": ["降序箭头检测区域 x, y, w, h", "箭头与选中框蓝色 HSV 下限与上限"],
+        "specialParams": [1046, 49, 6, 4, 92, 130, 160, 108, 255, 255]
+    },
+    "InfrastAssistantSelectedName": {
+        "baseTask": "CharsNameOcrReplace",
+        "text": [],
+        "roi": [14, 104, 235, 36],
+        "specialParams_Doc": ["姓名二值化上限", "信赖二值化下限"],
+        "specialParams": [135, 155]
+    },
+    "InfrastAssistantEmptySlots": {
+        "algorithm": "JustReturn",
+        "specialParams_Doc": "控制中枢、B1 至 B4 空位加号的中心坐标",
+        "specialParams": [423, 203, 183, 501, 343, 501, 504, 501, 664, 501]
+    },
     "InfrastAssistantOperatorList": {
         "doc": "以识别到确认按钮作为进入干员列表的标志",
         "template": "AssistantConfirmButton.png",
