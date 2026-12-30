@@ -685,28 +685,29 @@ public class SettingsViewModel : Screen
     public string? CurrentConfiguration
     {
         get => _currentConfiguration;
-        set {
-            if (string.IsNullOrEmpty(value) || value == _currentConfiguration)
-            {
-                return;
-            }
+        set => SwitchConfiguration(value, skipStartupMinimize: true);
+    }
 
-            var previousConfiguration = _currentConfiguration;
-            bool ret = ConfigFactory.SwitchConfig(value);
-
-            if (!ret)
-            {
-                if (!string.IsNullOrEmpty(previousConfiguration))
-                {
-                    ConfigFactory.SwitchConfig(previousConfiguration);
-                }
-
-                return;
-            }
-
-            SetAndNotify(ref _currentConfiguration, value);
-            Bootstrapper.ShutdownAndRestartWithoutArgs();
+    internal void SwitchConfiguration(string? value, bool skipStartupMinimize)
+    {
+        if (string.IsNullOrEmpty(value) || value == _currentConfiguration)
+        {
+            return;
         }
+
+        var previousConfiguration = _currentConfiguration;
+        if (!ConfigFactory.SwitchConfig(value))
+        {
+            if (!string.IsNullOrEmpty(previousConfiguration))
+            {
+                ConfigFactory.SwitchConfig(previousConfiguration);
+            }
+
+            return;
+        }
+
+        SetAndNotify(ref _currentConfiguration, value, nameof(CurrentConfiguration));
+        Bootstrapper.ShutdownAndRestartWithoutArgs(skipStartupMinimize: skipStartupMinimize);
     }
 
     private string _newConfigurationName = string.Empty;

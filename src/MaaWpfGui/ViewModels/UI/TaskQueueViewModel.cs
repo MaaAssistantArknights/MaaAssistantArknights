@@ -1206,7 +1206,9 @@ public class TaskQueueViewModel : Screen
     {
         if (_runningState.GetIdle() || SettingsViewModel.TimerSettings.ForceScheduledStart)
         {
-            Instances.SettingsViewModel.CurrentConfiguration = SettingsViewModel.TimerSettings.TimerList[timerIndex].Config;
+            Instances.SettingsViewModel.SwitchConfiguration(
+                SettingsViewModel.TimerSettings.TimerList[timerIndex].Config,
+                skipStartupMinimize: false);
         }
     }
 
