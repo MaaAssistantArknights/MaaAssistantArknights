@@ -43,7 +43,11 @@ bool asst::ParadoxRecognitionTask::_run()
 
     const auto& all_oper_names = BattleData.get_all_chars();
     const auto& it = std::find_if(all_oper_names.begin(), all_oper_names.end(), [&](const auto& pair) {
-        return pair.first.ends_with(m_navigate_name); // 应该没重复吧
+        if (!pair.first.starts_with("char_")) {
+            return false;
+        }
+        const auto pos = pair.first.find('_', 5);
+        return pos != std::string::npos && pair.first.compare(pos + 1, std::string::npos, m_navigate_name) == 0;
     });
 
     if (it != all_oper_names.end()) {
