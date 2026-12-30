@@ -229,10 +229,13 @@ public static class MuMuAdBlocker
 
         directories.AddRange(installPaths.SelectMany(path => new[] { Path.Combine(path, "nx_main"), Path.Combine(path, "shell") }));
 
-        // cmd 会展开引号内的 %，含有该字符的路径无法原样传递
+        // 路径可能来自配置文件，其中的“..”能使夹带命令的路径通过存在性检查，因此先规范化再用于以管理员权限执行的命令。
+        // cmd 会解析引号，并展开引号内的 %，含有这两种字符的路径无法原样传递
         return [.. directories
             .SelectMany(directory => ServiceNames.Select(name => Path.Combine(directory, name + ".exe")))
-            .Where(path => File.Exists(path) && !path.Contains('%'))
+            .Where(File.Exists)
+            .Select(Path.GetFullPath)
+            .Where(path => !path.Contains('"') && !path.Contains('%'))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
