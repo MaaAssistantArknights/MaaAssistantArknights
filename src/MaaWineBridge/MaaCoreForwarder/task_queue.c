@@ -138,10 +138,6 @@ Task* task_queue_push(TaskQueue* queue, TaskFunc function, void* arg)
 
 Task* task_queue_pop(TaskQueue* queue)
 {
-    if (queue->stop) {
-        return NULL;
-    }
-
     pthread_mutex_lock(&queue->mutex);
 
     while (queue->head == queue->tail && !queue->stop) {
