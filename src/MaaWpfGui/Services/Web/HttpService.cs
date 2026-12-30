@@ -115,7 +115,7 @@ public class HttpService : IHttpService
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to send GET request to {Uri}", uri);
+            _logger.Error(e, "Failed to send HEAD request to {Uri}", uri.GetLeftPart(uriPartial));
             return -1.0;
         }
     }

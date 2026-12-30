@@ -365,7 +365,12 @@ public static class ResourceUpdater
 
     public static void ResourceReload()
     {
-        Instances.AsstProxy.LoadResource();
+        if (!Instances.AsstProxy.LoadResource())
+        {
+            ToastNotification.ShowDirect(LocalizationHelper.GetString("VersionUpdate.GameResource.Failed"));
+            return;
+        }
+
         DataHelper.Reload();
         SettingsViewModel.VersionUpdateSettings.ResourceInfoUpdate();
         ToastNotification.ShowDirect(LocalizationHelper.GetString("VersionUpdate.GameResource.Updated"));
