@@ -177,9 +177,14 @@ public class TaskQueueViewModel : Screen
                     TaskItemViewModels[i].Index = i;
                 }
 
-                if (TaskSettingVisibilities.CurrentIndex == oldIndex)
+                int currentIndex = TaskSettingVisibilities.CurrentIndex;
+                if (currentIndex == oldIndex)
                 {
                     TaskSettingVisibilities.CurrentIndex = newIndex;
+                }
+                else if (currentIndex >= start && currentIndex <= end)
+                {
+                    TaskSettingVisibilities.CurrentIndex = currentIndex + (oldIndex < newIndex ? -1 : 1);
                 }
             }
             else if (e.Action == NotifyCollectionChangedAction.Add)
