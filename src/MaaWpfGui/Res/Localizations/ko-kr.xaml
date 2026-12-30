@@ -2123,6 +2123,7 @@ MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목
 ｢SSReopen-XX｣ 일회성 프록시 SS 포크의 일반 수준을 입력할 수 있습니다</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">막대</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Collapse.Tip">차트 접기/펼치기</system:String>
+    <system:String x:Key="TaskQueue.DailyReport.Chart.DailyAverage">일평균</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Heatmap">히트맵</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.NoBattle">작전 없음</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.OverlayTipFormat">이성 회복제 {0} · 순오리지늄 {1}</system:String>

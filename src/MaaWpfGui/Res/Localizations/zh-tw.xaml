@@ -2122,6 +2122,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
 可輸入 ｢SSReopen-XX｣ 一次性代理 SS 複刻的普通關</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">長條圖</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Collapse.Tip">摺疊或展開圖表</system:String>
+    <system:String x:Key="TaskQueue.DailyReport.Chart.DailyAverage">日均</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Heatmap">熱力圖</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.NoBattle">未作戰</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.OverlayTipFormat">藥劑 {0} · 源石 {1}</system:String>

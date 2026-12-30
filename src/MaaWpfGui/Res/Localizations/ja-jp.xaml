@@ -2124,6 +2124,7 @@ MAA は非インストール型のアプリケーションであり、レジス�
 ステージの最後に ｢Normal/Hard｣ を入力すると難易度を切り替えできます（10〜14章は標準/厄難、15章以降は通常/険地）</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">棒グラフ</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Collapse.Tip">グラフを折りたたむ/展開する</system:String>
+    <system:String x:Key="TaskQueue.DailyReport.Chart.DailyAverage">1日平均</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Heatmap">ヒートマップ</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.NoBattle">作戦なし</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.OverlayTipFormat">理性剤 {0} · 源石 {1}</system:String>

@@ -750,6 +750,21 @@ public class DailyReportDialogViewModel : PropertyChangedBase
     public DailyReportOverlayLine? StoneLine { get; private set; }
 
     /// <summary>
+    /// Gets 周、月理智消耗图的日均线，与柱子共用刻度。
+    /// </summary>
+    public Geometry? DailyAverageLine { get; private set; }
+
+    /// <summary>
+    /// Gets 日均理智消耗的图例数值。
+    /// </summary>
+    public string DailyAverageText { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets a value indicating whether 显示日均理智图例。
+    /// </summary>
+    public bool ShowDailyAverage => DailyAverageLine is not null;
+
+    /// <summary>
     /// Gets a value indicating whether 柱状图叠加了折线（显示理智消耗且药剂或源石不全为 0）。
     /// </summary>
     public bool HasOverlay => MedicineLine?.IsVisible == true || StoneLine?.IsVisible == true;
@@ -929,6 +944,20 @@ public class DailyReportDialogViewModel : PropertyChangedBase
         }
 
         var max = values.Max();
+
+        // 周、月按游戏日统计，含今日和没有作战的日期，不计尚未到来的日期。
+        if (_selectedItemId is null && _dimension is DimensionKind.Week or DimensionKind.Month && elapsed > 0 && max > 0)
+        {
+            var average = values.Take(elapsed).Average();
+            DailyAverageText = average.ToString("N1", culture);
+            DailyAverageLine = DailyReportOverlayLine.CreateHorizontalLine(average / max);
+        }
+        else
+        {
+            DailyAverageText = string.Empty;
+            DailyAverageLine = null;
+        }
+
         ChartBars = values
             .Select((v, i) => new DailyReportChartBarViewModel(
                 i,
@@ -943,6 +972,9 @@ public class DailyReportDialogViewModel : PropertyChangedBase
             : ItemListHelper.GetItemName(_selectedItemId) ?? _selectedItemId;
         NotifyOfPropertyChange(nameof(ChartBars));
         NotifyOfPropertyChange(nameof(ChartTitle));
+        NotifyOfPropertyChange(nameof(DailyAverageLine));
+        NotifyOfPropertyChange(nameof(DailyAverageText));
+        NotifyOfPropertyChange(nameof(ShowDailyAverage));
         NotifyOfPropertyChange(nameof(MedicineLine));
         NotifyOfPropertyChange(nameof(StoneLine));
         NotifyOfPropertyChange(nameof(HasOverlay));
