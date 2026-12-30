@@ -10,9 +10,9 @@ import requests
 # 获取文件大小
 def length(url_list):
     def getlenhead(single_url):
-        response = requests.head(single_url)
-        while "Location" in response.headers:
-            response = requests.head(response.headers.get("Location"))
+        response = requests.head(single_url, allow_redirects=True, timeout=5)
+        if response.status_code != 200:
+            return False
         file_size = response.headers.get("Content-Length")
         if file_size is not None:
             return int(file_size)
