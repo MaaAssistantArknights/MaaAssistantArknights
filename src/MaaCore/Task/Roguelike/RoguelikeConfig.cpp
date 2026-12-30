@@ -159,11 +159,6 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
     m_blackflow_preparation_roles = std::move(blackflow_preparation_roles);
     m_blackflow_preparation_opers = std::move(blackflow_preparation_opers);
 
-    // 此时 m_mode 仍是上一次设参的模式：同一个未开始的任务从刷开局改设为其他模式时，
-    // 清掉刷开局留下的准备局标记，免得难度插件继续按准备局难度选择
-    if (m_mode == RoguelikeMode::BlackFlowStartRun) {
-        m_run_for_collectible = false;
-    }
     m_theme = std::move(theme);
     m_mode = mode;
     m_difficulty = params.get("difficulty", -1);
@@ -232,12 +227,9 @@ bool asst::RoguelikeConfig::verify_and_load_params(const json::value& params)
         m_invest_with_more_score = investment_with_more_score;
     }
 
-    if (m_mode == RoguelikeMode::BlackFlowStartRun) {
-        m_run_for_collectible = true;
-    }
-    if (m_mode == RoguelikeMode::Collectible && !m_only_start_with_elite_two) {
-        m_run_for_collectible = true; // 烧开水模式下，如果不是只凹直升，第一轮游戏先烧水
-    }
+    // 未开始的任务可能切换模式，每次设参都按新模式确定是否先打准备局
+    m_run_for_collectible = m_mode == RoguelikeMode::BlackFlowStartRun ||
+                            (m_mode == RoguelikeMode::Collectible && !m_only_start_with_elite_two);
 
     if (m_mode == RoguelikeMode::FindPlaytime) {
         m_find_playTime_target = find_playTime_target;
