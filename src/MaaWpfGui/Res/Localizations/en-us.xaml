@@ -937,6 +937,17 @@ Note:
     <system:String x:Key="Connection.MuMu.ExtrasNotEnabledMessage">MuMu screenshot enhancement is not working. Check the enhancement settings shown below in ｢{key=Settings.Title} - {key=Settings.Connection.Title} - {key=Connection.Config}｣</system:String>
     <system:String x:Key="Connection.MuMu.ExtrasTouchEnabled">Enable MuMu touch enhancement (experimental, requires MuMu Emulator 6.3.2+, supports background keep-alive)</system:String>
     <system:String x:Key="Connection.MuMu.Index">Instance Number</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds">Remove MuMu pop-up ads</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Failed">Operation failed: the system settings could not be changed. Security software may have blocked the change. Allow it and try again.</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.NeedAdmin">Operation failed: administrator privileges were not granted. Try again and choose ｢Yes｣ in the Windows permission prompt.</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.RestartRequired">MuMu pop-up ads have been removed, but the running ad service could not be closed. Restart the computer for this to take effect.</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.RestoreConfirm">MuMu pop-up ads have already been removed. Restore them?</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Restored">MuMu pop-up ads have been restored. This takes effect the next time MuMu starts.</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.ServiceBlocked">Blocked the MuMu ad service from starting: {0}</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Succeeded">MuMu pop-up ads have been removed. There is no need to restart the emulator.</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Tip" xml:space="preserve">Removes the ads MuMu shows in the bottom-right corner of the desktop, but not those inside the emulator or on its startup screen.&#10;MAA adds system rules that stop the MuMu ad service from starting and going online; the emulator and ADB are not affected, and the rules still apply after MuMu updates.&#10;Windows asks for administrator privileges when the rules are added; MAA itself does not need to run as administrator.&#10;Click again after removal to restore the ads.</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.UrlBlocked">Added a firewall rule that keeps the ad service from accessing: {0}</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.UrlNotBlocked">Could not block {0} through Windows Firewall, but the ad service is still blocked from starting.</system:String>
     <system:String x:Key="Connection.MuMuArm.ConnectionNotReady">Unable to read the MuMu ARM ADB address. Wait for the emulator to finish starting and retry, or disable auto detection and enter the connection address manually.</system:String>
     <system:String x:Key="Connection.MuMuArm.DetectAndTest">Detect and test</system:String>
     <system:String x:Key="Connection.MultipleAddressesDetected">Multiple connection addresses detected, please select the address you want to use:</system:String>

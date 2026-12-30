@@ -937,6 +937,17 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Connection.MuMu.ExtrasNotEnabledMessage">MuMu 截图增强未生效，请在 ｢{key=Settings.Title} - {key=Settings.Connection.Title} - {key=Connection.Config}｣ 检查下方显示的截图增强设置</system:String>
     <system:String x:Key="Connection.MuMu.ExtrasTouchEnabled">启用 MuMu 触控增强（实验性，需 MuMu 模拟器 6.3.2+，支持后台保活）</system:String>
     <system:String x:Key="Connection.MuMu.Index">实例编号</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds">移除 MuMu 弹窗广告</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Failed">操作失败：未能修改系统设置，可能被安全软件拦截，请放行后重试。</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.NeedAdmin">操作失败：未获得管理员权限。请重试，并在系统的权限确认窗口中选择 ｢是｣。</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.RestartRequired">MuMu 弹窗广告已移除，但正在运行的广告服务未能结束，重启电脑后生效。</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.RestoreConfirm">MuMu 弹窗广告已经移除，是否恢复？</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Restored">MuMu 弹窗广告已恢复，下次启动 MuMu 时生效。</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.ServiceBlocked">已阻止 MuMu 广告服务启动：{0}</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Succeeded">MuMu 弹窗广告已移除，无需重启模拟器。</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.Tip" xml:space="preserve">移除 MuMu 在桌面右下角弹出的广告，不处理模拟器内部和启动画面的广告。&#10;MAA 会在系统中添加规则，阻止 MuMu 的广告服务启动和联网，不影响模拟器和 ADB 连接，MuMu 更新后仍然有效。&#10;添加规则时系统会请求管理员权限，MAA 本身无需以管理员权限运行。&#10;移除后再次点击可恢复。</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.UrlBlocked">已添加防火墙规则，禁止广告服务访问：{0}</system:String>
+    <system:String x:Key="Connection.MuMu.RemoveAds.UrlNotBlocked">未能通过 Windows 防火墙拦截 {0}，但广告服务已被禁止启动。</system:String>
     <system:String x:Key="Connection.MuMuArm.ConnectionNotReady">无法读取 MuMu ARM 的 ADB 地址。请等待模拟器启动完成后重试，或关闭自动检测并手动填写连接地址。</system:String>
     <system:String x:Key="Connection.MuMuArm.DetectAndTest">自动检测并测试</system:String>
     <system:String x:Key="Connection.MultipleAddressesDetected">检测到多个连接地址，请选择您要使用的地址：</system:String>

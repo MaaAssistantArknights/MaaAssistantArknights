@@ -520,6 +520,13 @@ internal static class FileLockHelper
         return null;
     }
 
+    /// <summary>
+    /// 查询进程的程序路径，MAA 未以管理员权限运行时也能查询以管理员权限运行的进程。
+    /// </summary>
+    /// <param name="pid">进程 ID。</param>
+    /// <returns>程序的完整路径；查询失败时为空字符串。</returns>
+    public static string GetProcessImagePath(int pid) => TryGetProcessImagePath(pid, default);
+
     private static string TryGetProcessImagePath(int pid, NativeMethods.FILETIME expectedStartTime)
     {
         nint hProcess = NativeMethods.OpenProcess(ProcessQueryLimitedInformation, false, (uint)pid);

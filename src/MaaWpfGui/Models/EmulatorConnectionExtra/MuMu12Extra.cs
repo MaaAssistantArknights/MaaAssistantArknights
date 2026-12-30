@@ -66,50 +66,7 @@ public class MuMu12Extra() : ExtraConfig
 
         try
         {
-            // 按版本从新到旧排列，新增版本只需追加一项
-            string[] possibleUninstallKeys =
-            [
-                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayer-15.0",
-                    @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayer-12.0",
-                    @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayer",
-                    @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayerGlobal-15.0",
-                    @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayerGlobal-12.0",
-                    @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\YXArkNights-12.0",
-                ];
-
-            const string UninstallExeName = @"\uninstall.exe";
-            var detectedPaths = new List<string>();
-
-            foreach (var keyPath in possibleUninstallKeys)
-            {
-                using var driverKey = Registry.LocalMachine.OpenSubKey(keyPath);
-                if (driverKey == null)
-                {
-                    continue;
-                }
-
-                var uninstallString = driverKey.GetValue("UninstallString") as string;
-                if (string.IsNullOrEmpty(uninstallString) || !uninstallString.Contains(UninstallExeName))
-                {
-                    continue;
-                }
-
-                var match = Regex.Match(uninstallString,
-                    $"""
-                         ^"(.*?){Regex.Escape(UninstallExeName)}
-                         """,
-                    RegexOptions.IgnoreCase);
-
-                if (match.Success && Directory.Exists(match.Groups[1].Value))
-                {
-                    var path = match.Groups[1].Value;
-                    if (!detectedPaths.Contains(path))
-                    {
-                        detectedPaths.Add(path);
-                    }
-                }
-            }
-
+            var detectedPaths = GetInstallPaths();
             if (detectedPaths.Count == 0)
             {
                 EmulatorPath = string.Empty;
@@ -136,6 +93,59 @@ public class MuMu12Extra() : ExtraConfig
             _logger.Warning("An error occurred: {EMessage}", e.Message);
             EmulatorPath = string.Empty;
         }
+    }
+
+    /// <summary>
+    /// 从注册表的卸载信息中读取本机安装的 MuMu 路径。
+    /// </summary>
+    /// <returns>实际存在的安装路径，不含重复项。</returns>
+    public static List<string> GetInstallPaths()
+    {
+        // 按版本从新到旧排列，新增版本只需追加一项
+        string[] possibleUninstallKeys =
+        [
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayer-15.0",
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayer-12.0",
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayer",
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayerGlobal-15.0",
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MuMuPlayerGlobal-12.0",
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\YXArkNights-12.0",
+        ];
+
+        const string UninstallExeName = @"\uninstall.exe";
+        var detectedPaths = new List<string>();
+
+        foreach (var keyPath in possibleUninstallKeys)
+        {
+            using var driverKey = Registry.LocalMachine.OpenSubKey(keyPath);
+            if (driverKey == null)
+            {
+                continue;
+            }
+
+            var uninstallString = driverKey.GetValue("UninstallString") as string;
+            if (string.IsNullOrEmpty(uninstallString) || !uninstallString.Contains(UninstallExeName))
+            {
+                continue;
+            }
+
+            var match = Regex.Match(uninstallString,
+                $"""
+                     ^"(.*?){Regex.Escape(UninstallExeName)}
+                     """,
+                RegexOptions.IgnoreCase);
+
+            if (match.Success && Directory.Exists(match.Groups[1].Value))
+            {
+                var path = match.Groups[1].Value;
+                if (!detectedPaths.Contains(path))
+                {
+                    detectedPaths.Add(path);
+                }
+            }
+        }
+
+        return detectedPaths;
     }
 
     /// <summary>
