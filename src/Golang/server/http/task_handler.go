@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	taskMu                sync.Mutex
+	taskMu                sync.RWMutex
 	errorTaskAdded        = errors.New("该任务类型已添加")
 	errorTaskTypeNotFound = errors.New("未找到合适的任务类型")
 	errorTaskIDNotFound   = errors.New("未找到该任务id对应的任务")
@@ -117,6 +117,8 @@ func stop(c *gin.Context) {
 }
 
 func running(c *gin.Context) {
+	taskMu.RLock()
+	defer taskMu.RUnlock()
 	res := MAA.AsstRunning()
 	c.JSON(http.StatusOK, api.Data(api.H{
 		"status": res,
@@ -124,6 +126,8 @@ func running(c *gin.Context) {
 }
 
 func list(c *gin.Context) {
+	taskMu.RLock()
+	defer taskMu.RUnlock()
 	tasks := cache.Values()
 	ts := make([]*task, 0)
 
