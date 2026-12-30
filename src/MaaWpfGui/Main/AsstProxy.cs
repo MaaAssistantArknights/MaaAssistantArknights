@@ -2500,7 +2500,7 @@ public class AsstProxy
                         progress += $"\n{LocalizationHelper.GetString("TaskQueue.Annihilation.Mode")} : {limit[0]} / {limit[1]}";
                     }
 
-                    var compact = ConfigFactory.Root.Gui.CompactDropLog && drops.Count > 1;
+                    var compact = SettingsViewModel.GuiSettings.CompactDropLog && drops.Count > 1;
                     var summary = compact
                         ? title + LocalizationHelper.GetStringFormat("Asst.Drop.CompactSummary", drops.Count) + progress
                         : null;
