@@ -992,13 +992,13 @@ public class AsstProxy
                 _lastFacilityCardKey = null; // 新任务链开始，上一链的设施卡片标识不再有效
                 goto case AsstMsg.TaskChainExtraInfo; // fallthrough
             case AsstMsg.AllTasksCompleted:
-            case AsstMsg.AsyncCallInfo:
             case AsstMsg.Destroyed:
             case AsstMsg.TaskChainError:
             case AsstMsg.TaskChainCompleted:
             case AsstMsg.TaskChainStopped:
                 Instances.TaskQueueViewModel.Running = false;
                 goto case AsstMsg.TaskChainExtraInfo; // fallthrough
+            case AsstMsg.AsyncCallInfo:
             case AsstMsg.TaskChainExtraInfo:
                 ProcTaskChainMsg(msg, details);
                 break;
