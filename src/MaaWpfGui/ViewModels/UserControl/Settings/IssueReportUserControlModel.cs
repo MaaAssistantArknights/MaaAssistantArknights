@@ -281,13 +281,16 @@ public class IssueReportUserControlModel : PropertyChangedBase
 
                 // ====== part02：debug 子目录文件按 PartSize 分卷 ======
                 var threeDaysAgo = DateTime.Now.AddDays(-3);
-                var debugSubFiles = Directory.EnumerateFiles(debugPath, "*", SearchOption.AllDirectories)
-                    .Where(f => Path.GetDirectoryName(f) != debugPath)
-                    .Where(f => new FileInfo(f).LastWriteTime >= threeDaysAgo)
-                    .ToList();
+                var debugSubFiles = Directory.Exists(debugPath)
+                    ? Directory.EnumerateFiles(debugPath, "*", SearchOption.AllDirectories)
+                        .Where(f => Path.GetDirectoryName(f) != debugPath)
+                        .Where(f => new FileInfo(f).LastWriteTime >= threeDaysAgo)
+                        .ToList()
+                    : [];
 
                 int partNumber = 2;
-                while (debugSubFiles.Count > 0)
+                int fileIndex = 0;
+                while (fileIndex < debugSubFiles.Count)
                 {
                     string partFileName = $"{reportNameBase}_part{partNumber:D2}.zip";
                     string partPath = Path.Combine(partsFolder, partFileName);
@@ -296,10 +299,10 @@ public class IssueReportUserControlModel : PropertyChangedBase
                     {
                         using var archive = new ZipArchive(fs, ZipArchiveMode.Create);
                         long currentSize = 0;
-                        List<string> processedFiles = [];
 
-                        foreach (var file in debugSubFiles.ToList())
+                        while (fileIndex < debugSubFiles.Count)
                         {
+                            var file = debugSubFiles[fileIndex];
                             var fileInfo = new FileInfo(file);
 
                             if (currentSize + fileInfo.Length > PartSize && currentSize > 0)
@@ -317,10 +320,8 @@ public class IssueReportUserControlModel : PropertyChangedBase
                             }
 
                             currentSize += fileInfo.Length;
-                            processedFiles.Add(file);
+                            fileIndex++;
                         }
-
-                        debugSubFiles.RemoveAll(f => processedFiles.Contains(f));
                     }
 
                     partNumber++;

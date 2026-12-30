@@ -154,11 +154,9 @@ class Asst:
 
         : return: 成功时图像的字节; 失败时 None
         """
-        buffer_type = ctypes.c_byte * size
-        buffer = buffer_type()
-        buffer.value = b"\000" * size
+        buffer = (ctypes.c_char * size)()
         if 0 < (got := Asst.__lib.AsstGetImage(self.__ptr, buffer, size)) <= size:
-            return bytes(buffer)[:got]
+            return buffer[:got]
         else:
             return None
 

@@ -1911,9 +1911,6 @@ bool ocr_replace_overseas(const fs::path& input_dir, const fs::path& tasks_base_
 
         auto& char_json = char_opt.value();
         for (auto&& [id, char_obj] : char_json.as_object()) {
-            if (id == "trap_626_xb2tex" && input_dir.generic_string().ends_with("en/gamedata/excel")) {
-                continue;
-            }
             base_char_names.emplace(id, char_obj["name"].as_string());
         }
     }
@@ -2002,6 +1999,9 @@ bool ocr_replace_overseas(const fs::path& input_dir, const fs::path& tasks_base_
 
     auto& char_json = char_opt.value();
     for (auto&& [id, char_obj] : char_json.as_object()) {
+        if (id == "trap_626_xb2tex" && input_dir.generic_string().ends_with("en/gamedata/excel")) {
+            continue;
+        }
         name_buffer = char_obj["name"].as_string();
         if (remove_spaces) {
             name_buffer.erase(std::remove(name_buffer.begin(), name_buffer.end(), ' '), name_buffer.end());

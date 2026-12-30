@@ -264,7 +264,7 @@ public class AsstProxy
                 readSize = MaaService.AsstGetImage(handle, ptr, (ulong)buffer.Length);
             }
 
-            if (readSize == MaaService.AsstGetNullSize())
+            if (readSize == 0 || readSize == MaaService.AsstGetNullSize())
             {
                 return null;
             }
@@ -346,7 +346,7 @@ public class AsstProxy
             readSize = MaaService.AsstGetImageBgr(handle, ptr, TotalSize);
         }
 
-        if (readSize == MaaService.AsstGetNullSize())
+        if (readSize != TotalSize)
         {
             ArrayPool<byte>.Shared.Return(buffer);
             return null;
@@ -992,13 +992,13 @@ public class AsstProxy
                 _lastFacilityCardKey = null; // 新任务链开始，上一链的设施卡片标识不再有效
                 goto case AsstMsg.TaskChainExtraInfo; // fallthrough
             case AsstMsg.AllTasksCompleted:
-            case AsstMsg.AsyncCallInfo:
             case AsstMsg.Destroyed:
             case AsstMsg.TaskChainError:
             case AsstMsg.TaskChainCompleted:
             case AsstMsg.TaskChainStopped:
                 Instances.TaskQueueViewModel.Running = false;
                 goto case AsstMsg.TaskChainExtraInfo; // fallthrough
+            case AsstMsg.AsyncCallInfo:
             case AsstMsg.TaskChainExtraInfo:
                 ProcTaskChainMsg(msg, details);
                 break;

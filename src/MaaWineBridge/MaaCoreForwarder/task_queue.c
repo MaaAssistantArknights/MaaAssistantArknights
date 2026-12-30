@@ -81,16 +81,16 @@ TaskQueue* task_queue_new(TaskQueueWorkerFactory worker_factory)
     queue->tail = 0;
     queue->stop = 0;
     queue->worker_factory = worker_factory;
+    pthread_mutex_init(&queue->mutex, NULL);
+    pthread_cond_init(&queue->cond_not_empty, NULL);
+    pthread_cond_init(&queue->cond_not_full, NULL);
     TaskQueueWorker* worker = worker_factory(queue);
     if (!worker) {
-        free(queue);
+        task_queue_free(queue);
         return NULL;
     }
     queue->workers[queue->worker_count++] = worker;
 
-    pthread_mutex_init(&queue->mutex, NULL);
-    pthread_cond_init(&queue->cond_not_empty, NULL);
-    pthread_cond_init(&queue->cond_not_full, NULL);
     return queue;
 }
 
@@ -126,22 +126,18 @@ Task* task_queue_push(TaskQueue* queue, TaskFunc function, void* arg)
     }
     Task* task = task_new(function, arg);
 
+    // 1 reference for the queue, 1 for the caller
+    task_addref(task);
     queue->tasks[queue->tail] = task;
     queue->tail = (queue->tail + 1) % MAX_TASKS;
 
     pthread_cond_signal(&queue->cond_not_empty);
     pthread_mutex_unlock(&queue->mutex);
-    task_addref(task);
-    // 1 reference for the queue, 1 for the caller
     return task;
 }
 
 Task* task_queue_pop(TaskQueue* queue)
 {
-    if (queue->stop) {
-        return NULL;
-    }
-
     pthread_mutex_lock(&queue->mutex);
 
     while (queue->head == queue->tail && !queue->stop) {

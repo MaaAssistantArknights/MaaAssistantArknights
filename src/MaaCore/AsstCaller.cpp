@@ -187,8 +187,9 @@ AsstAsyncCallId
 void AsstSetConnectionExtras(const char* name, const char* extras)
 {
     auto jopt = json::parse(extras);
-    if (!jopt) {
-        LogError << "failed to parse json" << extras;
+    // meojson 的 as_object() 会把空值转换为空对象，保留清空旧配置的行为。
+    if (!jopt || (!jopt->is_object() && !jopt->empty())) {
+        LogError << __FUNCTION__ << "invalid connection extras";
         return;
     }
 

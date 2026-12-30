@@ -6,11 +6,13 @@ import (
 	"MaaAssistantArknights/server/http/params"
 	"errors"
 	"net/http"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 )
 
 var (
+	taskMu                sync.Mutex
 	errorTaskAdded        = errors.New("该任务类型已添加")
 	errorTaskTypeNotFound = errors.New("未找到合适的任务类型")
 	errorTaskIDNotFound   = errors.New("未找到该任务id对应的任务")
@@ -32,6 +34,8 @@ func taskAppend(c *gin.Context) {
 		c.JSON(http.StatusOK, api.ErrorInvaildParams)
 		return
 	}
+	taskMu.Lock()
+	defer taskMu.Unlock()
 	if _, ok := cache.Get(arg.Typ); ok {
 		c.JSON(http.StatusOK, api.ErrFunc(errorTaskAdded))
 		return
@@ -68,26 +72,32 @@ func taskModify(c *gin.Context) {
 		c.JSON(http.StatusOK, api.ErrorInvaildParams)
 		return
 	}
+	taskMu.Lock()
+	defer taskMu.Unlock()
 	tasks := cache.Values()
 	for _, v := range tasks {
 		t := v.(*task)
 		if t.TaskID == arg.TaskID {
-			cache.Set(t.TaskType, &task{
-				TaskID:     arg.TaskID,
-				TaskType:   t.TaskType,
-				TaskParams: string(arg.Params),
-			})
-
 			status := MAA.AsstSetTaskParams(arg.TaskID, arg.Params)
+			if status {
+				cache.Set(t.TaskType, &task{
+					TaskID:     arg.TaskID,
+					TaskType:   t.TaskType,
+					TaskParams: string(arg.Params),
+				})
+			}
 			c.JSON(http.StatusOK, api.Data(api.H{
 				"status": status,
 			}))
+			return
 		}
 	}
 	c.JSON(http.StatusOK, api.ErrFunc(errorTaskIDNotFound))
 }
 
 func start(c *gin.Context) {
+	taskMu.Lock()
+	defer taskMu.Unlock()
 	res := MAA.AsstStart()
 	c.JSON(http.StatusOK, api.Data(api.H{
 		"status": res,
@@ -95,6 +105,8 @@ func start(c *gin.Context) {
 }
 
 func stop(c *gin.Context) {
+	taskMu.Lock()
+	defer taskMu.Unlock()
 	res := MAA.AsstStop()
 	if res {
 		cache.Clear()

@@ -384,7 +384,12 @@ public static class ResourceUpdater
         _isReloading = true;
         try
         {
-            await Instances.AsstProxy.LoadResourceWhenIdleAsync();
+            if (!await Instances.AsstProxy.LoadResourceWhenIdleAsync())
+            {
+                ToastNotification.ShowDirect(LocalizationHelper.GetString("VersionUpdate.GameResource.Failed"));
+                return;
+            }
+
             DataHelper.Reload();
             SettingsViewModel.VersionUpdateSettings.ResourceInfoUpdate();
             ToastNotification.ShowDirect(LocalizationHelper.GetString("VersionUpdate.GameResource.Updated"));
@@ -673,7 +678,7 @@ public static class ResourceUpdater
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to send GET request to {Uri}", url);
+            _logger.Error(e, "Failed to download game resource package");
             OutputDownloadProgress(downloading: false, output: LocalizationHelper.GetString("VersionUpdate.GameResource.Failed"), globalSource: globalSource);
             return false;
         }

@@ -10,9 +10,9 @@ import requests
 # 获取文件大小
 def length(url_list):
     def getlenhead(single_url):
-        response = requests.head(single_url)
-        while "Location" in response.headers:
-            response = requests.head(response.headers.get("Location"))
+        response = requests.head(single_url, allow_redirects=True, timeout=5)
+        if response.status_code != 200:
+            return False
         file_size = response.headers.get("Content-Length")
         if file_size is not None:
             return int(file_size)
@@ -66,12 +66,15 @@ class Downloader:
                         redirect_url, headers=headers, timeout=3, proxies=self.proxies
                     )
 
-                if response.status_code == 206:  # 206状态码
+                if (
+                    response.status_code == 206
+                    and len(response.content) == end - start + 1
+                ):
                     self.failed_requests[url]["success"] += 1
                     with open(filename, "wb") as file:
                         file.write(response.content)
                     self.chunk_status[chunk_id] = 2
-                elif response.status_code >= 400:
+                else:
                     self.failed_requests[url]["fail"] += 1
 
                 if (
@@ -123,6 +126,7 @@ class Downloader:
         # 验证下载文件
         if os.path.getsize(file_path) != total_size:
             print("文件大小不一致，下载可能出错。")
+            return
 
         return True
 
