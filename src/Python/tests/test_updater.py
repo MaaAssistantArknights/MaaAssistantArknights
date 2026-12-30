@@ -48,6 +48,16 @@ def write_file(root, rel_path, content=b"maa"):
         f.write(content)
 
 
+class UpdaterTest(unittest.TestCase):
+    @patch("asst.updater.queues.Queue")
+    @patch("asst.updater.Process")
+    def test_version_process_failure_does_not_wait_for_result(self, process, queue):
+        process.return_value.exitcode = 1
+        with self.assertRaises(RuntimeError):
+            Updater("maa", Version.Stable)
+        queue.return_value.get.assert_not_called()
+
+
 class DownloaderTest(unittest.TestCase):
     @patch.object(downloader, "requests")
     def test_length_skips_error_page(self, requests):
