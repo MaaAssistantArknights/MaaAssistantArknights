@@ -33,6 +33,9 @@ struct _TaskQueue
 static Task* task_new(TaskFunc function, void* arg)
 {
     Task* task = calloc(1, sizeof(Task));
+    if (!task) {
+        return NULL;
+    }
     task->function = function;
     task->arg = arg;
     pthread_mutex_init(&task->mutex, NULL);
@@ -77,6 +80,9 @@ void task_wait(Task* task)
 TaskQueue* task_queue_new(TaskQueueWorkerFactory worker_factory)
 {
     TaskQueue* queue = calloc(1, sizeof(TaskQueue));
+    if (!queue) {
+        return NULL;
+    }
     queue->head = 0;
     queue->tail = 0;
     queue->stop = 0;
@@ -127,6 +133,10 @@ Task* task_queue_push(TaskQueue* queue, TaskFunc function, void* arg)
         return NULL;
     }
     Task* task = task_new(function, arg);
+    if (!task) {
+        pthread_mutex_unlock(&queue->mutex);
+        return NULL;
+    }
 
     // 1 reference for the queue, 1 for the caller
     task_addref(task);
