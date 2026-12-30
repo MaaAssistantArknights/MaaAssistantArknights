@@ -739,10 +739,10 @@ public class StageManager
             { "12-17-HARD", new() { Display = "12-17-HARD", Value = "12-17-HARD" } },
 
             // 资源本（无编号代号自动寻找最高可代理关，精确编号可通过手动输入指定）
-            { "CE", new("CE", "TaskQueue.Stage.CE.Tip", [DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.CE") },
+            { "CE", new("CE", "TaskQueue.Stage.CE.Tip", [DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.CE", weightedDrops: [("4001", 1)]) },
             { "AP", new("AP", "TaskQueue.Stage.AP.Tip", [DayOfWeek.Monday, DayOfWeek.Thursday, DayOfWeek.Saturday, DayOfWeek.Sunday], resourceCollection, localizationKey: "TaskQueue.Stage.AP") },
             { "CA", new("CA", "TaskQueue.Stage.CA.Tip", [DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Sunday], resourceCollection, [["3301", "3302", "3303"]], null, ["StageItemBrush.SkillBook1", "StageItemBrush.SkillBook2", "StageItemBrush.SkillBook3"], localizationKey: "TaskQueue.Stage.CA") },
-            { "LS", new("LS", "TaskQueue.Stage.LS.Tip", [], resourceCollection, localizationKey: "TaskQueue.Stage.LS") },
+            { "LS", new("LS", "TaskQueue.Stage.LS.Tip", [], resourceCollection, localizationKey: "TaskQueue.Stage.LS", weightedDrops: [("2001", 200), ("2002", 400), ("2003", 1000), ("2004", 2000)]) },
             { "SK", new("SK", "TaskQueue.Stage.SK.Tip", [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday, DayOfWeek.Saturday], resourceCollection, localizationKey: "TaskQueue.Stage.SK") },
 
             // 剿灭模式
@@ -1030,6 +1030,13 @@ public class StageManager
                 {
                     inlines.Add(new Run(stage.Tip));
                 }
+
+                if (stage.WeightedDrops is { Count: > 0 }
+                    && TryCalculateWeightedInventory(stage.WeightedDrops, Instances.ToolboxViewModel?.DepotResult, out var weightedTotal))
+                {
+                    // 用不间断空格连接标签与数值，窄栏自动折行时保持整个括号段不断裂
+                    inlines.Add(new Run($" ({LocalizationHelper.GetString("TaskQueue.Stage.Label.Inventory")}\u00A0{weightedTotal.FormatNumber(false)})"));
+                }
             }
 
             // Drop groups tips (for chip stages like PR-A-1/2)
@@ -1075,6 +1082,38 @@ public class StageManager
         }
 
         return inlines;
+    }
+
+    /// <summary>
+    /// 按权重折算汇总库存；仅当至少存在一项有效库存（数量非负）时返回 <c>true</c>。
+    /// </summary>
+    /// <param name="weightedDrops">物品 ID 与折算权重列表。</param>
+    /// <param name="depotResult">仓库识别结果集合。</param>
+    /// <param name="total">折算后的总库存值。</param>
+    /// <returns>存在至少一项有效库存时返回 <c>true</c>，否则返回 <c>false</c>。</returns>
+    internal static bool TryCalculateWeightedInventory(
+        IReadOnlyList<(string ItemId, int Weight)> weightedDrops,
+        IEnumerable<ToolboxViewModel.DepotResultDate>? depotResult,
+        out long total)
+    {
+        total = 0;
+        if (depotResult == null || weightedDrops.Count == 0)
+        {
+            return false;
+        }
+
+        bool hasAny = false;
+        foreach (var (itemId, weight) in weightedDrops)
+        {
+            var item = depotResult.FirstOrDefault(d => d.Id == itemId);
+            if (item is { Count: >= 0 })
+            {
+                total += (long)item.Count * weight;
+                hasAny = true;
+            }
+        }
+
+        return hasAny;
     }
 
     /// <summary>
