@@ -493,49 +493,49 @@
     <system:String x:Key="Asst.Recruit.TagsDetected" xml:space="preserve">Identification results:&#160;</system:String>
     <system:String x:Key="Asst.Recruit.TagsSelectedLog" xml:space="preserve">Selected tags:&#10;{0}</system:String>
     <system:String x:Key="Asst.Roguelike.BegunToExplore">Exploration started</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.InventoryCleanupCompleted">Parts box cleanup completed</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.InventoryCleanupCompleted">Receptacle cleanup completed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.InventoryCleanupDiscarded">Discarded part: {0}</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.InventoryCleanupFailed">Parts box cleanup failed</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.InventoryCleanupStarted">Parts box overloaded; starting cleanup</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.InventoryCleanupFailed">Receptacle cleanup failed</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.InventoryCleanupStarted">Receptacle overloaded; starting cleanup</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyCheckSeedShop">Check the floor 1 shop for seeds</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyCultivateScrapShop">Enter a scrap trader on floors 1-3 to cultivate seeds</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyCultivateScrapShopFinal">Enter the scrap trader on floor 3 to cultivate seeds</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyCultivateScrapShopTransit">Enter a scrap trader on floors 1-2 to cultivate seeds, then head for the exit</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyExploreHidden">Reveal as many unknown nodes as possible until a scrap trader is found</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyCultivateScrapShop">Enter the Obscure Trader on floors 1-3 to grow seeds</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyCultivateScrapShopFinal">Enter the Obscure Trader on floor 3 to grow seeds</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyCultivateScrapShopTransit">Enter the Obscure Trader on floors 1-2 to grow seeds, then head for the exit</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyExploreHidden">Reveal as many Unknown Mystery nodes as possible until an Obscure Trader is found</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyFloor2Shops">Continue collecting seeds when visiting a Rogue Trader on floor 2</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyFloor3Shops">Continue collecting seeds when visiting a Rogue Trader on floor 3</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBabyVisitIncident">Visit an Encounter along the way</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBurnFloor1Final">Reach the final node on floor 1</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBurnFloor1Final">Reach the Dreadful End on floor 1</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBurnFloor1Shop">Enter the shop on floor 1</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBurnFloor2Final">Reach the final node on floor 2</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneBurnFloor2Final">Reach the Dreadful End on floor 2</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneChanged">Objective {0}: {1}</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor1Battles">Prioritize battle nodes on floor 1</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor1Hidden">Explore hide invisible nodes on floor 1</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor1ScrapShop">Trade at 秘境行商 (scrap trader) on floor 1 when passing by</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Employ">Visit employ on floor 2 along the way</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Expedition">Prioritize expedition on floor 2</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Hidden">Explore hide invisible nodes on floor 2</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor1Battles">Prioritize Operations on floor 1</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor1Hidden">Explore Unknown Mystery nodes on floor 1</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor1ScrapShop">Trade at the Obscure Trader on floor 1 when passing by</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Employ">Visit Emergency Assist on floor 2 along the way</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Expedition">Prioritize Scout on floor 2</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Hidden">Explore Unknown Mystery nodes on floor 2</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Incident">Pass through Encounter nodes on floor 2</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Light">Visit light nodes on floor 2 along the way</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2ScrapShop">Prioritize the scrap shop on floor 2</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Wish">Visit wish nodes on floor 2 along the way</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Light">Visit Viewpoint nodes on floor 2 along the way</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2ScrapShop">Prioritize the Obscure Trader on floor 2</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Floor2Wish">Visit Wish Fulfilled nodes on floor 2 along the way</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1Informant">Prefer Encounter nodes with the Informant marker on floors 2-3</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateCombat">Pass through battle nodes on floors 3-5</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateDuel">Prioritize duel on floors 3-5</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateEmploy">Prioritize employ on floors 3-5</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateExpedition">Prioritize expedition on floors 3-5</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateHidden">Explore hide invisible nodes on floors 3-5</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateCombat">Pass through Operation nodes on floors 3-5</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateDuel">Prioritize Face-Off on floors 3-5</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateEmploy">Prioritize Emergency Assist on floors 3-5</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateExpedition">Prioritize Scout on floors 3-5</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateHidden">Explore Unknown Mystery nodes on floors 3-5</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateIncident">Pass through Encounter nodes on floors 3-5</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateLight">Visit light nodes on floors 3-5 along the way</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateScrapShop">Prioritize the scrap shop on floors 3-5</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateWish">Visit wish nodes on floors 3-5 along the way</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding2Fate">Enter the fated destination on floor 5 and complete Ending 2</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding2SandtableA">Obtain Sandtable A</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding2SandtableB">Obtain Sandtable B</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding3DeviceOption2">Choose the second Scout option and obtain the Ending 3 relic</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding3Floor5Boss">Defeat the floor 5 boss</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateLight">Visit Viewpoint nodes on floors 3-5 along the way</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateScrapShop">Prioritize the Obscure Trader on floors 3-5</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding1LateWish">Visit Wish Fulfilled nodes on floors 3-5 along the way</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding2Fate">Enter the Prophecy on floor 5 and complete Ending 2</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding2SandtableA">Obtain Terrain Model α</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding2SandtableB">Obtain Terrain Model β</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding3DeviceOption2">Choose the second Scout option and obtain the Ending 3 Collectible</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding3Floor5Boss">Defeat the floor 5 Dreadful Foe</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding3Floor6">Complete Ending 3 on floor 6</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding3Relics">Obtain three special relics that reduce Ending 3 difficulty</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneEnding3Relics">Obtain three special Collectibles that reduce Ending 3 difficulty</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneInvestmentShop">Enter the fixed floor 1 shop and finish investing</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneStatusAvailable">Available</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneStatusImpossible">Impossible</system:String>
@@ -543,36 +543,36 @@
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneStatusSatisfied">Completed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneStatusUnknown">Unknown status</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MilestoneUnknown">Unknown objective</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.MovementProcessing">Processing-item move</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.MovementProcessing">Artifact move</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.MovementWalk">Walk</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.NodeBattleShop">Rogue Trader</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeBoskyPassage">Portal</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeBoskyPassage">Wander into Wonderland</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.NodeBoss">Dreadful Foe</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeCombat">Combat Operation</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeDuel">Duel</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeEmergencyAid">Employ</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeCombat">Operation</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeDuel">Face-Off</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeEmergencyAid">Emergency Assist</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.NodeEmergencyCombat">Emergency Operation</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.NodeEmpty">Empty node</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.NodeEncounter">Encounter</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeEvacuate">Evacuate</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeFate">Fate</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeFeatherPoint">Light</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeFerociousPresage">Hide battle</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeFinal">Final</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeMysteriousPresage">Hide invisible</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeEvacuate">Evacuation point</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeFate">Prophecy</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeFeatherPoint">Viewpoint</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeFerociousPresage">Unknown Threat</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeFinal">Dreadful End</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeMysteriousPresage">Unknown Mystery</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.NodeOther">Other node</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeResidentStronghold">Battle savage</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeResidentStronghold">'Resident' Stronghold</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.NodeRest">Safe House</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeSacrifice">Sacrifice</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeScout">Expedition</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeScrapShop">Scrap shop</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeTeleporter">Teleporter</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeSacrifice">Lost and Found</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeScout">Scout</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeScrapShop">Obscure Trader</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeTeleporter">Teleport point</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.NodeUnknown">Unknown node</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeWindingPassage">Door</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeWish">Wish</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeBabyCultivationCompleted">Target swaddled animal obtained</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeBabyCultivationTargetMissed">Target swaddled animal not obtained</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeBabyCultivationUnfinished">Cultivation not completed</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeWindingPassage">Twisted Passage</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.NodeWish">Wish Fulfilled</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeBabyCultivationCompleted">Target Cradled Creature obtained</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeBabyCultivationTargetMissed">Target Cradled Creature not obtained</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeBabyCultivationUnfinished">Cradled Creature cultivation not completed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeEnding2Completed">Ending 2 completed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeEnding2PrerequisiteFailed">Ending 2 prerequisite not completed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeEnding3Completed">Ending 3 completed</system:String>
@@ -588,8 +588,8 @@
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeMoveConfirmationFailed">Failed to confirm the move</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeMovePreviewFailed">Failed to open the move preview</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeMovePreviewRejected">Move preview rejected the route</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeMovementInventoryFailed">Movement item recognition failed</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeMovementSelectionFailed">Movement item selection failed</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeMovementInventoryFailed">Movement Artifact recognition failed</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeMovementSelectionFailed">Movement Artifact selection failed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeNodeDispatchFailed">Node dispatch failed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeNodeResultFailed">Node result handling failed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomePageRecoveryFailed">Unable to return to the map</system:String>
@@ -597,49 +597,49 @@
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomePlanningFailed">Route planning failed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomePlanningRetryExhausted">Route replanning limit reached</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomePostMoveValidationFailed">Post-move state validation failed</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeScrapTradeAborted">Trade at 秘境行商 (scrap trader) aborted</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeScrapTradeAborted">Trade at the Obscure Trader aborted</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeStateMachineDeadEnd">Internal state machine error</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeStrategyCompleted">Run objective completed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeTaskEventFailed">Failed to process the node result</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeTransactionProposalFailed">Failed to prepare the move</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.OutcomeUnknown">Roguelike encountered an error</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.RoutingDecision">Floor {0} | AP {1}→{2} | {3} to {4} | Safety margin {5}</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.RoutingDecision">Floor {0} | Energy {1}→{2} | {3} to {4} | Safety margin {5}</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunCompleted">Starting conditions met; exited and kept this run</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunPrepared">Preparation complete</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunPreparedReason">Floor 3 reached; the next run will use the target difficulty and squad</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunPreparing">Preparation run in progress</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunRewardMissed">No desired starting reward found; preparing another run</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunRewardPageMissing">Starting reward screen not found; task stopped</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunRewardPicked">Starting reward picked; entering Floor 1 to check for 实托邦</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunRewardPicked">Starting reward picked; entering floor 1 to check for a Practopia</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunRewardRecognitionFailed">Starting reward recognition failed; task stopped</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunRewardUnrecognized">Some rewards on the support selection screen were not recognized; stopped on that screen and ended the task</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunRewardsSeen">Rewards on this support screen: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunTargetRun">Target run started; waiting to check starting rewards</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunUtopiaMissed">Floor 1 is not 实托邦</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunUtopiaMissed">Floor 1 has no Practopia</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StartRunUtopiaMissedReason">This run will be abandoned and another preparation run started</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StrategyResult">Roguelike strategy ended: {0} ({1})</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StrategyStarted">BlackFlow strategy started: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.StrategyUnknown">Unknown strategy</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationActionPointsExhaustedBeforeCultivation">Action points were exhausted on floor 3 before cultivation was completed</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationActionPointsExhaustedBeforeCultivation">Energy was exhausted on floor 3 before cultivation was completed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationCultivationReported">Cultivation result received; this run has ended</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationCultivationTargetNotObtained">The cultivation result does not contain the target; restarting this run</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationCultivationTargetObtained">The cultivation result contains the target; stopping the task</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationEnding2Completed">Completed the Ending 2 battle</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationEnding2PrerequisiteMissing">Ending 2 sandtable requirements were not met before floor 5</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationEnding2PrerequisiteMissing">Ending 2 Terrain Model requirements were not met before floor 5</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationEnding3Completed">Completed the Ending 3 battle</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationEnding3RelicMissing">The Ending 3 relic was not obtained before floor 5</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationEnding3RelicMissing">The Ending 3 Collectible was not obtained before floor 5</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationFloor1ShopNoSeed">The floor 1 shop had no seed; this run has ended</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationFloor3Reached">Reached floor 3; this run's route is complete</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationInvestmentFinished">Investment completed; this run has ended</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationInvestmentShopWindowClosed">Left the first floor without investing; restarting this run</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationMandatoryPrerequisiteMissed">A mandatory ending prerequisite was missed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationMapRebuildFailedTwice">Map rebuild failed twice consecutively</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationNoBoskyPassage">No bosky passage was found on floor 3; this run's route is complete</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationNoBoskyPassage">No Wander into Wonderland was found on floor 3; this run's route is complete</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationNodePageRecoveryFailed">Unable to return from the node page to the map</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationPerceptionPortUnavailable">Map perception and task interfaces are unavailable</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationPlanningRetryExhausted">Preview changes exhausted the route replanning limit</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationRecoveryPortUnavailable">Map recovery interface is unavailable</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapShopNeverReached">No scrap trader was reached; this run has ended</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapShopNeverReached">No Obscure Trader was reached; this run has ended</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradeInventoryIncomplete">Could not count holdings</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradeMarketUnavailable">Item data is unavailable</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationScrapTradePageSwitchFailed">Could not switch between the buy and sell pages</system:String>
@@ -651,11 +651,11 @@
     <system:String x:Key="Asst.Roguelike.BlackFlow.TerminationUnknown">To submit feedback, go to "{key=Settings.Title} - {key=Settings.IssueReport.Title}"</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.WarningIdentityConflict">The previewed node identity conflicts with the current map</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.WarningInferredEdge">This move uses a low-evidence connection</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.WarningInsufficientActionPoints">There are not enough action points.</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.WarningInsufficientActionPoints">There is not enough Energy.</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.WarningMapRebuildFailed">Map rebuild failed</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.WarningPageRecoveryFailed">Unable to return from the node page to the map</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.WarningPostMoveMismatch">Post-move node or AP state is inconsistent</system:String>
-    <system:String x:Key="Asst.Roguelike.BlackFlow.WarningPreviewCostChanged">The preview AP cost changed; replanning</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.WarningPostMoveMismatch">Post-move node or Energy state is inconsistent</system:String>
+    <system:String x:Key="Asst.Roguelike.BlackFlow.WarningPreviewCostChanged">The preview Energy cost changed; replanning</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.WarningRouteBlocked">The route is blocked.</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.WarningTargetStateChanged">The target state has changed.</system:String>
     <system:String x:Key="Asst.Roguelike.BlackFlow.WarningTargetUnreachable">The target is unreachable; probing an unknown node and replanning</system:String>
@@ -1550,59 +1550,59 @@ Recruitment permits are consumed faster than acquired; normally the timer expire
     <system:String x:Key="RemoteControl.ReportStatusEndpointLabel">Report Task Endpoint</system:String>
     <system:String x:Key="RemoteControl.Tip">Caution: Entering addresses from unknown sources may result in the loss of your account.</system:String>
     <system:String x:Key="RemoteControl.UserIdentityLabel">User Identifier</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetCat">Swaddled Cat</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetCat">Cradled Cat</system:String>
     <system:String x:Key="Roguelike.BlackFlow.CultivationTargetCat.Tip">Gain 5 extra Originium Ingots at the start of the next run.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetCerberus">Swaddled Cerberus</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetCerberus">Cradled Tri-Maw</system:String>
     <system:String x:Key="Roguelike.BlackFlow.CultivationTargetCerberus.Tip">Grants one extra support selection in the next run. The run in which it is cultivated must pass through at least two floors.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetDog">Swaddled Dog</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetDog">Cradled Dog</system:String>
     <system:String x:Key="Roguelike.BlackFlow.CultivationTargetDog.Tip">Gain 1 extra Hope at the start of the next run.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetFeatheredSerpent">Swaddled Feathered Serpent</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetFeatheredSerpent.Tip">Adds a random blue swaddled creature to the support options in the next run. The run in which it is cultivated must pass through at least two floors.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetFeatheredSerpent">Cradled K'uk'ulkan</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.CultivationTargetFeatheredSerpent.Tip">Adds a random blue Cradled Creature to the support options in the next run. The run in which it is cultivated must pass through at least two floors.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.Ending">Target Ending</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.Ending1">Ending 1 · 强制重启 (Forced Restart)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.Ending2">Ending 2 · 维度重构 (Dimensional Reconstruction)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.Ending3">Ending 3 · 纠缠，调和 (Entanglement, Reconciliation)</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.Ending1">Ending 1 · Reboot</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.Ending2">Ending 2 · Reshape</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.Ending3">Ending 3 · Reconcile</system:String>
     <system:String x:Key="Roguelike.BlackFlow.EndingFlight.Tip">The ending can only be selected when ｢{key=Roguelike.BlackFlow.FastFlight}｣ is unchecked</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.FastFlight">Fly to Floor 3 quickly</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.FastFlight">Quick move to Floor 3</system:String>
     <system:String x:Key="Roguelike.BlackFlow.FastFlight.Lock.Tip">This option can only be edited when ｢{key=Roguelike.BlackFlow.FastFlight}｣ is unchecked</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.Flight.Tip" xml:space="preserve">Always starts with Special Squad, Slow and Steady Wins the Race and your own Mechanic, recruits only the Mechanic, flies straight from Floor 2 to Floor 3 with the built-in Structural Principle, and restarts on arrival.&#10;The squad, roles and starting operator in General settings cannot be edited while this is checked; unchecking it makes them editable again. When unchecked, the run plays toward the target ending and does not fly even if the starting setup matches this combination.&#10;Do not check this if your Mechanic's talent is not fully unlocked, as the flight will fail.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.FlightRequirement">Requires a Mechanic with talent fully unlocked</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.PrepFlight.Tip" xml:space="preserve">The preparation run always starts with Special Squad, Slow and Steady Wins the Race and your own Mechanic, recruits only the Mechanic, and flies straight from Floor 2 to Floor 3 with the built-in Structural Principle.&#10;When checked, ｢{key=Roguelike.CollectibleMode.Squad}｣ shows Special Squad and cannot be changed; unchecking restores the previous setting. The roles and starting operator in General settings are not affected.&#10;Do not check this if your Mechanic's talent is not fully unlocked, as the flight will fail.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardBaiZe">襁褓白泽 (Swaddled Bai Ze)</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.Flight.Tip" xml:space="preserve">Always starts with Special Squad, Slow and Steady Wins the Race and your own Mechanist, recruits only Mechanist, moves straight from Floor 2 to Floor 3 with the built-in Structural Principle, and restarts on arrival.&#10;The squad, roles and starting operator in General settings cannot be edited while this is checked; unchecking it makes them editable again. When unchecked, the run plays toward the target ending and does not quick move even if the starting setup matches this combination.&#10;Do not check this if your Mechanist's talent is not fully unlocked, as the move will fail.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.FlightRequirement">Requires a Mechanist with talent fully unlocked</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.PrepFlight.Tip" xml:space="preserve">The preparation run always starts with Special Squad, Slow and Steady Wins the Race and your own Mechanist, recruits only Mechanist, and moves straight from Floor 2 to Floor 3 with the built-in Structural Principle.&#10;When checked, ｢{key=Roguelike.CollectibleMode.Squad}｣ shows Special Squad and cannot be changed; unchecking restores the previous setting. The roles and starting operator in General settings are not affected.&#10;Do not check this if your Mechanist's talent is not fully unlocked, as the move will fail.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardBaiZe">Cradled Bai Ze</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardBaiZe.Tip">Increases the chance of temporary recruitment operators appearing.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardDragon">襁褓巨龙 (Swaddled Dragon)</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardDragon">Cradled Dragon</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardDragon.Tip">All enemies on the first 2 floors have -50% max HP.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardForestRide">林间代步 (Forest Ride)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardForestRide.Tip">Gain 1 processing item.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardGoldenCrow">襁褓金乌 (Swaddled Golden Crow)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardGoldenCrow.Tip">Gain 3 random collectibles upon entering ｢血色空脉｣ (Floor 3).</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardHippogriff">襁褓骏鹰 (Swaddled Hippogriff)</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardForestRide">Forest Transport</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardForestRide.Tip">Gain 1 Artifact.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardGoldenCrow">Cradled Sun Crow</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardGoldenCrow.Tip">Gain 3 random Collectibles upon entering ｢Vena｣ (floor 3).</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardHippogriff">Cradled Hippogryph</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardHippogriff.Tip">Start with 1 extra Hope; the first 2 floors are fully revealed from the start.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardHydra">襁褓九头蛇 (Swaddled Hydra)</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardHydra">Cradled Hydra</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardHydra.Tip">All enemies gain +30% ATK and HP; each time a new floor is entered, friendly units gain +10% ATK and HP.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardNestParasitism">巢寄生 (Brood Parasitism)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardNestParasitism.Tip">Parts box capacity -1; gain 1 rare collectible.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardPegasus">襁褓天马 (Swaddled Pegasus)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardPegasus.Tip">Gain 1 extra AP on each floor.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardRegressionCompensation">退行补偿 (Regression Compensation)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardRegressionCompensation.Tip">Spend 2 max Life Points; gain 1 random collectible.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardSpaceLease">空间租赁 (Space Lease)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardSpaceLease.Tip">Spend 6 Originium Ingots; parts box capacity +2.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardSurveyAdvance">调查预付款 (Survey Advance)</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardNestParasitism">Nested Parasite</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardNestParasitism.Tip">Receptacle Capacity -1; gain 1 rare Collectible.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardPegasus">Cradled Pegasus</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardPegasus.Tip">Gain 1 extra Energy on each floor.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardRegressionCompensation">Regression Compensation</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardRegressionCompensation.Tip">Spend 2 max Life Points; gain 1 random Collectible.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardSpaceLease">Rented Space</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardSpaceLease.Tip">Spend 6 Originium Ingots; Receptacle Capacity +2.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardSurveyAdvance">Survey Advance Payment</system:String>
     <system:String x:Key="Roguelike.BlackFlow.RewardSurveyAdvance.Tip">Gain 8 Originium Ingots.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardUnnumberedItem">未编号物 (Unnumbered Item)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.RewardUnnumberedItem.Tip">Gain 1 normal collectible.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.SerpentRewards">Feathered Serpent Rewards</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.StartAnimal1">Swaddled Animal · 1st</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.StartAnimal2">Swaddled Animal · 2nd</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardUnnumberedItem">Unnumbered Item</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.RewardUnnumberedItem.Tip">Gain 1 ordinary Collectible.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.SerpentRewards">K'uk'ulkan Rewards</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.StartAnimal1">Cradled Creature · 1st</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.StartAnimal2">Cradled Creature · 2nd</system:String>
     <system:String x:Key="Roguelike.BlackFlow.StartAnimalNone">No requirement</system:String>
     <system:String x:Key="Roguelike.BlackFlow.StartRewardPriority">Starting Reward Pick Priority</system:String>
     <system:String x:Key="Roguelike.BlackFlow.StartRewardPriority.Tip" xml:space="preserve">Drag to reorder.&#10;On the support screen, the first card in this list that is present is picked.&#10;The order is independent of the animals and rewards selected above: a ｢{key=Roguelike.BlackFlow.CultivationTargetFeatheredSerpent}｣ may come along even when not required, so its rewards are listed too.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.StartRewards">Desired Rewards</system:String>
     <system:String x:Key="Roguelike.BlackFlow.StartRewards.AnyHit">Stops on any match</system:String>
     <system:String x:Key="Roguelike.BlackFlow.StartRewards.Tip" xml:space="preserve">Everything checked in Desired Rewards and Feathered Serpent Rewards counts as a candidate; the task stops as soon as any one of them appears at the start.&#10;Hover over an option to see its effect.</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.StartUtopia">Reroll until Floor 1 is 实托邦 (a Floor 1 variant)</system:String>
-    <system:String x:Key="Roguelike.BlackFlow.StartUtopia.Tip" xml:space="preserve">Once a desired reward appears on the support screen, the target run picks cards by ｢{key=Roguelike.BlackFlow.StartRewardPriority}｣ and enters Floor 1.&#10;If Floor 1 is 实托邦, the task exits and keeps the run; otherwise it abandons the run and starts another preparation run.&#10;The target run starts with the roles and starting operator from General settings.&#10;Requires difficulty 6 or higher; difficulty is not checked when it is set not to switch.</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.StartUtopia">Reroll until floor 1 has a Practopia</system:String>
+    <system:String x:Key="Roguelike.BlackFlow.StartUtopia.Tip" xml:space="preserve">Once a desired reward appears on the support screen, the target run picks cards by ｢{key=Roguelike.BlackFlow.StartRewardPriority}｣ and enters Floor 1.&#10;If floor 1 has a Practopia, the task exits and keeps the run; otherwise it abandons the run and starts another preparation run.&#10;The target run starts with the roles and starting operator from General settings.&#10;Requires difficulty 6 or higher; difficulty is not checked when it is set not to switch.</system:String>
     <system:String x:Key="Roguelike.BlackFlow.Strategy.Exp">Farm levels, quickly reach Floor 3</system:String>
     <system:String x:Key="Roguelike.BlackFlow.Strategy.Investment">Farm Originium Ingots, exit after investing</system:String>
     <system:String x:Key="Roguelike.BlackFlow.Strategy.StartRun">Farm starting rewards, exit and keep the run once a target is met</system:String>
@@ -1665,7 +1665,7 @@ To enable this mechanism, make sure the selected difficulty is N3 or higher (exc
     <system:String x:Key="Roguelike.Squad.IS5NewSquad1">High Ground Breaching Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad10">Knowledge Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad11">Merchant Squad</system:String>
-    <system:String x:Key="Roguelike.Squad.IS5NewSquad2">Ground Breaching Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS5NewSquad2">(Low) Ground Breaching Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad3">Tourist Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad4">Sui Regulator Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad5">Tianshi Bureau Squad</system:String>
@@ -1673,11 +1673,11 @@ To enable this mechanism, make sure the selected difficulty is N3 or higher (exc
     <system:String x:Key="Roguelike.Squad.IS5NewSquad7">Perilous Game Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad8">Sui's Shadow Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS5NewSquad9">Proxy Squad (Not Supported)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad1">本源研修分队 (Primal Research Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad2">文明开化分队 (Enlightenment Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad3">开拓者分队 (Pioneer Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad4">多边贸易分队 (Multilateral Trade Squad)</system:String>
-    <system:String x:Key="Roguelike.Squad.IS6NewSquad5">地质调查分队 (Geological Survey Squad)</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad1">Root Research Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad2">Civilization Advancement Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad3">Pioneer Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad4">Supertrader Squad</system:String>
+    <system:String x:Key="Roguelike.Squad.IS6NewSquad5">Geological Investigation Squad</system:String>
     <system:String x:Key="Roguelike.Squad.IS6NewSquad6">团结阵线分队 (United Front Squad)</system:String>
     <system:String x:Key="Roguelike.Squad.IS6NewSquad7">踏足遍历分队 (Traversal Squad)</system:String>
     <system:String x:Key="Roguelike.Squad.Leader">Leader Squad</system:String>
@@ -1724,23 +1724,23 @@ To enable this mechanism, make sure the selected difficulty is N3 or higher (exc
     <system:String x:Key="Roguelike.Strategy.LastReward">Grind to obtain Hot Water Kettle or Elite 2 {key=Game.Operator}s</system:String>
     <system:String x:Key="Roguelike.Strategy.MonthlySquad">Grind Monthly Squad, end runs early per squad task</system:String>
     <system:String x:Key="Roguelike.Theme">I.S. Theme</system:String>
-    <system:String x:Key="Roguelike.Theme.BlackFlow">黑流树海 (BlackFlow)</system:String>
+    <system:String x:Key="Roguelike.Theme.BlackFlow">Black Flow</system:String>
     <system:String x:Key="Roguelike.Theme.BlackFlow.Tip" xml:space="preserve">{key=Roguelike.Theme.BlackFlow} recommended configuration:
 
-{key=Roguelike.StartingCoreChar}: Mechanic (Elite 2 and the ｢Effect Improvement II｣ of the ｢Recruitment Mastery II｣ talent required)
+{key=Roguelike.StartingCoreChar}: Mechanist (Elite 2 and the ｢Effect Buff II｣ of the ｢Expert Recruit II｣ talent required)
 {key=Roguelike.StartingSquad}: ｢{key=Roguelike.Squad.SpecialForce}｣ / ｢{key=Roguelike.Squad.TacticalFortification}｣
 {key=Roguelike.StartingRoles}: ｢{key=Roguelike.Roles.SlowAndSteadyWinsTheRace}｣ / ｢{key=Roguelike.Roles.Unbreakable}｣
 
 1. There is no dedicated battle strategy yet; combat is decided automatically by the recruitment scoring system.
-    Ingot farming and the fast flight to Floor 3 currently revolve around the Elite 2 Mechanic's flight.
-    When starting with the setup above, once the Mechanic is recruited, the promotion check is skipped and the strategy runs as if it were Elite 2 for efficiency;
-    when flying to Floor 3 quickly, a Mechanic without the full talent cannot fly, so an Elite 2 Mechanic with the full talent is required.
+    Ingot farming and the quick move to Floor 3 currently revolve around the Elite 2 Mechanist's move.
+    When starting with the setup above, once Mechanist is recruited, the promotion check is skipped and the strategy runs as if it were Elite 2 for efficiency;
+    when moving to Floor 3 quickly, a Mechanist without the full talent cannot quick move, so an Elite 2 Mechanist with the full talent is required.
     Some events also have different options before the first clear and may get stuck; clearing N1 once satisfies both the Elite 2 requirement and the event options, and is fairly easy
-2. You must unlock the ｢Effect Improvement II｣ of the ｢Recruitment Mastery II｣ talent, so that a ｢Structural Principle｣ part (fly anywhere on the map 3 times) is carried from the start.
+2. You must unlock the ｢Effect Buff II｣ of the ｢Expert Recruit II｣ talent, so that a ｢Structural Principle｣ part (quick move anywhere on the map 3 times) is carried from the start.
     The unlock is easy — just sell 10 parts in total after Elite 2
-3. Level farming only flies when ｢{key=Roguelike.BlackFlow.FastFlight}｣ is checked; the squad, roles and starting operator then switch to the setup above automatically.
-    When unchecked, the run plays toward the target ending and does not fly even if it starts with the setup above. When farming starting rewards, the preparation run can also check ｢{key=Roguelike.BlackFlow.FastFlight}｣
-4. Without an Elite 2 Mechanic with the full talent, you can still farm money normally, but battles will most likely end in defeat
+3. Level farming only quick moves when ｢{key=Roguelike.BlackFlow.FastFlight}｣ is checked; the squad, roles and starting operator then switch to the setup above automatically.
+    When unchecked, the run plays toward the target ending and does not quick move even if it starts with the setup above. When farming starting rewards, the preparation run can also check ｢{key=Roguelike.BlackFlow.FastFlight}｣
+4. Without an Elite 2 Mechanist with the full talent, you can still farm money normally, but battles will most likely end in defeat
 5. Farming levels with ｢{key=Roguelike.BlackFlow.FastFlight}｣ checked and ｢{key=Roguelike.InvestmentEnabled}｣ unchecked skips shops entirely</system:String>
     <system:String x:Key="Roguelike.Theme.JieGarden">Sui's Garden</system:String>
     <system:String x:Key="Roguelike.Theme.JieGarden.Tip" xml:space="preserve">{key=Roguelike.Theme.JieGarden} recommended configuration:

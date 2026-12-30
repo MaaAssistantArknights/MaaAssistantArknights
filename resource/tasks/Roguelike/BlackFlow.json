@@ -444,6 +444,7 @@
     "BlackFlow@Roguelike@DropsFlag_default": {
         "template": "Roguelike@DropsFlag.png",
         "next": [
+            "BlackFlow@Roguelike@DropsCloseNodePreview",
             "BlackFlow@Roguelike@GetDrops#next",
             "BlackFlow@Roguelike@GetDropCompleted",
             "BlackFlow@Roguelike@GetDropLeave",
@@ -457,6 +458,7 @@
     "BlackFlow@Roguelike@DropsFlag_mode1": {
         "template": "Roguelike@DropsFlag.png",
         "next": [
+            "BlackFlow@Roguelike@DropsCloseNodePreview",
             "BlackFlow@Roguelike@GetDropLeave",
             "BlackFlow@Roguelike@GetDrops#next",
             "BlackFlow@Roguelike@GetDropCompleted",
@@ -466,6 +468,14 @@
             "BlackFlow@Roguelike@CloseEvent",
             "BlackFlow@Roguelike@RecruitOther"
         ]
+    },
+    "BlackFlow@Roguelike@DropsCloseNodePreview": {
+        "template": "BlackFlow@Roguelike@MovePreviewCannotEnter.png",
+        "roi": [1122, 520, 153, 65],
+        "action": "ClickRect",
+        "specificRect": [1, 154, 45, 261],
+        "postDelay": 500,
+        "next": ["BlackFlow@Roguelike@Stages"]
     },
     "BlackFlow@Roguelike@EmployLeave": {
         "template": "BlackFlow@Roguelike@EmployLeave.png",
