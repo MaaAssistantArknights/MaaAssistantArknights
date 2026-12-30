@@ -78,7 +78,7 @@ public static class MaaUrls
     public static string HelpUri => $"{MaaDocs}/{Language}/manual/faq.html";
 
     // YostarEN resolution info
-    public static string YostarENResolution => $"{MaaDocs}/{Language}/";
+    public static string YostarENResolution => $"{MaaDocs}/{Language}/manual/newbie.html";
 
     // 外服适配教程
     public static string OverseasAdaptation => $"{MaaDocs}/{Language}/develop/overseas-client-adaptation.html";
