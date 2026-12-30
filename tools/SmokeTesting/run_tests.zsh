@@ -17,7 +17,7 @@ for client in "${clients[@]}"; do
     client_map+=("$client")
 done
 
-for i in {0..$(( ${#pids} - 1 ))}; do
+for ((i = 1; i <= ${#pids}; i++)); do
     pid=${pids[$i]}
     client=${client_map[$i]}
     
