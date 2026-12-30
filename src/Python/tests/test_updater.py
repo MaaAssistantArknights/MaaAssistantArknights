@@ -58,6 +58,16 @@ class DownloaderTest(unittest.TestCase):
         self.assertEqual(downloader.length(["mirror1", "mirror2"]), 345)
         requests.head.assert_called_with("mirror2", allow_redirects=True, timeout=5)
 
+    @patch.object(downloader, "requests")
+    def test_short_chunk_is_not_written(self, requests):
+        download = downloader.Downloader(["mirror"], chunksize=4, max_conn=1)
+        download.chunk_status = [2, 0]
+        requests.get.return_value = types.SimpleNamespace(status_code=206, content=b"x")
+        with patch("builtins.open") as open_file:
+            download.download_chunk("mirror", 1, total_size=6)
+            open_file.assert_not_called()
+        self.assertEqual(download.chunk_status, [2, 0])
+
 
 class RemoveStaleResourceFilesTest(unittest.TestCase):
     def setUp(self):
