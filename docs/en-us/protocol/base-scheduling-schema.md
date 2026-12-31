@@ -139,7 +139,7 @@ Please note that JSON files do not support comments. The comments in this docume
                         // ignored with a warning on dormitory / processing / training or when the value is outside 1-3.
                         // Priority: skip takes highest precedence; may coexist with operators / candidates / autofill for backward compatibility with older MAA versions, while newer versions prefer preset_queue.
                         // Preset switching runs together inside the deployment overview dialog; afterwards operator selection is skipped in that facility while product checks, post drones, Originium Shard replenishment, and reception clue handling still run.
-                        // If no product change is needed, omit the product field; otherwise MAA will still enter each room to check the product instead of skipping room entry.
+                        // When the dialog header recognizes that the current product of a manufacture or trading room matches the configured product, room-entry checks can be skipped; MAA still enters the facility if the product mismatches, cannot be recognized, or requires replenishment or drones.
                         // If a pre-shift drone targets a room using preset_queue, the drone is used before preset switching.
                         // If the target preset queue is not created, empty, or unavailable, MAA emits a callback notice and keeps the room unchanged without falling back to traditional operator selection.
                     }
