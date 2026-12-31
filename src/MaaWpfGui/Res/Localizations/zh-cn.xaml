@@ -1463,7 +1463,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Logging.ProcessPicker.Title">选择窗口</system:String>
     <system:String x:Key="Logging.Title">日志显示设置</system:String>
     <system:String x:Key="Logging.UseCardLog">使用卡片样式日志</system:String>
-    <system:String x:Key="Mall.Blacklist">黑名单 子串即可 分号分隔</system:String>
+    <system:String x:Key="Mall.Blacklist">黑名单（关键词用分号隔开）</system:String>
     <system:String x:Key="Mall.BlacklistDefault">碳;家具;加急许可</system:String>
     <system:String x:Key="Mall.CreditFight">借助战打 OF-1 赚信用</system:String>
     <system:String x:Key="Mall.CreditFight.Tip" xml:space="preserve">访问好友后借助战打一把 OF-1 赚 30 信用。
@@ -1473,7 +1473,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Mall.CurrentFormation">当前</system:String>
     <system:String x:Key="Mall.Drink">要来一杯美酒吗🍷？博士</system:String>
     <system:String x:Key="Mall.ForceShoppingIfCreditFull">信用溢出时无视黑名单</system:String>
-    <system:String x:Key="Mall.HighPriority">优先购买 子串即可 分号分隔</system:String>
+    <system:String x:Key="Mall.HighPriority">优先购买（关键词用分号隔开）</system:String>
     <system:String x:Key="Mall.HighPriorityDefault">招聘许可</system:String>
     <system:String x:Key="Mall.OnlyBuyDiscount">只购买打折的信用商品</system:String>
     <system:String x:Key="Mall.OnlyBuyDiscount.Tip">⚠ 注意：可能会导致信用点数溢出！仍然会购买未打折的白名单物品！</system:String>
@@ -1481,6 +1481,7 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
     <system:String x:Key="Mall.ReceptionOptionsRequireInfrast">以下功能需在{key=TaskQueue.Task.Infrast}中设置并执行</system:String>
     <system:String x:Key="Mall.ReserveMaxCredit">信用点低于 300 时停止购买商品</system:String>
     <system:String x:Key="Mall.ReserveMaxCredit.Tip">低于 300 信用点也仍然会购买白名单物品！</system:String>
+    <system:String x:Key="Mall.ShoppingList.Tip">商品名可只填一部分，如 ｢家具｣ 能匹配 ｢家具零件｣。留空不添加自定义规则。</system:String>
     <system:String x:Key="Mall.SocialPtShop">信用交易所自动购物</system:String>
     <system:String x:Key="Mall.Visiting">访问好友</system:String>
     <system:String x:Key="OperBox.AvatarMode">头像展示</system:String>

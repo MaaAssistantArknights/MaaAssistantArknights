@@ -1481,6 +1481,7 @@ Please do not check it when the stage OF-1 is not unlocked.</system:String>
     <system:String x:Key="Mall.ReceptionOptionsRequireInfrast">The following functions require configuration and execution within {key=TaskQueue.Task.Infrast}.</system:String>
     <system:String x:Key="Mall.ReserveMaxCredit">Stop purchasing items when credits below 300</system:String>
     <system:String x:Key="Mall.ReserveMaxCredit.Tip">Will still purchase whitelisted items even if credits are below 300!</system:String>
+    <system:String x:Key="Mall.ShoppingList.Tip">Enter all or part of a name. ｢Furniture｣ matches ｢Furniture Part｣. Blank fields add no rules.</system:String>
     <system:String x:Key="Mall.SocialPtShop">Credit shopping</system:String>
     <system:String x:Key="Mall.Visiting">Visit Friends</system:String>
     <system:String x:Key="OperBox.AvatarMode">Avatar View</system:String>
