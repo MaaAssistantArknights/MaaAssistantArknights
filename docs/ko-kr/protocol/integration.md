@@ -597,7 +597,7 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 @type boolean  
 @default false  
 @optional  
-`preset_queue`와 고정 `operators` 명단이 설정된 방만 게임 내 프리셋 대열에 기록하고 일반 교대를 수행하지 않을지 여부. 실행 중 설정 불가. `facility`에서 활성화된 작업 구역 시설만 대상이며 `use_operator_groups`, `autofill`, 비어 있지 않은 `candidates`가 포함된 방은 건너뜁니다. 서로 다른 플랜에서 같은 방과 대열 번호에 다른 명단이 지정되었거나 정원 초과 또는 대열 내 중복 오퍼레이터가 있으면 시작 전에 실패합니다.
+`preset_queue`와 고정 `operators` 명단이 설정된 방만 게임 내 대열 프리셋에 기록하고 일반 교대를 수행하지 않을지 여부. 실행 중 설정 불가. `facility`에서 활성화된 작업 구역 시설만 대상이며 `use_operator_groups`, `autofill`, 비어 있지 않은 `candidates`가 포함된 방은 건너뜁니다. 서로 다른 플랜에서 같은 방과 대열 번호에 다른 명단이 지정되었거나 정원 초과 또는 대열 내 중복 오퍼레이터가 있으면 시작 전에 실패합니다.
 <br>
 <Badge type="warning" text="mode = 10000일 때만 유효" />  
 :::  

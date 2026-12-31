@@ -633,47 +633,47 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   사용자 정의 설정의 rooms 배열이 해당 시설을 포괄하지 않으면 해당 시설은 그대로 유지됩니다. `details` 필드는 기본 `facility`(시설명)와 `index`(시설 순서)만 포함합니다.
 
 - `CustomInfrastPresetQueue`  
-  사용자 정의 기반시설 스케줄링에서 `preset_queue`로 방의 프리셋 대열을 전환한 결과입니다. `details` 필드는 기본적으로 `facility`(시설명)와 `index`(시설 순서)를 포함하며, 나머지 내용은 다음과 같습니다:
+  사용자 정의 기반시설 스케줄링에서 `preset_queue`로 방의 대열 프리셋을 전환한 결과입니다. `details` 필드는 기본적으로 `facility`(시설명)와 `index`(시설 순서)를 포함하며, 나머지 내용은 다음과 같습니다:
 
   :::: field-group  
   ::: field preset_queue  
   @type number  
   @required  
-  대상 프리셋 대열 번호(1-3).  
+  대상 대열 프리셋 번호(1-3).  
   :::  
   ::: field status  
   @type string  
   @required  
   전환 결과 상태, 값은 다음과 같습니다:
 
-  - `switched`: 대상 프리셋 대열로 전환됨.
-  - `already_active`: 현재 배치가 이미 대상 프리셋 대열이라 전환이 필요 없음.
-  - `queue_not_found`: 해당 방에 대상 번호의 프리셋 대열이 생성되지 않아 그대로 유지됨.
-  - `queue_empty`: 대상 프리셋 대열에 배치된 오퍼레이터가 없어 그대로 유지됨.
-  - `queue_unavailable`: 대상 프리셋 대열을 현재 전환할 수 없어(버튼 비활성화 및 현재 배치와 불일치) 그대로 유지됨.
-  - `room_not_found`: 배치 현황에서 해당 방을 찾지 못해 그대로 유지됨.
+  - `switched`: 대상 대열 프리셋으로 전환됨.
+  - `already_active`: 현재 배치가 이미 대상 대열 프리셋이라 전환이 필요 없음.
+  - `queue_not_found`: 해당 방에 대상 번호의 대열 프리셋이 생성되지 않아 그대로 유지됨.
+  - `queue_empty`: 대상 대열 프리셋에 배치된 오퍼레이터가 없어 그대로 유지됨.
+  - `queue_unavailable`: 대상 대열 프리셋을 현재 전환할 수 없어(버튼 비활성화 및 현재 배치와 불일치) 그대로 유지됨.
+  - `room_not_found`: 배치 개요에서 해당 방을 찾지 못해 그대로 유지됨.
   - `switch_failed`: 전환 클릭이 반영되지 않았거나 창 인식에 실패하여 그대로 유지됨.
 
   :::  
   ::::
 
 - `CustomInfrastPresetQueueSync`  
-  사용자 정의 기반시설 스케줄링의 `sync_preset_queues = true` 모드에서 방의 프리셋 대열을 기록한 결과입니다. `details` 필드는 기본적으로 `facility`(시설명)와 `index`(시설 순서)를 포함하며, 나머지 내용은 다음과 같습니다:
+  사용자 정의 기반시설 스케줄링의 `sync_preset_queues = true` 모드에서 방의 대열 프리셋을 기록한 결과입니다. `details` 필드는 기본적으로 `facility`(시설명)와 `index`(시설 순서)를 포함하며, 나머지 내용은 다음과 같습니다:
 
   :::: field-group  
   ::: field preset_queue  
   @type number  
   @required  
-  대상 프리셋 대열 번호(1-3).  
+  대상 대열 프리셋 번호(1-3).  
   :::  
   ::: field status  
   @type string  
   @required  
   기록 결과 상태, 값은 다음과 같습니다:
 
-  - `written`: 대상 프리셋 대열에 기록하고 오퍼레이터와 순서를 확인함.
-  - `already_matched`: 게임 내 프리셋 대열의 오퍼레이터와 순서가 이미 근무표와 일치하여 건너뜀.
-  - `room_not_found`: 배치 현황에서 해당 방을 찾지 못함.
+  - `written`: 대상 대열 프리셋에 기록하고 오퍼레이터와 순서를 확인함.
+  - `already_matched`: 게임 내 대열 프리셋의 오퍼레이터와 순서가 이미 근무표와 일치하여 건너뜀.
+  - `room_not_found`: 배치 개요에서 해당 방을 찾지 못함.
   - `write_failed`: 생성, 열기, 선택 확인 또는 저장에 실패하여 변경 사항을 저장하지 않음.
 
   :::  

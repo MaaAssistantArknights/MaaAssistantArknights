@@ -333,6 +333,34 @@
         ],
         "text": ["획득 가능", "오더 납품", "오퍼레이터 신뢰도"]
     },
+    "InfrastPresetRoomTitle@Control": {
+        "text": ["제어센터"]
+    },
+    "InfrastPresetRoomTitle@Reception": {
+        "text": ["응접실"]
+    },
+    "InfrastPresetRoomTitle@Mfg": {
+        "text": ["제조소"]
+    },
+    "InfrastPresetRoomTitle@Trade": {
+        "text": ["무역소"]
+    },
+    "InfrastPresetRoomTitle@Power": {
+        "text": ["발전소"]
+    },
+    "InfrastPresetRoomTitle@Office": {
+        "text": ["사무실"]
+    },
+    "InfrastPresetQueueCount": {
+        "ocrReplace": [["이/", "0/"]]
+    },
+    "InfrastPresetAddQueue": {
+        "ocrReplace": [[" ", ""]],
+        "text": ["작업대열추가"]
+    },
+    "InfrastPresetEditorConfirmFlag": {
+        "text": ["확인"]
+    },
     "InfrastStationedInfo": {
         "ocrReplace": [[" ", ""]],
         "text": ["배치정보"]
