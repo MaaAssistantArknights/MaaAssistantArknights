@@ -321,6 +321,13 @@ jobs:
           target_arch: ${{ matrix.arch }}
 
       - name: Build CLI
+        env:
+          # Pin the ISA baseline so the CLI binaries stay runnable on x86-64-v2
+          # CPUs without AVX (the runner's newer toolchain otherwise lifts the
+          # default march above SSE2 and breaks ring's CPU detection path).
+          # Fixes #19519. The aarch64 cross leg is left untouched.
+          RUSTFLAGS: ${{ matrix.arch == 'x86_64' && '-C target-cpu=x86-64' || '' }}
+          CFLAGS: ${{ matrix.arch == 'x86_64' && '-march=x86-64' || '' }}
         run: |
           cargo build --release --locked --package maa-cli --features git2/vendored-openssl
           cp -v target/$CARGO_BUILD_TARGET/release/maa $GITHUB_WORKSPACE/install/maa
