@@ -12,6 +12,7 @@
 // </copyright>
 #nullable enable
 using System.Text.Json.Serialization;
+using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Constants.Enums.Core;
 
 namespace MaaWpfGui.Configuration.Single.Settings.ConnectionExtra;
@@ -23,6 +24,11 @@ public class Win32Extra : BaseExtra, IJsonOnDeserialized
     public AsstWin32InputMethod MouseMethod { get; set; } = AsstWin32InputMethod.PostMessageWithWindowPos;
 
     public AsstWin32KeyboardInputMethod KeyboardMethod { get; set; } = AsstWin32KeyboardInputMethod.SendMessage;
+
+    /// <summary>
+    /// 连接前把 PC 客户端窗口客户区调整到的大小，None 表示不调整
+    /// </summary>
+    public PcClientWindowSize WindowSize { get; set; } = PcClientWindowSize.None;
 
     public bool MuteWhileRunning { get; set; }
 

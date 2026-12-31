@@ -45,6 +45,12 @@ IAudioSessionManager2
 IAudioSessionControl2
 ISimpleAudioVolume
 
+// Game window resize
+GetClientRect
+AdjustWindowRectEx
+MonitorFromWindow
+GetMonitorInfo
+
 //BadInjectedDllChecker
 GetModuleHandle
 GetModuleFileName
