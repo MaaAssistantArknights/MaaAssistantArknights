@@ -49,12 +49,14 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
         Instance = new();
         Instances.AsstProxy.AsstSubTaskMsgEvent += Instance.ProcSubTaskMsg;
         LocalizationHelper.LanguageChanged += Instance.RefreshLocalization;
+        OperBoxAssistHelper.StateChanged += Instance.RefreshOperBoxRecruitAvailability;
     }
 
     public static RoguelikeTaskUserControlModel Instance { get; }
 
     public void InitRoguelike()
     {
+        RefreshOperBoxRecruitAvailability();
         UpdateRoguelikeParams();
     }
 
@@ -859,12 +861,42 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
     }
 
     /// <summary>
+    /// Gets a value indicating whether 干员识别数据存在，可勾选使用干员识别数据招募。
+    /// </summary>
+    public bool RoguelikeUseOperBoxRecruitEnabled => File.Exists(OperBoxAssistHelper.OperBoxDataJsonPath);
+
+    /// <summary>
     /// Gets or sets a value indicating whether 使用干员识别数据招募
     /// </summary>
     public bool RoguelikeUseOperBoxRecruit
     {
-        get => GetTaskConfig<RoguelikeTask>().UseOperBoxRecruit;
-        set => SetTaskConfig<RoguelikeTask>(t => t.UseOperBoxRecruit == value, t => t.UseOperBoxRecruit = value);
+        get => RoguelikeUseOperBoxRecruitEnabled && GetTaskConfig<RoguelikeTask>().UseOperBoxRecruit;
+        set
+        {
+            if (value && !RoguelikeUseOperBoxRecruitEnabled)
+            {
+                NotifyOfPropertyChange(nameof(RoguelikeUseOperBoxRecruit));
+                return;
+            }
+
+            SetTaskConfig<RoguelikeTask>(t => t.UseOperBoxRecruit == value, t => t.UseOperBoxRecruit = value);
+        }
+    }
+
+    /// <summary>
+    /// 刷新干员识别数据存在性；数据缺失时收回勾选，避免配置停留在不可用状态。
+    /// </summary>
+    public void RefreshOperBoxRecruitAvailability()
+    {
+        NotifyOfPropertyChange(nameof(RoguelikeUseOperBoxRecruitEnabled));
+        if (!RoguelikeUseOperBoxRecruitEnabled && GetTaskConfig<RoguelikeTask>().UseOperBoxRecruit)
+        {
+            RoguelikeUseOperBoxRecruit = false;
+        }
+        else
+        {
+            NotifyOfPropertyChange(nameof(RoguelikeUseOperBoxRecruit));
+        }
     }
 
     /// <summary>

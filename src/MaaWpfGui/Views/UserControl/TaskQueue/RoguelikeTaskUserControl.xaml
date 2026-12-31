@@ -331,7 +331,7 @@
                 Visibility="{c:Binding 'RoguelikeTheme == task:RoguelikeTheme.Mizuki',
                                        Source={x:Static taskQueue_vms:RoguelikeTaskUserControlModel.Instance}}" />
             <StackPanel Margin="0,5" Orientation="Horizontal">
-                <CheckBox IsChecked="{Binding RoguelikeUseOperBoxRecruit}">
+                <CheckBox IsChecked="{Binding RoguelikeUseOperBoxRecruit}" IsEnabled="{Binding RoguelikeUseOperBoxRecruitEnabled}">
                     <TextBlock
                         Block.TextAlignment="Left"
                         Text="{DynamicResource Roguelike.UseOperBoxRecruit}"
