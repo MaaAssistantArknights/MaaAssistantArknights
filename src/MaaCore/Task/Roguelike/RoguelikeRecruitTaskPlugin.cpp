@@ -51,12 +51,14 @@ bool asst::RoguelikeRecruitTaskPlugin::verify(AsstMsg msg, const json::value& de
             m_voucher_screen_kind = VoucherScreenKind::RecruitOther;
             return true;
         }
-        if (task_view.ends_with("Roguelike@GetDropRecruit")) {
-            m_voucher_screen_kind = VoucherScreenKind::GetDropRecruit;
-            return true;
-        }
         if (task_view.ends_with("Roguelike@GetDropSelectRecruit")) {
             m_voucher_screen_kind = VoucherScreenKind::GetDropSelectRecruit;
+            return true;
+        }
+        if (task_view.ends_with("Roguelike@GetDrop") || task_view.ends_with("Roguelike@GetDropRecruit") ||
+            task_view.ends_with("Roguelike@GetDrop1") || task_view.ends_with("Roguelike@GetDrop2") ||
+            task_view.ends_with("Roguelike@GetDrop3") || task_view.ends_with("Roguelike@GetDrop4")) {
+            m_voucher_screen_kind = VoucherScreenKind::GetDropCard;
             return true;
         }
         return false;
@@ -1233,17 +1235,19 @@ int asst::RoguelikeRecruitTaskPlugin::voucher_candidate_cost(
 }
 
 std::vector<asst::RoguelikeRecruitTaskPlugin::VoucherOption>
-    asst::RoguelikeRecruitTaskPlugin::detect_voucher_options(const cv::Mat& image) const
+    asst::RoguelikeRecruitTaskPlugin::detect_voucher_options(
+        const cv::Mat& image,
+        const std::string& ocr_task) const
 {
     std::vector<VoucherOption> options;
-    const auto task_ptr = Task.get<OcrTaskInfo>("Roguelike@RecruitVoucherOcr");
+    const auto task_ptr = Task.get<OcrTaskInfo>(ocr_task);
     if (!task_ptr) {
-        Log.error(__FUNCTION__, "| Task Roguelike@RecruitVoucherOcr not found");
+        Log.error(__FUNCTION__, "| Task not found:", ocr_task);
         return options;
     }
 
     OCRer analyzer(image);
-    analyzer.set_task_info("Roguelike@RecruitVoucherOcr");
+    analyzer.set_task_info(ocr_task);
     if (const auto replace_ptr = Task.get<OcrTaskInfo>("RoguelikeCustom-HijackCoChar"); replace_ptr) {
         analyzer.set_replace(replace_ptr->replace_map, replace_ptr->replace_full);
     }
@@ -1708,9 +1712,6 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_screen(VoucherScreenKind kind
     const auto image_ptr = get_hit_image();
     const cv::Mat image = (image_ptr && !image_ptr->empty()) ? *image_ptr : ctrler()->get_image();
 
-    // 新出现的招募券选择界面使用界面 OCR 名称，清理可能残留的商店购买记录
-    m_config->status().pending_recruit_voucher.clear();
-
     const bool operbox_enabled = m_use_operbox_recruit && !m_config->get_start_with_elite_two() &&
                                  !m_config->get_only_start_with_elite_two();
     if (!operbox_enabled) {
@@ -1719,46 +1720,59 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_screen(VoucherScreenKind kind
         return true;
     }
 
-    if (kind == VoucherScreenKind::GetDropRecruit) {
-        return accept_single_voucher(kind, image);
+    if (kind == VoucherScreenKind::GetDropCard) {
+        return run_get_drop_card(image);
     }
+
+    // 新出现的招募券选择界面使用界面 OCR 名称，清理可能残留的商店购买记录
+    m_config->status().pending_recruit_voucher.clear();
+
     return run_voucher_pick(kind, image);
 }
 
-bool asst::RoguelikeRecruitTaskPlugin::accept_single_voucher(VoucherScreenKind /*kind*/, const cv::Mat& image)
+bool asst::RoguelikeRecruitTaskPlugin::run_get_drop_card(const cv::Mat& image)
 {
-    auto options = detect_voucher_options(image);
-    if (options.empty()) {
-        Log.warn(__FUNCTION__, "| No voucher recognized on single voucher reward screen, use legacy click");
-        m_pending_plan.reset();
+    auto* process = dynamic_cast<ProcessTask*>(m_task_ptr);
+    if (!process) {
+        return true;
+    }
+    const auto& hit = process->get_last_hit();
+    if (!hit || !hit->task_ptr) {
         click_like_click_self();
         return true;
     }
-
-    Rect hit_rect;
-    if (auto* process = dynamic_cast<ProcessTask*>(m_task_ptr); process) {
-        if (const auto& hit = process->get_last_hit(); hit && hit->task_ptr) {
-            hit_rect = hit->rect;
-            if (!hit->task_ptr->rect_move.empty()) {
-                hit_rect = hit_rect.move(hit->task_ptr->rect_move);
-            }
-        }
+    Rect hit_rect = hit->rect;
+    if (!hit->task_ptr->rect_move.empty()) {
+        hit_rect = hit_rect.move(hit->task_ptr->rect_move);
     }
 
-    VoucherOption chosen = options.front();
-    if (hit_rect.width > 0) {
-        const int hit_center_x = hit_rect.x + hit_rect.width / 2;
-        int best_dist = INT_MAX;
-        for (const auto& option : options) {
-            const int center_x = option.rect.x + option.rect.width / 2;
-            const int dist = std::abs(center_x - hit_center_x);
-            if (dist < best_dist) {
-                best_dist = dist;
-                chosen = option;
-            }
+    // 主题专属招募按钮使用原选券界面标题区域，通用“收下”掉落卡片使用掉落卡片标题行
+    auto options = detect_voucher_options(image);
+    if (options.empty()) {
+        options = detect_voucher_options(image, "Roguelike@RecruitDropVoucherOcr");
+    }
+    const int hit_center_x = hit_rect.x + hit_rect.width / 2;
+    const VoucherOption* best = nullptr;
+    int best_dist = hit_rect.width;
+    for (const auto& option : options) {
+        const int center_x = option.rect.x + option.rect.width / 2;
+        const int dist = std::abs(center_x - hit_center_x);
+        if (dist <= best_dist) {
+            best_dist = dist;
+            best = &option;
         }
     }
+    if (best == nullptr) {
+        Log.trace(__FUNCTION__, "| Clicked drop card is not a recruit voucher");
+        click_like_click_self();
+        return true;
+    }
+    m_config->status().pending_recruit_voucher.clear();
+    return accept_voucher_option(*best, image);
+}
 
+bool asst::RoguelikeRecruitTaskPlugin::accept_voucher_option(const VoucherOption& chosen, const cv::Mat& image)
+{
     const auto hope_opt = detect_current_hope(image);
     LogInfo << __FUNCTION__ << "| Single voucher recruitment, voucher:" << chosen.voucher.name
             << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");

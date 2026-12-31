@@ -67,8 +67,8 @@ private:
         None,
         RecruitMain,          // 开局/券选干员：招募
         RecruitOther,         // 其他招募券选择：招募
-        GetDropRecruit,       // 战后单张招募券：收下
         GetDropSelectRecruit, // 抉择后多选一招募券：招募
+        GetDropCard,          // 战后掉落卡片中的单张招募券：收下/招募
     };
 
     // 招募券/调度函/配给券信息（支持特殊券名）
@@ -111,11 +111,16 @@ private:
 
     bool run_voucher_screen(VoucherScreenKind kind);
     bool run_voucher_pick(VoucherScreenKind kind, const cv::Mat& image);
-    bool accept_single_voucher(VoucherScreenKind kind, const cv::Mat& image);
+    // 战斗后掉落卡片：仅当本次点击的卡片是招募券时生成招募目标，否则继续原收下逻辑
+    bool run_get_drop_card(const cv::Mat& image);
+    // 处理单张已识别的招募券
+    bool accept_voucher_option(const VoucherOption& chosen, const cv::Mat& image);
     // 按旧逻辑点击当前任务匹配到的位置
     void click_like_click_self();
     // 识别屏幕上的招募券名称，按横坐标排序
-    std::vector<VoucherOption> detect_voucher_options(const cv::Mat& image) const;
+    std::vector<VoucherOption> detect_voucher_options(
+        const cv::Mat& image,
+        const std::string& ocr_task = "Roguelike@RecruitVoucherOcr") const;
     // 识别右上角黄色当前希望值
     std::optional<int> detect_current_hope(const cv::Mat& image) const;
     // 通过 SubTaskExtraInfo 通知界面输出当前招募券、希望值与预选干员
