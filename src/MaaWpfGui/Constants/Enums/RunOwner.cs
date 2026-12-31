@@ -48,4 +48,9 @@ public enum RunOwner
     /// 小工具页的识别工具（公招计算、仓库识别、干员识别、牛牛抽卡、查看截图）。
     /// </summary>
     Toolbox,
+
+    /// <summary>
+    /// 远程控制单独执行的长草子任务（LinkStart-*）。完整的 LinkStart 仍归属主任务队列。
+    /// </summary>
+    RemoteTask,
 }

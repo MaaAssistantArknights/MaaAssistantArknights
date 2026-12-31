@@ -1685,7 +1685,7 @@ public class AsstProxy
                 Instances.TaskQueueViewModel.ResetAllTemporaryVariable();
                 _runningState.SetIdle(true);
 
-                if (runOwner == RunOwner.TaskQueue && taskList?.Length > 0)
+                if ((runOwner is RunOwner.TaskQueue or RunOwner.RemoteTask) && taskList?.Length > 0)
                 {
                     var dateTimeNow = DateTimeOffset.Now;
                     var diffTaskTime = (dateTimeNow - StartTaskTime).ToString(@"h\h\ m\m\ s\s");
@@ -1749,8 +1749,8 @@ public class AsstProxy
                         }
                     }
 
-                    // Instances.TaskQueueViewModel.CheckAndShutdown();
-                    _ = Instances.TaskQueueViewModel.CheckAfterCompleted(hasTaskErrors);
+                    _ = Instances.TaskQueueViewModel.CheckAfterCompleted(
+                        hasTaskErrors, executePostActions: runOwner == RunOwner.TaskQueue);
 
                     if (Instances.OverlayViewModel.IsCreated)
                     {
