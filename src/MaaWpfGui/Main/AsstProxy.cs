@@ -1664,17 +1664,10 @@ public class AsstProxy
                 // （更新数据/仓库维护展开的链不在白名单、copilot 启动失败残留条目误判轮次归属）。
                 // 归属快照须在 SetIdle(true) 清零之前取得
                 var runOwner = _runningState.Owner;
-                if (runOwner == RunOwner.Copilot)
+                if (runOwner == RunOwner.Copilot && SettingsViewModel.GameSettings.CopilotWithScript)
                 {
-                    if (SettingsViewModel.GameSettings.CopilotWithScript)
-                    {
-                        // 与手动停止入口共享发射权（copilot 日志走下方 AddLog，不进任务日志）
-                        _ = Instances.TaskQueueViewModel.RunStopScriptOnceAsync(showLog: false);
-                        if (SettingsViewModel.GameSettings.CanRunScript(GameSettingsUserControlModel.EndWithScriptKey))
-                        {
-                            Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString(GameSettingsUserControlModel.EndWithScriptKey));
-                        }
-                    }
+                    // 与手动停止共用去重逻辑，脚本退出后再向自动战斗日志写入实际结果。
+                    _ = Instances.TaskQueueViewModel.RunStopScriptOnceAsync(runOwner);
                 }
 
                 bool buyWine = _tasksStatus.Any(t => t.Value.Type == TaskType.Mall) && Instances.SettingsViewModel.DidYouBuyWine();
