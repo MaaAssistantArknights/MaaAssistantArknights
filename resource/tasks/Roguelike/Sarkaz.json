@@ -986,6 +986,43 @@
         ],
         "onErrorNext": ["Sarkaz@Roguelike@ExitThenAbandon"]
     },
+    "Sarkaz@Roguelike@Stages_deepCombat": {
+        "Doc": "深入调查，优先普通作战，其次紧急作战",
+        "baseTask": "Sarkaz@Roguelike@Stages_pragmatic",
+        "next": [
+            "Sarkaz@Roguelike@NextLevel",
+            "Sarkaz@Roguelike@Stages@(Sarkaz@Roguelike@CloseCollectionContinue)",
+            "Sarkaz@Roguelike@Stages@(Sarkaz@Roguelike@CloseCollectionClose)",
+            "Sarkaz@Roguelike@StageBurdenOperation#next",
+            "Sarkaz@Roguelike@StageCombatOps",
+            "Sarkaz@Roguelike@StageEmergencyOps",
+            "Sarkaz@Roguelike@Stages_pragmatic#next"
+        ]
+    },
+    "Sarkaz@Roguelike@Stages_deepWindAndRain": {
+        "Doc": "深入调查，优先失与得",
+        "baseTask": "Sarkaz@Roguelike@Stages_default",
+        "next": [
+            "Sarkaz@Roguelike@NextLevel",
+            "Sarkaz@Roguelike@Stages@(Sarkaz@Roguelike@CloseCollectionContinue)",
+            "Sarkaz@Roguelike@Stages@(Sarkaz@Roguelike@CloseCollectionClose)",
+            "Sarkaz@Roguelike@StageBurdenOperation#next",
+            "Sarkaz@Roguelike@StageWindAndRain",
+            "Sarkaz@Roguelike@Stages_default#next"
+        ]
+    },
+    "Sarkaz@Roguelike@Stages_deepConfrontation": {
+        "Doc": "深入调查，优先狭路相逢",
+        "baseTask": "Sarkaz@Roguelike@Stages_default",
+        "next": [
+            "Sarkaz@Roguelike@NextLevel",
+            "Sarkaz@Roguelike@Stages@(Sarkaz@Roguelike@CloseCollectionContinue)",
+            "Sarkaz@Roguelike@Stages@(Sarkaz@Roguelike@CloseCollectionClose)",
+            "Sarkaz@Roguelike@StageBurdenOperation#next",
+            "Sarkaz@Roguelike@StageConfrontation",
+            "Sarkaz@Roguelike@Stages_default#next"
+        ]
+    },
     "Sarkaz@Roguelike@Stages_default": {
         "Doc": "avoid battle,其他模式和5-6层策略",
         "algorithm": "JustReturn",

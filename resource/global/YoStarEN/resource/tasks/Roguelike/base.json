@@ -26,7 +26,12 @@
             ["Weaknesses", "取长补短"],
             ["Flexible Deployment", "灵活部署"],
             ["Indestructible", "坚不可摧"],
-            ["As Your Heart Desires", "随心所欲"]
+            ["As Your Heart Desires", "随心所欲"],
+            ["^Suppressive *Fire$", "火力覆盖"],
+            ["^Ground *Offensive$", "地面推进"],
+            ["^Come *Prepared$", "有备而来"],
+            ["^Steady *and *Solid$", "脚踏实地"],
+            ["^Sideways *is *Right$", "旁门正道"]
         ]
     },
     "RoguelikeCustom-HijackSquad": {

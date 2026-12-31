@@ -57,6 +57,7 @@ protected:
     };
 
     bool do_best_deploy();
+    bool try_use_exploration_dice();
     enum class MonthlySquadStep
     {
         None,       // 交给普通部署
@@ -143,6 +144,7 @@ protected:
 
     size_t m_cur_home_index = 0;
     bool m_first_deploy = true;
+    bool m_tried_exploration_dice = false;
 
     struct MonthlySquadBattleState
     {

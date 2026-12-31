@@ -1,0 +1,34 @@
+{
+    "语奇终无": {},
+    "机械降门": {
+        "strategy": "pragmatic"
+    },
+    "魔王与苦难": {
+        "strategy": "deepWindAndRain"
+    },
+    "念力": {},
+    "旁观者": {
+        "strategy": "deepConfrontation"
+    },
+    "鸭个故事": {
+        "strategy": "pragmatic"
+    },
+    "另辟蹊径": {
+        "strategy": "deepCombat"
+    },
+    "焦点史诗": {},
+    "脚踏实地": {
+        "roles": "脚踏实地",
+        "strategy": "deepCombat"
+    },
+    "旁门正道": {
+        "roles": "旁门正道",
+        "strategy": "deepCombat"
+    },
+    "自闭": {
+        "strategy": "aggressive"
+    },
+    "金翼辉煌": {
+        "strategy": "pragmatic"
+    }
+}
