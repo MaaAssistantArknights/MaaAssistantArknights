@@ -467,6 +467,7 @@
     <system:String x:Key="Asst.Infrast.TrainingCompleted">訓練が完了しました</system:String>
     <system:String x:Key="Asst.Infrast.TrainingIdle">訓練室は空いています</system:String>
     <system:String x:Key="Asst.Infrast.TrainingLevel">スキルランク</system:String>
+    <system:String x:Key="Asst.Infrast.TrainingSummary">[{0}] 特化の残り時間：{1}（{2} 時点）</system:String>
     <system:String x:Key="Asst.Infrast.TrainingTimeLeft">残り時間</system:String>
     <system:String x:Key="Asst.InitializationError">初期化エラー！</system:String>
     <system:String x:Key="Asst.Mall.CreditFullOnlyBuyDiscount">ドクター！ \n割引アイテムのみの購入がFPのオーバーフローを引き起こしました！ \nFPの浪費に注意してください！ \n残りのFP：</system:String>
