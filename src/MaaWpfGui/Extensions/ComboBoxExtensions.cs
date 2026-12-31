@@ -163,9 +163,11 @@ public static class ComboBoxExtensions
         };
 
         // 标记组字串写入：TSF 每轮编辑回放时先发 PreviewTextInputStart / PreviewTextInputUpdate 再同步写入组字串，
-        // 上屏时先发 PreviewTextInput 再写入最终文本；普通按键输入 Start 与 PreviewTextInput 紧接触发，不受影响。
         // 标记只覆盖当前这轮同步回放，派发结束即复位，不依赖组字结束事件成对到达
-        // （组字被强制结束时 TextStore 不发 PreviewTextInput），不会残留拦截后续退格、粘贴等文本变更
+        // （组字被强制结束时 TextStore 不发 PreviewTextInput），不会残留拦截后续退格、粘贴等文本变更。
+        // 不同输入法上屏顺序不一（微软拼音先发 PreviewTextInput 再写最终文本；微信输入法先在组字回放里写入最终文本，
+        // 导致上屏那次 TextChanged 被标记跳过，PreviewTextInput 才随后到达），因此上屏复位后补一次延迟重评，
+        // 正常时序下由 Tag 与 LastSearchTerm 去重直接跳过
         var onCompositionUpdating = new TextCompositionEventHandler((_, _) =>
         {
             targetComboBox.SetValue(IsImeCompositionUpdatingProperty, true);
@@ -173,12 +175,22 @@ public static class ComboBoxExtensions
                 new Action(() => targetComboBox.SetValue(IsImeCompositionUpdatingProperty, false)),
                 System.Windows.Threading.DispatcherPriority.Send);
         });
+        var onCompositionCommitted = new TextCompositionEventHandler((_, _) =>
+        {
+            targetComboBox.SetValue(IsImeCompositionUpdatingProperty, false);
+            targetComboBox.Dispatcher.BeginInvoke(
+                new Action(() =>
+                {
+                    if (targetComboBox.Tag is InputTag)
+                    {
+                        ApplySearchFilter(targetComboBox);
+                    }
+                }),
+                System.Windows.Threading.DispatcherPriority.Send);
+        });
         targetTextBox.AddHandler(TextCompositionManager.PreviewTextInputStartEvent, onCompositionUpdating, handledEventsToo: true);
         targetTextBox.AddHandler(TextCompositionManager.PreviewTextInputUpdateEvent, onCompositionUpdating, handledEventsToo: true);
-        targetTextBox.AddHandler(
-            TextCompositionManager.PreviewTextInputEvent,
-            new TextCompositionEventHandler((_, _) => targetComboBox.SetValue(IsImeCompositionUpdatingProperty, false)),
-            handledEventsToo: true);
+        targetTextBox.AddHandler(TextCompositionManager.PreviewTextInputEvent, onCompositionCommitted, handledEventsToo: true);
 
         targetComboBox.SelectionChanged += (_, _) =>
         {
