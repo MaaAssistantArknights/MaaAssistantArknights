@@ -466,6 +466,7 @@
     <system:String x:Key="Asst.Infrast.TrainingCompleted">훈련 완료</system:String>
     <system:String x:Key="Asst.Infrast.TrainingIdle">훈련실 비어 있음</system:String>
     <system:String x:Key="Asst.Infrast.TrainingLevel">마스터리 랭크</system:String>
+    <system:String x:Key="Asst.Infrast.TrainingSummary">[{0}] 스킬 훈련 잔여 시간: {1} ({2} 기준)</system:String>
     <system:String x:Key="Asst.Infrast.TrainingTimeLeft">남은 시간</system:String>
     <system:String x:Key="Asst.InitializationError">초기화 오류!</system:String>
     <system:String x:Key="Asst.Mall.CreditFullOnlyBuyDiscount">박사님!\n할인된 상품만 구매해 크레딧이 넘쳤습니다!\n낭비되는 크레딧을 주의하세요!\n남은 크레딧:</system:String>
