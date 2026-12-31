@@ -21,6 +21,11 @@ bool asst::RoguelikeShoppingTaskPlugin::verify(AsstMsg msg, const json::value& d
     }
 
     const std::string task = details.get("details", "task", "");
+    if (msg == AsstMsg::SubTaskStart &&
+        (task.ends_with("Roguelike@TraderRandomShoppingCancel") || task.ends_with("Roguelike@StageTraderLeave") ||
+         task.ends_with("Roguelike@StageTraderLeaveConfirm"))) {
+        m_config->status().pending_recruit_voucher.clear();
+    }
     const bool strategy_shopping = RoguelikeShopping.strategy_shopping_enabled(m_config->get_theme());
     if (strategy_shopping && m_pending_purchase && m_blackflow_session) {
         if (msg == AsstMsg::SubTaskCompleted && task.ends_with("Roguelike@TraderRandomShoppingConfirm")) {
@@ -275,6 +280,16 @@ bool asst::RoguelikeShoppingTaskPlugin::buy_once()
         // 的，保证不会点出去 即 ProcessTask 多点的那一下会点到不影响的地方 然后继续走 next 里确认
         // or 取消等等的逻辑
         Log.info("Ready to buy", goods.name);
+        // 记录购买的招募券，供招募插件在随后进入的招募界面识别券类型
+        const bool is_recruit_voucher = goods.name.find("招募券") != std::string::npos ||
+                                        goods.name.find("调度函") != std::string::npos ||
+                                        goods.name.find("配给券") != std::string::npos;
+        if (is_recruit_voucher) {
+            m_config->status().pending_recruit_voucher = goods.name;
+        }
+        else {
+            m_config->status().pending_recruit_voucher.clear();
+        }
         ctrler()->click(find_it->rect);
         if (strategy_shopping && m_blackflow_session) {
             m_pending_purchase = goods.name;

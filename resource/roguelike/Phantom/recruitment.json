@@ -1,5 +1,17 @@
 {
     "theme": "Phantom",
+    "hope_cost": {
+        "max_difficulty": 15,
+        "difficulty_modifiers": [
+            {
+                "min_difficulty": 9,
+                "min_floor": 4,
+                "min_rarity": 6,
+                "recruit": 1
+            }
+        ],
+        "squad_modifiers": []
+    },
     "priority": [
         {
             "name": "益达",

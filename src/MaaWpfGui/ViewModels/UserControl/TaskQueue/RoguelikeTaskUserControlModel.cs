@@ -859,6 +859,15 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether 使用干员识别数据招募
+    /// </summary>
+    public bool RoguelikeUseOperBoxRecruit
+    {
+        get => GetTaskConfig<RoguelikeTask>().UseOperBoxRecruit;
+        set => SetTaskConfig<RoguelikeTask>(t => t.UseOperBoxRecruit == value, t => t.UseOperBoxRecruit = value);
+    }
+
+    /// <summary>
     /// Gets or sets the invests count of roguelike.
     /// </summary>
     public int RoguelikeInvestsCount
@@ -1742,6 +1751,8 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
                 InvestmentStopWhenFull = roguelike.StopWhenDepositFull && roguelike.Mode == Mode.Investment,
                 InvestmentWithMoreScore = roguelike.Theme != Theme.BlackFlow && roguelike.InvestWithMoreScore && roguelike.Mode == Mode.Investment,
                 RefreshTraderWithDice = roguelike.Theme == Theme.Mizuki && roguelike.RefreshTraderWithDice,
+                UseOperBoxRecruit = roguelike.UseOperBoxRecruit,
+                OperBoxDataPath = roguelike.UseOperBoxRecruit ? OperBoxAssistHelper.OperBoxDataJsonPath : string.Empty,
 
                 StopAtFinalBoss = roguelike.StopAtFinalBoss,
                 StopAtMaxLevel = roguelike.StopWhenLevelMax,

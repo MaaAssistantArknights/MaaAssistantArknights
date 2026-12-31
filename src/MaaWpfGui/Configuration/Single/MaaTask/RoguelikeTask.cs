@@ -198,6 +198,11 @@ public class RoguelikeTask : BaseTask, IJsonOnDeserialized
     /// </summary>
     public bool RefreshTraderWithDice { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 使用干员识别数据招募
+    /// </summary>
+    public bool UseOperBoxRecruit { get; set; }
+
     private bool SquadIsProfessional => Mode == RoguelikeMode.Collectible && Theme != RoguelikeTheme.Phantom && Squad is "突击战术分队" or "堡垒战术分队" or "远程战术分队" or "破坏战术分队";
 
     public bool SquadIsFoldartal => Mode == RoguelikeMode.Collectible && Theme == RoguelikeTheme.Sami && Squad == "生活至上分队";

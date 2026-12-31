@@ -78,6 +78,7 @@ public:
 
     // ------------------ 招募 ------------------
     bool team_full_without_rookie = false; // 编队内没有预备干员（晋升优先级<200
+    std::string pending_recruit_voucher;   // 商店购买后待使用的招募券名称
 
     // ------------------ 商店 ------------------
     bool trader_no_longer_buy = false; // 不再购买藏品
@@ -147,6 +148,11 @@ public:
 
     int get_difficulty() const { return m_difficulty; }
 
+    // 难度选择插件实际选择/识别到的当前难度，未知为 -1
+    void set_actual_difficulty(int difficulty) { m_actual_difficulty = difficulty; }
+
+    int get_actual_difficulty() const { return m_actual_difficulty; }
+
     void set_squad(std::string squad) { m_squad = std::move(squad); }
 
     const std::string& get_squad() const { return m_squad; }
@@ -203,6 +209,7 @@ private:
     std::string m_theme;                         // 主题
     RoguelikeMode m_mode = RoguelikeMode::Exp;   // 模式
     int m_difficulty = 0;                        // 难度
+    int m_actual_difficulty = -1;                // 实际难度
     std::string m_squad;                         // 分队
     std::optional<MonthlySquadTask> m_monthly_squad_task;
 

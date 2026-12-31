@@ -954,7 +954,7 @@ Number of times to start exploration. Stops automatically upon reaching limit.
 @type number  
 @default -1  
 @optional  
-Specified difficulty level; `-1` means no preference. Selects the highest unlocked difficulty if the specified one is not unlocked.  
+Specified difficulty level; `-1` means no preference (the current difficulty is still detected for Hope cost calculations). Selects the highest unlocked difficulty if the specified one is not unlocked.  
 :::  
 ::: field stop_at_final_boss  
 @type boolean  
@@ -1009,6 +1009,17 @@ Whether to reset only for Elite 2 operator while ignoring other starting conditi
 @default false  
 @optional  
 Whether to refresh the shop with dice for special items. Only applicable to the Mizuki theme, used to refresh Scale of Past.  
+:::  
+::: field use_operbox_recruit  
+@type boolean  
+@default false  
+@optional  
+Whether to use operator recognition data (OperBoxData.json) to assist recruitment in Integrated Strategies: recognizes voucher/dispatch/permit and supply voucher types and current Hope, then selects operators considering difficulty and squad Hope cost modifiers; falls back to the normal recruitment logic if the target is missing or Hope is insufficient. Voucher selection is not taken over when an Elite 2 repeat option is enabled.  
+:::  
+::: field operbox_data_path  
+@type string  
+@optional  
+Path to the operator recognition data file; only used when `use_operbox_recruit` is true. Falls back to the normal recruitment logic if the file is missing or cannot be loaded.  
 :::  
 ::: field first_floor_foldartal  
 @type string  

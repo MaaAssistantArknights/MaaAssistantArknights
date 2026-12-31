@@ -58,6 +58,9 @@ The tools in `tools/RoguelikeRecruitmentTool` and `tools/RoguelikeOperSearch` ca
 ```json
 {
     "theme": "Phantom",              // I.S. Theme (In this case Phantom)
+    "hope_cost": {                   // Theme-specific difficulty/squad hope cost modifiers (optional)
+             ...
+        },
     "priority": [                    // Group's priority, in order
              ...
         ],
@@ -234,6 +237,45 @@ For example: Operator `棘刺` (Thorns) may appear in both the `棘刺` (Thorns)
 But each strategy group counts separately.  
 For example: Operator `焰影苇草` (Reed the Flame Shadow) may appear in both the `高台输出` (Ranged DPS) group and the `奶` (Healers) group. In this case, both strategy groups can count operator `焰影苇草` (Reed the Flame Shadow).  
 :::
+
+### Hope cost modifiers -- hope_cost
+
+`hope_cost` is optional and configures theme-specific difficulty and squad modifiers to recruitment/promotion hope costs. `RoguelikeRecruitConfig` parses it, and `RoguelikeRecruitTaskPlugin` uses it to calculate hope costs (and for candidate filtering when `use_operbox_recruit` is enabled).
+
+```json5
+{
+    "theme": "Phantom",
+    "hope_cost": {
+        "max_difficulty": 15,            // Theme max difficulty, fallback when MAX is selected and detection fails
+        "difficulty_modifiers": [
+            {
+                "min_difficulty": 9,     // Minimum difficulty to take effect
+                "min_floor": 4,          // Only applies from floor 4 onward
+                "min_rarity": 6,         // Minimum rarity to take effect
+                "recruit": 1             // Recruitment hope cost delta
+            }
+        ],
+        "squad_modifiers": [
+            {
+                "squad": "突击战术分队",           // Squad name
+                "roles": ["PIONEER", "WARRIOR"], // Restrict classes; omit for any class
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1                    // Promotion hope cost delta
+            },
+            {
+                "squad": "特训分队",
+                "promote_override": 0            // Set promotion hope cost to this fixed value
+            }
+        ]
+    }
+}
+```
+
+- `difficulty_modifiers` optional conditions: `min_difficulty` / `max_difficulty`, `min_floor` / `max_floor` (floor derived from the area name recognized by `NextLevel`; rules with floor limits do not match when the floor is unknown), `non_initial_only`; both types support `min_rarity` / `max_rarity`, `roles`, `sub_roles` (use `subProfessionId` from `battle_data.json`, e.g. `primcaster`)
+- `squad_modifiers` rules require `squad` (squad name); difficulty conditions do not apply to squad rules
+- Optional effects: `recruit`, `promote`, `promote_override` (sets the promotion hope cost to that value); omitted values do not modify the cost
+- Multiple matching rules accumulate in order; the final hope cost is never below 0
 
 ### Adjusting parameters for operator recruitment
 

@@ -285,7 +285,103 @@ bool asst::RoguelikeRecruitConfig::parse(const json::value& json)
         m_team_complete_condition[theme].emplace_back(std::move(condition));
     }
 
+    if (auto hope_cost_opt = json.find<json::object>("hope_cost")) {
+        const auto& hope_cost = hope_cost_opt.value();
+        m_max_difficulty[theme] = hope_cost.get("max_difficulty", 0);
+        if (auto modifiers_opt = hope_cost.find<json::array>("difficulty_modifiers")) {
+            for (const auto& modifier_json : modifiers_opt.value()) {
+                auto modifier = parse_hope_cost_modifier(modifier_json, false);
+                if (modifier) {
+                    m_difficulty_hope_modifiers[theme].emplace_back(std::move(*modifier));
+                }
+            }
+        }
+        if (auto modifiers_opt = hope_cost.find<json::array>("squad_modifiers")) {
+            for (const auto& modifier_json : modifiers_opt.value()) {
+                auto modifier = parse_hope_cost_modifier(modifier_json, true);
+                if (modifier) {
+                    m_squad_hope_modifiers[theme].emplace_back(std::move(*modifier));
+                }
+            }
+        }
+    }
+
     return true;
+}
+
+std::optional<asst::HopeCostModifier>
+    asst::RoguelikeRecruitConfig::parse_hope_cost_modifier(const json::value& json, bool is_squad)
+{
+    HopeCostModifier modifier;
+    if (is_squad) {
+        modifier.squad = json.get("squad", std::string());
+        if (modifier.squad.empty()) {
+            LogWarn << __FUNCTION__ << "squad modifier missing squad name";
+            return std::nullopt;
+        }
+    }
+    modifier.min_difficulty = json.get("min_difficulty", 0);
+    modifier.max_difficulty = json.get("max_difficulty", std::numeric_limits<int>::max());
+    modifier.min_rarity = json.get("min_rarity", 0);
+    modifier.max_rarity = json.get("max_rarity", std::numeric_limits<int>::max());
+    modifier.min_floor = json.get("min_floor", 0);
+    modifier.max_floor = json.get("max_floor", std::numeric_limits<int>::max());
+    modifier.non_initial_only = json.get("non_initial_only", false);
+
+    if (auto roles_opt = json.find<json::array>("roles")) {
+        for (const auto& role_json : roles_opt.value()) {
+            const std::string role_str = role_json.as_string();
+            const battle::Role role = battle::parse_role_type(role_str, battle::Role::Unknown);
+            if (role == battle::Role::Unknown) {
+                LogWarn << __FUNCTION__ << "invalid role in hope_cost:" << role_str;
+                continue;
+            }
+            modifier.roles.emplace_back(role);
+        }
+    }
+    if (auto sub_roles_opt = json.find<json::array>("sub_roles")) {
+        for (const auto& sub_role_json : sub_roles_opt.value()) {
+            const std::string sub_role_str = sub_role_json.as_string();
+            const battle::SubRole sub_role = BattleData.get_subrole_type(sub_role_str);
+            if (sub_role == battle::SubRole::Unknown) {
+                LogWarn << __FUNCTION__ << "invalid sub role in hope_cost:" << sub_role_str;
+                continue;
+            }
+            modifier.sub_roles.emplace_back(sub_role);
+        }
+    }
+    if (auto recruit_opt = json.find<int>("recruit")) {
+        modifier.recruit = recruit_opt.value();
+    }
+    if (auto promote_opt = json.find<int>("promote")) {
+        modifier.promote = promote_opt.value();
+    }
+    if (auto promote_override_opt = json.find<int>("promote_override")) {
+        modifier.promote_override = promote_override_opt.value();
+    }
+    return modifier;
+}
+
+const std::vector<asst::HopeCostModifier>&
+    asst::RoguelikeRecruitConfig::get_difficulty_hope_modifiers(const std::string& theme) const noexcept
+{
+    static const std::vector<HopeCostModifier> Empty;
+    auto it = m_difficulty_hope_modifiers.find(theme);
+    return it != m_difficulty_hope_modifiers.end() ? it->second : Empty;
+}
+
+const std::vector<asst::HopeCostModifier>&
+    asst::RoguelikeRecruitConfig::get_squad_hope_modifiers(const std::string& theme) const noexcept
+{
+    static const std::vector<HopeCostModifier> Empty;
+    auto it = m_squad_hope_modifiers.find(theme);
+    return it != m_squad_hope_modifiers.end() ? it->second : Empty;
+}
+
+int asst::RoguelikeRecruitConfig::get_max_difficulty(const std::string& theme) const noexcept
+{
+    auto it = m_max_difficulty.find(theme);
+    return it != m_max_difficulty.end() ? it->second : 0;
 }
 
 void asst::RoguelikeRecruitConfig::clear(const std::string& theme)
@@ -295,4 +391,7 @@ void asst::RoguelikeRecruitConfig::clear(const std::string& theme)
     m_oper_groups.erase(theme);
     m_team_complete_condition.erase(theme);
     m_team_complete_require.erase(theme);
+    m_difficulty_hope_modifiers.erase(theme);
+    m_squad_hope_modifiers.erase(theme);
+    m_max_difficulty.erase(theme);
 }

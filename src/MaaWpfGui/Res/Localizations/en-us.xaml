@@ -1801,6 +1801,8 @@ When difficulty ≥ N6, 6★ Hope cost +1; some squads may be unable to recruit 
 2. Using ｢{key=Roguelike.Squad.IS4NewSquad6}｣ can improve ingot farming efficiency, but note the strategy must be set to "Farm Originium Ingots"
 3. When difficulty ≥ N15, 6★ Hope cost +1; some squads may be unable to recruit a 6★ operator at the start, which can cause errors or failures</system:String>
     <system:String x:Key="Roguelike.UseNonFriendSupport">Enable non-friend support</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit">Recruit with operator recognition data</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit.Tip" xml:space="preserve">Selects vouchers and operators to recruit or promote from operator recognition data, voucher type, and current Hope, including difficulty and squad Hope cost modifiers.&#10;Shop-purchased vouchers are also recognized; operator recognition data must be generated first.&#10;Voucher selection is not taken over when an Elite 2 repeat option is enabled; falls back to the default recruitment logic if the target is missing or Hope is insufficient.</system:String>
     <system:String x:Key="Roguelike.UseSupportUnit.Format">Select {0} from support unit list</system:String>
     <system:String x:Key="Settings.About.Administrator">Admin</system:String>
     <system:String x:Key="Settings.About.Title">About us</system:String>

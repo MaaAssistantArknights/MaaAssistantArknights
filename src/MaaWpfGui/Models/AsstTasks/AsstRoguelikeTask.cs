@@ -166,6 +166,16 @@ public class AsstRoguelikeTask : AsstBaseTask
     public bool RefreshTraderWithDice { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether 使用干员识别数据招募
+    /// </summary>
+    public bool UseOperBoxRecruit { get; set; }
+
+    /// <summary>
+    /// Gets or sets 干员识别数据文件路径
+    /// </summary>
+    public string OperBoxDataPath { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a value indicating whether 是否启动月度小队自动切换
     /// </summary>
     public bool MonthlySquadAutoIterate { get; set; }
@@ -403,6 +413,12 @@ public class AsstRoguelikeTask : AsstBaseTask
 
         taskParams["use_nonfriend_support"] = UseSupportNonFriend;
         taskParams["refresh_trader_with_dice"] = Theme == RoguelikeTheme.Mizuki && RefreshTraderWithDice;
+        taskParams["use_operbox_recruit"] = UseOperBoxRecruit;
+        if (UseOperBoxRecruit && !string.IsNullOrEmpty(OperBoxDataPath))
+        {
+            taskParams["operbox_data_path"] = OperBoxDataPath;
+        }
+
         if (!string.IsNullOrEmpty(StartWithSeed))
         {
             taskParams["start_with_seed"] = StartWithSeed;

@@ -2,6 +2,8 @@
 
 #include "Config/AbstractConfig.h"
 
+#include <limits>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -26,6 +28,24 @@ struct CollectionPriorityOffset
 {
     std::string collection; // 造成优先级改变的藏品名称
     int offset = 0;         // 优先级改变的大小
+};
+
+// 招募/进阶希望消耗修正（主题资源配置）
+struct HopeCostModifier
+{
+    std::string squad; // 分队名；难度规则为空
+    int min_difficulty = 0;
+    int max_difficulty = std::numeric_limits<int>::max();
+    int min_rarity = 0;
+    int max_rarity = std::numeric_limits<int>::max();
+    int min_floor = 0;
+    int max_floor = std::numeric_limits<int>::max();
+    bool non_initial_only = false; // 仅非初始招募生效
+    std::vector<battle::Role> roles;       // 为空表示不限职业
+    std::vector<battle::SubRole> sub_roles; // 为空表示不限子职业
+    std::optional<int> recruit;            // 招募希望消耗增减
+    std::optional<int> promote;            // 进阶希望消耗增减
+    std::optional<int> promote_override;   // 进阶希望消耗直接设为该值
 };
 
 // 干员信息，战斗相关
@@ -90,10 +110,16 @@ public:
         return m_team_complete_require[theme];
     } // 所有完备度要求的数值总和
 
+    const std::vector<HopeCostModifier>& get_difficulty_hope_modifiers(const std::string& theme) const noexcept;
+    const std::vector<HopeCostModifier>& get_squad_hope_modifiers(const std::string& theme) const noexcept;
+    int get_max_difficulty(const std::string& theme) const noexcept;
+
 protected:
     virtual bool parse(const json::value& json) override;
 
     void clear(const std::string& theme);
+
+    static std::optional<HopeCostModifier> parse_hope_cost_modifier(const json::value& json, bool is_squad);
 
     std::unordered_map<std::string, std::unordered_map<battle::OperNameTag, RoguelikeOperInfo>>
         m_all_opers;   // <theme, <oper_name, oper_info>>
@@ -103,6 +129,9 @@ protected:
         m_oper_groups; // <theme, group_names> 保留此变量以保证可能用到的有序性
     std::unordered_map<std::string, std::vector<RecruitPriorityOffset>> m_team_complete_condition; // <theme, offsets>
     std::unordered_map<std::string, int> m_team_complete_require; // <theme, require> 阵容完备所需干员总数
+    std::unordered_map<std::string, std::vector<HopeCostModifier>> m_difficulty_hope_modifiers; // <theme, modifiers>
+    std::unordered_map<std::string, std::vector<HopeCostModifier>> m_squad_hope_modifiers;      // <theme, modifiers>
+    std::unordered_map<std::string, int> m_max_difficulty;                                      // <theme, max>
 };
 
 inline static auto& RoguelikeRecruit = RoguelikeRecruitConfig::get_instance();

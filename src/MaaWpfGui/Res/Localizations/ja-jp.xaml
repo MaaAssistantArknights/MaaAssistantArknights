@@ -1804,6 +1804,8 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
 2. ｢{key=Roguelike.Squad.IS4NewSquad6}｣ を使用すると源石錐稼ぎ効率が向上しますが、戦略を ｢源石錐稼ぎ｣ に設定する必要があります
 3. 最高難易度がN15以上の場合、6★オペレーターの希望消費が+1になり、一部の分隊では開始時に6★オペレーターを招集できず、エラーや失敗を招く可能性があります</system:String>
     <system:String x:Key="Roguelike.UseNonFriendSupport">戦友以外のサポートの使用を許可</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit">オペレーター識別データで招集</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit.Tip" xml:space="preserve">オペレーター識別データ、招集券の種類、現在の希望をもとに、使用する招集券と招集/昇進するオペレーターを自動で選択し、難易度と分隊による希望消費補正も考慮します。&#10;ショップで購入した招集券も認識します。事前にオペレーター識別データを生成する必要があります。&#10;昇進招集のリセマラ関連オプションが有効な場合、招集券の選択は引き継ぎません。対象が見つからない場合や希望が不足している場合はデフォルトの招集ロジックに戻ります。</system:String>
     <system:String x:Key="Roguelike.UseSupportUnit.Format">{0} をサポートから選択</system:String>
     <system:String x:Key="Settings.About.Administrator">管理者</system:String>
     <system:String x:Key="Settings.About.Title">私たちについて</system:String>

@@ -17,5 +17,6 @@ protected:
 
 private:
     mutable json::object m_result;
+    mutable bool m_pending_next_level = false; // true 表示本次回调来自 NextLevel，用于记录当前层数
 };
 }

@@ -138,8 +138,9 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
             }
         }
 
-        if (difficulty == m_current_difficulty) {
+        if (difficulty != -1 && difficulty == m_current_difficulty) {
             Log.info("Current difficulty is already set to the target difficulty:", difficulty);
+            m_config->set_actual_difficulty(m_current_difficulty);
             ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyConfirm" }).run();
             initialized_themes.insert(theme);
             return true;
@@ -147,8 +148,9 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
         initialized_themes.insert(theme);
     }
     else {
-        if (difficulty == m_current_difficulty) {
+        if (difficulty != -1 && difficulty == m_current_difficulty) {
             Log.info("Current difficulty is already set to the target difficulty:", difficulty);
+            m_config->set_actual_difficulty(m_current_difficulty);
             return true;
         }
         ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyEnter" }).run();
@@ -163,6 +165,11 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
         ProcessTask(*this, { "SwipeToTheUp" }).run();
         ProcessTask(*this, { "SwipeToTheUp" }).run();
         m_current_difficulty = detect_current_difficulty();
+    }
+    else if (difficulty == -1) {
+        // 不切换难度时也识别当前难度，供招募希望消耗计算使用
+        m_current_difficulty = detect_current_difficulty();
+        Log.info("Keep current difficulty, detected:", m_current_difficulty);
     }
     else {
         m_current_difficulty = detect_current_difficulty();
@@ -187,6 +194,10 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
     Log.info("Current difficulty:", m_current_difficulty);
 
     ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyConfirm" }).run();
+
+    if (m_current_difficulty >= 0) {
+        m_config->set_actual_difficulty(m_current_difficulty);
+    }
 
     return true;
 }

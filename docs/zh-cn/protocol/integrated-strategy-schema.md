@@ -51,6 +51,9 @@ icon: ri:game-fill
 ```json5
 {
     "theme": "Phantom",              //肉鸽主题（这里是傀影）
+    "hope_cost": {                   //主题特有的难度/分队希望消耗修正（可选）
+             ...
+        },
     "priority": [                    //群组的优先度，有序
              ...
         ],
@@ -232,6 +235,45 @@ icon: ri:game-fill
 但每个策略组分别计数  
 比如：干员 `焰影苇草` 可能同时出现在干员组 `高台输出` 和 `奶` 中，此时两个策略组都可以计入干员 `焰影苇草`  
 :::
+
+### 希望消耗修正——hope_cost
+
+`hope_cost` 为可选字段，用于配置主题特有的难度与分队对招募/进阶希望消耗的修正，由 `RoguelikeRecruitConfig` 解析，`RoguelikeRecruitTaskPlugin` 用于计算希望消耗（开启 `use_operbox_recruit` 时用于候选筛选）。
+
+```json5
+{
+    "theme": "Phantom",
+    "hope_cost": {
+        "max_difficulty": 15,            // 主题最高难度，选择 MAX 且未识别到难度时的保底
+        "difficulty_modifiers": [
+            {
+                "min_difficulty": 9,     // 生效的最低难度
+                "min_floor": 4,          // 仅第 4 层及以后生效
+                "min_rarity": 6,         // 生效的最低星级
+                "recruit": 1             // 招募希望消耗增减
+            }
+        ],
+        "squad_modifiers": [
+            {
+                "squad": "突击战术分队",           // 分队名称
+                "roles": ["PIONEER", "WARRIOR"], // 限制职业，省略表示任意职业
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1                    // 进阶希望消耗增减
+            },
+            {
+                "squad": "特训分队",
+                "promote_override": 0            // 进阶希望消耗固定为该值
+            }
+        ]
+    }
+}
+```
+
+- `difficulty_modifiers` 规则可选条件：`min_difficulty` / `max_difficulty`、`min_floor` / `max_floor`（由 `NextLevel` 识别的区域名换算层数，未识别到层数时不会命中带层数限制的规则）、`non_initial_only`；两类规则都支持 `min_rarity` / `max_rarity`、`roles`、`sub_roles`（填 `battle_data.json` 的 `subProfessionId`，如 `primcaster`）
+- `squad_modifiers` 规则必须填写 `squad`（分队名称），难度相关条件不会作用于分队规则
+- 规则可选效果：`recruit`、`promote`、`promote_override`（将进阶希望消耗设为该值），未填写的项不修改
+- 多条命中的规则会依次累加，最终希望消耗不会低于 0
 
 ### 调整干员招募参数
 

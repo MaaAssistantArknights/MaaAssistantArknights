@@ -1801,6 +1801,8 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
 2. 使用 ｢{key=Roguelike.Squad.IS4NewSquad6}｣ 可提升刷源石锭效率，但需要注意策略选择为 ｢刷源石锭｣
 3. 当前难度 ≥15 时，6★ 干员希望消耗 +1，使用部分分队时可能无法招募开局 6★ 干员，导致出错或失败</system:String>
     <system:String x:Key="Roguelike.UseNonFriendSupport">可以使用非好友助战</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit">使用干员识别数据招募</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit.Tip" xml:space="preserve">根据干员识别数据、招募券类型与当前希望，自动选择招募券与要招募/进阶的干员，并计入难度与分队希望消耗修正。&#10;商店购买的招募券同样会识别；需先生成干员识别数据。&#10;开启凹直升精二相关选项时不接管招募券选择；找不到目标或希望不足时回退默认招募逻辑。</system:String>
     <system:String x:Key="Roguelike.UseSupportUnit.Format">{0} 使用助战</system:String>
     <system:String x:Key="Settings.About.Administrator">管理员</system:String>
     <system:String x:Key="Settings.About.Title">关于我们</system:String>

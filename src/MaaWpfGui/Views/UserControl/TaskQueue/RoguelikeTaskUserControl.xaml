@@ -330,6 +330,15 @@
                 IsChecked="{Binding RoguelikeRefreshTraderWithDiceRaw}"
                 Visibility="{c:Binding 'RoguelikeTheme == task:RoguelikeTheme.Mizuki',
                                        Source={x:Static taskQueue_vms:RoguelikeTaskUserControlModel.Instance}}" />
+            <StackPanel Margin="0,5" Orientation="Horizontal">
+                <CheckBox IsChecked="{Binding RoguelikeUseOperBoxRecruit}">
+                    <TextBlock
+                        Block.TextAlignment="Left"
+                        Text="{DynamicResource Roguelike.UseOperBoxRecruit}"
+                        TextWrapping="Wrap" />
+                </CheckBox>
+                <controls:TooltipBlock TooltipText="{DynamicResource Roguelike.UseOperBoxRecruit.Tip}" />
+            </StackPanel>
             <StackPanel>
                 <CheckBox
                     Margin="0,5"
