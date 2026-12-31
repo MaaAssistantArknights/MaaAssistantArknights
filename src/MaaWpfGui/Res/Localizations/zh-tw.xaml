@@ -475,6 +475,15 @@
     <system:String x:Key="Asst.Reclamation.AlgorithmFinish">演算結束</system:String>
     <system:String x:Key="Asst.Reclamation.PisModeError">目前任務模式需要您擁有可合成道具的存檔。請考慮切換模式。</system:String>
     <system:String x:Key="Asst.Reclamation.PnsModeError">目前使用無存檔任務模式。請手動刪除現有存檔後再嘗試。若您希望保留存檔，請考慮切換模式。</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Day">無法確認天數，或天數未按預期增加</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Error">刷物資任務已停止：{0}</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.EventList">事件列表或事件數量與預期不符</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Ingredients">第一種食材不足以製作 99 瓶能量飲料，或無法確認製作數量</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Operators">無法選中三名可派遣幹員</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Purchase">無法確認清水或澄亮石購買結果，請檢查金條和商店狀態</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Recognition">無法辨識目前介面</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Smelting">無法完成每種配方七份煉金，請檢查清水和煉金材料，或冶煉數量及產出</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Supplies">能量飲料數量或烹飪結果與預期不符</system:String>
     <system:String x:Key="Asst.Recruit.Confirm">已確認招募</system:String>
     <system:String x:Key="Asst.Recruit.ContinueRefresh">無招聘許可，繼續嘗試刷新 Tags</system:String>
     <system:String x:Key="Asst.Recruit.IdentifyTheMistakes">辨識錯誤</system:String>
@@ -2579,6 +2588,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA1">RA-1</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA15">RA-15</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA4">RA-4</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.ResourceInSave">有存檔，透過推進天數刷物資和點數</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.RelaunchAnchor.RA1" xml:space="preserve">收益參考：每輪可獲得約 159 代幣及統籌點數，耗時 2 分 10 秒左右。
 
 幹員要求：無
@@ -2638,6 +2648,12 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
 
 任務流程：
 使用 ｢籌劃經營｣ 戰術傾向提供的赤金解鎖區域，再使用維什戴爾完成擊殺 Boss 的任務。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.ResourceInSave.Tip" xml:space="preserve">注意事項：
+  1. 僅支援簡體中文用戶端。可從遊戲主畫面、終端、沙洲遺聞入口或大地圖啟動，自動導航時會確認休養模式並繼續已有存檔。
+  2. 本模式基於已有的基建產出和派遣事件，執行之前請務必確保已經完成所有主線和支線任務、完成畢業基建，且有一定的食材、赤金、清水、鐵礦石、石材和木材用於啟動。
+  3. 由於每個生息週期會進行四次事件派遣，除駐紮幹員外，請務必確保有至少 12 名精二幹員。
+  4. 本模式在生息點數達到上限後仍會繼續刷取物資，需要手動停止。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.ResourceInSave.UnsupportedClient">刷物資模式僅支援簡體中文遊戲用戶端。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.TalesInSave.Tip" xml:space="preserve">有存檔時透過製造刷點數：
   1. 要求為結算後的第一天，且後續三天沒有敵襲進入駐紮地。
   2. 必須在進入大地圖後的介面開始（能看到駐紮地的介面）。

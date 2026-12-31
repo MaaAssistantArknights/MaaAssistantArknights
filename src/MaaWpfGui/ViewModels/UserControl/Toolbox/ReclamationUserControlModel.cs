@@ -12,13 +12,12 @@
 // </copyright>
 
 #nullable enable
-using System.Collections.Generic;
 using System.Linq;
 using MaaWpfGui.Configuration.Factory;
 using MaaWpfGui.Configuration.Single.Settings;
+using MaaWpfGui.Constants;
 using MaaWpfGui.Constants.Enums;
 using MaaWpfGui.Helper;
-using MaaWpfGui.Models;
 using MaaWpfGui.Models.AsstTasks;
 using MaaWpfGui.Utilities;
 using MaaWpfGui.Utilities.ValueType;
@@ -81,21 +80,18 @@ public class ReclamationUserControlModel : PropertyChangedBase
     public void RefreshModeList()
     {
         var mode = ReclamationMode;
-        if (ReclamationTheme == Theme.Tales)
-        {
-            ModeList = [
-                new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.Mode.ProsperityNoSave"), Value = Mode.ProsperityNoSave },
-                new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.Mode.ProsperityInSave"), Value = Mode.ProsperityInSave },
-            ];
-        }
-        else if (ReclamationTheme == Theme.RelaunchAnchor)
-        {
-            ModeList = [
-                new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.Mode.RA1"), Value = Mode.RA1 },
-                new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.Mode.RA4"), Value = Mode.RA4 },
-                new() { Display = LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.Mode.RA15"), Value = Mode.RA15 },
-            ];
-        }
+        ModeList = ReclamationTheme switch {
+            Theme.Tales => new(
+                (Mode.ProsperityNoSave, "Toolbox.MiniGame.Reclamation.Mode.ProsperityNoSave"),
+                (Mode.ProsperityInSave, "Toolbox.MiniGame.Reclamation.Mode.ProsperityInSave"),
+                (Mode.ResourceInSave, "Toolbox.MiniGame.Reclamation.Mode.ResourceInSave")
+                    .WithSecondaryKey("Common.NotAdapted", () => !SupportsResourceInSave)),
+            Theme.RelaunchAnchor => new(
+                (Mode.RA1, "Toolbox.MiniGame.Reclamation.Mode.RA1"),
+                (Mode.RA4, "Toolbox.MiniGame.Reclamation.Mode.RA4"),
+                (Mode.RA15, "Toolbox.MiniGame.Reclamation.Mode.RA15")),
+            _ => new(),
+        };
 
         ReclamationMode = ModeList.Any(x => x.Value == mode) ? mode : ModeList.FirstOrDefault()?.Value ?? default;
     }
@@ -103,7 +99,9 @@ public class ReclamationUserControlModel : PropertyChangedBase
     /// <summary>
     /// Gets 生息演算模式列表
     /// </summary>
-    public List<GenericCombinedData<Mode>> ModeList { get => field; private set => SetAndNotify(ref field, value); } = [];
+    public LocalizedObservableList<Mode> ModeList { get => field; private set => SetAndNotify(ref field, value); } = new();
+
+    private static bool SupportsResourceInSave => SettingsViewModel.GameSettings.ClientType is ClientType.Official or ClientType.Bilibili;
 
     /// <summary>
     /// Gets or sets 生息演算模式（含义由主题决定）
@@ -201,8 +199,11 @@ public class ReclamationUserControlModel : PropertyChangedBase
                     }
 
                 case Theme.Tales:
-                    return LocalizationHelper.GetString(
-                        ReclamationMode == Mode.ProsperityInSave ? "Toolbox.MiniGame.Reclamation.TalesInSave.Tip" : "Toolbox.MiniGame.Reclamation.TalesNoSave.Tip");
+                    return mode switch {
+                        Mode.ResourceInSave => LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.ResourceInSave.Tip"),
+                        Mode.ProsperityInSave => LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.TalesInSave.Tip"),
+                        _ => LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.TalesNoSave.Tip"),
+                    };
                 default:
                     return string.Empty;
             }
@@ -215,6 +216,12 @@ public class ReclamationUserControlModel : PropertyChangedBase
     /// <returns>任务是否成功启动。</returns>
     public bool AppendAndStartReclamationTask()
     {
+        if (ReclamationTheme == Theme.Tales && ReclamationMode == Mode.ResourceInSave && !SupportsResourceInSave)
+        {
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.ResourceInSave.UnsupportedClient"), UiLogColor.Error);
+            return false;
+        }
+
         var toolToCraft = !string.IsNullOrEmpty(ReclamationToolToCraft)
             ? ReclamationToolToCraft
             : LocalizationHelper.GetString("Toolbox.MiniGame.Reclamation.ToolToCraft.Placeholder", DataHelper.ClientLanguageMapper[SettingsViewModel.GameSettings.ClientType]);
@@ -224,7 +231,7 @@ public class ReclamationUserControlModel : PropertyChangedBase
             IncrementMode = ReclamationIncrementMode,
             MaxCraftCountPerRound = ReclamationMaxCraftCountPerRound,
             ToolToCraft = [.. toolToCraft.Split(';').Select(s => s.Trim())],
-            ClearStore = ReclamationClearStore,
+            ClearStore = ReclamationMode == Mode.ProsperityNoSave && ReclamationClearStore,
         };
 
         return Instances.AsstProxy.AsstReclamation(task) && Instances.AsstProxy.AsstStart();
@@ -236,7 +243,7 @@ public class ReclamationUserControlModel : PropertyChangedBase
     private void RefreshLocalization()
     {
         ReclamationThemeList.RefreshLocalization();
-        RefreshModeList();
+        ModeList.RefreshLocalization();
         ReclamationIncrementModeList.RefreshLocalization();
     }
 }

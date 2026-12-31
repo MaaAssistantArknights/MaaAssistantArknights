@@ -17,6 +17,7 @@ enum class TalesMode
 {
     ProsperityNoSave = 0, // 0 - 无存档刷繁荣点数
     ProsperityInSave = 1, // 1 - 有存档刷繁荣点数
+    ResourceInSave = 2,   // Advance days to farm supplies and points in an existing save.
 };
 
 enum class RelaunchAnchorMode

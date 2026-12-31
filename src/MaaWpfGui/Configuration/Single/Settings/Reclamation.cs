@@ -85,6 +85,11 @@ public enum ReclamationMode
     ProsperityInSave = 1,
 
     /// <summary>
+    /// Advance days in an existing Tales save to farm supplies and points.
+    /// </summary>
+    ResourceInSave = 2,
+
+    /// <summary>
     /// #重启锚点, RA-1
     /// </summary>
     RA1 = 1 << 4,
