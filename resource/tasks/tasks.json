@@ -3193,13 +3193,9 @@
     "InfrastPresetEditorConfirm": {
         "baseTask": "InfrastPresetEditorConfirmFlag",
         "action": "ClickSelf",
+        "maxTimes": 5,
         "postDelay": 800,
-        "next": ["InfrastPresetEditorConfirmWait", "InfrastPresetDialogFlag"]
-    },
-    "InfrastPresetEditorConfirmWait": {
-        "baseTask": "LoadingText",
-        "postDelay": 500,
-        "next": ["InfrastPresetEditorConfirmWait", "InfrastPresetDialogFlag"]
+        "next": ["InfrastPresetEditorConfirm@LoadingText", "InfrastPresetDialogFlag"]
     },
     "InfrastPresetEditorBack": {
         "baseTask": "InfrastRotationReturn",
@@ -3213,7 +3209,7 @@
         "template": "InfrastOperConflictConfirm.png",
         "maxTimes": 5,
         "postDelay": 1000,
-        "next": ["InfrastPresetDialogFlag", "InfrastPresetConflictConfirm"]
+        "next": ["InfrastPresetConflictConfirm@LoadingText", "InfrastPresetDialogFlag", "InfrastPresetConflictConfirm"]
     },
     "DroneAssistMfg": {
         "action": "ClickSelf",
