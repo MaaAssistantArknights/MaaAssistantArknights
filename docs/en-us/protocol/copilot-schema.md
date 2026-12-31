@@ -85,7 +85,7 @@ Please note that JSON files do not support comments. The comments in this docume
             //      Used to correct an operator's position after it moves, so that subsequent "Skill" / "Retreat" / "SkillUsage" actions by "name" target the new tile;
             //      also used to register on-field devices and facilities, combined with "SkillUsage" and "SkillDaemon" to auto-cast device skills;
             //      if the "name" is already on the field its position is updated; otherwise it is registered as a new unit ("role" is optional, default is role-agnostic)
-            // "DeployMode" switches an operator's deployment mode: "name" is required; non-manual modes require the target "location"; "direction" is optional (default "Right")
+            // "DeployMode" switches an operator's deployment mode: "name" is required; non-manual modes require the target "location" and "direction"
             //      0 - Manual deployment (default), relies on "Deploy" actions in "actions"
             //      1 - Auto deploy whenever conditions are met (enough DP, not on cooldown, target tile free); redeploys after retreat or cooldown until switched back to manual
             //      2 - Auto deploy X times (set via "deploy_times"); stops auto deploying once used up
@@ -128,7 +128,7 @@ Please note that JSON files do not support comments. The comments in this docume
                 50
             ], // At least one of this and "location" must be set when type is "Click"; "rect" takes priority if both are set; pixel rect based on 720p [x, y, w, h]
             // The click point is randomly picked within the rect and automatically scaled to the current resolution
-            "direction": "左", // Operator facing direction. Required when type is "Deploy"; used as auto deployment direction for "DeployMode", optional, default is "Right" ("左" = "Left")
+            "direction": "左", // Operator facing direction. Required when type is "Deploy"; required for "DeployMode" with non-manual modes, used as auto deployment direction ("左" = "Left")
             // "Left" | "Right" | "Up" | "Down" | "None"
             // "左"   |  "右"   | "上"  | "下"   |  "无"
             // Both English and Chinese are supported (e.g., "左" for "Left")

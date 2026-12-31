@@ -10,6 +10,28 @@
 using namespace asst::battle;
 using namespace asst::battle::copilot;
 
+static const std::unordered_map<std::string, asst::battle::DeployDirection>& direction_mapping()
+{
+    // clang-format off
+    static const std::unordered_map<std::string, asst::battle::DeployDirection> mapping = {
+        { "Right", asst::battle::DeployDirection::Right }, { "RIGHT", asst::battle::DeployDirection::Right },
+        { "right", asst::battle::DeployDirection::Right }, { "右", asst::battle::DeployDirection::Right },
+
+        { "Left", asst::battle::DeployDirection::Left },   { "LEFT", asst::battle::DeployDirection::Left },
+        { "left", asst::battle::DeployDirection::Left },   { "左", asst::battle::DeployDirection::Left },
+
+        { "Up", asst::battle::DeployDirection::Up },       { "UP", asst::battle::DeployDirection::Up },
+        { "up", asst::battle::DeployDirection::Up },       { "上", asst::battle::DeployDirection::Up },
+
+        { "Down", asst::battle::DeployDirection::Down },   { "DOWN", asst::battle::DeployDirection::Down },
+        { "down", asst::battle::DeployDirection::Down },   { "下", asst::battle::DeployDirection::Down },
+
+        { "None", asst::battle::DeployDirection::None },   { "NONE", asst::battle::DeployDirection::None },
+        { "none", asst::battle::DeployDirection::None },   { "无", asst::battle::DeployDirection::None },
+    }; // clang-format on
+    return mapping;
+}
+
 void asst::CopilotConfig::clear()
 {
     m_data = decltype(m_data)();
@@ -369,6 +391,11 @@ std::optional<std::vector<asst::battle::copilot::Action>> asst::CopilotConfig::p
                              << "| DeployMode action with auto deploy requires 'location' as the target tile";
                     return std::nullopt;
                 }
+                if (!action_info.contains("direction") || !action_info.at("direction").is_string() ||
+                    !direction_mapping().contains(action_info.at("direction").as_string())) {
+                    LogError << __FUNCTION__ << "| DeployMode action with auto deploy requires a valid 'direction'";
+                    return std::nullopt;
+                }
                 if (mode == static_cast<int>(battle::DeployMode::Times) && action_info.get("deploy_times", 1) < 1) {
                     LogError << __FUNCTION__ << "| DeployMode action 'deploy_times' must be >= 1";
                     return std::nullopt;
@@ -499,25 +526,7 @@ asst::battle::RoleCounts asst::CopilotConfig::parse_role_counts(const json::valu
 
 asst::battle::DeployDirection asst::CopilotConfig::string_to_direction(const std::string& str)
 {
-    // clang-format off
-    static const std::unordered_map<std::string, DeployDirection> DeployDirectionMapping = {
-        { "Right", DeployDirection::Right }, { "RIGHT", DeployDirection::Right },
-        { "right", DeployDirection::Right }, { "右", DeployDirection::Right },
-
-        { "Left", DeployDirection::Left },   { "LEFT", DeployDirection::Left },
-        { "left", DeployDirection::Left },   { "左", DeployDirection::Left },
-
-        { "Up", DeployDirection::Up },       { "UP", DeployDirection::Up },
-        { "up", DeployDirection::Up },       { "上", DeployDirection::Up },
-
-        { "Down", DeployDirection::Down },   { "DOWN", DeployDirection::Down },
-        { "down", DeployDirection::Down },   { "下", DeployDirection::Down },
-
-        { "None", DeployDirection::None },   { "NONE", DeployDirection::None },
-        { "none", DeployDirection::None },   { "无", DeployDirection::None },
-    }; // clang-format on
-
-    if (auto iter = DeployDirectionMapping.find(str); iter != DeployDirectionMapping.end()) {
+    if (auto iter = direction_mapping().find(str); iter != direction_mapping().end()) {
         return iter->second;
     }
     else {

@@ -23,11 +23,12 @@
 #include "Arknights-Tile-Pos/TileCalc2.hpp"
 
 using namespace asst::battle;
+using asst::battle::OperNameTag;
+using asst::battle::Role;
 
-static bool oper_name_matches(const battle::OperNameTag& lhs, const battle::OperNameTag& rhs)
+static bool oper_name_matches(const OperNameTag& lhs, const OperNameTag& rhs)
 {
-    return (lhs.role == battle::Role::Unknown || rhs.role == battle::Role::Unknown || lhs.role == rhs.role) &&
-           lhs.name == rhs.name;
+    return (lhs.role == Role::Unknown || rhs.role == Role::Unknown || lhs.role == rhs.role) && lhs.name == rhs.name;
 }
 
 asst::BattleHelper::BattleHelper(Assistant* inst) :

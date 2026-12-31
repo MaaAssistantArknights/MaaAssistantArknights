@@ -273,7 +273,7 @@ public class CopilotModel : CopilotBase
         public List<int>? Rect { get; set; }
 
         /// <summary>
-        /// Gets or sets 部署干员的干员朝向。 type 为 "部署" 时必选。
+        /// Gets or sets 部署干员的干员朝向。 type 为 "部署" 时必选；type 为 "部署模式" 且为非手动模式（1/2）时必选。
         /// <list type="bullet">
         /// <item>"Left" - 左</item>
         /// <item>"Right" - 右</item>
