@@ -2207,6 +2207,7 @@ public class ToolboxViewModel : Screen
                 ["level"] = oper.Level,
                 ["potential"] = oper.PotentialRank,
                 ["mainSkillLevel"] = oper.MainSkillLevel,
+                ["favorPercent"] = oper.FavorPercent,
                 ["rarity"] = charInfo.Rarity,
             };
             if (oper.Skills is not null)

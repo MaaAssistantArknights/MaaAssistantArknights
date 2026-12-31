@@ -394,6 +394,7 @@
     <system:String x:Key="Asst.Copilot.BattleFormation">開始編隊</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationParseFailed">編隊解析失敗</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationSelected" xml:space="preserve">選擇{key=Game.Operator}: </system:String>
+    <system:String x:Key="Asst.Copilot.BattleFormationTrustSkipped">已借用助戰 {0}，為避免重複選擇，本次略過補充低信賴{key=Game.Operator}。</system:String>
     <system:String x:Key="Asst.Copilot.CompleteCombat">完成戰鬥</system:String>
     <system:String x:Key="Asst.Copilot.CurrentStage">目前關卡: {0}</system:String>
     <system:String x:Key="Asst.Copilot.CurrentSteps">目前步驟：{0} {1}</system:String>

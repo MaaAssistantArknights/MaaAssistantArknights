@@ -394,6 +394,7 @@
     <system:String x:Key="Asst.Copilot.BattleFormation">편성 시작</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationParseFailed">편성 분석 실패</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationSelected" xml:space="preserve">{key=Game.Operator}를 선택: </system:String>
+    <system:String x:Key="Asst.Copilot.BattleFormationTrustSkipped">지원 유닛으로 빌린 {0}의 중복 선택을 방지하기 위해 이번에는 신뢰도가 낮은 {key=Game.Operator} 추가를 건너뛰었습니다.</system:String>
     <system:String x:Key="Asst.Copilot.CompleteCombat">작전 완료</system:String>
     <system:String x:Key="Asst.Copilot.CurrentStage">현재 스테이지: {0}</system:String>
     <system:String x:Key="Asst.Copilot.CurrentSteps">현재 단계: {0} {1}</system:String>

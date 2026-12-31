@@ -394,6 +394,7 @@
     <system:String x:Key="Asst.Copilot.BattleFormation">Start formation</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationParseFailed">Formation parse failed</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationSelected" xml:space="preserve">Selected:&#160;</system:String>
+    <system:String x:Key="Asst.Copilot.BattleFormationTrustSkipped">Skipped adding low-trust {key=Game.Operator}s to avoid selecting the borrowed Support Unit {0} again.</system:String>
     <system:String x:Key="Asst.Copilot.CompleteCombat">Complete combat</system:String>
     <system:String x:Key="Asst.Copilot.CurrentStage">Current Stage: {0}</system:String>
     <system:String x:Key="Asst.Copilot.CurrentSteps">Step: {0} {1}</system:String>

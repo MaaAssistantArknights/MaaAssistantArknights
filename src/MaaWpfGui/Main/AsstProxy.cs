@@ -2754,6 +2754,15 @@ public class AsstProxy
                     break;
                 }
 
+            case "BattleFormationTrustSkipped":
+                {
+                    var name = subTaskDetails!["oper_name"]?.ToString() ?? string.Empty;
+                    var operName = DataHelper.GetLocalizedCharacterName(name) ?? name;
+                    Instances.CopilotViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat("Asst.Copilot.BattleFormationTrustSkipped", operName), UiLogColor.Warning, showTime: false);
+                    break;
+                }
+
             case "BattleFormationOperUnavailable":
                 {
                     Instances.CopilotViewModel.HasRequirementIgnored = true;

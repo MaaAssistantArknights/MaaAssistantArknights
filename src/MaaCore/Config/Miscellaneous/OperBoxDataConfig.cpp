@@ -1,6 +1,7 @@
 #include "OperBoxDataConfig.h"
 
 #include <algorithm>
+#include <numeric>
 #include <ranges>
 #include <unordered_map>
 #include <unordered_set>
@@ -14,6 +15,8 @@ void asst::OperBoxDataConfig::clear()
 {
     m_data.clear();
     m_oper_id_to_index.clear();
+    m_trust_by_name.clear();
+    m_trust_prefix.fill(0);
 }
 
 bool asst::OperBoxDataConfig::parse(const json::value& data)
@@ -26,7 +29,8 @@ bool asst::OperBoxDataConfig::parse(const json::value& data)
     for (const auto& item : own_opers) {
         OperBoxInfo info;
         info.id = item.get("id", std::string());
-        if (BattleData.find_oper_by_id(info.id) == nullptr) {
+        const auto oper = BattleData.find_oper_by_id(info.id);
+        if (!oper) {
             LogError << __FUNCTION__ << "| OperBox data contains invalid oper id:" << info.id;
             clear();
             return false;
@@ -38,6 +42,12 @@ bool asst::OperBoxDataConfig::parse(const json::value& data)
         info.rarity = item.get("rarity", 0);
         info.own = item.get("own", false);
         info.main_skill_level = item.get("mainSkillLevel", 0);
+
+        // 升变形态共享信赖度，按干员名去重
+        const int trust = item.get("favorPercent", -1);
+        if (info.own && trust >= 0 && trust <= 200 && m_trust_by_name.try_emplace(oper->name, trust).second) {
+            ++m_trust_prefix[trust];
+        }
 
         for (const auto& skill : item.get("skills", json::array())) {
             OperBoxInfo::Skill skill_info;
@@ -64,11 +74,32 @@ bool asst::OperBoxDataConfig::parse(const json::value& data)
         m_data.emplace_back(std::move(info));
     }
 
+    std::exclusive_scan(m_trust_prefix.begin(), m_trust_prefix.end(), m_trust_prefix.begin(), 0);
     std::sort(m_data.begin(), m_data.end(), OperBoxInfo::SortCmp {});
     for (size_t idx = 0; idx < m_data.size(); ++idx) {
         m_oper_id_to_index[m_data[idx].id] = idx;
     }
     return !m_data.empty();
+}
+
+bool asst::OperBoxDataConfig::may_select_support_for_trust(
+    const battle::OperNameTag& support,
+    const std::unordered_map<battle::OperNameTag, std::string>& formation,
+    int slots) const
+{
+    const auto borrowed = m_trust_by_name.find(support.name);
+    if (borrowed == m_trust_by_name.end()) {
+        return false;
+    }
+
+    int available = m_trust_prefix[borrowed->second];
+    for (const auto& oper : formation | std::views::keys) {
+        const auto it = m_trust_by_name.find(oper.name);
+        if (it != m_trust_by_name.end() && it->second < borrowed->second) {
+            --available;
+        }
+    }
+    return available < slots;
 }
 
 bool asst::OperBoxDataConfig::can_match(const battle::OperUsage& usage, const OperBoxInfo& info) const

@@ -4,6 +4,7 @@
 #include "Config/AbstractConfig.h"
 #include "Vision/Oper/OperBoxImageAnalyzer.h"
 
+#include <array>
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -23,6 +24,11 @@ public:
     void set_ignore_requirements(bool ignore_requirements) { m_ignore_requirements = ignore_requirements; }
 
     const std::vector<OperBoxInfo>& get_data() const noexcept { return m_data; }
+
+    bool may_select_support_for_trust(
+        const battle::OperNameTag& support,
+        const std::unordered_map<battle::OperNameTag, std::string>& formation,
+        int slots) const;
 
     void clear();
 
@@ -48,6 +54,8 @@ private:
 
     std::vector<OperBoxInfo> m_data;
     std::unordered_map<std::string, size_t> m_oper_id_to_index;
+    std::unordered_map<std::string, int> m_trust_by_name;
+    std::array<int, 201> m_trust_prefix {}; // m_trust_prefix[i] 为信赖度低于 i% 的自有干员数
     AbstractTask* m_task_ptr = nullptr;
     bool m_ignore_requirements = false;
 };

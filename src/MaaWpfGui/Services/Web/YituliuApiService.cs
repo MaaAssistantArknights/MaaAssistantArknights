@@ -99,16 +99,22 @@ public static class YituliuApiService
         public int EvolvePhase { get; set; }
 
         /// <summary>
-        /// Gets or sets 主技能等级。
-        /// </summary>
-        [JsonProperty("mainSkillLevel")]
-        public int MainSkillLevel { get; set; }
-
-        /// <summary>
         /// Gets or sets 潜能等级（1~6）。
         /// </summary>
         [JsonProperty("potentialRank")]
         public int PotentialRank { get; set; }
+
+        /// <summary>
+        /// Gets or sets 信赖度百分比（0~200）。
+        /// </summary>
+        [JsonProperty("favorPercent")]
+        public int? FavorPercent { get; set; }
+
+        /// <summary>
+        /// Gets or sets 主技能等级。
+        /// </summary>
+        [JsonProperty("mainSkillLevel")]
+        public int MainSkillLevel { get; set; }
 
         /// <summary>
         /// Gets or sets 技能专精。

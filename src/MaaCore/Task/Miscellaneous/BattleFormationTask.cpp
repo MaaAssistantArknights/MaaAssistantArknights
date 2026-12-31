@@ -6,6 +6,7 @@
 #include "Config/GeneralConfig.h"
 #include "Config/Miscellaneous/BattleDataConfig.h"
 #include "Config/Miscellaneous/CopilotConfig.h"
+#include "Config/Miscellaneous/OperBoxDataConfig.h"
 #include "Config/Miscellaneous/SSSCopilotConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
@@ -112,6 +113,7 @@ bool asst::BattleFormationTask::_run()
         m_formation | std::views::values /* 剔除职业 */ | std::views::join,
         [&](const OperGroup& group) { return !has_oper_selected(group.opers); }); // 拿到缺干员的组
 
+    battle::OperNameTag borrowed_support;
     int missing_numbers = (int)std::ranges::distance(missing_groups);
     // 在有且仅有一个缺失干员组时尝试寻找助战干员补齐编队
     if (use_suppprt_unit_when_needed() && missing_numbers == 1 && !m_used_support_unit) {
@@ -140,6 +142,7 @@ bool asst::BattleFormationTask::_run()
         if (auto opt = add_support_unit(required_opers)) {
             m_used_support_unit = true;
             m_opers_in_formation->emplace(*opt, missing_group->name);
+            borrowed_support = std::move(*opt);
         }
         // 再到快速编队页面
         if (!ProcessTask(*this, { "Formation-EnterQuickFormation" }).set_retry_times(3).run()) {
@@ -194,7 +197,7 @@ bool asst::BattleFormationTask::_run()
 
     // add_additional();
     if (m_add_trust) {
-        add_trust_operators();
+        add_trust_operators(borrowed_support);
     }
     confirm_selection();
 
@@ -375,7 +378,7 @@ bool asst::BattleFormationTask::add_additional()
     return true;
 }
 
-bool asst::BattleFormationTask::add_trust_operators()
+bool asst::BattleFormationTask::add_trust_operators(const battle::OperNameTag& borrowed_support)
 {
     LogTraceFunction;
 
@@ -386,6 +389,15 @@ bool asst::BattleFormationTask::add_trust_operators()
     // 需要追加的信赖干员数量
     int append_count = 12 + m_used_support_unit - (int)m_opers_in_formation->size();
     if (append_count == 0) {
+        return true;
+    }
+
+    if (m_assigned_groups && m_used_support_unit &&
+        OperBoxData.may_select_support_for_trust(borrowed_support, *m_opers_in_formation, append_count)) {
+        LogInfo << __FUNCTION__ << "| Skip trust farming to avoid selecting borrowed operator" << borrowed_support.name;
+        json::value info = basic_info_with_what("BattleFormationTrustSkipped");
+        info["details"]["oper_name"] = borrowed_support.name;
+        callback(AsstMsg::SubTaskExtraInfo, info);
         return true;
     }
 

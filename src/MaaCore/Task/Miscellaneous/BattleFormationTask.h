@@ -119,7 +119,7 @@ protected:
     // 追加附加干员（按部署费用等小分类）
     bool add_additional();
     // 补充刷信赖的干员，从最小的开始
-    bool add_trust_operators();
+    bool add_trust_operators(const battle::OperNameTag& borrowed_support);
     // 选择当前页中的干员, return 是否继续翻页
     bool select_opers_in_cur_page(const std::vector<OperGroup*>& groups);
     // 检查干员等级

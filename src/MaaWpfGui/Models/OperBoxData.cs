@@ -67,6 +67,12 @@ public class OperBoxData
         public int? MainSkillLevel { get; set; }
 
         /// <summary>
+        /// Gets or sets 信赖度百分比（0~200），仅从一图流 OpenAPI 获取的数据有值
+        /// </summary>
+        [JsonProperty("favorPercent", NullValueHandling = NullValueHandling.Ignore)]
+        public int? FavorPercent { get; set; }
+
+        /// <summary>
         /// Gets or sets 技能专精，仅从一图流 OpenAPI 获取的数据有值
         /// </summary>
         [JsonProperty("skills", NullValueHandling = NullValueHandling.Ignore)]

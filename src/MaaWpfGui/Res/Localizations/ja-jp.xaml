@@ -394,6 +394,7 @@
     <system:String x:Key="Asst.Copilot.BattleFormation">編成開始</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationParseFailed">フォーメーション解析に失敗しました</system:String>
     <system:String x:Key="Asst.Copilot.BattleFormationSelected" xml:space="preserve">{key=Game.Operator}を選択: </system:String>
+    <system:String x:Key="Asst.Copilot.BattleFormationTrustSkipped">サポートで借りた{0}を重複して選択するおそれがあるため、今回は信頼度の低い{key=Game.Operator}の追加をスキップしました。</system:String>
     <system:String x:Key="Asst.Copilot.CompleteCombat">戦闘完了</system:String>
     <system:String x:Key="Asst.Copilot.CurrentStage">現在のステージ: {0}</system:String>
     <system:String x:Key="Asst.Copilot.CurrentSteps">現在の手順: {0} {1}</system:String>
