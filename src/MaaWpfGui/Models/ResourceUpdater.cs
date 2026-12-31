@@ -683,7 +683,10 @@ public static class ResourceUpdater
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to download game resource package");
+            var sanitizedUrl = Uri.TryCreate(url, UriKind.Absolute, out var parsedUri)
+                ? parsedUri.GetLeftPart(UriPartial.Path)
+                : "<invalid uri>";
+            _logger.Error(e, "Failed to download game resource package from {Uri}", sanitizedUrl);
             OutputDownloadProgress(downloading: false, output: LocalizationHelper.GetString("VersionUpdate.GameResource.Failed"), globalSource: globalSource);
             return false;
         }
