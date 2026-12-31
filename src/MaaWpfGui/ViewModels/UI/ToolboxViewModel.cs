@@ -1409,6 +1409,7 @@ public class ToolboxViewModel : Screen
             op.Elite,
             op.Level,
             op.Potential,
+            op.FavorPercent,
             op.MainSkillLevel,
             op.Skills,
             op.Equips,
@@ -1454,7 +1455,8 @@ public class ToolboxViewModel : Screen
     }
 
     public class Operator(string id, string name, int rarity, int elite = 0, int level = 0, int potential = 0,
-        int? mainSkillLevel = null, List<OperBoxData.SkillData>? skills = null, List<OperBoxData.EquipData>? equips = null, bool owned = true)
+        int? favorPercent = null, int? mainSkillLevel = null, List<OperBoxData.SkillData>? skills = null,
+        List<OperBoxData.EquipData>? equips = null, bool owned = true)
     {
         [JsonProperty("id")]
         public string Id { get; } = id;
@@ -1473,6 +1475,12 @@ public class ToolboxViewModel : Screen
 
         [JsonProperty("potential")]
         public int Potential { get; } = potential;
+
+        /// <summary>
+        /// Gets 信赖度百分比（0~200），仅从一图流 OpenAPI 获取的数据有值
+        /// </summary>
+        [JsonProperty("favorPercent", NullValueHandling = NullValueHandling.Ignore)]
+        public int? FavorPercent { get; } = favorPercent;
 
         /// <summary>
         /// Gets 当前主技能等级（1~7），仅从一图流 OpenAPI 获取的数据有值
@@ -1893,7 +1901,8 @@ public class ToolboxViewModel : Screen
                 var name = DataHelper.GetLocalizedCharacterName(oper) ?? "???";
                 if (operDataMap.TryGetValue(id, out var operData))
                 {
-                    OperBoxHaveList.Add(new Operator(id, name, oper.Rarity, operData.Elite, operData.Level, operData.Potential));
+                    OperBoxHaveList.Add(new Operator(id, name, oper.Rarity, operData.Elite, operData.Level, operData.Potential,
+                        favorPercent: operData.FavorPercent));
 
                     if (id == "char_485_pallas")
                     {
@@ -1999,7 +2008,7 @@ public class ToolboxViewModel : Screen
             if (_tempOperHaveSet.Add(oper.Id))
             {
                 OperBoxHaveList.Add(new Operator(oper.Id, name, oper.Rarity, oper.Elite, oper.Level, oper.Potential,
-                    oper.MainSkillLevel, oper.Skills, oper.Equips));
+                    oper.FavorPercent, oper.MainSkillLevel, oper.Skills, oper.Equips));
                 if (oper.Id == "char_485_pallas")
                 {
                     AchievementTrackerHelper.Instance.Unlock(AchievementIds.WarehouseKeeper);
@@ -2206,8 +2215,8 @@ public class ToolboxViewModel : Screen
                 ["elite"] = oper.EvolvePhase,
                 ["level"] = oper.Level,
                 ["potential"] = oper.PotentialRank,
-                ["mainSkillLevel"] = oper.MainSkillLevel,
                 ["favorPercent"] = oper.FavorPercent,
+                ["mainSkillLevel"] = oper.MainSkillLevel,
                 ["rarity"] = charInfo.Rarity,
             };
             if (oper.Skills is not null)
@@ -2362,6 +2371,7 @@ public class ToolboxViewModel : Screen
                     Level = value.Level,
                     Potential = value.Potential,
                     Own = true,
+                    FavorPercent = value.FavorPercent,
                     MainSkillLevel = value.MainSkillLevel,
                     Skills = value.Skills,
                     Equips = value.Equips,
