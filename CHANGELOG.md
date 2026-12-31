@@ -137,6 +137,7 @@ MAA completed migrating all settings to the new `gui.new.json` format in v6.15.0
 
 * 模拟器和设备支持目录页改为列出 Windows、Mac、Linux、Android 平台入口 ([#19446](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19446)) @Artoria2e5
 * 更新五语言 ｢更换主题｣ 文档，明确当前仅适配 ｢日间｣ 主题，并建议将任务放在任务队列末尾以在任务结束后换回原主题 ([#19816](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19816)) @youzibigg
+* 补充五语言 ｢基建换班｣ 文档与常见问题的游戏内基建提醒设置说明，明确需保持开启 ｢制造站收获提示｣ ｢贸易站交付统计｣ 并建议关闭 ｢基建退出提示｣ ｢基建待办事项-轮换休整提示｣ @ABA2396
 * 更新五语言集成协议文档中连战代理倍率的服务器差异，日、英、韩服已改用新列表 ([#19737](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19737)) @ABA2396
 * 更新族谱（将五语言安装文档中的 MAA-Meow 链接更新至文档站）([#19826](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19826)) @JasonHuang79
 * 修正集成战略协议文档中 `promotion_rarity` 的字段说明 ([#19773](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19773)) @dss1222
