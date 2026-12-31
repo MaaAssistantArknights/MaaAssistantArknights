@@ -31,15 +31,12 @@ bool asst::ParadoxRecognitionTask::_run()
         return false;
     }
 
-    json::value info = basic_info_with_what("CopilotListLoadTaskFileSuccess");
-    info["details"]["stage_name"] = Copilot.get_stage_name();
-    info["details"]["file_name"] = file_name;
-    info["details"]["id"] = id;
-    callback(AsstMsg::SubTaskExtraInfo, info);
-
     const auto oper_ptr = BattleData.find_oper_by_handbook_stage_id(stage_id);
     if (oper_ptr == nullptr) {
         LogError << __FUNCTION__ << "Not found oper by handbook_stageId:" << stage_id;
+        json::value unsupported_info = basic_info_with_what("UnsupportedLevel");
+        unsupported_info["details"]["level"] = stage_id;
+        callback(AsstMsg::SubTaskExtraInfo, unsupported_info);
         return false;
     }
     m_oper_name = {
@@ -47,6 +44,13 @@ bool asst::ParadoxRecognitionTask::_run()
         oper_ptr->name_jp, oper_ptr->name_kr, oper_ptr->name_tw,
     };
     LogInfo << __FUNCTION__ << "paradox oper:" << m_oper_name.name << "role:" << enum_to_string(m_oper_name.role);
+
+    json::value info = basic_info_with_what("CopilotListLoadTaskFileSuccess");
+    info["details"]["stage_name"] = Copilot.get_stage_name();
+    info["details"]["file_name"] = file_name;
+    info["details"]["id"] = id;
+    callback(AsstMsg::SubTaskExtraInfo, info);
+
     m_paradox_files.erase(m_paradox_files.begin());
 
     // 设置技能

@@ -14,6 +14,7 @@ asst::ParadoxCopilotTask::ParadoxCopilotTask(const AsstCallback& callback, Assis
     m_stop_task_ptr(std::make_shared<ProcessTask>(callback, inst, TaskType))
 {
     m_paradox_task_ptr->set_battle_task_ptr(m_battle_task_ptr);
+    m_paradox_task_ptr->set_retry_times(0);
     m_battle_task_ptr->set_retry_times(0);
     m_stop_task_ptr->set_tasks({ "Copilot@WaitUntilEndOfAction-Bypass" });
     m_start_task_ptr->set_tasks({ "BattleStartAll" }).set_retry_times(3).set_ignore_error(false);
