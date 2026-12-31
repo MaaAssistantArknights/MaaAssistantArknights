@@ -1,4 +1,10 @@
 {
+    "SwitchThemeByNameSelectTheme-昼": {
+        "baseTask": "SwitchThemeByNameListAtTop",
+        "template": "SwitchTheme@SelectLightTheme.png",
+        "action": "ClickSelf",
+        "postDelay": 800
+    },
     "SwitchThemeByNameLockedTheme": {
         "text": ["解放条件"]
     },
