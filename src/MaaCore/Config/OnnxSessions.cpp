@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <string_view>
 #include <thread>
@@ -20,6 +21,54 @@
 #define WITH_COREML
 #include <onnxruntime/coreml_provider_factory.h>
 #endif
+
+namespace asst::onnx_session_detail
+{
+struct ModelInput
+{
+    int64_t height;
+    int64_t width;
+    bool fixed_shape;
+};
+
+// 动态 batch 模型可以用单张图片预热，但不能据此限制实际推理时的 batch。
+static const std::unordered_map<std::string, ModelInput> model_inputs = {
+    { "operators_det", { 640, 640, true } },
+    { "skill_ready_cls", { 64, 64, false } },
+    { "deploy_direction_cls", { 96, 96, true } },
+    { "BlackFlow_corridor_net", { 40, 160, false } },
+};
+
+static void warmup(Ort::Session& session, const ModelInput& model)
+{
+    const std::array<int64_t, 4> shape { 1, 3, model.height, model.width };
+    std::vector<float> data(static_cast<std::size_t>(shape[0] * shape[1] * shape[2] * shape[3]), 0.0F);
+    auto memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeDefault);
+    auto input = Ort::Value::CreateTensor<float>(memory_info, data.data(), data.size(), shape.data(), shape.size());
+    Ort::AllocatorWithDefaultOptions allocator;
+    const auto input_name = session.GetInputNameAllocated(0, allocator);
+    const auto output_name = session.GetOutputNameAllocated(0, allocator);
+    const char* input_names[] = { input_name.get() };
+    const char* output_names[] = { output_name.get() };
+    session.Run(Ort::RunOptions { nullptr }, input_names, &input, 1, output_names, 1);
+}
+
+struct NpuProvider
+{
+    std::string_view selector;
+    std::string_view name;
+    void (*append)(Ort::SessionOptions&);
+};
+
+static constexpr NpuProvider npu_providers[] = {
+    { "npu:vitisai",
+      "VitisAIExecutionProvider",
+      [](Ort::SessionOptions& options) { options.AppendExecutionProvider_VitisAI({}); } },
+    { "npu:openvino",
+      "OpenVINOExecutionProvider",
+      [](Ort::SessionOptions& options) { options.AppendExecutionProvider_OpenVINO_V2({ { "device_type", "NPU" } }); } },
+};
+} // namespace asst::onnx_session_detail
 
 bool asst::OnnxSessions::load(const std::filesystem::path& path)
 {
@@ -50,42 +99,18 @@ bool asst::OnnxSessions::load(const std::filesystem::path& path)
 
 void asst::OnnxSessions::warmup_locked(const std::string& name)
 {
-    // WebGPU 的 shader 编译发生在 session 第一次推理上（实测 operators_det ~330ms、
-    // skill_ready_cls ~160ms、deploy_direction_cls ~157ms）。这些模型的输入 rank 在
-    // onnx 里没写，形状只能在这里给出，取值与各调用方喂进去的一致。
-    static const std::unordered_map<std::string, std::pair<int, int>> kInputSizes = {
-        { "operators_det", { 640, 640 } },
-        { "skill_ready_cls", { 64, 64 } },
-        { "deploy_direction_cls", { 96, 96 } },
-        { "BlackFlow_corridor_net", { 40, 160 } },
-    };
-
-    const auto size = kInputSizes.find(name);
-    if (size == kInputSizes.end()) {
+    const auto size = onnx_session_detail::model_inputs.find(name);
+    if (size == onnx_session_detail::model_inputs.end()) {
         Log.debug(__FUNCTION__, "| no warmup size recorded for", name);
         return;
     }
-
-    const std::array<int64_t, 4> shape { 1, 3, size->second.first, size->second.second };
-    std::vector<float> data(static_cast<std::size_t>(shape[0] * shape[1] * shape[2] * shape[3]), 0.0F);
-    auto memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeDefault);
-    auto input = Ort::Value::CreateTensor<float>(memory_info, data.data(), data.size(), shape.data(), shape.size());
-
-    const auto run = [&](Ort::Session& session) {
-        Ort::AllocatorWithDefaultOptions allocator;
-        const auto input_name = session.GetInputNameAllocated(0, allocator);
-        const auto output_name = session.GetOutputNameAllocated(0, allocator);
-        const char* input_names[] = { input_name.get() };
-        const char* output_names[] = { output_name.get() };
-        session.Run(Ort::RunOptions { nullptr }, input_names, &input, 1, output_names, 1);
-    };
 
     try {
         auto& session = get_or_create(name);
         if (m_webgpu_sessions.contains(name)) {
             throw_if_webgpu_device_lost(m_gpu_selector ? &*m_gpu_selector : nullptr);
         }
-        run(session);
+        onnx_session_detail::warmup(session, size->second);
         Log.info(__FUNCTION__, "| warmed up", name);
         return;
     }
@@ -112,7 +137,7 @@ void asst::OnnxSessions::warmup_locked(const std::string& name)
 
     try {
         const auto created = m_sessions.emplace(name, Ort::Session(m_env, m_model_paths.at(name).c_str(), m_options));
-        run(created.first->second);
+        onnx_session_detail::warmup(created.first->second, size->second);
         Log.info(__FUNCTION__, "| warmed up", name, "on CPU");
     }
     catch (const Ort::Exception& ex) {
@@ -129,6 +154,22 @@ Ort::Session& asst::OnnxSessions::get_or_create(const std::string& name)
 {
     if (m_sessions.contains(name)) {
         return m_sessions.at(name);
+    }
+
+    if (m_npu_options) {
+        const auto model = onnx_session_detail::model_inputs.find(name);
+        if (model != onnx_session_detail::model_inputs.end() && model->second.fixed_shape) {
+            try {
+                // 首次运行也可能触发编译。成功前不缓存会话，失败只影响当前模型。
+                Ort::Session session(m_env, m_model_paths.at(name).c_str(), *m_npu_options);
+                onnx_session_detail::warmup(session, model->second);
+                LogInfo << __FUNCTION__ << "warmed up" << name << "with" << m_npu_provider;
+                return m_sessions.emplace(name, std::move(session)).first->second;
+            }
+            catch (const Ort::Exception& ex) {
+                LogWarn << __FUNCTION__ << m_npu_provider << name << ex.what() << "falling back to CPU";
+            }
+        }
     }
 
     if (gpu_enabled && !gpu_options_initialized && !initialize_gpu_options()) {
@@ -257,6 +298,8 @@ bool asst::OnnxSessions::use_cpu_locked()
     }
 
     const auto cpu_threads = reset_session_options();
+    m_npu_options.reset();
+    m_npu_provider = {};
     Log.info("CPU OCR enabled with", cpu_threads, "threads");
 
     m_gpu_selector = std::nullopt;
@@ -268,6 +311,43 @@ bool asst::OnnxSessions::use_cpu_locked()
     return true;
 }
 
+bool asst::OnnxSessions::use_npu(std::string_view selector)
+{
+    using namespace onnx_session_detail;
+    const auto provider = std::ranges::find(npu_providers, selector, &NpuProvider::selector);
+    if (provider == std::end(npu_providers)) {
+        LogError << __FUNCTION__ << "invalid NPU selector" << selector;
+        return false;
+    }
+
+    std::lock_guard lock(m_mutex);
+    if (m_npu_provider == provider->name) {
+        return true;
+    }
+    if (gpu_enabled || m_npu_options || !m_sessions.empty()) {
+        LogError << __FUNCTION__ << "cannot change NPU provider after backend selection or session creation";
+        return false;
+    }
+
+    reset_session_options();
+    try {
+        const auto available = Ort::GetAvailableProviders();
+        if (std::ranges::find(available, provider->name) == available.end()) {
+            LogWarn << __FUNCTION__ << provider->name << "unavailable, using CPU";
+            return true;
+        }
+        auto options = m_options.Clone();
+        provider->append(options);
+        m_npu_options.emplace(std::move(options));
+        m_npu_provider = provider->name;
+        LogInfo << __FUNCTION__ << "registered" << m_npu_provider << "for fixed-shape models";
+    }
+    catch (const Ort::Exception& ex) {
+        LogWarn << __FUNCTION__ << provider->name << ex.what() << "using CPU";
+    }
+    return true;
+}
+
 bool asst::OnnxSessions::use_gpu(GpuDeviceSelector selector)
 {
     std::lock_guard lock(m_mutex);
@@ -276,6 +356,10 @@ bool asst::OnnxSessions::use_gpu(GpuDeviceSelector selector)
 
 bool asst::OnnxSessions::use_gpu_locked(GpuDeviceSelector selector)
 {
+    if (m_npu_options) {
+        LogError << __FUNCTION__ << "NPU provider already configured";
+        return false;
+    }
     if (gpu_enabled) {
         if (m_gpu_selector == selector) {
             return true;

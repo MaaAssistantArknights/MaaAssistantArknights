@@ -6,6 +6,7 @@
 #include <atomic>
 #include <mutex>
 #include <optional>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -36,6 +37,7 @@ public:
     void check_device_ready(const std::string& name = {}) const;
     bool use_cpu();
     bool use_gpu(GpuDeviceSelector selector);
+    bool use_npu(std::string_view selector);
 
 private:
     // 以下内部函数均要求调用方已持有 m_mutex
@@ -55,6 +57,9 @@ private:
     std::unordered_set<std::string> m_pending_reload; // 持有期间路径变化、待归零后销毁的会话
     std::unordered_set<std::string> m_webgpu_sessions;
     std::optional<GpuDeviceSelector> m_gpu_selector;
+    // NPU 会话从 CPU 选项单独构建，防止动态模型也被送到 NPU。
+    std::optional<Ort::SessionOptions> m_npu_options;
+    std::string_view m_npu_provider;
     mutable std::mutex m_mutex;
     bool gpu_enabled = false;
     bool gpu_options_initialized = false;
