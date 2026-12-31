@@ -471,6 +471,7 @@ struct OperProps
     int sort_index = 0;              // 排序索引
     LocationType location_type = LocationType::None;
     std::vector<std::string> tokens; // 召唤物名字
+    std::string handbook_stage_id;   // 悖论 stageId，缺失时为空
 };
 
 using AttackRange = std::vector<Point>;

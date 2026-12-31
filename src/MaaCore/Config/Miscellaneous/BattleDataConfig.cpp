@@ -76,6 +76,7 @@ bool asst::BattleDataConfig::parse(const json::value& json)
                 }
             }
         }
+        data_ptr->handbook_stage_id = char_data_json.get("handbookStageId", "");
 
         chars_by_role[data_ptr->role].emplace(data_ptr->id, data_ptr);
         m_chars.emplace(data_ptr->id, std::move(data_ptr));

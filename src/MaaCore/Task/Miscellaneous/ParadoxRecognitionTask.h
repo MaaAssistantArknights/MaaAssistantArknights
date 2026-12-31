@@ -37,7 +37,6 @@ private:
     bool swipe_and_analyze();                            // 找干员
     std::optional<asst::Rect> match_from_result(const std::vector<OperBoxInfo>& result) const;
     bool match_oper(const std::string& oper_name) const; // oper_name 和 m_navigate_name 匹配
-    static std::string standardize_name(const std::string& navigate_name);
     void enter_paradox(int skill_num, int rarity) const; // 进悖论模拟
 
     std::vector<std::pair<int, std::string>> m_paradox_files;

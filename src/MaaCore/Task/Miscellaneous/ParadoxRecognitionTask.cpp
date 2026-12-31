@@ -21,13 +21,13 @@ bool asst::ParadoxRecognitionTask::_run()
     const auto& path = utils::path(raw_path);
     std::string file_name;
     if (!Copilot.load(path)) {
-        Log.error("CopilotConfig parse failed");
+        LogError << __FUNCTION__ << "CopilotConfig parse failed";
         return false;
     }
     file_name = utils::path_to_utf8_string(path);
-    const auto& stage_name = Copilot.get_stage_name();
-    if (!m_battle_task_ptr->set_stage_name(stage_name)) {
-        Log.error("Not support stage");
+    const auto& stage_id = Copilot.get_stage_name();
+    if (!m_battle_task_ptr->set_stage_name(stage_id)) {
+        LogError << __FUNCTION__ << "Not support stage";
         return false;
     }
 
@@ -37,21 +37,17 @@ bool asst::ParadoxRecognitionTask::_run()
     info["details"]["id"] = id;
     callback(AsstMsg::SubTaskExtraInfo, info);
 
-    m_navigate_name = standardize_name(stage_name);
-    LogInfo << __FUNCTION__ << "navigate name:" << m_navigate_name;
-    m_paradox_files.erase(m_paradox_files.begin());
-
-    const auto& all_oper_names = BattleData.get_all_chars();
-    const auto& it = std::find_if(all_oper_names.begin(), all_oper_names.end(), [&](const auto& pair) {
-        return pair.first.ends_with(m_navigate_name); // 应该没重复吧
-    });
-
-    if (it != all_oper_names.end()) {
-        m_oper_name = {
-            it->second->role,    it->second->rarity,  it->second->name,    it->second->name_en,
-            it->second->name_jp, it->second->name_kr, it->second->name_tw,
-        };
+    const auto oper_ptr = BattleData.find_oper_by_handbook_stage_id(stage_id);
+    if (oper_ptr == nullptr) {
+        LogError << __FUNCTION__ << "Not found oper by handbook_stageId:" << stage_id;
+        return false;
     }
+    m_oper_name = {
+        oper_ptr->role,    oper_ptr->rarity,  oper_ptr->name,    oper_ptr->name_en,
+        oper_ptr->name_jp, oper_ptr->name_kr, oper_ptr->name_tw,
+    };
+    LogInfo << __FUNCTION__ << "paradox oper:" << m_oper_name.name << "role:" << enum_to_string(m_oper_name.role);
+    m_paradox_files.erase(m_paradox_files.begin());
 
     // 设置技能
     m_skill_num = 1;
@@ -62,8 +58,7 @@ bool asst::ParadoxRecognitionTask::_run()
         }
         for (const auto& oper : opers_vec) {
             if (match_oper(oper.name)) {
-                // 作业文件的 skill 值可能非法（解析层将非法值归零），ParadoxChooseSkill 模板任务只定义了
-                // 1-3，钳制到合法范围
+                // 作业文件的 skill 值可能非法
                 m_skill_num = std::clamp(oper.skill, 1, 3);
             }
         }
@@ -79,12 +74,6 @@ bool asst::ParadoxRecognitionTask::_run()
     }
 
     return true;
-}
-
-std::string asst::ParadoxRecognitionTask::standardize_name(const std::string& navigate_name)
-{
-    size_t length = navigate_name.length();
-    return navigate_name.substr(4, length - 6);
 }
 
 void asst::ParadoxRecognitionTask::enter_paradox(const int skill_num, const int rarity) const
