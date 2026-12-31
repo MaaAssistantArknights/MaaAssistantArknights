@@ -189,17 +189,6 @@ The screenshot and touch enhancements described here apply to MuMu for Windows x
 
 **MuMu Touch Enhanced Mode**: Requires the official MuMu V6.3.2 or above; the Arknights-specific and Global editions are currently not supported. After `Enable MuMu Screenshot Enhanced Mode` is checked, check the `Enable MuMu Touch Enhancement` option below it to enable.
 
-### Remove MuMu Pop-up Ads
-
-With `Connection Preset` set to `MuMu Emulator`, click `Remove MuMu pop-up ads` in `Settings` - `Connection Settings` to remove the ads MuMu shows in the bottom-right corner of the desktop. Click it again to restore them. Ads inside the emulator and on its startup screen are not covered.
-
-MAA adds the following system rules, which do not affect the emulator, ADB connections, or MuMu updates:
-
-- A registry rule that stops the MuMu ad service (`MuMuNxService.exe`, or `MuMuPlayerService.exe` in older versions) from starting.
-- A Windows Firewall rule that keeps the ad service from going online. It has no effect if the firewall is turned off or managed by other software, but the ads are still removed.
-
-Windows asks for administrator privileges when the rules are added. MAA itself does not need to run as administrator. If security software blocks the registry change, allow it and try again.
-
 ### LD Screenshot Enhanced Mode
 
 Requires official or international LDPlayer 9 V9.1.32 or newer. <!-- Official V9.0.78 supports initial enhanced screenshots but has high-resolution issues that V9.1.29 fixes -->

@@ -88,8 +88,3 @@ JOBOBJECTINFOCLASS
 
 // GazeBackgroundControl
 GetCursorPos
-
-// MuMuAdBlocker
-INetFwPolicy2
-NET_FW_MODIFY_STATE
-NET_FW_PROFILE_TYPE2

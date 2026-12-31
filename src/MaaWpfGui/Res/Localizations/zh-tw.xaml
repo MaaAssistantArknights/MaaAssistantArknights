@@ -937,17 +937,6 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Connection.MuMu.ExtrasNotEnabledMessage">MuMu 截圖增強未生效，請在 ｢{key=Settings.Title} - {key=Settings.Connection.Title} - {key=Connection.Config}｣ 檢查下方顯示的截圖增強設定</system:String>
     <system:String x:Key="Connection.MuMu.ExtrasTouchEnabled">啟用 MuMu 觸控增強（實驗性，需 MuMu 模擬器 6.3.2+，支援背景保活）</system:String>
     <system:String x:Key="Connection.MuMu.Index">裝置編號</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds">移除 MuMu 彈出式廣告</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.Failed">操作失敗：未能修改系統設定，可能被安全軟體攔截，請放行後重試。</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.NeedAdmin">操作失敗：未取得系統管理員權限。請重試，並在系統的權限確認視窗中選擇 ｢是｣。</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.RestartRequired">MuMu 彈出式廣告已移除，但執行中的廣告服務未能結束，重新啟動電腦後生效。</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.RestoreConfirm">MuMu 彈出式廣告已經移除，是否恢復？</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.Restored">MuMu 彈出式廣告已恢復，下次啟動 MuMu 時生效。</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.ServiceBlocked">已阻止 MuMu 廣告服務啟動：{0}</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.Succeeded">MuMu 彈出式廣告已移除，無需重新啟動模擬器。</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.Tip" xml:space="preserve">移除 MuMu 在桌面右下角彈出的廣告，不處理模擬器內部和啟動畫面的廣告。&#10;MAA 會在系統中新增規則，阻止 MuMu 的廣告服務啟動和連網，不影響模擬器和 ADB 連線，MuMu 更新後仍然有效。&#10;新增規則時系統會請求系統管理員權限，MAA 本身無需以系統管理員權限執行。&#10;移除後再次點擊可恢復。</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.UrlBlocked">已新增防火牆規則，禁止廣告服務存取：{0}</system:String>
-    <system:String x:Key="Connection.MuMu.RemoveAds.UrlNotBlocked">未能透過 Windows 防火牆攔截 {0}，但廣告服務已被禁止啟動。</system:String>
     <system:String x:Key="Connection.MuMuArm.ConnectionNotReady">無法讀取 MuMu ARM 的 ADB 位址。請等待模擬器啟動完成後重試，或關閉自動偵測並手動填入連線位址。</system:String>
     <system:String x:Key="Connection.MuMuArm.DetectAndTest">自動偵測並測試</system:String>
     <system:String x:Key="Connection.MultipleAddressesDetected">偵測到多個連線位址，請選擇您要使用的位址：</system:String>

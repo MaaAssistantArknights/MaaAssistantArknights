@@ -463,14 +463,6 @@
                     Content="{DynamicResource Connection.MuMuArm.DetectAndTest}"
                     Visibility="{c:Binding 'ConnectConfig == enums:ConnectConfig.MuMuArm',
                                            Source={x:Static ui_vms:SettingsViewModel.ConnectSettings}}" />
-                <StackPanel Orientation="Horizontal" Visibility="{c:Binding ShowAdvancedConnectSettings and DataContext.ShowRemoveMuMuAdsButton, ElementName=Root}">
-                    <Button
-                        Height="30"
-                        Margin="5,5,0,5"
-                        Command="{s:Action RemoveMuMuAds}"
-                        Content="{DynamicResource Connection.MuMu.RemoveAds}" />
-                    <controls:TooltipBlock TooltipText="{DynamicResource Connection.MuMu.RemoveAds.Tip}" />
-                </StackPanel>
                 <Button
                     Height="30"
                     Margin="5"
