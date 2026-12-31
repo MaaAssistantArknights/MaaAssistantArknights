@@ -1366,6 +1366,35 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
                 AchievementTrackerHelper.Instance.SetProgress(AchievementIds.RoguelikeGoldMax, (int)subTaskDetails["deposit"]!);
                 break;
 
+            case "RoguelikeRecruit":
+                {
+                    var vouchers = subTaskDetails?["vouchers"]?.Values<string>().ToList() ?? new List<string?>();
+                    var voucherText = string.Join(" / ", vouchers.Where(v => !string.IsNullOrWhiteSpace(v)));
+                    var hopeText = subTaskDetails?["hope"]?.ToString()
+                        ?? LocalizationHelper.GetString("Asst.Roguelike.HopeUnknown");
+                    var target = subTaskDetails?["target"]?.ToString();
+                    var targetText = string.IsNullOrWhiteSpace(target)
+                        ? LocalizationHelper.GetString("Asst.Roguelike.TargetNone")
+                        : target;
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat(
+                            "Asst.Roguelike.RecruitVoucher",
+                            voucherText,
+                            hopeText,
+                            targetText),
+                        UiLogColor.EventIS);
+                    break;
+                }
+
+            case "RoguelikeRecruitFallback":
+                {
+                    var target = subTaskDetails?["target"]?.ToString() ?? string.Empty;
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat("Asst.Roguelike.RecruitTargetFallback", target),
+                        UiLogColor.Warning);
+                    break;
+                }
+
             // 肉鸽结算
             case "RoguelikeSettlement":
                 {

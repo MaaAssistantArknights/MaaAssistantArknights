@@ -691,18 +691,22 @@
     <system:String x:Key="Asst.Roguelike.FoldartalGainOcrNextLevel">預見:</system:String>
     <system:String x:Key="Asst.Roguelike.GainParadigm">坍縮範式加深: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.GamePass">肉鴿通關啦！</system:String>
+    <system:String x:Key="Asst.Roguelike.HopeUnknown">未知</system:String>
     <system:String x:Key="Asst.Roguelike.Investment">已投資 {1}(+{0}), 存款: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachFull">投資源石錠存滿, 停止探索</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachLimit">投資源石錠達到設定次數({0}), 停止探索</system:String>
     <system:String x:Key="Asst.Roguelike.JieGarden.TargetFound">發現目標常樂節點 {0}</system:String>
     <system:String x:Key="Asst.Roguelike.LoseParadigm">坍縮範式消退: {1}</system:String>
     <system:String x:Key="Asst.Roguelike.MonthlySquadCompleted">月度小隊清完啦！</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitTargetFallback">預選幹員：{0}未找到或無法選擇，回退普通招募邏輯</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitVoucher">招募券：{0}｜目前希望：{1}｜預選幹員：{2}</system:String>
     <system:String x:Key="Asst.Roguelike.RoutingRestartTooManyBattles">前方戰鬥數：{0}，重新規劃路線</system:String>
     <system:String x:Key="Asst.Roguelike.SafeHouse">節點: 安全的角落</system:String>
     <system:String x:Key="Asst.Roguelike.Settlement">肉鴿結算: {0}\n探索: {1} 層 {2} 步\n戰鬥: {3}/{4} 緊急/{5} BOSS\n招募: {6}  收藏品: {7}\n難度: {8}  得分: {9}\nExp: {10}  Skill: {11}</system:String>
     <system:String x:Key="Asst.Roguelike.SpecialItemBought">購買了特殊商品！</system:String>
     <system:String x:Key="Asst.Roguelike.StageInfoError">關卡辨識錯誤</system:String>
     <system:String x:Key="Asst.Roguelike.StartCombat" xml:space="preserve">開始戰鬥: </system:String>
+    <system:String x:Key="Asst.Roguelike.TargetNone">無</system:String>
     <system:String x:Key="Asst.Roguelike.Trader">節點: 詭意行商</system:String>
     <system:String x:Key="Asst.Roguelike.UpperLimit">投資已達上限</system:String>
     <system:String x:Key="Asst.Roguelike.WeakenParadigm">坍縮範式 {1} 消退為 {0}</system:String>

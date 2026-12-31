@@ -692,18 +692,22 @@
     <system:String x:Key="Asst.Roguelike.FoldartalGainOcrNextLevel">预见:</system:String>
     <system:String x:Key="Asst.Roguelike.GainParadigm">坍缩范式加深: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.GamePass">肉鸽通关啦！</system:String>
+    <system:String x:Key="Asst.Roguelike.HopeUnknown">未知</system:String>
     <system:String x:Key="Asst.Roguelike.Investment">已投资 {1}(+{0}), 存款: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachFull">投资源石锭存满, 停止探索</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachLimit">投资源石锭达到设定次数({0}), 停止探索</system:String>
     <system:String x:Key="Asst.Roguelike.JieGarden.TargetFound">发现目标常乐节点 {0}</system:String>
     <system:String x:Key="Asst.Roguelike.LoseParadigm">坍缩范式消退: {1}</system:String>
     <system:String x:Key="Asst.Roguelike.MonthlySquadCompleted">月度小队清完啦！</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitTargetFallback">预选干员：{0}未找到或无法选择，回退普通招募逻辑</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitVoucher">招募券：{0}｜当前希望：{1}｜预选干员：{2}</system:String>
     <system:String x:Key="Asst.Roguelike.RoutingRestartTooManyBattles">前方战斗数：{0}，重开路线</system:String>
     <system:String x:Key="Asst.Roguelike.SafeHouse">节点: 安全的角落</system:String>
     <system:String x:Key="Asst.Roguelike.Settlement">肉鸽结算: {0} (n{8})\n探索: {1} 层 {2} 步\n战斗: {3}/ {4}紧急/ {5}BOSS\n招募: {6}   收藏品: {7}\n得分: {9}\nExp: {10}   Skill: {11}</system:String>
     <system:String x:Key="Asst.Roguelike.SpecialItemBought">购买了特殊商品！</system:String>
     <system:String x:Key="Asst.Roguelike.StageInfoError">关卡识别错误</system:String>
     <system:String x:Key="Asst.Roguelike.StartCombat" xml:space="preserve">开始战斗: </system:String>
+    <system:String x:Key="Asst.Roguelike.TargetNone">无</system:String>
     <system:String x:Key="Asst.Roguelike.Trader">节点: 诡意行商</system:String>
     <system:String x:Key="Asst.Roguelike.UpperLimit">投资达到上限</system:String>
     <system:String x:Key="Asst.Roguelike.WeakenParadigm">坍缩范式 {1} 消退为 {0}</system:String>

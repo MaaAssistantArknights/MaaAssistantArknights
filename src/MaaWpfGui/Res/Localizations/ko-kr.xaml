@@ -691,18 +691,22 @@
     <system:String x:Key="Asst.Roguelike.FoldartalGainOcrNextLevel">암호판:</system:String>
     <system:String x:Key="Asst.Roguelike.GainParadigm">붕괴 패러다임 심화: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.GamePass">{key=TaskQueue.Task.AutoRoguelike} 클리어!</system:String>
+    <system:String x:Key="Asst.Roguelike.HopeUnknown">알 수 없음</system:String>
     <system:String x:Key="Asst.Roguelike.Investment">각뿔 투자: {1}(+{0}), 예금: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachFull">오리지늄각뿔 투자 완료, 탐험 종료</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachLimit">오리지늄각뿔 투자 횟수({0}) 도달, 탐험 종료</system:String>
     <system:String x:Key="Asst.Roguelike.JieGarden.TargetFound">목표 여흥 노드 발견 {0}</system:String>
     <system:String x:Key="Asst.Roguelike.LoseParadigm">붕괴 패러다임 소멸: {1}</system:String>
     <system:String x:Key="Asst.Roguelike.MonthlySquadCompleted">월간 스쿼드 보상을 모두 획득했습니다!</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitTargetFallback">사전 선택 오퍼레이터: {0}, 찾지 못했거나 선택할 수 없어 기본 모집 로직으로 복귀합니다</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitVoucher">모집권: {0} | 현재 희망: {1} | 사전 선택 오퍼레이터: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.RoutingRestartTooManyBattles">전방 작전 노드 수: {0}, 경로 재시작</system:String>
     <system:String x:Key="Asst.Roguelike.SafeHouse">노드: 안전가옥</system:String>
     <system:String x:Key="Asst.Roguelike.Settlement">{key=TaskQueue.Task.AutoRoguelike} 종착점: {0}\n클리어 : {1} 층 {2} 노드\n전투 횟수: {3} 일반 / {4} 정예 / {5} 리더\n모집 횟수 : {6} 회\n소장: {7}\n난이도: {8}\n점수: {9}\n경험치: {10}, 스킬: {11}</system:String>
     <system:String x:Key="Asst.Roguelike.SpecialItemBought">특별 상품을 구매했습니다!</system:String>
     <system:String x:Key="Asst.Roguelike.StageInfoError">스테이지 인식 오류</system:String>
     <system:String x:Key="Asst.Roguelike.StartCombat" xml:space="preserve">작전 시작: </system:String>
+    <system:String x:Key="Asst.Roguelike.TargetNone">없음</system:String>
     <system:String x:Key="Asst.Roguelike.Trader">노드: 교활한 상인</system:String>
     <system:String x:Key="Asst.Roguelike.UpperLimit">투자 상한 도달</system:String>
     <system:String x:Key="Asst.Roguelike.WeakenParadigm">붕괴 패러다임 {1} → {0} 약화</system:String>

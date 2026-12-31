@@ -247,13 +247,17 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
             const std::string applied_voucher =
                 std::exchange(m_config->status().pending_recruit_voucher, std::string());
             if (!applied_voucher.empty()) {
-                const VoucherInfo voucher = parse_voucher_info(applied_voucher);
                 const auto hope_opt = detect_current_hope(ctrler()->get_image());
+                LogInfo << __FUNCTION__ << "| Shop recruitment, voucher:" << applied_voucher
+                        << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");
+                const VoucherInfo voucher = parse_voucher_info(applied_voucher);
                 const bool hope_ready = voucher.promotion_only || hope_opt.has_value();
+                std::string selected_target;
                 if (voucher.valid && !voucher.random_temp && hope_ready) {
                     const int hope = hope_opt.value_or(0);
                     const auto candidates = collect_operbox_candidates(m_recruit_count);
                     const VoucherPickPlan plan = pick_plan_for_voucher(voucher, candidates, hope);
+                    selected_target = plan.target_name;
                     Log.info(
                         __FUNCTION__,
                         "| Shop voucher plan, voucher:",
@@ -286,6 +290,7 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
                         hope_opt.has_value(),
                         "fallback to legacy recruit");
                 }
+                notify_recruit_context({ applied_voucher }, hope_opt, selected_target);
             }
         }
     }
@@ -543,6 +548,12 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         Log.trace(__FUNCTION__, "| Page", i, "oper count:", oper_count, "- continue swiping");
         slowly_swipe(false, max_oper_x - 200);
         sleep(Task.get("RoguelikeCustom-HijackCoChar")->post_delay);
+    }
+
+    if (preferred_target.has_value()) {
+        LogWarn << __FUNCTION__ << "| Preferred target not found or unselectable, fallback to normal recruit:"
+                << *preferred_target;
+        notify_recruit_target_fallback(*preferred_target);
     }
 
     bool recruited = false;
@@ -1409,6 +1420,31 @@ std::optional<int> asst::RoguelikeRecruitTaskPlugin::detect_current_hope(const c
     return hope;
 }
 
+void asst::RoguelikeRecruitTaskPlugin::notify_recruit_context(
+    const std::vector<std::string>& vouchers,
+    std::optional<int> hope,
+    const std::string& target)
+{
+    json::value info = basic_info_with_what("RoguelikeRecruit");
+    json::array voucher_array;
+    for (const auto& voucher : vouchers) {
+        voucher_array.emplace_back(voucher);
+    }
+    info["details"]["vouchers"] = std::move(voucher_array);
+    if (hope.has_value()) {
+        info["details"]["hope"] = *hope;
+    }
+    info["details"]["target"] = target;
+    callback(AsstMsg::SubTaskExtraInfo, info);
+}
+
+void asst::RoguelikeRecruitTaskPlugin::notify_recruit_target_fallback(const std::string& target)
+{
+    json::value info = basic_info_with_what("RoguelikeRecruitFallback");
+    info["details"]["target"] = target;
+    callback(AsstMsg::SubTaskExtraInfo, info);
+}
+
 std::vector<asst::RoguelikeRecruitTaskPlugin::OperCandidate>
     asst::RoguelikeRecruitTaskPlugin::collect_operbox_candidates(int recruit_count)
 {
@@ -1723,31 +1759,34 @@ bool asst::RoguelikeRecruitTaskPlugin::accept_single_voucher(VoucherScreenKind /
         }
     }
 
+    const auto hope_opt = detect_current_hope(image);
+    LogInfo << __FUNCTION__ << "| Single voucher recruitment, voucher:" << chosen.voucher.name
+            << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");
+
     if (const auto monthly_target = m_config->monthly_squad_promotion_target(); monthly_target.has_value()) {
         const battle::Role monthly_role = BattleData.get_first_role(*monthly_target);
         const int monthly_rarity = BattleData.get_rarity(monthly_role, *monthly_target);
         if (voucher_allows_role(chosen.voucher, monthly_role) && monthly_rarity <= chosen.voucher.max_rarity) {
             Log.info(__FUNCTION__, "| Prefer monthly promotion target:", *monthly_target);
+            notify_recruit_context({ chosen.voucher.name }, hope_opt, *monthly_target);
             m_pending_plan.reset();
             click_like_click_self();
             return true;
         }
     }
 
-    int hope = 0;
-    if (!chosen.voucher.promotion_only) {
-        const auto hope_opt = detect_current_hope(image);
-        if (!hope_opt) {
-            Log.warn(__FUNCTION__, "| Failed to detect hope, use legacy click");
-            m_pending_plan.reset();
-            click_like_click_self();
-            return true;
-        }
-        hope = *hope_opt;
+    if (!chosen.voucher.promotion_only && !hope_opt.has_value()) {
+        Log.warn(__FUNCTION__, "| Failed to detect hope, use legacy click");
+        notify_recruit_context({ chosen.voucher.name }, hope_opt, {});
+        m_pending_plan.reset();
+        click_like_click_self();
+        return true;
     }
+    const int hope = hope_opt.value_or(0);
 
     const auto candidates = collect_operbox_candidates(m_recruit_count + 1);
     const VoucherPickPlan plan = pick_plan_for_voucher(chosen.voucher, candidates, hope);
+    notify_recruit_context({ chosen.voucher.name }, hope_opt, plan.target_name);
     Log.info(
         __FUNCTION__,
         "| Single voucher plan, voucher:",
@@ -1785,13 +1824,28 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
         return true;
     }
 
+    const auto hope_opt = detect_current_hope(image);
+    std::string voucher_names;
+    std::vector<std::string> voucher_list;
+    for (const auto& option : options) {
+        if (!voucher_names.empty()) {
+            voucher_names += ", ";
+        }
+        voucher_names += option.voucher.name;
+        voucher_list.emplace_back(option.voucher.name);
+    }
+    LogInfo << __FUNCTION__ << "| Voucher choice, vouchers:" << voucher_names
+            << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");
+
     // 开局指定干员/月度干员：优先点可招募该职业的券（含任意职业券），后续仍走原有指定招募/晋升逻辑
     std::optional<battle::Role> preferred_role;
+    std::string preferred_name;
     if (m_initail_recruit) {
         if (const RoguelikeStartOper* start_oper = m_config->get_current_start_oper(); start_oper != nullptr) {
             const battle::Role role = BattleData.get_first_role(start_oper->name);
             if (role != battle::Role::Unknown) {
                 preferred_role = role;
+                preferred_name = start_oper->name;
             }
         }
     }
@@ -1800,6 +1854,7 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
             const battle::Role role = BattleData.get_first_role(*monthly_target);
             if (role != battle::Role::Unknown) {
                 preferred_role = role;
+                preferred_name = *monthly_target;
             }
         }
     }
@@ -1815,15 +1870,16 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
         }
         if (it != options.end()) {
             Log.info(__FUNCTION__, "| Prefer voucher for role:", static_cast<int>(*preferred_role));
+            notify_recruit_context(voucher_list, hope_opt, preferred_name);
             m_pending_plan.reset();
             click_voucher_button(*it, image, fallback_y_offset);
             return true;
         }
     }
 
-    const auto hope_opt = detect_current_hope(image);
     if (!hope_opt) {
         Log.warn(__FUNCTION__, "| Failed to detect hope, use legacy click");
+        notify_recruit_context(voucher_list, hope_opt, {});
         m_pending_plan.reset();
         click_like_click_self();
         return true;
@@ -1842,11 +1898,13 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
         }
     }
     if (!best_plan.has_value() || !best_option.has_value()) {
+        notify_recruit_context(voucher_list, hope_opt, {});
         m_pending_plan.reset();
         click_like_click_self();
         return true;
     }
 
+    notify_recruit_context(voucher_list, hope_opt, best_plan->target_name);
     Log.info(
         __FUNCTION__,
         "| Voucher plan, voucher:",

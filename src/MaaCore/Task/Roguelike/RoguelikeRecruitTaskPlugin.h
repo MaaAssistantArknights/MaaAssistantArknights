@@ -118,6 +118,13 @@ private:
     std::vector<VoucherOption> detect_voucher_options(const cv::Mat& image) const;
     // 识别右上角黄色当前希望值
     std::optional<int> detect_current_hope(const cv::Mat& image) const;
+    // 通过 SubTaskExtraInfo 通知界面输出当前招募券、希望值与预选干员
+    void notify_recruit_context(
+        const std::vector<std::string>& vouchers,
+        std::optional<int> hope,
+        const std::string& target);
+    // 预选干员未找到或无法选择时通知界面回退普通招募逻辑
+    void notify_recruit_target_fallback(const std::string& target);
     // 用干员识别数据、招募优先级与当前希望生成候选干员
     std::vector<OperCandidate> collect_operbox_candidates(int recruit_count);
     // 解析招募券/调度函/配给券名称
