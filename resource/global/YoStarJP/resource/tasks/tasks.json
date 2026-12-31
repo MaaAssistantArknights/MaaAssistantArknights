@@ -193,6 +193,30 @@
     "InfrastReward": {
         "text": ["受取可", "納品可", "信頼獲得"]
     },
+    "InfrastPresetRoomTitle@Control": {
+        "text": ["制御中枢"]
+    },
+    "InfrastPresetRoomTitle@Reception": {
+        "text": ["応接室"]
+    },
+    "InfrastPresetRoomTitle@Mfg": {
+        "text": ["製造所"]
+    },
+    "InfrastPresetRoomTitle@Trade": {
+        "text": ["貿易所"]
+    },
+    "InfrastPresetRoomTitle@Power": {
+        "text": ["発電所"]
+    },
+    "InfrastPresetRoomTitle@Office": {
+        "text": ["事務室"]
+    },
+    "InfrastPresetAddQueue": {
+        "text": ["シフト追加"]
+    },
+    "InfrastPresetEditorConfirmFlag": {
+        "text": ["確認"]
+    },
     "InfrastOfficeMini": {
         "templThreshold": 0.9
     },
