@@ -115,7 +115,7 @@ public class RunControlState : PropertyChangedBase
         get {
             var ownerKey = Owner switch
             {
-                RunOwner.TaskQueue => "TaskQueue.Farming",
+                RunOwner.TaskQueue or RunOwner.RemoteTask => "TaskQueue.Farming",
                 RunOwner.Copilot => "Copilot.Title",
                 RunOwner.MiniGame => "Toolbox.MiniGame.Title",
                 RunOwner.Toolbox => "Toolbox.Title",

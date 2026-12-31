@@ -501,18 +501,21 @@ public class TaskQueueViewModel : Screen
     }
 
     /// <summary>
-    /// 自然完成后的收尾：执行结束脚本后执行完成后动作。仅由 <see cref="AsstProxy"/> 的
-    /// <c>AllTasksCompleted</c> 回调调用，结束脚本恒执行。
+    /// 自然完成时执行结束脚本，再按本轮启动方式决定是否执行完成后动作。
     /// </summary>
     /// <param name="hasErrorTask">存在出错的任务</param>
+    /// <param name="executePostActions">本轮是否执行完成后动作。</param>
     /// <returns>Task</returns>
-    public async Task CheckAfterCompleted(bool hasErrorTask = false)
+    public async Task CheckAfterCompleted(bool hasErrorTask, bool executePostActions)
     {
         RunningState.Instance.LockInterrupt();
         try
         {
             await RunStopScriptOnceAsync();
-            await RunPostActionsCoreAsync(hasErrorTask);
+            if (executePostActions)
+            {
+                await RunPostActionsCoreAsync(hasErrorTask);
+            }
         }
         finally
         {
@@ -1020,7 +1023,8 @@ public class TaskQueueViewModel : Screen
         var runtimeSettings = ConfigFactory.CurrentConfig.Gui.RuntimeSettings;
         if (runtimeSettings.EnableRunDurationLimit != false)
         {
-            _runningState.SetRunDeadline(runtimeSettings.RunDurationLimitMinutes, runtimeSettings.RunDurationLimitExecutePostActions);
+            var executePostActions = _runningState.Owner != RunOwner.RemoteTask && runtimeSettings.RunDurationLimitExecutePostActions;
+            _runningState.SetRunDeadline(runtimeSettings.RunDurationLimitMinutes, executePostActions);
             _runDurationLimitOnce = runtimeSettings.EnableRunDurationLimit == null;
         }
     }
@@ -2911,9 +2915,9 @@ public class TaskQueueViewModel : Screen
             return false;
         }
 
-        // 仅主任务队列与 copilot 发射结束脚本；小游戏/工具箱轮次从不跑开始脚本，各停止入口统一不发
+        // 远程单项沿用主任务队列的结束脚本设置；小游戏和工具箱不执行结束脚本
         var owner = _runningState.Owner;
-        var runScript = owner is RunOwner.TaskQueue or RunOwner.Copilot
+        var runScript = owner is RunOwner.TaskQueue or RunOwner.RemoteTask or RunOwner.Copilot
             && SettingsViewModel.GameSettings.ManualStopWithScript
             && (owner != RunOwner.Copilot || SettingsViewModel.GameSettings.CopilotWithScript);
 
