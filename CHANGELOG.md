@@ -86,7 +86,7 @@ MAA completed migrating all settings to the new `gui.new.json` format in v6.15.0
 * 修复肉鸽任务重新设参切换模式时未按新模式重置准备局标记的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
 * 修复干员与仓库识别进行中切换语言导致列表重复并在公招读取潜能时异常崩溃的问题，改为原地刷新展示名与状态提示；修复帕拉斯语言物品表缺失导致清空 ｢理智作战｣ 与 ｢库存保持｣ 材料配置的问题 ([#19757](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19757)) @ABA2396
 * 修复干员识别与仓库识别异步滑动翻页时的 `TaskData` 缓存与插件回调并发竞态 ([#19731](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19731)) @Aliothmoon
-* 悖论模拟改为使用解包数据中的关卡映射（`handbookStageId`）查找干员，修复部分干员因代号后缀与地图装置、召唤物或其他干员重合导致找不到干员的问题 @status102
+* 悖论模拟改为优先使用解包数据中的关卡映射（`handbookStageId`）查找干员并保留旧资源精确代号回退，修复部分干员因代号后缀与地图装置、召唤物或其他干员重合导致找不到干员的问题 @status102 @ABA2396
 * 修复关闭 ｢自定义配置选择｣ 时仍提前触发切档判定，导致同时间段其他定时任务未启动的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
 * 修复任务队列中移动任务跨过选中行或删除任务后，右侧设置页指向错位的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
 * 修复 ｢牛牛监控｣ 连接失败后按钮与监控状态未恢复的问题 ([#19870](https://github.com/MaaAssistantArknights/MaaAssistantArknights/pull/19870)) @MistEO
