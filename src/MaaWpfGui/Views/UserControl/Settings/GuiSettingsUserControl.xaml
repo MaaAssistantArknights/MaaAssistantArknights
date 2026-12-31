@@ -177,6 +177,10 @@
                     hc:InfoElement.Title="{DynamicResource Logging.LogItemDateFormatString}"
                     ItemsSource="{Binding LogItemDateFormatStringList}"
                     SelectedValue="{Binding LogItemDateFormatString}" />
+                <CheckBox
+                    Margin="8"
+                    Content="{DynamicResource Logging.CompactDropLog}"
+                    IsChecked="{Binding CompactDropLog}" />
             </StackPanel>
         </Grid>
         <hc:Divider Margin="0" Content="{DynamicResource Guide.Title}" />

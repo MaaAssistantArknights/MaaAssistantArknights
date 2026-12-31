@@ -2489,19 +2489,31 @@ public class AsstProxy
 
                     var dropsForTooltip = drops.Where(x => !string.IsNullOrEmpty(x.ItemId)).ToList();
 
-                    var dropOutput = $"{stageCode} {LocalizationHelper.GetString("Asst.Drop.TotalDrop")}\n" + $"{allDrops}";
+                    var title = $"{stageCode} {LocalizationHelper.GetString("Asst.Drop.TotalDrop")}";
+                    var progress = string.Empty;
                     if (curTimes > 0)
                     {
-                        dropOutput += $"\n{LocalizationHelper.GetString("Asst.Drop.CurTimes")} : {curTimes}";
+                        progress += $"\n{LocalizationHelper.GetString("Asst.Drop.CurTimes")} : {curTimes}";
                     }
                     if (subTaskDetails["annihilation_weekly_process"] is JArray limit && limit.Count == 2)
                     {
-                        dropOutput += $"\n{LocalizationHelper.GetString("TaskQueue.Annihilation.Mode")} : {limit[0]} / {limit[1]}";
+                        progress += $"\n{LocalizationHelper.GetString("TaskQueue.Annihilation.Mode")} : {limit[0]} / {limit[1]}";
                     }
 
-                    Instances.TaskQueueViewModel.AddLog(dropOutput,
-                        toolTip: dropsForTooltip.CreateMaterialDropTooltip(),
-                        updateCardImage: true);
+                    var compact = SettingsViewModel.GuiSettings.CompactDropLog && drops.Count > 1;
+                    var summary = compact
+                        ? title + LocalizationHelper.GetStringFormat("Asst.Drop.CompactSummary", drops.Count) + progress
+                        : null;
+
+                    // 精简显示时，如果缺少物品 ID 或图标，悬停仍能看到完整文字明细。
+                    var tooltip = compact && drops.Any(d => string.IsNullOrEmpty(d.ItemId) || ItemListHelper.GetItemImage(d.ItemId) is null)
+                        ? allDrops.CreateTooltip()
+                        : dropsForTooltip.CreateMaterialDropTooltip();
+
+                    Instances.TaskQueueViewModel.AddLog($"{title}\n{allDrops}{progress}",
+                        toolTip: tooltip,
+                        updateCardImage: true,
+                        displayContent: summary);
 
                     AchievementTrackerHelper.Instance.AddProgressToGroup(AchievementIds.SanitySpenderGroup, curTimes > 0 ? curTimes : 1);
 

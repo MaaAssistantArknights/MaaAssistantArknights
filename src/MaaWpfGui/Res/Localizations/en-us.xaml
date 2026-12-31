@@ -411,6 +411,7 @@
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">Unsupported stage, please check the stage name or go to ｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ and try updating the resource version!</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">Unsupported stage {0}. If this is a stage from a new event, please wait for the map resource update before using auto-combat</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">Additional custom {key=Game.Operator} name invalid: {0}, please check spelling</system:String>
+    <system:String x:Key="Asst.Drop.CompactSummary">{0} types (hover for details)</system:String>
     <system:String x:Key="Asst.Drop.CurTimes">Current times</system:String>
     <system:String x:Key="Asst.Drop.Furniture">Furniture</system:String>
     <system:String x:Key="Asst.Drop.GiveUpUploadingPenguins">Abort upload to Penguin Statistics</system:String>
@@ -1452,6 +1453,7 @@ To customize rotation schedules, please use ｢{key=Infrast.Mode.Custom}｣.</sy
     <system:String x:Key="Infrast.UsePinusSylvestris.Tip" xml:space="preserve">Required operators: Flametail (E2), Viviana (E2), and at least one of Wild Mane (E2), Ashlock (E2), or Fartooth (E2)&#10;Operators included in calculation: Gravel</system:String>
     <system:String x:Key="Infrast.UseWorldlyPlight">Use Worldly Plight cross-facility team</system:String>
     <system:String x:Key="Infrast.UseWorldlyPlight.Tip" xml:space="preserve">Required operators: Mulberry (E2) and Stainless (E2)&#10;Operators included in calculation: Chongyue, Ling, and Dusk</system:String>
+    <system:String x:Key="Logging.CompactDropLog">Compact drop stats</system:String>
     <system:String x:Key="Logging.LogItemDateFormatString">Date format string</system:String>
     <system:String x:Key="Logging.MaxNumberOfLogThumbnails">Maximum number of log thumbnails</system:String>
     <system:String x:Key="Logging.Overlay.Tip" xml:space="preserve">Left Click: Toggle Log Floating Window
