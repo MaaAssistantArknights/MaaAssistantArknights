@@ -16,6 +16,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MaaWpfGui.Configuration.Factory;
@@ -34,6 +35,30 @@ public class EmulatorHelper
 
     [DllImport("User32.dll", CharSet = CharSet.Auto)]
     private static extern int GetWindowThreadProcessId(IntPtr hwnd, out int id);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint processAccess, bool inheritHandle, int processId);
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool QueryFullProcessImageName(IntPtr hProcess, uint processNameFlags, [Out] StringBuilder exeName, ref uint exeNameSize);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetProcessTimes(IntPtr hProcess, out ulong creationTime, out ulong exitTime, out ulong kernelTime, out ulong userTime);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+
+    private const uint ProcessNameWin32 = 0;
+
+    // ERROR_INSUFFICIENT_BUFFER：可执行文件路径超出缓冲区容量
+    private const int ErrorInsufficientBuffer = 122;
+
+    // 查询进程可执行文件路径的初始缓冲区容量与翻倍重试的上限（字符数，含结尾空字符）
+    private const uint InitialImageNameBufferCapacity = 1024;
+
+    private const uint MaxImageNameBufferCapacity = 4096;
 
     private static readonly ILogger _logger = Log.ForContext<EmulatorHelper>();
 
@@ -165,21 +190,11 @@ public class EmulatorHelper
             return false;
         }
 
-        ProcessModule? processModule;
-        try
-        {
-            processModule = processes[0].MainModule;
-        }
-        catch (Exception e)
-        {
-            _logger.Error(e, "Failed to get the main module of the emulator process");
-            return false;
-        }
-
-        string? emulatorExePath = processModule?.FileName;
+        string? emulatorExePath = GetProcessImageFileName(processes[0]);
         if (emulatorExePath == null)
         {
-            return false;
+            _logger.Warning("Failed to get the executable path of the emulator process, try to kill the emulator by window.");
+            return KillEmulatorByWindow();
         }
 
         // 从 exe 路径回推安装目录
@@ -252,27 +267,11 @@ public class EmulatorHelper
             return false;
         }
 
-        ProcessModule? processModule;
-        try
-        {
-            processModule = processes[0].MainModule;
-        }
-        catch (Exception e)
-        {
-            _logger.Error(e, "Failed to get the main module of the emulator process");
-            return false;
-        }
-
-        if (processModule == null)
-        {
-            return false;
-        }
-
-        string? emuLocation = processModule.FileName;
-        emuLocation = Path.GetDirectoryName(emuLocation);
+        string? emuLocation = GetProcessImageDirectory(processes[0]);
         if (emuLocation == null)
         {
-            return false;
+            _logger.Warning("Failed to get the executable directory of the emulator process, try to kill the emulator by window.");
+            return KillEmulatorByWindow();
         }
 
         string consolePath = Path.Combine(emuLocation, "ldconsole.exe");
@@ -324,27 +323,11 @@ public class EmulatorHelper
             return false;
         }
 
-        ProcessModule? processModule;
-        try
-        {
-            processModule = processes[0].MainModule;
-        }
-        catch (Exception e)
-        {
-            _logger.Error(e, "Failed to get the main module of the emulator process");
-            return false;
-        }
-
-        if (processModule == null)
-        {
-            return false;
-        }
-
-        string? emuLocation = processModule.FileName;
-        emuLocation = Path.GetDirectoryName(emuLocation);
+        string? emuLocation = GetProcessImageDirectory(processes[0]);
         if (emuLocation == null)
         {
-            return false;
+            _logger.Warning("Failed to get the executable directory of the emulator process, try to kill the emulator by window.");
+            return KillEmulatorByWindow();
         }
 
         string consolePath = Path.Combine(emuLocation, "NoxConsole.exe");
@@ -388,27 +371,11 @@ public class EmulatorHelper
             return false;
         }
 
-        ProcessModule? processModule;
-        try
-        {
-            processModule = processes[0].MainModule;
-        }
-        catch (Exception e)
-        {
-            _logger.Error(e, "Failed to get the main module of the emulator process");
-            return false;
-        }
-
-        if (processModule == null)
-        {
-            return false;
-        }
-
-        string? emuLocation = processModule.FileName;
-        emuLocation = Path.GetDirectoryName(emuLocation);
+        string? emuLocation = GetProcessImageDirectory(processes[0]);
         if (emuLocation == null)
         {
-            return false;
+            _logger.Warning("Failed to get the executable directory of the emulator process, try to kill the emulator by window.");
+            return KillEmulatorByWindow();
         }
 
         string consolePath = Path.Combine(emuLocation, "memuc.exe");
@@ -572,6 +539,108 @@ public class EmulatorHelper
         }
 
         return KillEmulator();
+    }
+
+    /// <summary>
+    /// 获取进程可执行文件的完整路径。
+    /// 先读取 MainModule.FileName；当目标进程以更高权限运行（例如以管理员启动的模拟器，参见 #19535）
+    /// 导致 MainModule 抛出访问被拒绝异常时，降级为 OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)
+    /// 与 QueryFullProcessImageNameW 查询，后者对同用户的提权进程仍然可用。
+    /// 查询前校验进程创建时间以防御 PID 复用；路径超出缓冲区容量时翻倍重试。
+    /// </summary>
+    /// <param name="process">目标进程。</param>
+    /// <returns>可执行文件完整路径；两种方式都无法获取时返回 null。</returns>
+    private static string? GetProcessImageFileName(Process process)
+    {
+        try
+        {
+            string? exePath = process.MainModule?.FileName;
+            if (!string.IsNullOrEmpty(exePath))
+            {
+                return exePath;
+            }
+        }
+        catch (Exception e)
+        {
+            _logger.Warning(e, "Failed to get the main module of process {ProcessId}, trying QueryFullProcessImageNameW", process.Id);
+        }
+
+        IntPtr hProcess = OpenProcess(ProcessQueryLimitedInformation, false, process.Id);
+        if (hProcess == IntPtr.Zero)
+        {
+            _logger.Warning("Failed to open process {ProcessId} with PROCESS_QUERY_LIMITED_INFORMATION, error {Win32Error}", process.Id, Marshal.GetLastWin32Error());
+            return null;
+        }
+
+        try
+        {
+            if (GetProcessTimes(hProcess, out ulong creationTime, out _, out _, out _)
+                && !IsSameProcessInstance(process, creationTime))
+            {
+                // 枚举后目标进程已退出且 PID 被其他进程复用，此时查询到的是无关进程的路径，视为获取失败并回退到按窗口关闭
+                _logger.Warning("Process {ProcessId} exited and its PID was reused by another process, skipping the image name query", process.Id);
+                return null;
+            }
+
+            // 缓冲区不足（路径超过当前容量）时翻倍重试，避免超长路径直接失败
+            uint capacity = InitialImageNameBufferCapacity;
+            while (true)
+            {
+                var exeName = new StringBuilder((int)capacity);
+                uint size = capacity;
+                if (QueryFullProcessImageName(hProcess, ProcessNameWin32, exeName, ref size))
+                {
+                    return exeName.ToString();
+                }
+
+                int win32Error = Marshal.GetLastWin32Error();
+                if (win32Error != ErrorInsufficientBuffer || capacity >= MaxImageNameBufferCapacity)
+                {
+                    _logger.Warning("QueryFullProcessImageNameW failed for process {ProcessId}, error {Win32Error}", process.Id, win32Error);
+                    return null;
+                }
+
+                // 失败时 size 为所需的字符数（含结尾空字符），取翻倍值与所需值中较大者作为下一次容量
+                capacity = Math.Min(Math.Max(capacity * 2, size), MaxImageNameBufferCapacity);
+            }
+
+            // 不可达：循环体内必然 return
+        }
+        finally
+        {
+            CloseHandle(hProcess);
+        }
+    }
+
+    /// <summary>
+    /// 判断枚举时拿到的进程对象与句柄侧查询到的创建时间是否指向同一进程实例，
+    /// 用于防御枚举后进程退出、PID 被复用时误取无关进程的路径。
+    /// </summary>
+    /// <param name="process">枚举时拿到的进程对象。</param>
+    /// <param name="creationTime">通过 OpenProcess 打开的句柄上查询到的进程创建时间（FILETIME）。</param>
+    /// <returns>同一实例返回 true；启动时间不可读、无法判定时同样返回 true，避免阻断主流程。</returns>
+    private static bool IsSameProcessInstance(Process process, ulong creationTime)
+    {
+        try
+        {
+            return (ulong)process.StartTime.ToFileTime() == creationTime;
+        }
+        catch (Exception e)
+        {
+            _logger.Warning(e, "Failed to get the start time of process {ProcessId}, skipping the process identity check", process.Id);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 获取进程可执行文件所在目录，用于定位模拟器自带的控制台程序。
+    /// </summary>
+    /// <param name="process">目标进程。</param>
+    /// <returns>可执行文件所在目录；取不到可执行文件路径或目录时返回 null。</returns>
+    private static string? GetProcessImageDirectory(Process process)
+    {
+        string? exePath = GetProcessImageFileName(process);
+        return exePath == null ? null : Path.GetDirectoryName(exePath);
     }
 
     /// <summary>
