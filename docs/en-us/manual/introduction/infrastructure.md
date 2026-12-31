@@ -5,6 +5,14 @@ icon: material-symbols:view-quilt-rounded
 
 # Base Management
 
+::: tip In-Game Base Notification Settings  
+MAA collects Factory products, Trading Post orders, Operator Trust, and Recycling Station products through the notification bell (to-do list) in the top-right corner of the Base. Configure the following options under `Settings` → `Notifications` → `In-Game Notifications` (exact in-game names TBD):
+
+- **Keep enabled**: `Factory Collection Notice` and `Trading Post Delivery Summary` (exact in-game names TBD). If disabled, these items will not appear in the to-do list and MAA will not collect them automatically.
+- **Recommended to disable**: `Base Exit Confirmation` and `Base To-Do - Rotation & Rest Notice` (exact in-game names TBD). Disabling the exit confirmation avoids confirmation popups when leaving the Base; MAA never uses the rotation/rest to-do shortcut (even in Preset Rotation Mode, MAA switches shifts from the Base Overview), so disabling it reduces unnecessary to-do items.
+
+:::
+
 ## Normal Mode
 
 ### Shift Strategy

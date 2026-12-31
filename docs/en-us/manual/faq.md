@@ -139,6 +139,7 @@ Emulator updates may overwrite the ADB file. If the issue returns after an updat
 - If auto-squad formation can't recognize operators correctly, remove special focus from those operators.
 - `ADB Input` touch mode is naturally slow; try switching to other modes for functions like auto-combat.
 - When using MuMu Emulator, do NOT set the `Graphics Memory Usage Policy` to `Lower Resource Consumption`.
+- If Base Management does not automatically collect Factory products or Trading Post orders, verify that `Factory Collection Notice` and `Trading Post Delivery Summary` are enabled under in-game `Settings` → `Notifications` → `In-Game Notifications` (exact in-game names TBD). It is also recommended to disable `Base Exit Confirmation` and `Base To-Do - Rotation & Rest Notice` (see [Base Management documentation](./introduction/infrastructure.md)).
 
 ### "Screenshot takes too long" message
 
