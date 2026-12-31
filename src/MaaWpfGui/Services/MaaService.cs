@@ -183,7 +183,11 @@ public enum AsstTaskType : byte
     Reclamation,
 
     /// <summary>
-    /// 卫戍协议
+    /// SideStory
+    /// </summary>
+    SideStory,
+
+    /// <summary>    /// 卫戍协议
     /// </summary>
     StrongholdProtocol,
 

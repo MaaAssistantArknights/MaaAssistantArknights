@@ -60,6 +60,8 @@ public class TaskSettingVisibilityInfo : PropertyChangedBase
 
     public bool SwitchTheme { get => field; set => SetAndNotify(ref field, value); }
 
+    public bool SideStory { get => field; set => SetAndNotify(ref field, value); }
+
     public bool Custom { get => field; set => SetAndNotify(ref field, value); }
 
     public bool PostAction { get => field; set => SetAndNotify(ref field, value); }
@@ -160,6 +162,7 @@ public class TaskSettingVisibilityInfo : PropertyChangedBase
             UserDataUpdateTask => UserDataUpdate = enable,
             DepotMaintainTask => DepotMaintain = enable,
             SwitchThemeTask => SwitchTheme = enable,
+            SideStoryTask => SideStory = enable,
             CustomTask => Custom = enable,
             _ => throw new NotImplementedException(),
         };
@@ -188,6 +191,7 @@ public class TaskSettingVisibilityInfo : PropertyChangedBase
         UserDataUpdate = false;
         DepotMaintain = false;
         SwitchTheme = false;
+        SideStory = false;
         Custom = false;
     }
 
