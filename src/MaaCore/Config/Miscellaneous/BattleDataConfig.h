@@ -77,6 +77,8 @@ public:
         return nullptr;
     }
 
+    std::shared_ptr<battle::OperProps> find_oper_by_handbook_stage_id(const std::string& stage_id) const;
+
     battle::Role get_first_role(const std::string& name) const
     {
         if (name.empty()) {

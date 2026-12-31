@@ -16,6 +16,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Windows;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Models.TutorialChallenge;
 using MaaWpfGui.ViewModels.UI;
@@ -29,13 +30,16 @@ namespace MaaWpfGui.ViewModels.Dialogs;
 /// </summary>
 public class TutorialChallengeShopViewModel : PropertyChangedBase
 {
+    private readonly GrowlHelper.WindowTarget? _growlTarget;
     private bool _detached;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TutorialChallengeShopViewModel"/> class.
     /// </summary>
-    public TutorialChallengeShopViewModel()
+    /// <param name="window">显示商城的窗口，用于将兑换提示定向到商城窗内。</param>
+    public TutorialChallengeShopViewModel(Window? window = null)
     {
+        _growlTarget = window is null ? null : new GrowlHelper.WindowTarget(window, "TutorialChallengeShop");
         ShopItems = [.. TutorialChallengeShopItems.All.Select(item => new TutorialChallengeShopItemViewModel(item))];
         TutorialChallengeProgress.Changed += OnProgressChanged;
         SettingsViewModel.BackgroundSettings.PropertyChanged += OnBackgroundSettingsPropertyChanged;
@@ -70,14 +74,16 @@ public class TutorialChallengeShopViewModel : PropertyChangedBase
 
         if (!TutorialChallengeProgress.TryPurchase(item.Item.Id))
         {
-            GrowlHelper.Warning(LocalizationHelper.GetString("Toolbox.TutorialChallenge.Shop.InsufficientCoins"));
+            GrowlHelper.Warning(LocalizationHelper.GetString("Toolbox.TutorialChallenge.Shop.InsufficientCoins"), _growlTarget);
             RefreshAll();
             return;
         }
 
-        GrowlHelper.Success(string.Format(
-            LocalizationHelper.GetString("Toolbox.TutorialChallenge.Shop.PurchasedNotice"),
-            item.Name));
+        GrowlHelper.Success(
+            string.Format(
+                LocalizationHelper.GetString("Toolbox.TutorialChallenge.Shop.PurchasedNotice"),
+                item.Name),
+            _growlTarget);
     }
 
     /// <summary>
@@ -125,6 +131,7 @@ public class TutorialChallengeShopViewModel : PropertyChangedBase
         }
 
         _detached = true;
+        _growlTarget?.Detach();
         TutorialChallengeProgress.Changed -= OnProgressChanged;
         SettingsViewModel.BackgroundSettings.PropertyChanged -= OnBackgroundSettingsPropertyChanged;
         LocalizationHelper.LanguageChanged -= OnLanguageChanged;

@@ -1516,13 +1516,28 @@ bool update_battle_chars_info(
     auto chars_kr_opt = json::open(overseas_dir / "kr" / to_char_json);
     auto chars_tw_opt = json::open(overseas_dir / "tw" / to_char_json);
     auto chars_patch_opt = json::open(official_dir / "char_patch_table.json");
+    auto handbook_info_opt = json::open(official_dir / "handbook_info_table.json");
 
     if (!chars_cn_opt || !chars_en_opt || !chars_jp_opt || !chars_kr_opt || !chars_tw_opt || !range_opt ||
-        !chars_patch_opt) {
+        !chars_patch_opt || !handbook_info_opt) {
         return false;
     }
 
     auto& range_json = range_opt.value();
+    auto& handbook_info_json = handbook_info_opt.value();
+
+    if (!handbook_info_json.contains("handbookStageData")) {
+        std::cerr << "handbookStageData not found in handbook_info_table.json" << '\n';
+        return false;
+    }
+
+    std::map<std::string, std::string> handbook_stage_ids;
+    for (const auto& [char_id_opt, stage_data] : handbook_info_json["handbookStageData"].as_object()) {
+        auto stage_id_opt = stage_data.find<std::string>("stageId");
+        if (stage_id_opt) {
+            handbook_stage_ids.emplace(char_id_opt, *stage_id_opt);
+        }
+    }
 
     std::vector<std::pair<json::value, std::string>> chars_json = { { chars_cn_opt.value(), "name" },
                                                                     { chars_en_opt.value(), "name_en" },
@@ -1560,6 +1575,10 @@ bool update_battle_chars_info(
 
         char_new_data["profession"] = char_data["profession"];
         char_new_data["subProfessionId"] = char_data["subProfessionId"];
+        if (auto handbook_it = handbook_stage_ids.find(id); handbook_it != handbook_stage_ids.end()) {
+            char_new_data["handbookStageId"] = handbook_it->second; // 悖论的关卡id
+        }
+
         const std::string& default_range = char_data.get("phases", 0, "rangeId", "0-1");
         char_new_data["rangeId"] = json::array {
             default_range,

@@ -14,6 +14,7 @@
             "subProfessionId": "corecaster"
         },
         "char_003_kalts": {
+            "handbookStageId": "mem_kalts_1",
             "name": "凯尔希",
             "name_en": "Kal'tsit",
             "name_jp": "ケルシー",
@@ -27,6 +28,7 @@
             "subProfessionId": "physician"
         },
         "char_009_12fce": {
+            "handbookStageId": "mem_12fce_1",
             "name": "12F",
             "name_en": "12F",
             "name_jp": "12F",
@@ -40,6 +42,7 @@
             "subProfessionId": "splashcaster"
         },
         "char_010_chen": {
+            "handbookStageId": "mem_chen_1",
             "name": "陈",
             "name_en": "Ch'en",
             "name_jp": "チェン",
@@ -53,6 +56,7 @@
             "subProfessionId": "sword"
         },
         "char_017_huang": {
+            "handbookStageId": "mem_huang_1",
             "name": "煌",
             "name_en": "Blaze",
             "name_jp": "ブレイズ",
@@ -79,6 +83,7 @@
             "subProfessionId": "artsfghter"
         },
         "char_1011_lava2": {
+            "handbookStageId": "mem_lava2_1",
             "name": "炎狱炎熔",
             "name_en": "Lava the Purgatory",
             "name_jp": "炎獄ラヴァ",
@@ -105,6 +110,7 @@
             "subProfessionId": "bard"
         },
         "char_1013_chen2": {
+            "handbookStageId": "mem_chen2_1",
             "name": "假日威龙陈",
             "name_en": "Ch'en the Holungday",
             "name_jp": "遊龍チェン",
@@ -118,6 +124,7 @@
             "subProfessionId": "reaperrange"
         },
         "char_1014_nearl2": {
+            "handbookStageId": "mem_nearl2_1",
             "name": "耀骑士临光",
             "name_en": "Nearl the Radiant Knight",
             "name_jp": "耀騎士ニアール",
@@ -150,6 +157,7 @@
             "tokens": ["“一会儿见！”"]
         },
         "char_1016_agoat2": {
+            "handbookStageId": "mem_agoat2_1",
             "name": "纯烬艾雅法拉",
             "name_en": "Eyjafjalla the Hvít Aska",
             "name_jp": "純燼エイヤフィヤトラ",
@@ -177,6 +185,7 @@
             "tokens": ["黄金盟誓"]
         },
         "char_101_sora": {
+            "handbookStageId": "mem_sora_1",
             "name": "空",
             "name_en": "Sora",
             "name_jp": "ソラ",
@@ -203,6 +212,7 @@
             "subProfessionId": "incantationmedic"
         },
         "char_1021_kroos2": {
+            "handbookStageId": "mem_kroos2_1",
             "name": "寒芒克洛丝",
             "name_en": "Kroos the Keen Glint",
             "name_jp": "寒芒クルース",
@@ -229,6 +239,7 @@
             "subProfessionId": "blessing"
         },
         "char_1023_ghost2": {
+            "handbookStageId": "mem_ghost2_1",
             "name": "归溟幽灵鲨",
             "name_en": "Specter the Unchained",
             "name_jp": "帰溟スペクター",
@@ -242,6 +253,7 @@
             "subProfessionId": "dollkeeper"
         },
         "char_1024_hbisc2": {
+            "handbookStageId": "mem_hbisc2_1",
             "name": "濯尘芙蓉",
             "name_en": "Hibiscus the Purifier",
             "name_jp": "濯塵ハイビスカス",
@@ -255,6 +267,7 @@
             "subProfessionId": "incantationmedic"
         },
         "char_1026_gvial2": {
+            "handbookStageId": "mem_gvial2_1",
             "name": "百炼嘉维尔",
             "name_en": "Gavial the Invincible",
             "name_jp": "百錬ガヴィル",
@@ -268,6 +281,7 @@
             "subProfessionId": "centurion"
         },
         "char_1027_greyy2": {
+            "handbookStageId": "mem_greyy2_1",
             "name": "承曦格雷伊",
             "name_en": "Greyy the Lightningbearer",
             "name_jp": "承曦グレイ",
@@ -307,6 +321,7 @@
             "subProfessionId": "executor"
         },
         "char_102_texas": {
+            "handbookStageId": "mem_texas_1",
             "name": "德克萨斯",
             "name_en": "Texas",
             "name_jp": "テキサス",
@@ -347,6 +362,7 @@
             "tokens": ["夜灯"]
         },
         "char_1032_excu2": {
+            "handbookStageId": "mem_excu2_1",
             "name": "圣约送葬人",
             "name_en": "Executor the Ex Foedere",
             "name_jp": "聖約イグゼキュター",
@@ -374,6 +390,7 @@
             "tokens": ["香槟炸弹"]
         },
         "char_1034_jesca2": {
+            "handbookStageId": "mem_jesca2_1",
             "name": "涤火杰西卡",
             "name_en": "Jessica the Liberated",
             "name_jp": "滌火ジェシカ",
@@ -427,6 +444,7 @@
             "subProfessionId": "incantationmedic"
         },
         "char_1038_whitw2": {
+            "handbookStageId": "mem_whitw2_1",
             "name": "荒芜拉普兰德",
             "name_en": "Lappland the Decadenza",
             "name_jp": "荒蕪ラップランド",
@@ -453,6 +471,7 @@
             "subProfessionId": "alchemist"
         },
         "char_103_angel": {
+            "handbookStageId": "mem_angel_1",
             "name": "能天使",
             "name_en": "Exusiai",
             "name_jp": "エクシア",
@@ -561,6 +580,7 @@
             "tokens": ["保护目标（冻结状态）"]
         },
         "char_1047_halo2": {
+            "handbookStageId": "mem_halo2_1",
             "name": "溯光星源",
             "name_en": "Astgenne the Lightchaser",
             "name_jp": "溯光アステジーニ",
@@ -640,6 +660,7 @@
             "tokens": ["战术锚点"]
         },
         "char_106_franka": {
+            "handbookStageId": "mem_franka_1",
             "name": "芙兰卡",
             "name_en": "Franka",
             "name_jp": "フランカ",
@@ -653,6 +674,7 @@
             "subProfessionId": "fearless"
         },
         "char_107_liskam": {
+            "handbookStageId": "mem_liskam_1",
             "name": "雷蛇",
             "name_en": "Liskarm",
             "name_jp": "リスカム",
@@ -666,6 +688,7 @@
             "subProfessionId": "shotprotector"
         },
         "char_108_silent": {
+            "handbookStageId": "mem_silent_1",
             "name": "赫默",
             "name_en": "Silence",
             "name_jp": "サイレンス",
@@ -680,6 +703,7 @@
             "tokens": ["医疗探机"]
         },
         "char_109_fmout": {
+            "handbookStageId": "mem_fmout_1",
             "name": "远山",
             "name_en": "Gitano",
             "name_jp": "ギターノ",
@@ -693,6 +717,7 @@
             "subProfessionId": "splashcaster"
         },
         "char_110_deepcl": {
+            "handbookStageId": "mem_deepcl_1",
             "name": "深海色",
             "name_en": "Deepcolor",
             "name_jp": "ディピカ",
@@ -706,6 +731,7 @@
             "subProfessionId": "summoner"
         },
         "char_112_siege": {
+            "handbookStageId": "mem_siege_1",
             "name": "推进之王",
             "name_en": "Siege",
             "name_jp": "シージ",
@@ -733,6 +759,7 @@
             "tokens": ["此面向敌"]
         },
         "char_115_headbr": {
+            "handbookStageId": "mem_headbr_1",
             "name": "凛冬",
             "name_en": "Zima",
             "name_jp": "ズィマー",
@@ -746,6 +773,7 @@
             "subProfessionId": "pioneer"
         },
         "char_117_myrrh": {
+            "handbookStageId": "mem_myrrh_1",
             "name": "末药",
             "name_en": "Myrrh",
             "name_jp": "ミルラ",
@@ -759,6 +787,7 @@
             "subProfessionId": "physician"
         },
         "char_118_yuki": {
+            "handbookStageId": "mem_yuki_1",
             "name": "白雪",
             "name_en": "Shirayuki",
             "name_jp": "シラユキ",
@@ -772,6 +801,7 @@
             "subProfessionId": "aoesniper"
         },
         "char_120_hibisc": {
+            "handbookStageId": "mem_hibisc_1",
             "name": "芙蓉",
             "name_en": "Hibiscus",
             "name_jp": "ハイビスカス",
@@ -785,6 +815,7 @@
             "subProfessionId": "physician"
         },
         "char_121_lava": {
+            "handbookStageId": "mem_lava_1",
             "name": "炎熔",
             "name_en": "Lava",
             "name_jp": "ラヴァ",
@@ -798,6 +829,7 @@
             "subProfessionId": "splashcaster"
         },
         "char_122_beagle": {
+            "handbookStageId": "mem_beagle_1",
             "name": "米格鲁",
             "name_en": "Beagle",
             "name_jp": "ビーグル",
@@ -811,6 +843,7 @@
             "subProfessionId": "protector"
         },
         "char_123_fang": {
+            "handbookStageId": "mem_fang_1",
             "name": "芬",
             "name_en": "Fang",
             "name_jp": "フェン",
@@ -824,6 +857,7 @@
             "subProfessionId": "pioneer"
         },
         "char_124_kroos": {
+            "handbookStageId": "mem_kroos_1",
             "name": "克洛丝",
             "name_en": "Kroos",
             "name_jp": "クルース",
@@ -837,6 +871,7 @@
             "subProfessionId": "fastshot"
         },
         "char_126_shotst": {
+            "handbookStageId": "mem_shotst_1",
             "name": "流星",
             "name_en": "Meteor",
             "name_jp": "メテオ",
@@ -850,6 +885,7 @@
             "subProfessionId": "fastshot"
         },
         "char_127_estell": {
+            "handbookStageId": "mem_estell_1",
             "name": "艾丝黛尔",
             "name_en": "Estelle",
             "name_jp": "エステル",
@@ -863,6 +899,7 @@
             "subProfessionId": "centurion"
         },
         "char_128_plosis": {
+            "handbookStageId": "mem_plosis_1",
             "name": "白面鸮",
             "name_en": "Ptilopsis",
             "name_jp": "フィリオプシス",
@@ -876,6 +913,7 @@
             "subProfessionId": "ringhealer"
         },
         "char_129_bluep": {
+            "handbookStageId": "mem_bluep_1",
             "name": "蓝毒",
             "name_en": "Blue Poison",
             "name_jp": "アズリウス",
@@ -889,6 +927,7 @@
             "subProfessionId": "fastshot"
         },
         "char_130_doberm": {
+            "handbookStageId": "mem_doberm_1",
             "name": "杜宾",
             "name_en": "Dobermann",
             "name_jp": "ドーベルマン",
@@ -915,6 +954,7 @@
             "subProfessionId": "fearless"
         },
         "char_133_mm": {
+            "handbookStageId": "mem_mm_1",
             "name": "梅",
             "name_en": "May",
             "name_jp": "メイ",
@@ -928,6 +968,7 @@
             "subProfessionId": "fastshot"
         },
         "char_134_ifrit": {
+            "handbookStageId": "mem_ifrit_1",
             "name": "伊芙利特",
             "name_en": "Ifrit",
             "name_jp": "イフリータ",
@@ -941,6 +982,7 @@
             "subProfessionId": "blastcaster"
         },
         "char_135_halo": {
+            "handbookStageId": "mem_halo_1",
             "name": "星源",
             "name_en": "Astgenne",
             "name_jp": "アステジーニ",
@@ -954,6 +996,7 @@
             "subProfessionId": "chain"
         },
         "char_136_hsguma": {
+            "handbookStageId": "mem_hsguma_1",
             "name": "星熊",
             "name_en": "Hoshiguma",
             "name_jp": "ホシグマ",
@@ -967,6 +1010,7 @@
             "subProfessionId": "protector"
         },
         "char_137_brownb": {
+            "handbookStageId": "mem_brownb_1",
             "name": "猎蜂",
             "name_en": "Beehunter",
             "name_jp": "ビーハンター",
@@ -993,6 +1037,7 @@
             "subProfessionId": "lord"
         },
         "char_141_nights": {
+            "handbookStageId": "mem_nights_1",
             "name": "夜烟",
             "name_en": "Haze",
             "name_jp": "ヘイズ",
@@ -1006,6 +1051,7 @@
             "subProfessionId": "corecaster"
         },
         "char_143_ghost": {
+            "handbookStageId": "mem_ghost_1",
             "name": "幽灵鲨",
             "name_en": "Specter",
             "name_jp": "スペクター",
@@ -1032,6 +1078,7 @@
             "subProfessionId": "executor"
         },
         "char_145_prove": {
+            "handbookStageId": "mem_prove_1",
             "name": "普罗旺斯",
             "name_en": "Provence",
             "name_jp": "プロヴァンス",
@@ -1045,6 +1092,7 @@
             "subProfessionId": "closerange"
         },
         "char_147_shining": {
+            "handbookStageId": "mem_shining_1",
             "name": "闪灵",
             "name_en": "Shining",
             "name_jp": "シャイニング",
@@ -1071,6 +1119,7 @@
             "subProfessionId": "guardian"
         },
         "char_149_scave": {
+            "handbookStageId": "mem_scave_1",
             "name": "清道夫",
             "name_en": "Scavenger",
             "name_jp": "スカベンジャー",
@@ -1084,6 +1133,7 @@
             "subProfessionId": "pioneer"
         },
         "char_1502_crosly": {
+            "handbookStageId": "mem_crosly_1",
             "name": "弑君者",
             "name_en": "Crownslayer",
             "name_jp": "クラウンスレイヤー",
@@ -1097,6 +1147,7 @@
             "subProfessionId": "executor"
         },
         "char_150_snakek": {
+            "handbookStageId": "mem_snakek_1",
             "name": "蛇屠箱",
             "name_en": "Cuora",
             "name_jp": "クオーラ",
@@ -1110,6 +1161,7 @@
             "subProfessionId": "protector"
         },
         "char_151_myrtle": {
+            "handbookStageId": "mem_myrtle_1",
             "name": "桃金娘",
             "name_en": "Myrtle",
             "name_jp": "テンニンカ",
@@ -1123,6 +1175,7 @@
             "subProfessionId": "bearer"
         },
         "char_154_morgan": {
+            "handbookStageId": "mem_morgan_1",
             "name": "摩根",
             "name_en": "Morgan",
             "name_jp": "モーガン",
@@ -1136,6 +1189,7 @@
             "subProfessionId": "fearless"
         },
         "char_155_tiger": {
+            "handbookStageId": "mem_tiger_1",
             "name": "因陀罗",
             "name_en": "Indra",
             "name_jp": "インドラ",
@@ -1149,6 +1203,7 @@
             "subProfessionId": "fighter"
         },
         "char_157_dagda": {
+            "handbookStageId": "mem_dagda_1",
             "name": "达格达",
             "name_en": "Dagda",
             "name_jp": "ダグザ",
@@ -1162,6 +1217,7 @@
             "subProfessionId": "fighter"
         },
         "char_158_milu": {
+            "handbookStageId": "mem_milu_1",
             "name": "守林人",
             "name_en": "Firewatch",
             "name_jp": "ファイヤーウォッチ",
@@ -1188,6 +1244,7 @@
             "subProfessionId": "fearless"
         },
         "char_163_hpsts": {
+            "handbookStageId": "mem_hpsts_1",
             "name": "火神",
             "name_en": "Vulcan",
             "name_jp": "ヴァルカン",
@@ -1214,6 +1271,7 @@
             "subProfessionId": "corecaster"
         },
         "char_166_skfire": {
+            "handbookStageId": "mem_skfire_1",
             "name": "天火",
             "name_en": "Skyfire",
             "name_jp": "スカイフレア",
@@ -1227,6 +1285,7 @@
             "subProfessionId": "splashcaster"
         },
         "char_171_bldsk": {
+            "handbookStageId": "mem_bldsk_1",
             "name": "华法琳",
             "name_en": "Warfarin",
             "name_jp": "ワルファリン",
@@ -1240,6 +1299,7 @@
             "subProfessionId": "physician"
         },
         "char_172_svrash": {
+            "handbookStageId": "mem_svrash_1",
             "name": "银灰",
             "name_en": "SilverAsh",
             "name_jp": "シルバーアッシュ",
@@ -1253,6 +1313,7 @@
             "subProfessionId": "lord"
         },
         "char_173_slchan": {
+            "handbookStageId": "mem_slchan_1",
             "name": "崖心",
             "name_en": "Cliffheart",
             "name_jp": "クリフハート",
@@ -1266,6 +1327,7 @@
             "subProfessionId": "hookmaster"
         },
         "char_174_slbell": {
+            "handbookStageId": "mem_slbell_1",
             "name": "初雪",
             "name_en": "Pramanix",
             "name_jp": "プラマニクス",
@@ -1279,6 +1341,7 @@
             "subProfessionId": "underminer"
         },
         "char_179_cgbird": {
+            "handbookStageId": "mem_cgbird_1",
             "name": "夜莺",
             "name_en": "Nightingale",
             "name_jp": "ナイチンゲール",
@@ -1292,6 +1355,7 @@
             "subProfessionId": "ringhealer"
         },
         "char_180_amgoat": {
+            "handbookStageId": "mem_amgoat_1",
             "name": "艾雅法拉",
             "name_en": "Eyjafjalla",
             "name_jp": "エイヤフィヤトラ",
@@ -1305,6 +1369,7 @@
             "subProfessionId": "corecaster"
         },
         "char_181_flower": {
+            "handbookStageId": "mem_flower_1",
             "name": "调香师",
             "name_en": "Perfumer",
             "name_jp": "パフューマー",
@@ -1318,6 +1383,7 @@
             "subProfessionId": "ringhealer"
         },
         "char_183_skgoat": {
+            "handbookStageId": "mem_skgoat_1",
             "name": "地灵",
             "name_en": "Earthspirit",
             "name_jp": "アーススピリット",
@@ -1331,6 +1397,7 @@
             "subProfessionId": "slower"
         },
         "char_185_frncat": {
+            "handbookStageId": "mem_frncat_1",
             "name": "慕斯",
             "name_en": "Mousse",
             "name_jp": "ムース",
@@ -1344,6 +1411,7 @@
             "subProfessionId": "artsfghter"
         },
         "char_187_ccheal": {
+            "handbookStageId": "mem_ccheal_1",
             "name": "嘉维尔",
             "name_en": "Gavial",
             "name_jp": "ガヴィル",
@@ -1357,6 +1425,7 @@
             "subProfessionId": "physician"
         },
         "char_188_helage": {
+            "handbookStageId": "mem_helage_1",
             "name": "赫拉格",
             "name_en": "Hellagur",
             "name_jp": "ヘラグ",
@@ -1370,6 +1439,7 @@
             "subProfessionId": "musha"
         },
         "char_190_clour": {
+            "handbookStageId": "mem_clour_1",
             "name": "红云",
             "name_en": "Vermeil",
             "name_jp": "ヴァーミル",
@@ -1383,6 +1453,7 @@
             "subProfessionId": "fastshot"
         },
         "char_192_falco": {
+            "handbookStageId": "mem_falco_1",
             "name": "翎羽",
             "name_en": "Plume",
             "name_jp": "プリュム",
@@ -1396,6 +1467,7 @@
             "subProfessionId": "charger"
         },
         "char_193_frostl": {
+            "handbookStageId": "mem_frostl_1",
             "name": "霜叶",
             "name_en": "Frostleaf",
             "name_jp": "フロストリーフ",
@@ -1409,6 +1481,7 @@
             "subProfessionId": "lord"
         },
         "char_194_leto": {
+            "handbookStageId": "mem_leto_1",
             "name": "烈夏",
             "name_en": "Leto",
             "name_jp": "リェータ",
@@ -1422,6 +1495,7 @@
             "subProfessionId": "lord"
         },
         "char_195_glassb": {
+            "handbookStageId": "mem_glassb_1",
             "name": "真理",
             "name_en": "Istina",
             "name_jp": "イースチナ",
@@ -1435,6 +1509,7 @@
             "subProfessionId": "slower"
         },
         "char_196_sunbr": {
+            "handbookStageId": "mem_sunbr_1",
             "name": "古米",
             "name_en": "Gummy",
             "name_jp": "グム",
@@ -1448,6 +1523,7 @@
             "subProfessionId": "guardian"
         },
         "char_197_poca": {
+            "handbookStageId": "mem_poca_1",
             "name": "早露",
             "name_en": "Rosa",
             "name_jp": "ロサ",
@@ -1461,6 +1537,7 @@
             "subProfessionId": "siegesniper"
         },
         "char_198_blackd": {
+            "handbookStageId": "mem_blackd_1",
             "name": "讯使",
             "name_en": "Courier",
             "name_jp": "クーリエ",
@@ -1474,6 +1551,7 @@
             "subProfessionId": "pioneer"
         },
         "char_199_yak": {
+            "handbookStageId": "mem_yak_1",
             "name": "角峰",
             "name_en": "Matterhorn",
             "name_jp": "マッターホルン",
@@ -1500,6 +1578,7 @@
             "subProfessionId": "siegesniper"
         },
         "char_2013_cerber": {
+            "handbookStageId": "mem_cerber_1",
             "name": "刻俄柏",
             "name_en": "Ceobe",
             "name_jp": "ケオベ",
@@ -1513,6 +1592,7 @@
             "subProfessionId": "corecaster"
         },
         "char_2014_nian": {
+            "handbookStageId": "mem_nian_1",
             "name": "年",
             "name_en": "Nian",
             "name_jp": "ニェン",
@@ -1526,6 +1606,7 @@
             "subProfessionId": "protector"
         },
         "char_2015_dusk": {
+            "handbookStageId": "mem_dusk_1",
             "name": "夕",
             "name_en": "Dusk",
             "name_jp": "シー",
@@ -1540,6 +1621,7 @@
             "tokens": ["“小自在”"]
         },
         "char_201_moeshd": {
+            "handbookStageId": "mem_moeshd_1",
             "name": "可颂",
             "name_en": "Croissant",
             "name_jp": "クロワッサン",
@@ -1553,6 +1635,7 @@
             "subProfessionId": "protector"
         },
         "char_2023_ling": {
+            "handbookStageId": "mem_ling_1",
             "name": "令",
             "name_en": "Ling",
             "name_jp": "リィン",
@@ -1567,6 +1650,7 @@
             "tokens": ["“清平”", "“逍遥”", "“弦惊”"]
         },
         "char_2024_chyue": {
+            "handbookStageId": "mem_chyue_1",
             "name": "重岳",
             "name_en": "Chongyue",
             "name_jp": "チョンユエ",
@@ -1580,6 +1664,7 @@
             "subProfessionId": "fighter"
         },
         "char_2025_shu": {
+            "handbookStageId": "mem_shu_1",
             "name": "黍",
             "name_en": "Shu",
             "name_jp": "シュウ",
@@ -1593,6 +1678,7 @@
             "subProfessionId": "guardian"
         },
         "char_2026_yu": {
+            "handbookStageId": "mem_yu_1",
             "name": "余",
             "name_en": "Yu",
             "name_jp": "ユー",
@@ -1620,6 +1706,7 @@
             "tokens": ["棋子", "棋子", "棋子"]
         },
         "char_202_demkni": {
+            "handbookStageId": "mem_demkni_1",
             "name": "塞雷娅",
             "name_en": "Saria",
             "name_jp": "サリア",
@@ -1633,6 +1720,7 @@
             "subProfessionId": "guardian"
         },
         "char_204_platnm": {
+            "handbookStageId": "mem_platnm_1",
             "name": "白金",
             "name_en": "Platinum",
             "name_jp": "プラチナ",
@@ -1646,6 +1734,7 @@
             "subProfessionId": "fastshot"
         },
         "char_206_gnosis": {
+            "handbookStageId": "mem_gnosis_1",
             "name": "灵知",
             "name_en": "Gnosis",
             "name_jp": "ノーシス",
@@ -1659,6 +1748,7 @@
             "subProfessionId": "underminer"
         },
         "char_208_melan": {
+            "handbookStageId": "mem_melan_1",
             "name": "玫兰莎",
             "name_en": "Melantha",
             "name_jp": "メランサ",
@@ -1672,6 +1762,7 @@
             "subProfessionId": "fearless"
         },
         "char_209_ardign": {
+            "handbookStageId": "mem_ardign_1",
             "name": "卡缇",
             "name_en": "Cardigan",
             "name_jp": "カーディ",
@@ -1698,6 +1789,7 @@
             "subProfessionId": "corecaster"
         },
         "char_211_adnach": {
+            "handbookStageId": "mem_adnach_1",
             "name": "安德切尔",
             "name_en": "Adnachiel",
             "name_jp": "アドナキエル",
@@ -1711,6 +1803,7 @@
             "subProfessionId": "fastshot"
         },
         "char_212_ansel": {
+            "handbookStageId": "mem_ansel_1",
             "name": "安赛尔",
             "name_en": "Ansel",
             "name_jp": "アンセル",
@@ -1724,6 +1817,7 @@
             "subProfessionId": "physician"
         },
         "char_213_mostma": {
+            "handbookStageId": "mem_mostma_1",
             "name": "莫斯提马",
             "name_en": "Mostima",
             "name_jp": "モスティマ",
@@ -1737,6 +1831,7 @@
             "subProfessionId": "splashcaster"
         },
         "char_214_kafka": {
+            "handbookStageId": "mem_kafka_1",
             "name": "卡夫卡",
             "name_en": "Kafka",
             "name_jp": "カフカ",
@@ -1750,6 +1845,7 @@
             "subProfessionId": "executor"
         },
         "char_215_mantic": {
+            "handbookStageId": "mem_mantic_1",
             "name": "狮蝎",
             "name_en": "Manticore",
             "name_jp": "マンティコア",
@@ -1776,6 +1872,7 @@
             "subProfessionId": "longrange"
         },
         "char_219_meteo": {
+            "handbookStageId": "mem_meteo_1",
             "name": "陨星",
             "name_en": "Meteorite",
             "name_jp": "メテオリーテ",
@@ -1789,6 +1886,7 @@
             "subProfessionId": "aoesniper"
         },
         "char_220_grani": {
+            "handbookStageId": "mem_grani_1",
             "name": "格拉尼",
             "name_en": "Grani",
             "name_jp": "グラニ",
@@ -1802,6 +1900,7 @@
             "subProfessionId": "charger"
         },
         "char_222_bpipe": {
+            "handbookStageId": "mem_bpipe_1",
             "name": "风笛",
             "name_en": "Bagpipe",
             "name_jp": "バグパイプ",
@@ -1815,6 +1914,7 @@
             "subProfessionId": "charger"
         },
         "char_225_haak": {
+            "handbookStageId": "mem_haak_1",
             "name": "阿",
             "name_en": "Aak",
             "name_jp": "ア",
@@ -1828,6 +1928,7 @@
             "subProfessionId": "geek"
         },
         "char_226_hmau": {
+            "handbookStageId": "mem_hmau_1",
             "name": "吽",
             "name_en": "Hung",
             "name_jp": "ウン",
@@ -1841,6 +1942,7 @@
             "subProfessionId": "guardian"
         },
         "char_230_savage": {
+            "handbookStageId": "mem_savage_1",
             "name": "暴行",
             "name_en": "Savage",
             "name_jp": "サベージ",
@@ -1854,6 +1956,7 @@
             "subProfessionId": "centurion"
         },
         "char_235_jesica": {
+            "handbookStageId": "mem_jesica_1",
             "name": "杰西卡",
             "name_en": "Jessica",
             "name_jp": "ジェシカ",
@@ -1867,6 +1970,7 @@
             "subProfessionId": "fastshot"
         },
         "char_236_rope": {
+            "handbookStageId": "mem_rope_1",
             "name": "暗索",
             "name_en": "Rope",
             "name_jp": "ロープ",
@@ -1880,6 +1984,7 @@
             "subProfessionId": "hookmaster"
         },
         "char_237_gravel": {
+            "handbookStageId": "mem_gravel_1",
             "name": "砾",
             "name_en": "Gravel",
             "name_jp": "グラベル",
@@ -1893,6 +1998,7 @@
             "subProfessionId": "executor"
         },
         "char_240_wyvern": {
+            "handbookStageId": "mem_wyvern_1",
             "name": "香草",
             "name_en": "Vanilla",
             "name_jp": "バニラ",
@@ -1906,6 +2012,7 @@
             "subProfessionId": "pioneer"
         },
         "char_241_panda": {
+            "handbookStageId": "mem_panda_1",
             "name": "食铁兽",
             "name_en": "FEater",
             "name_jp": "エフイーター",
@@ -1919,6 +2026,7 @@
             "subProfessionId": "pusher"
         },
         "char_242_otter": {
+            "handbookStageId": "mem_otter_1",
             "name": "梅尔",
             "name_en": "Mayer",
             "name_jp": "メイヤー",
@@ -1932,6 +2040,7 @@
             "subProfessionId": "summoner"
         },
         "char_243_waaifu": {
+            "handbookStageId": "mem_waaifu_1",
             "name": "槐琥",
             "name_en": "Waai Fu",
             "name_jp": "ワイフー",
@@ -1945,6 +2054,7 @@
             "subProfessionId": "executor"
         },
         "char_245_cello": {
+            "handbookStageId": "mem_cello_1",
             "name": "塑心",
             "name_en": "Virtuosa",
             "name_jp": "ヴィルトゥオーサ",
@@ -1958,6 +2068,7 @@
             "subProfessionId": "ritualist"
         },
         "char_248_mgllan": {
+            "handbookStageId": "mem_mgllan_1",
             "name": "麦哲伦",
             "name_en": "Magallan",
             "name_jp": "マゼラン",
@@ -1972,6 +2083,7 @@
             "tokens": ["龙腾.F", "龙腾.L", "龙腾.A"]
         },
         "char_249_mlyss": {
+            "handbookStageId": "mem_mlyss_1",
             "name": "缪尔赛思",
             "name_en": "Muelsyse",
             "name_jp": "ミュルジス",
@@ -1985,6 +2097,7 @@
             "subProfessionId": "tactician"
         },
         "char_250_phatom": {
+            "handbookStageId": "mem_phatom_1",
             "name": "傀影",
             "name_en": "Phantom",
             "name_jp": "ファントム",
@@ -1998,6 +2111,7 @@
             "subProfessionId": "executor"
         },
         "char_252_bibeak": {
+            "handbookStageId": "mem_bibeak_1",
             "name": "柏喙",
             "name_en": "Bibeak",
             "name_jp": "バイビーク",
@@ -2011,6 +2125,7 @@
             "subProfessionId": "sword"
         },
         "char_253_greyy": {
+            "handbookStageId": "mem_greyy_1",
             "name": "格雷伊",
             "name_en": "Greyy",
             "name_jp": "グレイ",
@@ -2024,6 +2139,7 @@
             "subProfessionId": "splashcaster"
         },
         "char_254_vodfox": {
+            "handbookStageId": "mem_vodfox_1",
             "name": "巫恋",
             "name_en": "Shamare",
             "name_jp": "シャマレ",
@@ -2038,6 +2154,7 @@
             "tokens": ["诅咒娃娃"]
         },
         "char_258_podego": {
+            "handbookStageId": "mem_podego_1",
             "name": "波登可",
             "name_en": "Podenco",
             "name_jp": "ポデンコ",
@@ -2051,6 +2168,7 @@
             "subProfessionId": "slower"
         },
         "char_260_durnar": {
+            "handbookStageId": "mem_durnar_1",
             "name": "坚雷",
             "name_en": "Dur-nar",
             "name_jp": "ジュナー",
@@ -2064,6 +2182,7 @@
             "subProfessionId": "artsprotector"
         },
         "char_261_sddrag": {
+            "handbookStageId": "mem_sddrag_1",
             "name": "苇草",
             "name_en": "Reed",
             "name_jp": "リード",
@@ -2077,6 +2196,7 @@
             "subProfessionId": "charger"
         },
         "char_263_skadi": {
+            "handbookStageId": "mem_skadi_1",
             "name": "斯卡蒂",
             "name_en": "Skadi",
             "name_jp": "スカジ",
@@ -2090,6 +2210,7 @@
             "subProfessionId": "fearless"
         },
         "char_264_f12yin": {
+            "handbookStageId": "mem_f12yin_1",
             "name": "山",
             "name_en": "Mountain",
             "name_jp": "マウンテン",
@@ -2103,6 +2224,7 @@
             "subProfessionId": "fighter"
         },
         "char_265_sophia": {
+            "handbookStageId": "mem_sophia_1",
             "name": "鞭刃",
             "name_en": "Whislash",
             "name_jp": "ウィスラッシュ",
@@ -2116,6 +2238,7 @@
             "subProfessionId": "instructor"
         },
         "char_271_spikes": {
+            "handbookStageId": "mem_spikes_1",
             "name": "芳汀",
             "name_en": "Arene",
             "name_jp": "アレーン",
@@ -2129,6 +2252,7 @@
             "subProfessionId": "lord"
         },
         "char_272_strong": {
+            "handbookStageId": "mem_strong_1",
             "name": "孑",
             "name_en": "Jaye",
             "name_jp": "ジェイ",
@@ -2142,6 +2266,7 @@
             "subProfessionId": "merchant"
         },
         "char_274_astesi": {
+            "handbookStageId": "mem_astesi_1",
             "name": "星极",
             "name_en": "Astesia",
             "name_jp": "アステシア",
@@ -2155,6 +2280,7 @@
             "subProfessionId": "artsfghter"
         },
         "char_275_breeze": {
+            "handbookStageId": "mem_breeze_1",
             "name": "微风",
             "name_en": "Breeze",
             "name_jp": "ブリーズ",
@@ -2168,6 +2294,7 @@
             "subProfessionId": "ringhealer"
         },
         "char_277_sqrrel": {
+            "handbookStageId": "mem_sqrrel_1",
             "name": "阿消",
             "name_en": "Shaw",
             "name_jp": "ショウ",
@@ -2181,6 +2308,7 @@
             "subProfessionId": "pusher"
         },
         "char_278_orchid": {
+            "handbookStageId": "mem_orchid_1",
             "name": "梓兰",
             "name_en": "Orchid",
             "name_jp": "オーキッド",
@@ -2194,6 +2322,7 @@
             "subProfessionId": "slower"
         },
         "char_279_excu": {
+            "handbookStageId": "mem_excu_1",
             "name": "送葬人",
             "name_en": "Executor",
             "name_jp": "イグゼキュター",
@@ -2207,6 +2336,7 @@
             "subProfessionId": "reaperrange"
         },
         "char_281_popka": {
+            "handbookStageId": "mem_popka_1",
             "name": "泡普卡",
             "name_en": "Popukar",
             "name_jp": "ポプカル",
@@ -2220,6 +2350,7 @@
             "subProfessionId": "centurion"
         },
         "char_282_catap": {
+            "handbookStageId": "mem_catap_1",
             "name": "空爆",
             "name_en": "Catapult",
             "name_jp": "カタパルト",
@@ -2233,6 +2364,7 @@
             "subProfessionId": "aoesniper"
         },
         "char_283_midn": {
+            "handbookStageId": "mem_midn_1",
             "name": "月见夜",
             "name_en": "Midnight",
             "name_jp": "ミッドナイト",
@@ -2246,6 +2378,7 @@
             "subProfessionId": "lord"
         },
         "char_284_spot": {
+            "handbookStageId": "mem_spot_1",
             "name": "斑点",
             "name_en": "Spot",
             "name_jp": "スポット",
@@ -2285,6 +2418,7 @@
             "subProfessionId": "fearless"
         },
         "char_289_gyuki": {
+            "handbookStageId": "mem_gyuki_1",
             "name": "缠丸",
             "name_en": "Matoimaru",
             "name_jp": "マトイマル",
@@ -2298,6 +2432,7 @@
             "subProfessionId": "fearless"
         },
         "char_290_vigna": {
+            "handbookStageId": "mem_vigna_1",
             "name": "红豆",
             "name_en": "Vigna",
             "name_jp": "ヴィグナ",
@@ -2311,6 +2446,7 @@
             "subProfessionId": "charger"
         },
         "char_291_aglina": {
+            "handbookStageId": "mem_aglina_1",
             "name": "安洁莉娜",
             "name_en": "Angelina",
             "name_jp": "アンジェリーナ",
@@ -2324,6 +2460,7 @@
             "subProfessionId": "slower"
         },
         "char_293_thorns": {
+            "handbookStageId": "mem_thorns_1",
             "name": "棘刺",
             "name_en": "Thorns",
             "name_jp": "ソーンズ",
@@ -2337,6 +2474,7 @@
             "subProfessionId": "lord"
         },
         "char_294_ayer": {
+            "handbookStageId": "mem_ayer_1",
             "name": "断崖",
             "name_en": "Ayerscarpe",
             "name_jp": "エアースカーペ",
@@ -2350,6 +2488,7 @@
             "subProfessionId": "lord"
         },
         "char_297_hamoni": {
+            "handbookStageId": "mem_hamoni_1",
             "name": "和弦",
             "name_en": "Harmonie",
             "name_jp": "ハーモニー",
@@ -2363,6 +2502,7 @@
             "subProfessionId": "mystic"
         },
         "char_298_susuro": {
+            "handbookStageId": "mem_susuro_1",
             "name": "苏苏洛",
             "name_en": "Sussurro",
             "name_jp": "ススーロ",
@@ -2376,6 +2516,7 @@
             "subProfessionId": "physician"
         },
         "char_300_phenxi": {
+            "handbookStageId": "mem_phenxi_1",
             "name": "菲亚梅塔",
             "name_en": "Fiammetta",
             "name_jp": "フィアメッタ",
@@ -2389,6 +2530,7 @@
             "subProfessionId": "aoesniper"
         },
         "char_301_cutter": {
+            "handbookStageId": "mem_cutter_1",
             "name": "刻刀",
             "name_en": "Cutter",
             "name_jp": "カッター",
@@ -2402,6 +2544,7 @@
             "subProfessionId": "sword"
         },
         "char_302_glaze": {
+            "handbookStageId": "mem_glaze_1",
             "name": "安比尔",
             "name_en": "Ambriel",
             "name_jp": "アンブリエル",
@@ -2415,6 +2558,7 @@
             "subProfessionId": "longrange"
         },
         "char_304_zebra": {
+            "handbookStageId": "mem_zebra_1",
             "name": "暴雨",
             "name_en": "Heavyrain",
             "name_jp": "ヘビーレイン",
@@ -2428,6 +2572,7 @@
             "subProfessionId": "protector"
         },
         "char_306_leizi": {
+            "handbookStageId": "mem_leizi_1",
             "name": "惊蛰",
             "name_en": "Leizi",
             "name_jp": "レイズ",
@@ -2441,6 +2586,7 @@
             "subProfessionId": "chain"
         },
         "char_308_swire": {
+            "handbookStageId": "mem_swire_1",
             "name": "诗怀雅",
             "name_en": "Swire",
             "name_jp": "スワイヤー",
@@ -2454,6 +2600,7 @@
             "subProfessionId": "instructor"
         },
         "char_311_mudrok": {
+            "handbookStageId": "mem_mudrok_1",
             "name": "泥岩",
             "name_en": "Mudrock",
             "name_jp": "マドロック",
@@ -2467,6 +2614,7 @@
             "subProfessionId": "unyield"
         },
         "char_322_lmlee": {
+            "handbookStageId": "mem_lmlee_1",
             "name": "老鲤",
             "name_en": "Lee",
             "name_jp": "リー",
@@ -2480,6 +2628,7 @@
             "subProfessionId": "merchant"
         },
         "char_325_bison": {
+            "handbookStageId": "mem_bison_1",
             "name": "拜松",
             "name_en": "Bison",
             "name_jp": "バイソン",
@@ -2493,6 +2642,7 @@
             "subProfessionId": "protector"
         },
         "char_326_glacus": {
+            "handbookStageId": "mem_glacus_1",
             "name": "格劳克斯",
             "name_en": "Glaucus",
             "name_jp": "グラウコス",
@@ -2506,6 +2656,7 @@
             "subProfessionId": "slower"
         },
         "char_328_cammou": {
+            "handbookStageId": "mem_cammou_1",
             "name": "卡达",
             "name_en": "Click",
             "name_jp": "カシャ",
@@ -2519,6 +2670,7 @@
             "subProfessionId": "funnel"
         },
         "char_332_archet": {
+            "handbookStageId": "mem_archet_1",
             "name": "空弦",
             "name_en": "Archetto",
             "name_jp": "アルケット",
@@ -2532,6 +2684,7 @@
             "subProfessionId": "fastshot"
         },
         "char_333_sidero": {
+            "handbookStageId": "mem_sidero_1",
             "name": "铸铁",
             "name_en": "Sideroca",
             "name_jp": "シデロカ",
@@ -2545,6 +2698,7 @@
             "subProfessionId": "artsfghter"
         },
         "char_336_folivo": {
+            "handbookStageId": "mem_folivo_1",
             "name": "稀音",
             "name_en": "Scene",
             "name_jp": "シーン",
@@ -2558,6 +2712,7 @@
             "subProfessionId": "summoner"
         },
         "char_337_utage": {
+            "handbookStageId": "mem_utage_1",
             "name": "宴",
             "name_en": "Utage",
             "name_jp": "ウタゲ",
@@ -2571,6 +2726,7 @@
             "subProfessionId": "musha"
         },
         "char_338_iris": {
+            "handbookStageId": "mem_iris_1",
             "name": "爱丽丝",
             "name_en": "Iris",
             "name_jp": "アイリス",
@@ -2584,6 +2740,7 @@
             "subProfessionId": "mystic"
         },
         "char_340_shwaz": {
+            "handbookStageId": "mem_shwaz_1",
             "name": "黑",
             "name_en": "Schwarz",
             "name_jp": "シュヴァルツ",
@@ -2597,6 +2754,7 @@
             "subProfessionId": "closerange"
         },
         "char_341_sntlla": {
+            "handbookStageId": "mem_sntlla_1",
             "name": "寒檀",
             "name_en": "Santalla",
             "name_jp": "サンタラ",
@@ -2610,6 +2768,7 @@
             "subProfessionId": "splashcaster"
         },
         "char_343_tknogi": {
+            "handbookStageId": "mem_tknogi_1",
             "name": "月禾",
             "name_en": "Tsukinogi",
             "name_jp": "ツキノギ",
@@ -2623,6 +2782,7 @@
             "subProfessionId": "blessing"
         },
         "char_344_beewax": {
+            "handbookStageId": "mem_beewax_1",
             "name": "蜜蜡",
             "name_en": "Beeswax",
             "name_jp": "ビーズワクス",
@@ -2637,6 +2797,7 @@
             "tokens": ["沙之碑"]
         },
         "char_345_folnic": {
+            "handbookStageId": "mem_folnic_1",
             "name": "亚叶",
             "name_en": "Folinic",
             "name_jp": "フォリニック",
@@ -2650,6 +2811,7 @@
             "subProfessionId": "physician"
         },
         "char_346_aosta": {
+            "handbookStageId": "mem_aosta_1",
             "name": "奥斯塔",
             "name_en": "Aosta",
             "name_jp": "アオスタ",
@@ -2663,6 +2825,7 @@
             "subProfessionId": "reaperrange"
         },
         "char_347_jaksel": {
+            "handbookStageId": "mem_jaksel_1",
             "name": "杰克",
             "name_en": "Jackie",
             "name_jp": "ジャッキー",
@@ -2676,6 +2839,7 @@
             "subProfessionId": "fighter"
         },
         "char_348_ceylon": {
+            "handbookStageId": "mem_ceylon_1",
             "name": "锡兰",
             "name_en": "Ceylon",
             "name_jp": "セイロン",
@@ -2689,6 +2853,7 @@
             "subProfessionId": "healer"
         },
         "char_349_chiave": {
+            "handbookStageId": "mem_chiave_1",
             "name": "贾维",
             "name_en": "Chiave",
             "name_jp": "キアーベ",
@@ -2715,6 +2880,7 @@
             "subProfessionId": "artsfghter"
         },
         "char_355_ethan": {
+            "handbookStageId": "mem_ethan_1",
             "name": "伊桑",
             "name_en": "Ethan",
             "name_jp": "イーサン",
@@ -2728,6 +2894,7 @@
             "subProfessionId": "stalker"
         },
         "char_356_broca": {
+            "handbookStageId": "mem_broca_1",
             "name": "布洛卡",
             "name_en": "Broca",
             "name_jp": "ブローカ",
@@ -2754,6 +2921,7 @@
             "subProfessionId": "slower"
         },
         "char_362_saga": {
+            "handbookStageId": "mem_saga_1",
             "name": "嵯峨",
             "name_en": "Saga",
             "name_jp": "サガ",
@@ -2767,6 +2935,7 @@
             "subProfessionId": "pioneer"
         },
         "char_363_toddi": {
+            "handbookStageId": "mem_toddi_1",
             "name": "熔泉",
             "name_en": "Toddifons",
             "name_jp": "トギフォンス",
@@ -2780,6 +2949,7 @@
             "subProfessionId": "siegesniper"
         },
         "char_365_aprl": {
+            "handbookStageId": "mem_aprl_1",
             "name": "四月",
             "name_en": "April",
             "name_jp": "エイプリル",
@@ -2793,6 +2963,7 @@
             "subProfessionId": "fastshot"
         },
         "char_366_acdrop": {
+            "handbookStageId": "mem_acdrop_1",
             "name": "酸糖",
             "name_en": "Aciddrop",
             "name_jp": "アシッドドロップ",
@@ -2806,6 +2977,7 @@
             "subProfessionId": "closerange"
         },
         "char_367_swllow": {
+            "handbookStageId": "mem_swllow_1",
             "name": "灰喉",
             "name_en": "GreyThroat",
             "name_jp": "グレースロート",
@@ -2819,6 +2991,7 @@
             "subProfessionId": "fastshot"
         },
         "char_369_bena": {
+            "handbookStageId": "mem_bena_1",
             "name": "贝娜",
             "name_en": "Bena",
             "name_jp": "ベナ",
@@ -2832,6 +3005,7 @@
             "subProfessionId": "dollkeeper"
         },
         "char_373_lionhd": {
+            "handbookStageId": "mem_lionhd_1",
             "name": "莱恩哈特",
             "name_en": "Leonhardt",
             "name_jp": "レオンハルト",
@@ -2858,6 +3032,7 @@
             "subProfessionId": "executor"
         },
         "char_377_gdglow": {
+            "handbookStageId": "mem_gdglow_1",
             "name": "澄闪",
             "name_en": "Goldenglow",
             "name_jp": "ゴールデングロー",
@@ -2871,6 +3046,7 @@
             "subProfessionId": "funnel"
         },
         "char_378_asbest": {
+            "handbookStageId": "mem_asbest_1",
             "name": "石棉",
             "name_en": "Asbestos",
             "name_jp": "アスベストス",
@@ -2884,6 +3060,7 @@
             "subProfessionId": "artsprotector"
         },
         "char_379_sesa": {
+            "handbookStageId": "mem_sesa_1",
             "name": "慑砂",
             "name_en": "Sesa",
             "name_jp": "シェーシャ",
@@ -2897,6 +3074,7 @@
             "subProfessionId": "aoesniper"
         },
         "char_381_bubble": {
+            "handbookStageId": "mem_bubble_1",
             "name": "泡泡",
             "name_en": "Bubble",
             "name_jp": "バブル",
@@ -2910,6 +3088,7 @@
             "subProfessionId": "protector"
         },
         "char_383_snsant": {
+            "handbookStageId": "mem_snsant_1",
             "name": "雪雉",
             "name_en": "Snowsant",
             "name_jp": "スノーズント",
@@ -2923,6 +3102,7 @@
             "subProfessionId": "hookmaster"
         },
         "char_385_finlpp": {
+            "handbookStageId": "mem_finlpp_1",
             "name": "清流",
             "name_en": "Purestream",
             "name_jp": "セイリュウ",
@@ -2936,6 +3116,7 @@
             "subProfessionId": "healer"
         },
         "char_388_mint": {
+            "handbookStageId": "mem_mint_1",
             "name": "薄绿",
             "name_en": "Mint",
             "name_jp": "ミント",
@@ -2981,6 +3162,7 @@
             "tokens": ["征服者传说"]
         },
         "char_394_hadiya": {
+            "handbookStageId": "mem_hadiya_1",
             "name": "哈蒂娅",
             "name_en": "Hadiya",
             "name_jp": "ハディヤ",
@@ -3007,6 +3189,7 @@
             "subProfessionId": "fastshot"
         },
         "char_4004_pudd": {
+            "handbookStageId": "mem_pudd_1",
             "name": "布丁",
             "name_en": "Pudding",
             "name_jp": "プリン",
@@ -3020,6 +3203,7 @@
             "subProfessionId": "chain"
         },
         "char_4006_melnte": {
+            "handbookStageId": "mem_melnte_1",
             "name": "玫拉",
             "name_en": "Melanite",
             "name_jp": "メラナイト",
@@ -3033,6 +3217,7 @@
             "subProfessionId": "closerange"
         },
         "char_4009_irene": {
+            "handbookStageId": "mem_irene_1",
             "name": "艾丽妮",
             "name_en": "Irene",
             "name_jp": "アイリーニ",
@@ -3046,6 +3231,7 @@
             "subProfessionId": "sword"
         },
         "char_400_weedy": {
+            "handbookStageId": "mem_weedy_1",
             "name": "温蒂",
             "name_en": "Weedy",
             "name_jp": "ウィーディ",
@@ -3072,6 +3258,7 @@
             "subProfessionId": "reaper"
         },
         "char_4011_lessng": {
+            "handbookStageId": "mem_lessng_1",
             "name": "止颂",
             "name_en": "Lessing",
             "name_jp": "レッシング",
@@ -3085,6 +3272,7 @@
             "subProfessionId": "fearless"
         },
         "char_4013_kjera": {
+            "handbookStageId": "mem_kjera_1",
             "name": "耶拉",
             "name_en": "Kjera",
             "name_jp": "イェラ",
@@ -3098,6 +3286,7 @@
             "subProfessionId": "funnel"
         },
         "char_4014_lunacu": {
+            "handbookStageId": "mem_lunacu_1",
             "name": "子月",
             "name_en": "Lunacub",
             "name_jp": "ルナカブ",
@@ -3111,6 +3300,7 @@
             "subProfessionId": "longrange"
         },
         "char_4015_spuria": {
+            "handbookStageId": "mem_spuria_1",
             "name": "空构",
             "name_en": "Spuria",
             "name_jp": "スプリア",
@@ -3124,6 +3314,7 @@
             "subProfessionId": "geek"
         },
         "char_4016_kazema": {
+            "handbookStageId": "mem_kazema_1",
             "name": "风丸",
             "name_en": "Kazemaru",
             "name_jp": "カゼマル",
@@ -3138,6 +3329,7 @@
             "tokens": ["纸偶"]
         },
         "char_4017_puzzle": {
+            "handbookStageId": "mem_puzzle_1",
             "name": "谜图",
             "name_en": "Puzzle",
             "name_jp": "パズル",
@@ -3164,6 +3356,7 @@
             "subProfessionId": "blessing"
         },
         "char_401_elysm": {
+            "handbookStageId": "mem_elysm_1",
             "name": "极境",
             "name_en": "Elysium",
             "name_jp": "エリジウム",
@@ -3177,6 +3370,7 @@
             "subProfessionId": "bearer"
         },
         "char_4023_rfalcn": {
+            "handbookStageId": "mem_rfalcn_1",
             "name": "红隼",
             "name_en": "Kestrel",
             "name_jp": "ケストレル",
@@ -3190,6 +3384,7 @@
             "subProfessionId": "pioneer"
         },
         "char_4025_aprot2": {
+            "handbookStageId": "mem_aprot2_1",
             "name": "暮落",
             "name_en": "Shalem",
             "name_jp": "シャレム",
@@ -3229,6 +3424,7 @@
             "subProfessionId": "corecaster"
         },
         "char_402_tuye": {
+            "handbookStageId": "mem_tuye_1",
             "name": "图耶",
             "name_en": "Tuye",
             "name_jp": "トゥイエ",
@@ -3242,6 +3438,7 @@
             "subProfessionId": "physician"
         },
         "char_4031_liesel": {
+            "handbookStageId": "mem_liesel_1",
             "name": "复奏",
             "name_en": "Ripresa",
             "name_jp": "リプレーザ",
@@ -3255,6 +3452,7 @@
             "subProfessionId": "splashcaster"
         },
         "char_4032_provs": {
+            "handbookStageId": "mem_provs_1",
             "name": "但书",
             "name_en": "Proviso",
             "name_jp": "プロヴァイゾ",
@@ -3268,6 +3466,7 @@
             "subProfessionId": "slower"
         },
         "char_4036_forcer": {
+            "handbookStageId": "mem_forcer_1",
             "name": "见行者",
             "name_en": "Enforcer",
             "name_jp": "エンフォーサー",
@@ -3281,6 +3480,7 @@
             "subProfessionId": "pusher"
         },
         "char_4037_demetr": {
+            "handbookStageId": "mem_demetr_1",
             "name": "贝洛内",
             "name_en": "Bellone",
             "name_jp": "ベッローネ",
@@ -3295,6 +3495,7 @@
             "tokens": ["牵绊"]
         },
         "char_4039_horn": {
+            "handbookStageId": "mem_horn_1",
             "name": "号角",
             "name_en": "Horn",
             "name_jp": "ホルン",
@@ -3308,6 +3509,7 @@
             "subProfessionId": "fortress"
         },
         "char_4040_rockr": {
+            "handbookStageId": "mem_rockr_1",
             "name": "洛洛",
             "name_en": "Rockrock",
             "name_jp": "ロックロック",
@@ -3321,6 +3523,7 @@
             "subProfessionId": "funnel"
         },
         "char_4041_chnut": {
+            "handbookStageId": "mem_chnut_1",
             "name": "褐果",
             "name_en": "Chestnut",
             "name_jp": "チェストナット",
@@ -3334,6 +3537,7 @@
             "subProfessionId": "wandermedic"
         },
         "char_4042_lumen": {
+            "handbookStageId": "mem_lumen_1",
             "name": "流明",
             "name_en": "Lumen",
             "name_jp": "ルーメン",
@@ -3347,6 +3551,7 @@
             "subProfessionId": "healer"
         },
         "char_4043_erato": {
+            "handbookStageId": "mem_erato_1",
             "name": "埃拉托",
             "name_en": "Erato",
             "name_jp": "エラト",
@@ -3360,6 +3565,7 @@
             "subProfessionId": "siegesniper"
         },
         "char_4045_heidi": {
+            "handbookStageId": "mem_heidi_1",
             "name": "海蒂",
             "name_en": "Heidi",
             "name_jp": "ハイディ",
@@ -3373,6 +3579,7 @@
             "subProfessionId": "bard"
         },
         "char_4046_ebnhlz": {
+            "handbookStageId": "mem_ebnhlz_1",
             "name": "黑键",
             "name_en": "Ebenholz",
             "name_jp": "エーベンホルツ",
@@ -3387,6 +3594,7 @@
             "tokens": ["旧日残影"]
         },
         "char_4047_pianst": {
+            "handbookStageId": "mem_pianst_1",
             "name": "车尔尼",
             "name_en": "Czerny",
             "name_jp": "ツェルニー",
@@ -3400,6 +3608,7 @@
             "subProfessionId": "artsprotector"
         },
         "char_4048_doroth": {
+            "handbookStageId": "mem_doroth_1",
             "name": "多萝西",
             "name_en": "Dorothy",
             "name_jp": "ドロシー",
@@ -3426,6 +3635,7 @@
             "subProfessionId": "blastcaster"
         },
         "char_4052_surfer": {
+            "handbookStageId": "mem_surfer_1",
             "name": "寻澜",
             "name_en": "Surfer",
             "name_jp": "サーファー",
@@ -3439,6 +3649,7 @@
             "subProfessionId": "agent"
         },
         "char_4054_malist": {
+            "handbookStageId": "mem_malist_1",
             "name": "至简",
             "name_en": "Minimalist",
             "name_jp": "ミニマリスト",
@@ -3452,6 +3663,7 @@
             "subProfessionId": "funnel"
         },
         "char_4055_bgsnow": {
+            "handbookStageId": "mem_bgsnow_1",
             "name": "鸿雪",
             "name_en": "Pozëmka",
             "name_jp": "パゼオンカ",
@@ -3491,6 +3703,7 @@
             "subProfessionId": "hammer"
         },
         "char_405_absin": {
+            "handbookStageId": "mem_absin_1",
             "name": "苦艾",
             "name_en": "Absinthe",
             "name_jp": "アブサント",
@@ -3504,6 +3717,7 @@
             "subProfessionId": "corecaster"
         },
         "char_4062_totter": {
+            "handbookStageId": "mem_totter_1",
             "name": "铅踝",
             "name_en": "Totter",
             "name_jp": "トター",
@@ -3517,6 +3731,7 @@
             "subProfessionId": "siegesniper"
         },
         "char_4063_quartz": {
+            "handbookStageId": "mem_quartz_1",
             "name": "石英",
             "name_en": "Quartz",
             "name_jp": "クォーツ",
@@ -3543,6 +3758,7 @@
             "subProfessionId": "librator"
         },
         "char_4065_judge": {
+            "handbookStageId": "mem_judge_1",
             "name": "斥罪",
             "name_en": "Penance",
             "name_jp": "ペナンス",
@@ -3582,6 +3798,7 @@
             "subProfessionId": "lord"
         },
         "char_4071_peper": {
+            "handbookStageId": "mem_peper_1",
             "name": "明椒",
             "name_en": "Paprika",
             "name_jp": "パプリカ",
@@ -3595,6 +3812,7 @@
             "subProfessionId": "chainhealer"
         },
         "char_4072_ironmn": {
+            "handbookStageId": "mem_ironmn_1",
             "name": "白铁",
             "name_en": "Stainless",
             "name_jp": "ステインレス",
@@ -3622,6 +3840,7 @@
             "subProfessionId": "bombarder"
         },
         "char_4078_bdhkgt": {
+            "handbookStageId": "mem_bdhkgt_1",
             "name": "截云",
             "name_en": "Jieyun",
             "name_jp": "ジエユン",
@@ -3635,6 +3854,7 @@
             "subProfessionId": "aoesniper"
         },
         "char_4079_haini": {
+            "handbookStageId": "mem_haini_1",
             "name": "海霓",
             "name_en": "Lucilla",
             "name_jp": "ルシーラ",
@@ -3648,6 +3868,7 @@
             "subProfessionId": "underminer"
         },
         "char_4080_lin": {
+            "handbookStageId": "mem_lin_1",
             "name": "林",
             "name_en": "Lin",
             "name_jp": "リン",
@@ -3661,6 +3882,7 @@
             "subProfessionId": "phalanx"
         },
         "char_4081_warmy": {
+            "handbookStageId": "mem_warmy_1",
             "name": "温米",
             "name_en": "Warmy",
             "name_jp": "ウォーミー",
@@ -3674,6 +3896,7 @@
             "subProfessionId": "primcaster"
         },
         "char_4082_qiubai": {
+            "handbookStageId": "mem_qiubai_1",
             "name": "仇白",
             "name_en": "Qiubai",
             "name_jp": "チューバイ",
@@ -3687,6 +3910,7 @@
             "subProfessionId": "lord"
         },
         "char_4083_chimes": {
+            "handbookStageId": "mem_chimes_1",
             "name": "铎铃",
             "name_en": "Wind Chimes",
             "name_jp": "ウィンドチャイム",
@@ -3752,6 +3976,7 @@
             "subProfessionId": "protector"
         },
         "char_4098_vvana": {
+            "handbookStageId": "mem_vvana_1",
             "name": "薇薇安娜",
             "name_en": "Viviana",
             "name_jp": "ヴィヴィアナ",
@@ -3765,6 +3990,7 @@
             "subProfessionId": "artsfghter"
         },
         "char_4100_caper": {
+            "handbookStageId": "mem_caper_1",
             "name": "跃跃",
             "name_en": "Caper",
             "name_jp": "ケイパー",
@@ -3791,6 +4017,7 @@
             "subProfessionId": "ritualist"
         },
         "char_4104_coldst": {
+            "handbookStageId": "mem_coldst_1",
             "name": "冰酿",
             "name_en": "Coldshot",
             "name_jp": "コールドショット",
@@ -3804,6 +4031,7 @@
             "subProfessionId": "hunter"
         },
         "char_4105_almond": {
+            "handbookStageId": "mem_almond_1",
             "name": "杏仁",
             "name_en": "Almond",
             "name_jp": "アーモンド",
@@ -3817,6 +4045,7 @@
             "subProfessionId": "hookmaster"
         },
         "char_4106_bryota": {
+            "handbookStageId": "mem_bryota_1",
             "name": "苍苔",
             "name_en": "Bryophyta",
             "name_jp": "ブライオファイタ",
@@ -3830,6 +4059,7 @@
             "subProfessionId": "instructor"
         },
         "char_4107_vrdant": {
+            "handbookStageId": "mem_vrdant_1",
             "name": "维荻",
             "name_en": "Verdant",
             "name_jp": "ヴァーダント",
@@ -3843,6 +4073,7 @@
             "subProfessionId": "dollkeeper"
         },
         "char_4109_baslin": {
+            "handbookStageId": "mem_baslin_1",
             "name": "深律",
             "name_en": "Bassline",
             "name_jp": "ベースライン",
@@ -3869,6 +4100,7 @@
             "subProfessionId": "mystic"
         },
         "char_4114_harold": {
+            "handbookStageId": "mem_harold_1",
             "name": "哈洛德",
             "name_en": "Harold",
             "name_jp": "ハロルド",
@@ -3882,6 +4114,7 @@
             "subProfessionId": "wandermedic"
         },
         "char_4116_blkkgt": {
+            "handbookStageId": "mem_blkkgt_1",
             "name": "锏",
             "name_en": "Degenbrecher",
             "name_jp": "デーゲンブレヒャー",
@@ -3895,6 +4128,7 @@
             "subProfessionId": "sword"
         },
         "char_4117_ray": {
+            "handbookStageId": "mem_ray_1",
             "name": "莱伊",
             "name_en": "Ray",
             "name_jp": "レイ",
@@ -3909,6 +4143,7 @@
             "tokens": ["沙地兽"]
         },
         "char_4119_wanqin": {
+            "handbookStageId": "mem_wanqin_1",
             "name": "万顷",
             "name_en": "Wanqing",
             "name_jp": "ワンチィン",
@@ -3922,6 +4157,7 @@
             "subProfessionId": "bearer"
         },
         "char_411_tomimi": {
+            "handbookStageId": "mem_tomimi_1",
             "name": "特米米",
             "name_en": "Tomimi",
             "name_jp": "トミミ",
@@ -3948,6 +4184,7 @@
             "subProfessionId": "musha"
         },
         "char_4122_grabds": {
+            "handbookStageId": "mem_grabds_1",
             "name": "小满",
             "name_en": "Grain Buds",
             "name_jp": "グレインバッズ",
@@ -4013,6 +4250,7 @@
             "subProfessionId": "centurion"
         },
         "char_4130_luton": {
+            "handbookStageId": "mem_luton_1",
             "name": "露托",
             "name_en": "Lutonada",
             "name_jp": "ルトナダ",
@@ -4039,6 +4277,7 @@
             "subProfessionId": "hammer"
         },
         "char_4132_ascln": {
+            "handbookStageId": "mem_ascln_1",
             "name": "阿斯卡纶",
             "name_en": "Ascalon",
             "name_jp": "アスカロン",
@@ -4065,6 +4304,7 @@
             "subProfessionId": "corecaster"
         },
         "char_4134_cetsyr": {
+            "handbookStageId": "mem_cetsyr_1",
             "name": "魔王",
             "name_en": "Civilight Eterna",
             "name_jp": "シヴィライト・エテルナ",
@@ -4091,6 +4331,7 @@
             "subProfessionId": "ritualist"
         },
         "char_4137_udflow": {
+            "handbookStageId": "mem_udflow_1",
             "name": "深巡",
             "name_en": "Underflow",
             "name_jp": "アンダーフロー",
@@ -4104,6 +4345,7 @@
             "subProfessionId": "shotprotector"
         },
         "char_4138_narant": {
+            "handbookStageId": "mem_narant_1",
             "name": "娜仁图亚",
             "name_en": "Narantuya",
             "name_jp": "ナラントゥヤ",
@@ -4117,6 +4359,7 @@
             "subProfessionId": "loopshooter"
         },
         "char_4139_papyrs": {
+            "handbookStageId": "mem_papyrs_1",
             "name": "莎草",
             "name_en": "Papyrus",
             "name_jp": "パピルス",
@@ -4130,6 +4373,7 @@
             "subProfessionId": "chainhealer"
         },
         "char_4140_lasher": {
+            "handbookStageId": "mem_lasher_1",
             "name": "衡沙",
             "name_en": "Sand Reckoner",
             "name_jp": "サンドレコナー",
@@ -4209,6 +4453,7 @@
             "tokens": ["从不混淆的方向"]
         },
         "char_4146_nymph": {
+            "handbookStageId": "mem_nymph_1",
             "name": "妮芙",
             "name_en": "Nymph",
             "name_jp": "ニンフ",
@@ -4222,6 +4467,7 @@
             "subProfessionId": "primcaster"
         },
         "char_4147_mitm": {
+            "handbookStageId": "mem_mitm_1",
             "name": "渡桥",
             "name_en": "Mitm",
             "name_jp": "ミトム",
@@ -4235,6 +4481,7 @@
             "subProfessionId": "tactician"
         },
         "char_4148_philae": {
+            "handbookStageId": "mem_philae_1",
             "name": "菲莱",
             "name_en": "Philae",
             "name_jp": "フィラエ",
@@ -4248,6 +4495,7 @@
             "subProfessionId": "primprotector"
         },
         "char_4151_tinman": {
+            "handbookStageId": "mem_tinman_1",
             "name": "锡人",
             "name_en": "Tin Man",
             "name_jp": "ブリキ",
@@ -4278,6 +4526,7 @@
             "subProfessionId": "soulcaster"
         },
         "char_4155_talr": {
+            "handbookStageId": "mem_talr_1",
             "name": "裁度",
             "name_en": "Figurino",
             "name_jp": "フィグリーノ",
@@ -4291,6 +4540,7 @@
             "subProfessionId": "merchant"
         },
         "char_415_flint": {
+            "handbookStageId": "mem_flint_1",
             "name": "燧石",
             "name_en": "Flint",
             "name_jp": "フリント",
@@ -4304,6 +4554,7 @@
             "subProfessionId": "fighter"
         },
         "char_4162_cathy": {
+            "handbookStageId": "mem_cathy_1",
             "name": "凯瑟琳",
             "name_en": "Catherine",
             "name_jp": "キャサリン",
@@ -4317,6 +4568,7 @@
             "subProfessionId": "craftsman"
         },
         "char_4163_rosesa": {
+            "handbookStageId": "mem_rosesa_1",
             "name": "瑰盐",
             "name_en": "Rose Salt",
             "name_jp": "ローズソルト",
@@ -4330,6 +4582,7 @@
             "subProfessionId": "ringhealer"
         },
         "char_4164_tecno": {
+            "handbookStageId": "mem_tecno_1",
             "name": "特克诺",
             "name_en": "Tecno",
             "name_jp": "テクノ",
@@ -4343,6 +4596,7 @@
             "subProfessionId": "soulcaster"
         },
         "char_4165_ctrail": {
+            "handbookStageId": "mem_ctrail_1",
             "name": "云迹",
             "name_en": "Contrail",
             "name_jp": "コントレイル",
@@ -4386,6 +4640,7 @@
             "subProfessionId": "primprotector"
         },
         "char_416_zumama": {
+            "handbookStageId": "mem_zumama_1",
             "name": "森蚺",
             "name_en": "Eunectes",
             "name_jp": "ユーネクテス",
@@ -4416,6 +4671,7 @@
             "subProfessionId": "dispatcher"
         },
         "char_4171_wulfen": {
+            "handbookStageId": "mem_wulfen_1",
             "name": "钼铅",
             "name_en": "Wulfenite",
             "name_jp": "ウルフェナイト",
@@ -4429,6 +4685,7 @@
             "subProfessionId": "traper"
         },
         "char_4172_xingzh": {
+            "handbookStageId": "mem_xingzh_1",
             "name": "行箸",
             "name_en": "Xingzhu",
             "name_jp": "シィンズゥ",
@@ -4442,6 +4699,7 @@
             "subProfessionId": "blessing"
         },
         "char_4173_nowell": {
+            "handbookStageId": "mem_nowell_1",
             "name": "诺威尔",
             "name_en": "Nowell",
             "name_jp": "ノウエル",
@@ -4455,6 +4713,7 @@
             "subProfessionId": "healer"
         },
         "char_4177_brigid": {
+            "handbookStageId": "mem_brigid_1",
             "name": "水灯心",
             "name_en": "Brigid",
             "name_jp": "ブリギッド",
@@ -4468,6 +4727,7 @@
             "subProfessionId": "loopshooter"
         },
         "char_4178_alanna": {
+            "handbookStageId": "mem_alanna_1",
             "name": "阿兰娜",
             "name_en": "Alanna",
             "name_jp": "アランナ",
@@ -4559,6 +4819,7 @@
             "subProfessionId": "stalker"
         },
         "char_4187_graceb": {
+            "handbookStageId": "mem_graceb_1",
             "name": "聆音",
             "name_en": "Gracebearer",
             "name_jp": "グレースベアラー",
@@ -4585,6 +4846,7 @@
             "subProfessionId": "pioneer"
         },
         "char_4191_tippi": {
+            "handbookStageId": "mem_tippi_1",
             "name": "蒂比",
             "name_en": "Tippi",
             "name_jp": "ティッピ",
@@ -4638,6 +4900,7 @@
             "tokens": ["戴乌", "赛柯", "桑特拉"]
         },
         "char_4196_reckpr": {
+            "handbookStageId": "mem_reckpr_1",
             "name": "录武官",
             "name_en": "Record Keeper",
             "name_jp": "レコードキーパー",
@@ -4651,6 +4914,7 @@
             "subProfessionId": "physician"
         },
         "char_4198_christ": {
+            "handbookStageId": "mem_christ_1",
             "name": "Miss.Christine",
             "name_en": "Miss.Christine",
             "name_jp": "ミス・クリスティーン",
@@ -4664,6 +4928,7 @@
             "subProfessionId": "primcaster"
         },
         "char_4199_makiri": {
+            "handbookStageId": "mem_makiri_1",
             "name": "松桐",
             "name_en": "Matsukiri",
             "name_jp": "マツキリ",
@@ -4690,6 +4955,7 @@
             "subProfessionId": "blessing"
         },
         "char_4203_kichi": {
+            "handbookStageId": "mem_kichi_1",
             "name": "吉星",
             "name_en": "Kichisei",
             "name_jp": "キチセイ",
@@ -4703,6 +4969,7 @@
             "subProfessionId": "reaperrange"
         },
         "char_4204_mantra": {
+            "handbookStageId": "mem_mantra_1",
             "name": "真言",
             "name_en": "Mantra",
             "name_jp": "マントラ",
@@ -4716,6 +4983,7 @@
             "subProfessionId": "primcaster"
         },
         "char_4207_branch": {
+            "handbookStageId": "mem_branch_1",
             "name": "折桠",
             "name_en": "Vetochki",
             "name_jp": "ヴェトチキ",
@@ -4729,6 +4997,7 @@
             "subProfessionId": "unyield"
         },
         "char_4208_wintim": {
+            "handbookStageId": "mem_wintim_1",
             "name": "冬时",
             "name_en": "Snegurochka",
             "name_jp": "スネグーラチカ",
@@ -4742,6 +5011,7 @@
             "subProfessionId": "agent"
         },
         "char_420_flamtl": {
+            "handbookStageId": "mem_flamtl_1",
             "name": "焰尾",
             "name_en": "Flametail",
             "name_jp": "フレイムテイル",
@@ -4755,6 +5025,7 @@
             "subProfessionId": "pioneer"
         },
         "char_4211_snhunt": {
+            "handbookStageId": "mem_snhunt_1",
             "name": "雪猎",
             "name_en": "Snow Hunter",
             "name_jp": "スノーハンター",
@@ -4782,6 +5053,7 @@
             "tokens": ["“质检专员”", "“监工专员”", "“应急承重小组”"]
         },
         "char_4213_skybx": {
+            "handbookStageId": "mem_skybx_1",
             "name": "天空盒",
             "name_en": "Skybox",
             "name_jp": "スカイボックス",
@@ -4872,6 +5144,7 @@
             "subProfessionId": "supportiveranger"
         },
         "char_421_crow": {
+            "handbookStageId": "mem_crow_1",
             "name": "羽毛笔",
             "name_en": "La Pluma",
             "name_jp": "ラ・プルマ",
@@ -4941,6 +5214,7 @@
             "subProfessionId": "ritualist"
         },
         "char_4224_turdus": {
+            "handbookStageId": "mem_turdus_1",
             "name": "乌啾",
             "name_en": "Ukusik",
             "name_jp": "ウクシク",
@@ -5020,6 +5294,7 @@
             "subProfessionId": "blastcaster"
         },
         "char_422_aurora": {
+            "handbookStageId": "mem_aurora_1",
             "name": "极光",
             "name_en": "Aurora",
             "name_jp": "オーロラ",
@@ -5129,6 +5404,7 @@
             "subProfessionId": "funnel"
         },
         "char_4237_jcinta": {
+            "handbookStageId": "mem_jcinta_1",
             "name": "嘉辛塔",
             "name_en": "嘉辛塔",
             "name_en_unavailable": true,
@@ -5146,6 +5422,7 @@
             "subProfessionId": "bearer"
         },
         "char_423_blemsh": {
+            "handbookStageId": "mem_blemsh_1",
             "name": "瑕光",
             "name_en": "Blemishine",
             "name_jp": "ブレミシャイン",
@@ -5261,6 +5538,7 @@
             "subProfessionId": "primguard"
         },
         "char_426_billro": {
+            "handbookStageId": "mem_billro_1",
             "name": "卡涅利安",
             "name_en": "Carnelian",
             "name_jp": "カーネリアン",
@@ -5274,6 +5552,7 @@
             "subProfessionId": "phalanx"
         },
         "char_427_vigil": {
+            "handbookStageId": "mem_vigil_1",
             "name": "伺夜",
             "name_en": "Vigil",
             "name_jp": "ヴィジェル",
@@ -5287,6 +5566,7 @@
             "subProfessionId": "tactician"
         },
         "char_430_fartth": {
+            "handbookStageId": "mem_fartth_1",
             "name": "远牙",
             "name_en": "Fartooth",
             "name_jp": "ファートゥース",
@@ -5300,6 +5580,7 @@
             "subProfessionId": "longrange"
         },
         "char_431_ashlok": {
+            "handbookStageId": "mem_ashlok_1",
             "name": "灰毫",
             "name_en": "Ashlock",
             "name_jp": "アッシュロック",
@@ -5313,6 +5594,7 @@
             "subProfessionId": "fortress"
         },
         "char_433_windft": {
+            "handbookStageId": "mem_windft_1",
             "name": "掠风",
             "name_en": "Windflit",
             "name_jp": "ウインドフリット",
@@ -5326,6 +5608,7 @@
             "subProfessionId": "craftsman"
         },
         "char_436_whispr": {
+            "handbookStageId": "mem_whispr_1",
             "name": "絮雨",
             "name_en": "Whisperain",
             "name_jp": "ウィスパーレイン",
@@ -5339,6 +5622,7 @@
             "subProfessionId": "healer"
         },
         "char_437_mizuki": {
+            "handbookStageId": "mem_mizuki_1",
             "name": "水月",
             "name_en": "Mizuki",
             "name_jp": "ミヅキ",
@@ -5352,6 +5636,7 @@
             "subProfessionId": "stalker"
         },
         "char_440_pinecn": {
+            "handbookStageId": "mem_pinecn_1",
             "name": "松果",
             "name_en": "Pinecone",
             "name_jp": "パインコーン",
@@ -5365,6 +5650,7 @@
             "subProfessionId": "reaperrange"
         },
         "char_445_wscoot": {
+            "handbookStageId": "mem_wscoot_1",
             "name": "骋风",
             "name_en": "Windscoot",
             "name_jp": "ウィンドスクート",
@@ -5378,6 +5664,7 @@
             "subProfessionId": "librator"
         },
         "char_446_aroma": {
+            "handbookStageId": "mem_aroma_1",
             "name": "阿罗玛",
             "name_en": "Aroma",
             "name_jp": "アロマ",
@@ -5391,6 +5678,7 @@
             "subProfessionId": "blastcaster"
         },
         "char_449_glider": {
+            "handbookStageId": "mem_glider_1",
             "name": "蜜莓",
             "name_en": "Honeyberry",
             "name_jp": "ハニーベリー",
@@ -5417,6 +5705,7 @@
             "subProfessionId": "soulcaster"
         },
         "char_451_robin": {
+            "handbookStageId": "mem_robin_1",
             "name": "罗宾",
             "name_en": "Robin",
             "name_jp": "ロビン",
@@ -5430,6 +5719,7 @@
             "subProfessionId": "traper"
         },
         "char_452_bstalk": {
+            "handbookStageId": "mem_bstalk_1",
             "name": "豆苗",
             "name_en": "Beanstalk",
             "name_jp": "ビーンストーク",
@@ -5443,6 +5733,7 @@
             "subProfessionId": "tactician"
         },
         "char_455_nothin": {
+            "handbookStageId": "mem_nothin_1",
             "name": "乌有",
             "name_en": "Mr. Nothing",
             "name_jp": "ウユウ",
@@ -5508,6 +5799,7 @@
             "subProfessionId": "sword"
         },
         "char_464_cement": {
+            "handbookStageId": "mem_cement_1",
             "name": "洋灰",
             "name_en": "Cement",
             "name_jp": "セメント",
@@ -5521,6 +5813,7 @@
             "subProfessionId": "duelist"
         },
         "char_466_qanik": {
+            "handbookStageId": "mem_qanik_1",
             "name": "雪绒",
             "name_en": "Qanipalaat",
             "name_jp": "カニパラート",
@@ -5534,6 +5827,7 @@
             "subProfessionId": "corecaster"
         },
         "char_469_indigo": {
+            "handbookStageId": "mem_indigo_1",
             "name": "深靛",
             "name_en": "Indigo",
             "name_jp": "インディゴ",
@@ -5560,6 +5854,7 @@
             "subProfessionId": "chain"
         },
         "char_473_mberry": {
+            "handbookStageId": "mem_mberry_1",
             "name": "桑葚",
             "name_en": "Mulberry",
             "name_jp": "マルベリー",
@@ -5573,6 +5868,7 @@
             "subProfessionId": "wandermedic"
         },
         "char_474_glady": {
+            "handbookStageId": "mem_glady_1",
             "name": "歌蕾蒂娅",
             "name_en": "Gladiia",
             "name_jp": "グレイディーア",
@@ -5586,6 +5882,7 @@
             "subProfessionId": "hookmaster"
         },
         "char_475_akafyu": {
+            "handbookStageId": "mem_akafyu_1",
             "name": "赤冬",
             "name_en": "Akafuyu",
             "name_jp": "アカフユ",
@@ -5599,6 +5896,7 @@
             "subProfessionId": "musha"
         },
         "char_476_blkngt": {
+            "handbookStageId": "mem_blkngt_1",
             "name": "夜半",
             "name_en": "Blacknight",
             "name_jp": "ブラックナイト",
@@ -5612,6 +5910,7 @@
             "subProfessionId": "tactician"
         },
         "char_478_kirara": {
+            "handbookStageId": "mem_kirara_1",
             "name": "绮良",
             "name_en": "Kirara",
             "name_jp": "キララ",
@@ -5625,6 +5924,7 @@
             "subProfessionId": "stalker"
         },
         "char_479_sleach": {
+            "handbookStageId": "mem_sleach_1",
             "name": "琴柳",
             "name_en": "Saileach",
             "name_jp": "サイラッハ",
@@ -5638,6 +5938,7 @@
             "subProfessionId": "bearer"
         },
         "char_484_robrta": {
+            "handbookStageId": "mem_robrta_1",
             "name": "罗比菈塔",
             "name_en": "Roberta",
             "name_jp": "ロベルタ",
@@ -5664,6 +5965,7 @@
             "subProfessionId": "instructor"
         },
         "char_486_takila": {
+            "handbookStageId": "mem_takila_1",
             "name": "龙舌兰",
             "name_en": "Tequila",
             "name_jp": "テキーラ",
@@ -5677,6 +5979,7 @@
             "subProfessionId": "librator"
         },
         "char_487_bobb": {
+            "handbookStageId": "mem_bobb_1",
             "name": "波卜",
             "name_en": "Bobbing",
             "name_jp": "ボビング",
@@ -5690,6 +5993,7 @@
             "subProfessionId": "ritualist"
         },
         "char_488_buildr": {
+            "handbookStageId": "mem_buildr_1",
             "name": "青枳",
             "name_en": "Poncirus",
             "name_jp": "ポンシラス",
@@ -5703,6 +6007,7 @@
             "subProfessionId": "pioneer"
         },
         "char_489_serum": {
+            "handbookStageId": "mem_serum_1",
             "name": "蚀清",
             "name_en": "Corroserum",
             "name_jp": "コロセラム",
@@ -5716,6 +6021,7 @@
             "subProfessionId": "blastcaster"
         },
         "char_491_humus": {
+            "handbookStageId": "mem_humus_1",
             "name": "休谟斯",
             "name_en": "Humus",
             "name_jp": "ヒューマス",
@@ -5729,6 +6035,7 @@
             "subProfessionId": "reaper"
         },
         "char_492_quercu": {
+            "handbookStageId": "mem_quercu_1",
             "name": "夏栎",
             "name_en": "Quercus",
             "name_jp": "クエルクス",
@@ -5742,6 +6049,7 @@
             "subProfessionId": "blessing"
         },
         "char_493_firwhl": {
+            "handbookStageId": "mem_firwhl_1",
             "name": "火哨",
             "name_en": "Firewhistle",
             "name_jp": "ファイヤーホイッスル",
@@ -5755,6 +6063,7 @@
             "subProfessionId": "fortress"
         },
         "char_494_vendla": {
+            "handbookStageId": "mem_vendla_1",
             "name": "刺玫",
             "name_en": "Vendela",
             "name_jp": "ヴァンデラ",
@@ -5768,6 +6077,7 @@
             "subProfessionId": "incantationmedic"
         },
         "char_496_wildmn": {
+            "handbookStageId": "mem_wildmn_1",
             "name": "野鬃",
             "name_en": "Wild Mane",
             "name_jp": "ワイルドメイン",
@@ -5781,6 +6091,7 @@
             "subProfessionId": "charger"
         },
         "char_497_ctable": {
+            "handbookStageId": "mem_ctable_1",
             "name": "晓歌",
             "name_en": "Cantabile",
             "name_jp": "カンタービレ",
@@ -5794,6 +6105,7 @@
             "subProfessionId": "agent"
         },
         "char_498_inside": {
+            "handbookStageId": "mem_inside_1",
             "name": "隐现",
             "name_en": "Insider",
             "name_jp": "インサイダー",
@@ -5807,6 +6119,7 @@
             "subProfessionId": "fastshot"
         },
         "char_499_kaitou": {
+            "handbookStageId": "mem_kaitou_1",
             "name": "折光",
             "name_en": "Diamante",
             "name_jp": "ディアマンテ",
@@ -5820,6 +6133,7 @@
             "subProfessionId": "primcaster"
         },
         "char_500_noirc": {
+            "handbookStageId": "mem_noirc_1",
             "name": "黑角",
             "name_en": "Noir Corne",
             "name_jp": "ノイルホーン",
@@ -5833,6 +6147,7 @@
             "subProfessionId": "protector"
         },
         "char_501_durin": {
+            "handbookStageId": "mem_durin_1",
             "name": "杜林",
             "name_en": "Durin",
             "name_jp": "ドゥリン",
@@ -5846,6 +6161,7 @@
             "subProfessionId": "corecaster"
         },
         "char_502_nblade": {
+            "handbookStageId": "mem_nblade_1",
             "name": "夜刀",
             "name_en": "Yato",
             "name_jp": "ヤトウ",

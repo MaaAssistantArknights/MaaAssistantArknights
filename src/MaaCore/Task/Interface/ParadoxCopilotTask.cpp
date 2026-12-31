@@ -14,6 +14,7 @@ asst::ParadoxCopilotTask::ParadoxCopilotTask(const AsstCallback& callback, Assis
     m_stop_task_ptr(std::make_shared<ProcessTask>(callback, inst, TaskType))
 {
     m_paradox_task_ptr->set_battle_task_ptr(m_battle_task_ptr);
+    m_paradox_task_ptr->set_retry_times(0);
     m_battle_task_ptr->set_retry_times(0);
     m_stop_task_ptr->set_tasks({ "Copilot@WaitUntilEndOfAction-Bypass" });
     m_start_task_ptr->set_tasks({ "BattleStartAll" }).set_retry_times(3).set_ignore_error(false);
@@ -35,12 +36,12 @@ bool asst::ParadoxCopilotTask::set_params(const json::value& params)
     if (single_opt) {
         m_battle_task_ptr->set_wait_until_end(false);
         if (!Copilot.load(utils::path(*single_opt))) {
-            Log.error("CopilotConfig parse failed");
+            LogError << __FUNCTION__ << "CopilotConfig parse failed";
             return false;
         }
         const auto& stage_name = Copilot.get_stage_name();
         if (!m_battle_task_ptr->set_stage_name(stage_name)) {
-            Log.error("Not support stage");
+            LogError << __FUNCTION__ << "Not support stage";
             return false;
         }
 

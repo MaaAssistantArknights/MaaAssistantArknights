@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <map>
+#include <string_view>
 
 #include "Utils/Logger.hpp"
 #include <meojson/json.hpp>
@@ -76,6 +77,7 @@ bool asst::BattleDataConfig::parse(const json::value& json)
                 }
             }
         }
+        data_ptr->handbook_stage_id = char_data_json.get("handbookStageId", "");
 
         chars_by_role[data_ptr->role].emplace(data_ptr->id, data_ptr);
         m_chars.emplace(data_ptr->id, std::move(data_ptr));
@@ -140,4 +142,45 @@ asst::battle::SubRole asst::BattleDataConfig::get_subrole_type(const std::string
         return iter->second;
     }
     return battle::SubRole::Unknown;
+}
+
+std::shared_ptr<asst::battle::OperProps>
+    asst::BattleDataConfig::find_oper_by_handbook_stage_id(const std::string& stage_id) const
+{
+    if (stage_id.empty()) {
+        return nullptr;
+    }
+
+    const auto it =
+        std::ranges::find_if(m_chars, [&](const auto& pair) { return pair.second->handbook_stage_id == stage_id; });
+    if (it != m_chars.cend()) {
+        return it->second;
+    }
+
+    // 兼容不含 handbookStageId 的旧版 battle_data.json，按 mem_<codename>_<N> 精确匹配 char_<num>_<codename>
+    constexpr std::string_view kMemPrefix = "mem_";
+    constexpr std::string_view kCharPrefix = "char_";
+    if (!stage_id.starts_with(kMemPrefix)) {
+        return nullptr;
+    }
+    const auto last_sep = stage_id.rfind('_');
+    if (last_sep == std::string::npos || last_sep <= kMemPrefix.size()) {
+        return nullptr;
+    }
+
+    const std::string_view codename(stage_id.data() + kMemPrefix.size(), last_sep - kMemPrefix.size());
+    const auto fallback_it = std::ranges::find_if(m_chars, [&](const auto& pair) {
+        if (!pair.first.starts_with(kCharPrefix)) {
+            return false;
+        }
+        const auto pos = pair.first.find('_', kCharPrefix.size());
+        return pos != std::string::npos && std::string_view(pair.first).substr(pos + 1) == codename;
+    });
+    if (fallback_it != m_chars.cend()) {
+        LogWarn << __FUNCTION__ << "handbookStageId missing, fallback to codename match:" << stage_id << "->"
+                << fallback_it->first;
+        return fallback_it->second;
+    }
+
+    return nullptr;
 }
