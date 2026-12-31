@@ -467,6 +467,7 @@
     <system:String x:Key="Asst.Infrast.TrainingCompleted">Training completed</system:String>
     <system:String x:Key="Asst.Infrast.TrainingIdle">Training room is vacant</system:String>
     <system:String x:Key="Asst.Infrast.TrainingLevel">Skill Rank</system:String>
+    <system:String x:Key="Asst.Infrast.TrainingSummary">[{0}] Training time left: {1} (recorded at {2})</system:String>
     <system:String x:Key="Asst.Infrast.TrainingTimeLeft">Remaining Time</system:String>
     <system:String x:Key="Asst.InitializationError">Initialization error!</system:String>
     <system:String x:Key="Asst.Mall.CreditFullOnlyBuyDiscount">Doctor! \nPurchasing only discounted items has caused an overflow in credits! \nBe cautious of wasting credits!\nRemaining credits:&#160;</system:String>
