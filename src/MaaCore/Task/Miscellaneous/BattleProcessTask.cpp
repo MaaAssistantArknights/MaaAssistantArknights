@@ -248,6 +248,11 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
 
     switch (action.type) {
     case ActionType::Deploy:
+        if (get_deploy_mode(OperNameTag { role, name }) != DeployMode::Manual) {
+            LogInfo << "Oper" << name << "is in auto deploy mode, skip Deploy action";
+            ret = true;
+            break;
+        }
         // Deploy 语义上必填 location，未填时按 [0, 0] 部署（与历史版本 json 缺失时的行为一致）
         ret = deploy_oper(role, name, location.value_or(Point {}), action.direction);
         if (ret) {
@@ -368,6 +373,32 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
         break;
     }
 
+    case ActionType::DeployMode: {
+        const auto oper_tag = get_name_from_group(role, name);
+        // 切换模式或目标时清掉上一次失败留下的退避
+        m_auto_deploy_retry_after.erase(oper_tag);
+        if (action.deploy_mode == DeployMode::Manual) {
+            m_deploy_mode[oper_tag] = DeployMode::Manual;
+            LogInfo << "Set oper" << oper_tag.name << "deploy mode to Manual";
+        }
+        else if (!location.has_value()) {
+            LogError << __FUNCTION__ << "| DeployMode action requires location for auto deploy";
+            ret = false;
+            break;
+        }
+        else {
+            m_deploy_mode[oper_tag] = action.deploy_mode;
+            m_deploy_target[oper_tag] = { *location, action.direction };
+            if (action.deploy_mode == DeployMode::Times) {
+                m_deploy_times[oper_tag] = action.deploy_times;
+            }
+            LogInfo << "Set oper" << oper_tag.name << "deploy mode to" << static_cast<int>(action.deploy_mode) << "at"
+                    << *location;
+        }
+        ret = true;
+        break;
+    }
+
     case ActionType::Output:
         // DoNothing
         ret = true;
@@ -428,6 +459,7 @@ void asst::BattleProcessTask::notify_action(const battle::copilot::Action& actio
         { ActionType::SkillDaemon, "SkillDaemon" },
         { ActionType::SwitchSpeed, "SwitchSpeed" },
         { ActionType::SkillUsage, "SkillUsage" },
+        { ActionType::DeployMode, "DeployMode" },
         { ActionType::BulletTime, "BulletTime" },
         { ActionType::Output, "Output" },
         { ActionType::MoveCamera, "MoveCamera" },
@@ -551,6 +583,11 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
     // 部署干员还要额外等待费用够或 CD 转好
     if (action.type == ActionType::Deploy) {
         const auto& action_oper = get_name_from_group(action.role, action.name);
+        // 自动部署由后台策略循环接管，不在此阻塞等待
+        if (get_deploy_mode(action_oper) != DeployMode::Manual) {
+            LogInfo << "Oper" << action_oper.name << "is in auto deploy mode, skip waiting";
+            return true;
+        }
         update_image_if_empty();
         while (!need_exit()) {
             if (!update_deployment(false, image)) {

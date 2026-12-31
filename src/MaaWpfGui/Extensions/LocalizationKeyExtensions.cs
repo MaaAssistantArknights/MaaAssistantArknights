@@ -150,6 +150,7 @@ public static class LocalizationKeyExtensions
             "SkillDaemon" => "Copilot.Action.SkillDaemon",
             "SwitchSpeed" => "Copilot.Action.SwitchSpeed",
             "SkillUsage" => "Copilot.Action.SkillUsage",
+            "DeployMode" => "Copilot.Action.DeployMode",
             "BulletTime" => "Copilot.Action.BulletTime",
             "Output" => "Copilot.Action.Output",
             "MoveCamera" => "Copilot.Action.MoveCamera",

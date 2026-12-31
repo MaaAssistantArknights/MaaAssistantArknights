@@ -41,6 +41,10 @@ protected:
     virtual const std::string oper_name_ocr_task_name() const noexcept { return "BattleOperName"; }
 
     virtual bool do_strategic_action(const cv::Mat& reusable = cv::Mat());
+    // 按部署模式自动部署干员，返回本次是否有干员被自动部署
+    bool auto_deploy_opers(const cv::Mat& reusable = cv::Mat());
+    // 获取干员的部署模式，未设置时为手动部署
+    battle::DeployMode get_deploy_mode(const battle::OperNameTag& tag) const;
 
     bool calc_tiles_info(const std::string& stage_name, double shift_x = 0, double shift_y = 0);
 
@@ -136,6 +140,16 @@ protected:
     std::unordered_map<battle::OperNameTag, int> m_skill_times;
     // 技能就绪状态错误计数, <可unknown职业,名称> -> <次数>
     std::unordered_map<battle::OperNameTag, int> m_skill_error_count;
+    // 部署模式, <可unknown职业,名称> -> <模式>
+    std::unordered_map<battle::OperNameTag, battle::DeployMode> m_deploy_mode;
+    // 自动部署次数, <可unknown职业,名称> -> <次数>
+    std::unordered_map<battle::OperNameTag, int> m_deploy_times;
+    // 自动部署目标, <可unknown职业,名称> -> <目标格子, 朝向>
+    std::unordered_map<battle::OperNameTag, std::pair<Point, battle::DeployDirection>> m_deploy_target;
+    // 上次检查自动部署的时间
+    std::chrono::steady_clock::time_point m_last_auto_deploy_check {};
+    // 自动部署失败后的最早重试时间, <可unknown职业,名称> -> <时间>
+    std::unordered_map<battle::OperNameTag, std::chrono::steady_clock::time_point> m_auto_deploy_retry_after;
     // 上次使用技能的时间, <实际职业,名称> -> <时间>
     std::unordered_map<battle::OperNameTag, std::chrono::steady_clock::time_point> m_last_use_skill_time;
     int m_camera_count = 0;

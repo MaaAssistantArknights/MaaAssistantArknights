@@ -235,6 +235,12 @@ std::optional<std::vector<asst::battle::copilot::Action>> asst::CopilotConfig::p
             { "skillusage", ActionType::SkillUsage },
             { "技能用法", ActionType::SkillUsage },
 
+            { "DeployMode", ActionType::DeployMode },
+            { "DEPLOYMODE", ActionType::DeployMode },
+            { "Deploymode", ActionType::DeployMode },
+            { "deploymode", ActionType::DeployMode },
+            { "部署模式", ActionType::DeployMode },
+
             { "Output", ActionType::Output },
             { "OUTPUT", ActionType::Output },
             { "output", ActionType::Output },
@@ -345,6 +351,30 @@ std::optional<std::vector<asst::battle::copilot::Action>> asst::CopilotConfig::p
                 return std::nullopt;
             }
         }
+        else if (action.type == ActionType::DeployMode) {
+            if (!action_info.contains("name") || !action_info.at("name").is_string() ||
+                action_info.at("name").as_string().empty()) {
+                LogError << __FUNCTION__ << "| DeployMode action requires a non-empty 'name'";
+                return std::nullopt;
+            }
+            const int mode = action_info.get("deploy_mode", 0);
+            if (mode < static_cast<int>(battle::DeployMode::Manual) ||
+                mode > static_cast<int>(battle::DeployMode::Times)) {
+                LogError << __FUNCTION__ << "| DeployMode action 'deploy_mode' must be 0, 1 or 2, got:" << mode;
+                return std::nullopt;
+            }
+            if (mode != static_cast<int>(battle::DeployMode::Manual)) {
+                if (!action_info.contains("location")) {
+                    LogError << __FUNCTION__
+                             << "| DeployMode action with auto deploy requires 'location' as the target tile";
+                    return std::nullopt;
+                }
+                if (mode == static_cast<int>(battle::DeployMode::Times) && action_info.get("deploy_times", 1) < 1) {
+                    LogError << __FUNCTION__ << "| DeployMode action 'deploy_times' must be >= 1";
+                    return std::nullopt;
+                }
+            }
+        }
         else if (
             (action.type == ActionType::Retreat || action.type == ActionType::UseSkill ||
              action.type == ActionType::SkillUsage) &&
@@ -378,6 +408,8 @@ std::optional<std::vector<asst::battle::copilot::Action>> asst::CopilotConfig::p
 
         action.modify_usage = static_cast<battle::SkillUsage>(action_info.get("skill_usage", 0));
         action.modify_times = action_info.get("skill_times", 1);
+        action.deploy_mode = static_cast<battle::DeployMode>(action_info.get("deploy_mode", 0));
+        action.deploy_times = action_info.get("deploy_times", 1);
         action.pre_delay = action_info.get("pre_delay", 0);
         auto post_delay_opt = action_info.find<int>("post_delay");
         // 历史遗留字段，兼容一下

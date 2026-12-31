@@ -63,8 +63,8 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
         // 전투 중 조작. 순서가 있으며, 이전 동작이 완료되어야 다음 동작 실행. 필수
         {
             "type": "部署", // 조작 유형, 선택 사항, 기본값 "Deploy"
-            // "Deploy" | "Skill" | "Retreat" | "SpeedUp" | "BulletTime" | "SkillUsage" | "Output" | "SkillDaemon" | "MoveCamera" | "ResetStopwatch" | "Click" | "Swipe" | "SetUnitLocation"
-            // "部署"   |  "技能"  |  "撤退"   | "二倍速"   |  "子弹时间"  |  "技能用法"   | "打印"  |  "摆完挂机" | "移动镜头" | "重置全局计时器" | "点击" | "滑动" | "设置单位坐标"
+            // "Deploy" | "Skill" | "Retreat" | "SpeedUp" | "BulletTime" | "SkillUsage" | "DeployMode" | "Output" | "SkillDaemon" | "MoveCamera" | "ResetStopwatch" | "Click" | "Swipe" | "SetUnitLocation"
+            // "部署"   |  "技能"  |  "撤退"   | "二倍速"   |  "子弹时间"  |  "技能用法"   |  "部署模式"  |  "打印"  |  "摆完挂机" | "移动镜头" | "重置全局计时器" | "点击" | "滑动" | "设置单位坐标"
             // 중/영문 모두 가능, 효과 동일
             // "Deploy"인 경우, 코스트가 부족하면 코스트가 모일 때까지 계속 대기 (timeout 제외)
             // "Skill"인 경우, 스킬 쿨타임이 안 찼으면 쿨타임 찰 때까지 계속 대기 (timeout 제외)
@@ -85,6 +85,11 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
             //      오퍼레이터가 이동한 후 위치를 수정하여, 이후 "name"으로 지정하는 "Skill" / "Retreat" / "SkillUsage" 동작이 새 칸에 적용되도록 함
             //      필드 위 장치·시설 등 오퍼레이터가 아닌 유닛을 등록하는 용도로도 사용 가능. "SkillUsage" 및 "SkillDaemon"과 조합하여 장치 스킬 자동 사용 가능
             //      해당 "name"이 이미 필드에 있으면 위치를 갱신하고, 없으면 새 유닛으로 등록함 ("role"은 선택 사항, 기본값은 직업 구분 없음)
+            // "DeployMode" 오퍼레이터의 배치 모드 전환. "name" 필수, 수동이 아닌 모드에서는 목표 위치 "location" 필수, 방향 "direction" 선택 사항 (기본값 "Right")
+            //      0 - 수동 배치 (기본값), "actions"의 "Deploy" 동작에 의존
+            //      1 - 조건(코스트 충분, 쿨타임 아님, 목표 칸 비어 있음)을 충족하면 자동 배치. 퇴각하거나 쿨타임 후에도 자동 재배치하며 수동으로 전환할 때까지 유지
+            //      2 - X회 자동 배치 ("deploy_times" 필드로 설정), 횟수를 다 쓰면 자동 배치 중지
+            //      자동 배치는 백그라운드 전략 루프에서 실행되어 후속 action을 막지 않음. 활성화 중에는 해당 오퍼레이터의 "Deploy" 동작을 건너뜀
             // 현재 아래 5개 조건은 AND 관계임 (&&)
             "kills": 0, // 킬 수 조건, 도달 못하면 계속 대기. 선택 사항, 기본값 0 (즉시 실행)
             "costs": 50, // 코스트 조건, 도달 못하면 계속 대기. 선택 사항, 기본값 0 (즉시 실행)
@@ -102,7 +107,7 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
             // TODO: 기타 조건
             // TODO: "condition_type": 0,    // 실행 조건 간 관계, 선택 사항, 기본값 0
             //                        // 0 - AND; 1 - OR
-            "name": "棘刺", // 오퍼레이터명 또는 그룹명. type이 "Deploy"일 때 필수, "Skill" | "Retreat"일 때 선택, "SetUnitLocation"일 때 필수
+            "name": "棘刺", // 오퍼레이터명 또는 그룹명. type이 "Deploy"일 때 필수, "Skill" | "Retreat"일 때 선택, "SetUnitLocation" | "DeployMode"일 때 필수
             "role": "guard", // 오퍼레이터 직업. 선택 사항, 동명 오퍼레이터 구분에 사용. 영문 직업명 입력, 대소문자 구분 없음
             "location": [
                 5,
@@ -114,6 +119,7 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
             // "Retreat": 동명의 소환물이 여러 개일 때 추천 (name 없이 location으로 퇴각). 일반 오퍼레이터는 name 권장
             // type "Skill" | "Retreat" | "SkillUsage" 시 name과 location을 모두 지정하면 location이 우선됨
             // type이 "SetUnitLocation"인 경우 필수. 해당 "name" 유닛의 위치를 이 칸으로 설정. 좌표는 [0, 0]을 포함한 모든 유효한 칸 가능
+            // type이 "DeployMode"인 경우 수동이 아닌 모드(1/2)에서 필수. 자동 배치 목표 칸
             // 좌표 정보는 https://map.ark-nights.com/areas 에서 확인 가능. 설정에서 "좌표 표시"를 "MAA"로 선택하면 MAA 좌표 확인 가능
             // type이 "Click"인 경우 "rect"와 "location" 중 하나는 반드시 지정. 해당 칸을 직접 클릭. 좌표는 [0, 0]을 포함한 모든 유효한 칸 가능
             "rect": [
@@ -123,7 +129,7 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
                 50
             ], // type이 "Click"인 경우 "rect"와 "location" 중 하나는 반드시 지정. 둘 다 지정하면 "rect" 우선. 720p 기준 픽셀 사각형 [x, y, w, h]
             // 클릭 지점은 영역 내에서 무작위로 선택되며, 현재 해상도에 맞게 자동 조정됨
-            "direction": "左", // 배치 방향. type "Deploy" 시 필수
+            "direction": "左", // 배치 방향. type "Deploy" 시 필수; "DeployMode"에서는 자동 배치 방향으로 사용, 선택 사항, 기본값 "Right"
             // "Left" | "Right" | "Up" | "Down" | "None"
             // "左"   |  "右"   | "上"  | "下"   |  "无"
             // 중/영문 모두 가능, 효과 동일
@@ -132,6 +138,12 @@ JSON 파일은 주석을 지원하지 않으므로, 텍스트 내의 주석은 �
             // 예: 머틀 배치 직후에는 몹을 잡아야 해서 스킬을 안 쓰다가, 중반부터 자동으로 스킬을 써야 할 때
             // 해당 시점에 1로 설정하면 됨
             "skill_times": 5, // 스킬 사용 횟수. 선택 사항, 기본값 1
+            "deploy_mode": 1, // 배치 모드 수정. type "DeployMode" 시 필수
+            // 0 - 수동 배치 (기본값), "actions"의 "Deploy" 동작에 의존
+            // 1 - 조건을 충족하면 자동 배치, 횟수 제한 없음
+            // 2 - X회 자동 배치, "deploy_times" 필드로 설정
+            // 예: 초반에는 코스트 조절을 위해 머틀을 수동 배치하고, 중반에 자동 배치로 전환하면 퇴각 후 재배치도 MAA가 자동으로 수행
+            "deploy_times": 3, // 자동 배치 횟수. 선택 사항, 기본값 1; "deploy_mode"가 2일 때 적용
             "pre_delay": 0, // 전행 딜레이. 선택 사항, 기본값 0, 단위 ms
             // 현재 action의 모든 조건이 충족된 후 타이머 시작, 종료 후 type 동작 실행
             "post_delay": 0, // 후행 딜레이. 선택 사항, 기본값 0, 단위 ms

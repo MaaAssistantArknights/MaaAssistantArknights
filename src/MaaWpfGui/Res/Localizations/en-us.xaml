@@ -987,6 +987,7 @@ Fill this in only if multiple windows share the same title or auto-matching fail
     <system:String x:Key="Copilot.Action.CheckIfStartOver">Check If Restart</system:String>
     <system:String x:Key="Copilot.Action.Click">Click</system:String>
     <system:String x:Key="Copilot.Action.Deploy">Deploy</system:String>
+    <system:String x:Key="Copilot.Action.DeployMode">Switch Deploy Mode</system:String>
     <system:String x:Key="Copilot.Action.DrawCard">Deploy Operator</system:String>
     <system:String x:Key="Copilot.Action.MoveCamera">Move Camera</system:String>
     <system:String x:Key="Copilot.Action.Output">Print Description</system:String>
