@@ -52,13 +52,20 @@ bool asst::BattleProcessTask::_run()
     for (size_t i = 0; i < action_size && !need_exit() && m_in_battle; ++i) {
         const auto& action = get_combat_data().actions.at(i);
         do_action(action, i);
+        if (m_leak_detected) {
+            break;
+        }
     }
 
-    if (need_to_wait_until_end()) {
+    if (need_to_wait_until_end() && !m_leak_detected) {
         wait_until_end(true, need_strategy_during_wait());
     }
 
-    return true;
+    if (m_leak_detected) {
+        m_leak_abandoned = abandon_after_leak();
+    }
+
+    return !m_leak_detected;
 }
 
 void asst::BattleProcessTask::clear()
@@ -67,6 +74,111 @@ void asst::BattleProcessTask::clear()
 
     m_oper_in_group.clear();
     m_in_bullet_time = false;
+    m_in_speedup = false;
+    m_leak_detected = false;
+    m_leak_abandoned = false;
+    m_hp = {};
+}
+
+bool asst::BattleProcessTask::check_in_battle(const cv::Mat& reusable, bool weak)
+{
+    return !m_leak_detected && BattleHelper::check_in_battle(reusable, weak);
+}
+
+bool asst::BattleProcessTask::do_strategic_action(const cv::Mat& reusable)
+{
+    // 等待作业时机期间会反复执行策略动作，逐帧识别漏怪
+    const cv::Mat image = reusable.empty() ? ctrler()->get_image() : reusable;
+    if (detect_leak(image)) {
+        return false;
+    }
+    return BattleHelper::do_strategic_action(image);
+}
+
+bool asst::BattleProcessTask::keep_waiting(const cv::Mat& image)
+{
+    return !detect_leak(image);
+}
+
+bool asst::BattleProcessTask::detect_leak(const cv::Mat& image)
+{
+    if (!m_abort_on_leak || m_leak_detected) {
+        return m_leak_detected;
+    }
+
+    BattlefieldMatcher analyzer(image);
+    if (analyzer.leak_flag_analyze()) {
+        LogWarn << __FUNCTION__ << "leak flag detected";
+        m_leak_detected = true;
+        return true;
+    }
+
+    // 图标变红只持续约半秒，截图间隔较长时会错过；生命点数减少后不会复原，用来兜底。
+    // 误判会白白放弃一场战斗，因此同一数值连续出现多次才采信，期间读不出的画面忽略不计。
+    // 初始数值在开局数秒内即可采信，早于敌人到达终点
+    constexpr auto MinInterval = std::chrono::milliseconds(200);
+    constexpr int ConfirmTimes = 3;
+
+    const auto now = std::chrono::steady_clock::now();
+    if (now - m_hp.last_time < MinInterval) {
+        return false;
+    }
+    m_hp.last_time = now;
+
+    analyzer.set_object_of_interest({ .flag = false, .hp = true });
+    const auto result_opt = analyzer.analyze();
+    if (!result_opt) {
+        return false;
+    }
+
+    const int hp = result_opt->hp.value;
+    m_hp.pending_times = hp == m_hp.pending ? m_hp.pending_times + 1 : 1;
+    m_hp.pending = hp;
+    if (m_hp.pending_times < ConfirmTimes) {
+        return false;
+    }
+
+    if (hp < m_hp.confirmed) {
+        LogWarn << __FUNCTION__ << "life points dropped from" << m_hp.confirmed << "to" << hp;
+        m_leak_detected = true;
+    }
+    m_hp.confirmed = hp;
+    return m_leak_detected;
+}
+
+bool asst::BattleProcessTask::abandon_after_leak()
+{
+    LogTraceFunction;
+
+    constexpr int MaxAttempts = 3;
+    constexpr int MaxClicksPerStep = 3;
+
+    for (int attempt = 0; !need_exit(); ++attempt) {
+        const cv::Mat image = ctrler()->get_image();
+        Matcher confirm_analyzer(image);
+        confirm_analyzer.set_task_info("NormalBattleAbandon");
+        const bool confirming = confirm_analyzer.analyze().has_value();
+
+        m_in_battle = confirming || BattleHelper::check_in_battle(image);
+        if (!m_in_battle) {
+            LogWarn << __FUNCTION__ << "the battle ended before it could be abandoned";
+            return false;
+        }
+        if (attempt == MaxAttempts) {
+            LogError << __FUNCTION__ << "failed to abandon the battle after" << MaxAttempts << "attempts";
+            return false;
+        }
+
+        if (!confirming) {
+            cancel_oper_selection(); // 选中干员时可能识别不到退出按钮
+        }
+        if (abandon(MaxClicksPerStep)) {
+            return true;
+        }
+        sleep(500);
+    }
+
+    return false;
 }
 
 bool asst::BattleProcessTask::set_stage_name(const std::string& stage_name)
@@ -217,6 +329,11 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
 {
     LogTraceFunction;
 
+    // 连续执行无需等待的动作时不会经过等待循环，用上一个动作结束时的画面补一次识别
+    if (m_abort_on_leak && detect_leak(ctrler()->get_image_cache())) {
+        return false;
+    }
+
     notify_action(action);
 
     thread_local auto prev_frame_time = std::chrono::steady_clock::time_point {};
@@ -229,7 +346,8 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
         std::this_thread::sleep_for(min_frame_interval - (now - prev_frame_time));
     }
 
-    if (!wait_condition(action)) {
+    // 满足条件的那一帧不会经过等待循环中的识别，执行动作前补一次
+    if (!wait_condition(action) || (m_abort_on_leak && detect_leak(ctrler()->get_image_cache()))) {
         return false;
     }
 
@@ -237,6 +355,9 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
 
     if (action.pre_delay > 0) {
         sleep_and_do_strategy(action.pre_delay);
+        if (m_leak_detected) {
+            return false;
+        }
         if (action.type == ActionType::Deploy) {
             update_deployment(); // 等待之后画面可能会变化, 更新下干员信息, 但若为非部署动作, 则无需更新
         }
@@ -375,6 +496,9 @@ bool asst::BattleProcessTask::do_action(const battle::copilot::Action& action, s
 
     case ActionType::MoveCamera:
         ret = move_camera(action.distance, action.keep_kills);
+        if (!action.keep_kills) {
+            m_hp = {}; // 转场后生命点数重新计算
+        }
         break;
 
     case ActionType::ResetStopwatch:
@@ -458,10 +582,14 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
             check_in_battle(image);
         }
     };
-    auto do_strategy_and_update_image = [&]() {
+    auto do_strategy_and_update_image = [&]() -> bool {
         do_strategic_action(image);
+        if (m_leak_detected) {
+            return false;
+        }
         image_prev = std::move(image);
         image = ctrler()->get_image();
+        return true;
     };
 
     if (action.cost_changes != 0) {
@@ -480,7 +608,9 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
             if (!check_in_battle(image)) {
                 return false;
             }
-            do_strategy_and_update_image();
+            if (!do_strategy_and_update_image()) {
+                return false;
+            }
         }
     }
 
@@ -494,7 +624,9 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
             if (!check_in_battle(image)) {
                 return false;
             }
-            do_strategy_and_update_image();
+            if (!do_strategy_and_update_image()) {
+                return false;
+            }
         }
     }
 
@@ -509,7 +641,9 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
             if (!check_in_battle(image)) {
                 return false;
             }
-            do_strategy_and_update_image();
+            if (!do_strategy_and_update_image()) {
+                return false;
+            }
         }
     }
 
@@ -525,7 +659,9 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
             if (cooling_count == static_cast<size_t>(action.cooling)) {
                 break;
             }
-            do_strategy_and_update_image();
+            if (!do_strategy_and_update_image()) {
+                return false;
+            }
         }
     }
 
@@ -540,7 +676,9 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
                 if (!check_in_battle(image)) {
                     return false;
                 }
-                do_strategy_and_update_image();
+                if (!do_strategy_and_update_image()) {
+                    return false;
+                }
             }
         }
         else {
@@ -565,7 +703,9 @@ bool asst::BattleProcessTask::wait_condition(const Action& action)
                 iter != m_cur_deployment_opers.end() && iter->available) {
                 break;
             }
-            do_strategy_and_update_image();
+            if (!do_strategy_and_update_image()) {
+                return false;
+            }
         }
     }
 

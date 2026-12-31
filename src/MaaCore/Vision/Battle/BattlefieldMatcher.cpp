@@ -11,6 +11,7 @@
 #include "Vision/BestMatcher.h"
 #include "Vision/Matcher.h"
 #include "Vision/MultiMatcher.h"
+#include "Vision/OCRer.h"
 #include "Vision/RegionOCRer.h"
 #include "Vision/TemplDetOCRer.h"
 
@@ -57,6 +58,13 @@ BattlefieldMatcher::ResultOpt BattlefieldMatcher::analyze() const
     if (m_object_of_interest.costs) {
         result.costs = costs_analyze();
         if (result.costs.status == MatchStatus::Invalid) {
+            return std::nullopt;
+        }
+    }
+
+    if (m_object_of_interest.hp) {
+        result.hp = hp_analyze();
+        if (result.hp.status == MatchStatus::Invalid) {
             return std::nullopt;
         }
     }
@@ -260,6 +268,12 @@ bool BattlefieldMatcher::hp_flag_analyze() const
     }
 
     // 漏怪的时候，那个图标会变成红色的，所以多识别一次
+    return leak_flag_analyze();
+}
+
+bool BattlefieldMatcher::leak_flag_analyze() const
+{
+    Matcher flag_analyzer(m_image);
     flag_analyzer.set_task_info("BattleHpFlag2");
     return flag_analyzer.analyze().has_value();
 }
@@ -438,6 +452,34 @@ bool asst::BattlefieldMatcher::hit_costs_cache() const
     // _5->_6 的分数最高, 0.85上下
     const double threshold = static_cast<double>(task->special_params[0]) / 100;
     return mark > threshold;
+}
+
+BattlefieldMatcher::MatchResult<int> BattlefieldMatcher::hp_analyze() const
+{
+    Matcher flag_analyzer(m_image);
+    flag_analyzer.set_task_info("BattleHpFlag");
+    const auto flag_opt = flag_analyzer.analyze();
+    if (!flag_opt) {
+        return {};
+    }
+
+    const auto& ocr_task = Task.get<OcrTaskInfo>("BattleHp");
+    OCRer hp_analyzer(m_image);
+    hp_analyzer.set_task_info(ocr_task);
+    hp_analyzer.set_roi(flag_opt->rect.move(ocr_task->roi));
+    const auto hp_opt = hp_analyzer.analyze();
+    if (!hp_opt) {
+        return {};
+    }
+
+    // 顶栏半透明，背景纹理可能被认成多余的数字，这类结果的置信度明显偏低
+    const auto& hp_result = hp_opt->front();
+    const double threshold = static_cast<double>(ocr_task->special_params[0]) / 100;
+    int hp = 0;
+    if (hp_result.score < threshold || !utils::chars_to_number<int, true>(hp_result.text, hp) || hp <= 0) {
+        return {};
+    }
+    return { .value = hp, .status = MatchStatus::Success };
 }
 
 bool BattlefieldMatcher::pause_button_analyze() const

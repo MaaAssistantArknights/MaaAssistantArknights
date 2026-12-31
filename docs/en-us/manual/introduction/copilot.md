@@ -34,6 +34,10 @@ Supports automatic combat for any `Squad Formation Stage` and `Stationary Securi
   - After importing an operation, the stage name will appear below the job list. Confirm it's correct before adding the stage. You can drag stages to reorder them and check/uncheck to control execution.
   - When using this feature, start automatic combat from the **map screen where the stages are located**. The automatic combat queue will stop if sanity is insufficient, combat fails, or you don't achieve three stars.
   - Ensure all stages in the list are in the same area (navigable by swiping the map screen left or right).
+- For Main Theme, Intermezzi, and Side Story stages, `Auto Restart` is available once `Auto Squad` is checked, both for a single job and in `Multi-Job mode`.
+  - When an enemy leaks, the battle is abandoned before settlement and the current job restarts; it also restarts after a battle failure. Automatic combat stops when the maximum number of restarts is reached or the stage is settled with two stars.
+  - A restarted single job keeps the difficulty it was first started with, and a job started as a practice run restarts as a practice run. When started from the squad screen of a practice run on a stage that has a challenge mode, it first returns to the stage details screen to check the difficulty.
+  - Some jobs rely on deliberate leaking, so do not enable this option for them. Annihilation stages have no star rating and are never restarted automatically.
 - **Please remember to like high-quality operations to boost their ratings and encourage their creators.**  
   ![image](/images/zh-cn/copilot-click-like.png)
 

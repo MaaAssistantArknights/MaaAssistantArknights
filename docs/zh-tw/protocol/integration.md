@@ -1273,6 +1273,18 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 @optional  
 是否允許在理智不足時自動使用理智藥。  
 :::  
+::: field auto_restart  
+@type boolean  
+@default false  
+@optional  
+偵測到漏怪或戰鬥失敗時，是否自動重開目前作業；漏怪時會在結算前主動退出戰鬥。單一作業模式與多作業模式均有效，對剿滅作戰不生效。重開時會重新進入編隊，手動選擇的助戰幹員不會保留；單一作業從演習的編隊介面開始、且關卡有突襲難度時，首次開戰前也會重新進入一次以確認難度。  
+:::  
+::: field auto_restart_times  
+@type number  
+@default 3  
+@optional  
+每次作業執行允許自動重開的最大次數，範圍為 1 至 999；使用 `loop_times` 時每次循環分別計數。僅在 `auto_restart` 為 `true` 時有效。  
+:::  
 ::: field formation  
 @type boolean  
 @default false  

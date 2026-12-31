@@ -1272,6 +1272,18 @@ Sarkaz テーマ、Investment モード、 ｢破棘成金分隊｣ または �
 @optional  
 理性が不足した場合に理性剤を使用するかどうか。  
 :::  
+::: field auto_restart  
+@type boolean  
+@default false  
+@optional  
+敵の通過または戦闘失敗を検出した場合に、現在の作業を自動でやり直すかどうか。敵を通した場合はリザルト前に戦闘を中止します。単一作業モードとマルチジョブモードの両方で有効ですが、殲滅作戦には適用されません。やり直すときは編成画面に入り直すため、手動で選択したサポートオペレーターは保持されません。強襲のあるステージの単一作業を演習の編成画面から開始した場合は、難易度を確認するため最初の戦闘の前にも一度入り直します。  
+:::  
+::: field auto_restart_times  
+@type number  
+@default 3  
+@optional  
+作業の実行ごとに許可する自動リトライの最大回数（1～999）。`loop_times` を使用する場合はループごとに数えます。`auto_restart` が `true` の場合のみ有効。  
+:::  
 ::: field formation  
 @type boolean  
 @default false  

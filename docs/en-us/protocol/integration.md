@@ -1272,6 +1272,18 @@ Number of loops. Effective only in single job mode (i.e., when filename is speci
 @optional  
 Whether to use sanity potions when sanity is insufficient.  
 :::  
+::: field auto_restart  
+@type boolean  
+@default false  
+@optional  
+Whether to restart the current job after an enemy leak or battle failure; a leaked battle is abandoned before settlement. Works in both single-job and multi-job modes, but has no effect on Annihilation stages. Restarting re-enters the squad screen, so a manually selected support operator is not kept; a single job started from the squad screen of a practice run on a stage that has a challenge mode also re-enters it once before the first battle to check the difficulty.  
+:::  
+::: field auto_restart_times  
+@type number  
+@default 3  
+@optional  
+Maximum number of automatic restarts allowed for each job run, from 1 to 999; with `loop_times`, each loop is counted separately. Effective only when `auto_restart` is `true`.  
+:::  
 ::: field formation  
 @type boolean  
 @default false  

@@ -896,6 +896,31 @@ public partial class CopilotViewModel : Screen
         }
     } = ConfigFactory.CurrentConfig.Copilot.LoopTimes;
 
+    public bool AutoRestart
+    {
+        get; set {
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Copilot.AutoRestart = value;
+        }
+    } = ConfigFactory.CurrentConfig.Copilot.AutoRestart;
+
+    /// <summary>
+    /// Gets a value indicating whether 自动重开对本次运行生效，条件与界面上该选项的显示条件一致。
+    /// </summary>
+    private bool EffectiveAutoRestart => AutoRestart && Form && CopilotTabIndex == 0;
+
+    private const int MinAutoRestartTimes = 1;
+    private const int MaxAutoRestartTimes = 999;
+
+    public int AutoRestartTimes
+    {
+        get; set {
+            value = Math.Clamp(value, MinAutoRestartTimes, MaxAutoRestartTimes);
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Copilot.AutoRestartTimes = value;
+        }
+    } = Math.Clamp(ConfigFactory.CurrentConfig.Copilot.AutoRestartTimes, MinAutoRestartTimes, MaxAutoRestartTimes);
+
     private const string CopilotUiUrl = MaaUrls.PrtsPlus;
 
     private string _copilotUrl = CopilotUiUrl;
@@ -2045,6 +2070,12 @@ public partial class CopilotViewModel : Screen
     /// </summary>
     public void CopilotTaskSuccess()
     {
+        if (!UseCopilotList)
+        {
+            // 单作业自动重开同样会识别三星结算，与列表项无关
+            return;
+        }
+
         Execute.OnUIThread(() => {
             foreach (var model in CopilotItemViewModels)
             {
@@ -2301,6 +2332,8 @@ public partial class CopilotViewModel : Screen
                 UseSanityPotion = UseSanityPotion,
                 FormationIndex = UseFormation ? FormationIndex : 0,
                 OperBoxDataPath = EffectiveOperBoxAssist ? OperBoxAssistHelper.OperBoxDataJsonPath : string.Empty,
+                AutoRestart = EffectiveAutoRestart,
+                AutoRestartTimes = AutoRestartTimes,
             };
 
             // 能用列表的是主线/ss/故事集/悖论，都是 Copilot 类型
@@ -2358,6 +2391,8 @@ public partial class CopilotViewModel : Screen
                 UseSanityPotion = false,
                 FormationIndex = UseFormation ? FormationIndex : 0,
                 OperBoxDataPath = EffectiveOperBoxAssist ? OperBoxAssistHelper.OperBoxDataJsonPath : string.Empty,
+                AutoRestart = EffectiveAutoRestart,
+                AutoRestartTimes = AutoRestartTimes,
             };
 
             // 单作业需要区分 Copilot / SSSCopilot

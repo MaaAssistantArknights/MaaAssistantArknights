@@ -1272,6 +1272,18 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @optional  
 是否允许在剩余理智不足时使用理智药。  
 :::  
+::: field auto_restart  
+@type boolean  
+@default false  
+@optional  
+检测到漏怪或战斗失败时，是否自动重开当前作业；漏怪时会在结算前主动退出战斗。单一作业模式与多作业模式均有效，对剿灭作战不生效。重开时会重新进入编队，手动选择的助战干员不会保留；单一作业从演习的编队界面开始、且关卡有突袭难度时，首次开战前也会重新进入一次以确认难度。  
+:::  
+::: field auto_restart_times  
+@type number  
+@default 3  
+@optional  
+每次作业执行允许自动重开的最大次数，取值范围为 1 至 999；使用 `loop_times` 时每次循环分别计数。仅在 `auto_restart` 为 `true` 时有效。  
+:::  
 ::: field formation  
 @type boolean  
 @default false  

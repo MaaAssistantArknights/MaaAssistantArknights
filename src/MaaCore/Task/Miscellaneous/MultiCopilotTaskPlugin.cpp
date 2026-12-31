@@ -1,6 +1,7 @@
 #include "MultiCopilotTaskPlugin.h"
 
 #include <ranges>
+#include <utility>
 
 #include "Config/GeneralConfig.h"
 #include "Config/Miscellaneous/CopilotConfig.h"
@@ -18,7 +19,7 @@
 bool asst::MultiCopilotTaskPlugin::_run()
 {
     LogTraceFunction;
-    if (m_copilot_configs.size() < (size_t)m_index_current) {
+    if (m_copilot_configs.size() <= static_cast<size_t>(m_index_current)) {
         LogError << __FUNCTION__ << "configs size:" << m_copilot_configs.size() << ", current index:" << m_index_current
                  << ", out of range";
         return false;
@@ -46,15 +47,37 @@ bool asst::MultiCopilotTaskPlugin::_run()
         return false;
     }
 
-    json::value info = basic_info_with_what("CopilotListLoadTaskFileSuccess");
-    info["details"]["stage_name"] = Copilot.get_stage_name();
-    info["details"]["file_name"] = std::move(file_name);
-    info["details"]["id"] = config.id;
-    callback(AsstMsg::SubTaskExtraInfo, info);
+    // 外部以该消息作为新作业开始的标志，重开同一作业时不重复发送
+    const bool is_retrying = std::exchange(m_is_retrying, false);
+    if (!is_retrying) {
+        json::value info = basic_info_with_what("CopilotListLoadTaskFileSuccess");
+        info["details"]["stage_name"] = Copilot.get_stage_name();
+        info["details"]["file_name"] = std::move(file_name);
+        info["details"]["id"] = config.id;
+        callback(AsstMsg::SubTaskExtraInfo, info);
+    }
 
-    bool ret = true;
-    for (int i = 0; i < m_max_retry; ++i) {
-        ret = navigate_to_stage(config.nav_name);
+    return open_stage(config.nav_name, config.is_raid, is_retrying, m_max_retry);
+}
+
+bool asst::MultiCopilotTaskPlugin::open_stage(
+    const std::string& nav_name,
+    bool is_raid,
+    bool is_returning,
+    int max_retry)
+{
+    LogTraceFunction;
+
+    m_is_raid = is_raid;
+
+    bool ret = false;
+    if (is_returning) {
+        // 战斗结束后可能停留在介绍页，也可能收起介绍回到地图；模板导航无法识别突袭难度的介绍页
+        const auto image = ctrler()->get_image();
+        ret = is_stage_detail_opened(image) && confirm_stage_name(image, nav_name);
+    }
+    for (int i = 0; !ret && i < max_retry; ++i) {
+        ret = navigate_to_stage(nav_name);
         sleep(Config.get_options().task_delay);
         if (ret) {
             break;
@@ -65,7 +88,7 @@ bool asst::MultiCopilotTaskPlugin::_run()
     }
 
     ProcessTask(*this, { "NotUsePrts" }).set_ignore_error(true).set_retry_times(0).run();
-    if (config.is_raid) {
+    if (is_raid) {
         // 选择突袭模式
         ret = ret && ProcessTask(*this, { "RaidConfirm", "ChangeToRaidDifficulty" }).set_retry_times(20).run();
     }
@@ -207,31 +230,33 @@ asst::OCRer::ResultsVec asst::MultiCopilotTaskPlugin::find_stage(
 bool asst::MultiCopilotTaskPlugin::is_stage_detail_opened(const cv::Mat& image)
 {
     PipelineAnalyzer match(image);
-    match.set_tasks({ "StartButton1" });
+    // 突袭作业重开时停留在突袭难度的关卡介绍，其开始按钮的文字与普通难度不同
+    match.set_tasks({ m_is_raid ? "BattleStartPreFlag" : "StartButton1" });
     return match.analyze().has_value();
 }
 
 bool asst::MultiCopilotTaskPlugin::confirm_stage_name(const cv::Mat& image, const std::string& stage_name)
 {
-    const auto ocr_check = [&](const OCRer::ResultsVecOpt& ret_opt) {
+    const auto ocr_check = [&](const cv::Mat& img, const std::string& task_name) {
+        OCRer ocr(img);
+        ocr.set_task_info(task_name);
+        const auto& ret_opt = ocr.analyze();
         return ret_opt.has_value() &&
                std::ranges::any_of(ret_opt.value(), [&](const OcrPack::Result& r) { return r.text == stage_name; });
     };
-    OCRer ocr(image);
-    ocr.set_task_info("ClickedCorrectStage");
-    if (ocr_check(ocr.analyze())) {
+    const auto check = [&](const cv::Mat& img) {
+        return ocr_check(img, "ClickedCorrectStage") || ocr_check(img, "Copilot@ClickedCorrectStageCode");
+    };
+    if (check(image)) {
         return true;
     }
 
     for (int i = 0; i < 3; ++i) {
         sleep(Config.get_options().task_delay);
-        OCRer re_OCR(ctrler()->get_image());
-        re_OCR.set_task_info("ClickedCorrectStage");
-        if (ocr_check(re_OCR.analyze())) {
+        if (check(ctrler()->get_image())) {
             return true;
         }
     }
     LogError << __FUNCTION__ << "confirm stage name failed after retrying 3 times, stage name:" << stage_name;
     return false;
 }
-
