@@ -373,6 +373,8 @@ bool asst::MacSCKHelper::Impl::init(std::string_view bundle_id, std::string_view
             return;
         }
 
+        // 命令行宿主可能尚未初始化 CoreGraphics，直接创建单窗口过滤器会触发 CGS_REQUIRE_INIT 断言
+        (void)CGMainDisplayID();
         const auto filter = [[SCContentFilter alloc] initWithDesktopIndependentWindow:targetWindow];
 
         auto config = [[SCStreamConfiguration alloc] init];
