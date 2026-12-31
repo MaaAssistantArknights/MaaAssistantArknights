@@ -1040,7 +1040,7 @@ PC 버전과 동일한 AnchoredTouch 합성 터치 주입(Win10 1809+, 커서 �
     <system:String x:Key="Copilot.IllegalOperName">오퍼레이터 이름이 올바르지 않습니다: {0}</system:String>
     <system:String x:Key="Copilot.ImportFiles.Tip">일괄 가져오기</system:String>
     <system:String x:Key="Copilot.InitialEquipmentHorizontal">전술 장비 (가로):</system:String>
-    <system:String x:Key="Copilot.InitialStrategy">초기 전략:</system:String>
+    <system:String x:Key="Copilot.InitialStrategy">호출 전략:</system:String>
     <system:String x:Key="Copilot.InvalidStageNameForNavigation">스테이지 이름이 잘못되어 탐색할 수 없습니다</system:String>
     <system:String x:Key="Copilot.JsonError">Copilot 파일 분석 중 오류가 발생했습니다!</system:String>
     <system:String x:Key="Copilot.List">작업 목록</system:String>
