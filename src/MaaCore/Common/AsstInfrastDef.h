@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -185,6 +186,17 @@ struct OperatorSelection
     }
 };
 
+enum class RoomProduct
+{
+    Unknown,
+    BattleRecord,
+    PureGold,
+    Dualchip,
+    OriginiumShard,
+    LMD,
+    Orundum,
+};
+
 struct Facility
 {
     std::string id;
@@ -202,6 +214,8 @@ struct TaskData : OperatorSelection
 {
     std::unordered_map<std::string, std::vector<FacilityInfo>> facilities;
     std::unordered_set<int> gold_station_indices;
+    // 预设队列弹窗顶栏识别到的房间当前产物（(facility, index) -> RoomProduct），未识别或未扫描房间不入表
+    std::map<std::pair<std::string, int>, RoomProduct> preset_recognized_products;
 
     int dormitory_capacity = 0;
     int dormitory_level_sum = 0;
@@ -361,16 +375,7 @@ struct SkillsGroup
 
 struct CustomRoomConfig
 {
-    enum class Product
-    {
-        Unknown,
-        BattleRecord,
-        PureGold,
-        Dualchip,
-        OriginiumShard,
-        LMD,
-        Orundum,
-    };
+    using Product = RoomProduct;
 
     bool skip = false;
     // 是否使用干员编组

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -33,6 +34,7 @@ struct DialogPage
     std::string facility;
     std::string raw_title;
     std::optional<int> explicit_index;
+    infrast::RoomProduct product = infrast::RoomProduct::Unknown;
     int room_num = 0;
     int room_total = 0;
     int queue_count = 0;
@@ -59,6 +61,7 @@ public:
     virtual ~InfrastPresetQueueTask() override = default;
 
     InfrastPresetQueueTask& set_targets(std::vector<infrast::CustomPresetQueueTarget> targets) noexcept;
+    InfrastPresetQueueTask& set_task_data(std::shared_ptr<infrast::TaskData> data) noexcept;
 
 protected:
     virtual bool _run() override;
@@ -72,5 +75,6 @@ private:
     void notify_preset_result(std::string_view facility, int index, int preset_queue, std::string_view status);
 
     std::vector<infrast::CustomPresetQueueTarget> m_targets;
+    std::shared_ptr<infrast::TaskData> m_task_data;
 };
 } // namespace asst

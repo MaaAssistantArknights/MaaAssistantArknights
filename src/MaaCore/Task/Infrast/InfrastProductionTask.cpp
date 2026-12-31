@@ -236,6 +236,66 @@ bool asst::InfrastProductionTask::change_product()
     return true;
 }
 
+bool asst::InfrastProductionTask::is_replenish_originium_shard_enabled() const
+{
+    if (facility_name() != "Mfg") {
+        return false;
+    }
+    for (const auto& plugin : get_plugins()) {
+        if (auto replenish = std::dynamic_pointer_cast<ReplenishOriginiumShardTaskPlugin>(plugin);
+            replenish && replenish->get_enable()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::optional<asst::infrast::RoomProduct>
+    asst::InfrastProductionTask::recognized_preset_product(size_t room_index) const
+{
+    if (!m_task_data) {
+        return std::nullopt;
+    }
+    const auto iter = m_task_data->preset_recognized_products.find({ facility_name(), static_cast<int>(room_index) });
+    if (iter == m_task_data->preset_recognized_products.cend() || iter->second == infrast::RoomProduct::Unknown) {
+        return std::nullopt;
+    }
+    return iter->second;
+}
+
+bool asst::InfrastProductionTask::can_skip_preset_room(size_t room_index) const
+{
+    if (!m_is_custom || m_inspect_only || room_index >= m_custom_config.size()) {
+        return false;
+    }
+
+    const auto& room = m_custom_config.at(room_index);
+    if (room.skip || room.preset_queue <= 0) {
+        return false;
+    }
+
+    if (m_is_use_drones_from_custom && m_custom_drones_config.index == static_cast<int>(room_index)) {
+        return false;
+    }
+
+    const auto recognized = recognized_preset_product(room_index);
+    if (room.product != infrast::CustomRoomConfig::Product::Unknown) {
+        if (!recognized || *recognized != room.product) {
+            return false;
+        }
+    }
+
+    // 开启源石碎片补货时，配置为源石碎片、弹窗识别为源石材料或未识别出产物的制造站均须进房以便触发补货插件
+    if (is_replenish_originium_shard_enabled()) {
+        if (room.product == infrast::CustomRoomConfig::Product::OriginiumShard || !recognized ||
+            *recognized == infrast::RoomProduct::OriginiumShard) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 bool asst::InfrastProductionTask::try_skip_preset_only_facility()
 {
     if (!m_is_custom || m_custom_config.empty() || m_inspect_only || m_is_use_drones_from_custom) {
@@ -243,29 +303,18 @@ bool asst::InfrastProductionTask::try_skip_preset_only_facility()
     }
 
     bool has_preset_room = false;
-    for (const auto& room : m_custom_config) {
-        if (room.product != infrast::CustomRoomConfig::Product::Unknown) {
-            return false;
+    for (size_t i = 0; i < m_custom_config.size(); ++i) {
+        if (m_custom_config.at(i).skip) {
+            continue;
         }
-        if (room.preset_queue > 0 && !room.skip) {
+        if (can_skip_preset_room(i)) {
             has_preset_room = true;
             continue;
         }
-        if (!room.skip) {
-            return false;
-        }
+        return false;
     }
     if (!has_preset_room) {
         return false;
-    }
-
-    if (facility_name() == "Mfg") {
-        for (const auto& plugin : get_plugins()) {
-            if (auto replenish = std::dynamic_pointer_cast<ReplenishOriginiumShardTaskPlugin>(plugin);
-                replenish && replenish->get_enable()) {
-                return false;
-            }
-        }
     }
 
     const auto recognized_count = status()->get_number("NumOf" + facility_name());
@@ -295,6 +344,11 @@ bool asst::InfrastProductionTask::shift_facility_list()
         if (m_is_custom && static_cast<size_t>(m_cur_facility_index) >= m_custom_config.size()) {
             notify_rooms_not_configured();
             break;
+        }
+        if (can_skip_preset_room(static_cast<size_t>(m_cur_facility_index))) {
+            LogInfo << __FUNCTION__ << "preset room has no in-room work, skip tab:" << facility_name()
+                    << m_cur_facility_index;
+            continue;
         }
         if (m_cur_facility_index != 0) {
             callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("EnterFacility"));

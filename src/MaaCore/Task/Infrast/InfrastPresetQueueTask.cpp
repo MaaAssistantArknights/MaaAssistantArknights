@@ -6,6 +6,7 @@
 #include <map>
 #include <regex>
 #include <set>
+#include <span>
 #include <unordered_map>
 
 #include "Config/TaskData.h"
@@ -26,6 +27,15 @@ constexpr double OverviewUnchangedDiffThreshold = 2.0;
 constexpr int MaxOverviewScrolls = 8;
 // 弹窗内预设队列滚动列表可视区顶边，隔离上方固定标题 ｢预设队列 (m/3)｣（y ∈ [295, 343]）
 constexpr int ListViewportTopY = 345;
+constexpr std::array<std::pair<std::string_view, infrast::RoomProduct>, 3> MfgProductTasks = { {
+    { "InfrastPresetRoomProduct@PureGold", infrast::RoomProduct::PureGold },
+    { "InfrastPresetRoomProduct@BattleRecord", infrast::RoomProduct::BattleRecord },
+    { "InfrastPresetRoomProduct@OriginiumShard", infrast::RoomProduct::OriginiumShard },
+} };
+constexpr std::array<std::pair<std::string_view, infrast::RoomProduct>, 2> TradeProductTasks = { {
+    { "InfrastPresetRoomProduct@LMD", infrast::RoomProduct::LMD },
+    { "InfrastPresetRoomProduct@Orundum", infrast::RoomProduct::Orundum },
+} };
 
 int facility_slot_capacity(std::string_view facility)
 {
@@ -380,6 +390,8 @@ std::optional<DialogPage> read_dialog_page(AbstractTask& task)
     // 按设施名独立查询 InfrastPresetRoomTitle@<Facility>，避免数组下标耦合导致新增设施资源更新破坏旧版 Core
     std::string matched_facility;
     std::optional<int> explicit_index;
+    size_t matched_pos = std::string::npos;
+    size_t matched_keyword_len = 0;
     for (const std::string_view facility : SupportedFacilities) {
         const std::string task_name = "InfrastPresetRoomTitle@" + std::string(facility);
         if (!Task.has(task_name)) {
@@ -399,6 +411,8 @@ std::optional<DialogPage> read_dialog_page(AbstractTask& task)
                 continue;
             }
             matched_facility = std::string(facility);
+            matched_pos = pos;
+            matched_keyword_len = keyword.size();
             size_t digit_pos = pos + keyword.size();
             while (digit_pos < title_text.size() && title_text[digit_pos] == '0') {
                 ++digit_pos;
@@ -417,11 +431,43 @@ std::optional<DialogPage> read_dialog_page(AbstractTask& task)
         }
     }
 
+    // 顺带从顶栏文本识别制造站与贸易站当前产物，未命中时保留 Unknown 由后续设施任务保守进房检查
+    infrast::RoomProduct recognized_product = infrast::RoomProduct::Unknown;
+    if ((matched_facility == "Mfg" || matched_facility == "Trade") && matched_pos != std::string::npos) {
+        std::string product_text = title_text;
+        product_text.erase(matched_pos, matched_keyword_len);
+        using ProductTaskEntry = std::pair<std::string_view, infrast::RoomProduct>;
+        const std::span<const ProductTaskEntry> product_tasks =
+            matched_facility == "Mfg" ? std::span<const ProductTaskEntry>(MfgProductTasks)
+                                      : std::span<const ProductTaskEntry>(TradeProductTasks);
+        for (const auto& [task_name_sv, product_enum] : product_tasks) {
+            const std::string product_task_name(task_name_sv);
+            if (!Task.has(product_task_name)) {
+                continue;
+            }
+            const auto product_task = Task.get<OcrTaskInfo>(product_task_name);
+            if (!product_task) {
+                continue;
+            }
+            for (const auto& raw_keyword : product_task->text) {
+                const std::string keyword = strip_whitespace(raw_keyword);
+                if (!keyword.empty() && product_text.find(keyword) != std::string::npos) {
+                    recognized_product = product_enum;
+                    break;
+                }
+            }
+            if (recognized_product != infrast::RoomProduct::Unknown) {
+                break;
+            }
+        }
+    }
+
     // 成功读出 k/N 与 m/3 即说明弹窗页有效；未知新设施标题留空 facility 由上层跳过，避免中断后续房间
     return DialogPage {
         .facility = std::move(matched_facility),
         .raw_title = std::move(title_text),
         .explicit_index = explicit_index,
+        .product = recognized_product,
         .room_num = room_ratio->first,
         .room_total = room_ratio->second,
         .queue_count = queue_ratio->first,
@@ -614,9 +660,20 @@ asst::InfrastPresetQueueTask&
     return *this;
 }
 
+asst::InfrastPresetQueueTask&
+    asst::InfrastPresetQueueTask::set_task_data(std::shared_ptr<infrast::TaskData> data) noexcept
+{
+    m_task_data = std::move(data);
+    return *this;
+}
+
 bool asst::InfrastPresetQueueTask::_run()
 {
     LogTraceFunction;
+
+    if (m_task_data) {
+        m_task_data->preset_recognized_products.clear();
+    }
 
     if (m_targets.empty()) {
         return true;
@@ -689,9 +746,12 @@ bool asst::InfrastPresetQueueTask::_run()
             }
 
             LogInfo << __FUNCTION__ << "room" << page.room_num << "/" << page.room_total << page.facility << room_index
-                    << "queues" << page.queue_count;
+                    << "queues" << page.queue_count << "product" << static_cast<int>(page.product);
 
             const auto key = std::make_pair(page.facility, room_index);
+            if (m_task_data && page.product != infrast::RoomProduct::Unknown) {
+                m_task_data->preset_recognized_products[key] = page.product;
+            }
             if (auto iter = remaining.find(key); iter != remaining.end()) {
                 const int target_queue = iter->second;
                 switch_room_preset(page, room_index, target_queue);

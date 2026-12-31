@@ -3136,6 +3136,26 @@
         "baseTask": "InfrastPresetRoomTitle",
         "text": ["回收站"]
     },
+    "InfrastPresetRoomProduct@PureGold": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["贵金属"]
+    },
+    "InfrastPresetRoomProduct@BattleRecord": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["作战记录"]
+    },
+    "InfrastPresetRoomProduct@OriginiumShard": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["源石材料"]
+    },
+    "InfrastPresetRoomProduct@LMD": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["龙门商法"]
+    },
+    "InfrastPresetRoomProduct@Orundum": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["开采协力"]
+    },
     "InfrastPresetRoomProgress": {
         "algorithm": "OcrDetect",
         "roi": [900, 35, 200, 60],

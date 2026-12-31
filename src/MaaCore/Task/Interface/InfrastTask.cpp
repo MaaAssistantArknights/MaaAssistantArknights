@@ -160,6 +160,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
         for (const auto& task : data_tasks) {
             task->set_task_data(m_task_data);
         }
+        m_preset_queue_task_ptr->set_task_data(m_task_data);
 
         auto append_infrast_begin = [&]() {
             m_subtasks.emplace_back(m_infrast_begin_task_ptr);
