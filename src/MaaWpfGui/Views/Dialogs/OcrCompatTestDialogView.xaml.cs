@@ -22,6 +22,7 @@ using System.Windows;
 using System.Windows.Media;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Services;
+using Serilog;
 
 namespace MaaWpfGui.Views.Dialogs;
 
@@ -30,6 +31,8 @@ namespace MaaWpfGui.Views.Dialogs;
 /// </summary>
 public partial class OcrCompatTestDialogView
 {
+    private static readonly ILogger _logger = Log.ForContext<OcrCompatTestDialogView>();
+
     private readonly string _diagnosticText;
     private CancellationTokenSource? _copiedTipCts;
 
@@ -172,9 +175,10 @@ public partial class OcrCompatTestDialogView
         {
             // 连续点击或窗口关闭时取消前一次定时隐藏
         }
-        catch
+        catch (Exception ex)
         {
-            // 剪贴板被其他进程占用时静默忽略
+            // 剪贴板被其他进程占用时记录警告，避免中断弹窗操作
+            _logger.Warning(ex, "Failed to copy OCR compatibility diagnostic text to clipboard");
         }
     }
 
