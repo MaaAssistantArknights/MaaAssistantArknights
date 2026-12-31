@@ -12,6 +12,8 @@
 // </copyright>
 
 #nullable enable
+using System;
+using Growl = HandyControl.Controls.Growl;
 
 namespace MaaWpfGui.Views.Dialogs;
 
@@ -26,5 +28,13 @@ public partial class TutorialChallengeShopView
     public TutorialChallengeShopView()
     {
         InitializeComponent();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnClosed(EventArgs e)
+    {
+        // 先执行 Closed 订阅链（由 WindowTarget.Detach 在 token 仍有效时清空通知），再注销容器 token
+        base.OnClosed(e);
+        Growl.SetToken(ShopGrowlPanel, null);
     }
 }
