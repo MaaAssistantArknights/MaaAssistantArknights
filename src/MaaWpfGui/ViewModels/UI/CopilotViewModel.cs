@@ -186,7 +186,9 @@ public partial class CopilotViewModel : Screen
     /// <param name="showTime">Whether show time.</param>
     /// <param name="notifyActivity">Whether to reset the stalled-output timer.</param>
     /// <param name="logToFile">Whether to write the entry to the gui log.</param>
-    public void AddLog(string? content, string color = UiLogColor.Trace, string weight = "Regular", bool showTime = true, bool notifyActivity = true, bool logToFile = true)
+    /// <param name="toolTip">Local details excluded from the log text and notification history.</param>
+    public void AddLog(string? content, string color = UiLogColor.Trace, string weight = "Regular", bool showTime = true,
+        bool notifyActivity = true, bool logToFile = true, string? toolTip = null)
     {
         // Copilot 自动战斗期间也会启动停滞计时器（Start 通过 BeginRun 进入运行态），
         // 这里的日志同样属于"有输出活动"，需要重置计时器，否则会误报任务卡住。
@@ -196,17 +198,19 @@ public partial class CopilotViewModel : Screen
         }
 
         Instances.NotificationService.PublishLog(NotificationSource.Copilot, content,
-            () => DisplayLog(content, color, weight, showTime, logToFile), color);
+            () => DisplayLog(content, color, weight, showTime, logToFile, toolTip), color);
     }
 
-    internal void DisplayLog(string? content, string color = UiLogColor.Trace, string weight = "Regular", bool showTime = true, bool logToFile = true)
+    internal void DisplayLog(string? content, string color = UiLogColor.Trace, string weight = "Regular", bool showTime = true,
+        bool logToFile = true, string? toolTip = null)
     {
         if (string.IsNullOrEmpty(content))
         {
             return;
         }
         Execute.OnUIThread(() => {
-            LogItemViewModels.Add(new LogItemViewModel(content, color, weight, "HH':'mm':'ss", showTime: showTime));
+            var details = string.IsNullOrWhiteSpace(toolTip) ? null : toolTip.CreateTooltip();
+            LogItemViewModels.Add(new LogItemViewModel(content, color, weight, "HH':'mm':'ss", showTime: showTime, toolTip: details));
             if (logToFile)
             {
                 switch (color)
@@ -2234,10 +2238,17 @@ public partial class CopilotViewModel : Screen
             return;
         }
 
-        await Task.Run(() => SettingsViewModel.GameSettings.RunScript(GameSettingsUserControlModel.StartWithScriptKey, showLog: false));
-        if (SettingsViewModel.GameSettings.CanRunScript(GameSettingsUserControlModel.StartWithScriptKey))
+        await RunScriptAsync(GameSettingsUserControlModel.StartWithScriptKey);
+    }
+
+    internal async Task RunScriptAsync(string key)
+    {
+        var result = await Task.Run(() => SettingsViewModel.GameSettings.RunScript(key, showLog: false));
+        if (result is { } script)
         {
-            AddLog(LocalizationHelper.GetString(GameSettingsUserControlModel.StartWithScriptKey));
+            // 结束脚本可能在下一轮开始后才退出，不能重置新一轮的停滞计时器。
+            AddLog(script.Message, script.ExitCode == 0 ? UiLogColor.Trace : UiLogColor.Warning,
+                notifyActivity: key == GameSettingsUserControlModel.StartWithScriptKey, toolTip: script.Error);
         }
     }
 

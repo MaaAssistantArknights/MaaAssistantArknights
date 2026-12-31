@@ -203,30 +203,35 @@ public class GameSettingsUserControlModel : PropertyChangedBase
         _ => false,
     };
 
-    public void RunScript(string str, bool showLog = true)
+    /// <summary>
+    /// 执行脚本。未启用时返回 null，启动失败时 ExitCode 为 null。
+    /// </summary>
+    /// <param name="key">脚本设置项。</param>
+    /// <param name="showLog">是否写入主队列日志。自动战斗在自己的页面显示结果。</param>
+    /// <returns>退出码、日志文本和仅供本地悬浮提示使用的错误详情。</returns>
+    public (int? ExitCode, string Message, string? Error)? RunScript(string key, bool showLog = true)
     {
-        if (!CanRunScript(str))
+        if (!CanRunScript(key))
         {
-            return;
+            return null;
         }
 
-        var scriptPath = str == StartWithScriptKey ? StartsWithScript : EndsWithScript;
+        var scriptPath = key == StartWithScriptKey ? StartsWithScript : EndsWithScript;
         if (showLog)
         {
-            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.StartTask") + LocalizationHelper.GetString(str));
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.StartTask") + LocalizationHelper.GetString(key));
         }
 
-        var (exitCode, error) = ExecuteScript(scriptPath, showLog);
-        if (!showLog)
-        {
-            return;
-        }
-
-        var name = LocalizationHelper.GetString(str);
+        var (exitCode, error) = ExecuteScript(scriptPath);
+        var name = LocalizationHelper.GetString(key);
         if (exitCode == 0)
         {
-            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.CompleteTask") + name);
-            return;
+            if (showLog)
+            {
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.CompleteTask") + name);
+            }
+
+            return (exitCode, name, null);
         }
 
         if (exitCode.HasValue)
@@ -236,11 +241,18 @@ public class GameSettingsUserControlModel : PropertyChangedBase
 
         // 脚本输出可能含敏感信息，只在本地悬浮提示中显示，不写入任务日志正文和通知。
         var message = LocalizationHelper.GetString("Asst.TaskQueue.TaskError") + name;
-        Execute.OnUIThread(() => Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning,
-            toolTip: string.IsNullOrWhiteSpace(error) ? null : error.CreateTooltip()));
+        if (showLog)
+        {
+            Execute.OnUIThread(() => {
+                var toolTip = string.IsNullOrWhiteSpace(error) ? null : error.CreateTooltip();
+                Instances.TaskQueueViewModel.AddLog(message, UiLogColor.Warning, toolTip: toolTip);
+            });
+        }
+
+        return (exitCode, message, error);
     }
 
-    private static (int? ExitCode, string? Error) ExecuteScript(string scriptPath, bool captureError)
+    private static (int? ExitCode, string? Error) ExecuteScript(string scriptPath)
     {
         try
         {
@@ -281,7 +293,7 @@ public class GameSettingsUserControlModel : PropertyChangedBase
                     WindowStyle = minimized ? ProcessWindowStyle.Minimized : ProcessWindowStyle.Normal,
                     CreateNoWindow = createNoWindow,
                     UseShellExecute = !createNoWindow,
-                    RedirectStandardError = createNoWindow && captureError,
+                    RedirectStandardError = createNoWindow,
                 },
             };
             if (!process.Start())
