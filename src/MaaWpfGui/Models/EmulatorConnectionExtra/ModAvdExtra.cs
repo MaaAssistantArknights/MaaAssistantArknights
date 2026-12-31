@@ -34,7 +34,7 @@ public class ModAvdExtra() : ExtraConfig
         get; set {
             if (!string.IsNullOrEmpty(value) && !File.Exists(Path.Combine(value, "extras", "modavd_extras.dll")))
             {
-                MessageBoxHelper.Show(LocalizationHelper.GetString("Connection.ModAVD.LibraryMissing"));
+                MessageBoxHelper.Show(LocalizationHelper.GetRawString("Connection.ModAVD.LibraryMissing"));
                 return;
             }
 
