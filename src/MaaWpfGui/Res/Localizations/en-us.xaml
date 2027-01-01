@@ -1411,6 +1411,10 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
 If any operator in the current shift has 0 mood, the entire team will be replaced with the next shift.
 To customize rotation schedules, please use ｢{key=Infrast.Mode.Custom}｣.</system:String>
     <system:String x:Key="Infrast.OriginiumShardAutoReplenishment">Originium Shard auto replenishment</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe">Originium Shard recipe</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.Default">Default (unspecified)</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.Device">Device</system:String>
+    <system:String x:Key="Infrast.OriginiumShardRecipe.OrirockCube">Orirock Cube</system:String>
     <system:String x:Key="Infrast.Preset.153Time3">153 3 times a day</system:String>
     <system:String x:Key="Infrast.Preset.153Time4">153 4 times a day</system:String>
     <system:String x:Key="Infrast.Preset.243Time3">243 3 times a day</system:String>

@@ -59,6 +59,11 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
     public bool OriginiumShardAutoReplenishment { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets 制造站源石碎片配方（空字符串为默认，可选 OrirockCube / Device）
+    /// </summary>
+    public string OriginiumShardRecipe { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a value indicating whether 不将已进驻干员放入宿舍
     /// </summary>
     public bool DormFilterNotStationed { get; set; } = true;
@@ -146,6 +151,24 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
     public void OnDeserialized()
     {
         WeeklySchedule ??= Enum.GetValues<DayOfWeek>().ToDictionary(i => i, _ => true);
+
+        if (string.IsNullOrEmpty(OriginiumShardRecipe))
+        {
+            OriginiumShardRecipe = string.Empty;
+        }
+        else if (OriginiumShardRecipe.Equals("OrirockCube", StringComparison.OrdinalIgnoreCase))
+        {
+            OriginiumShardRecipe = "OrirockCube";
+        }
+        else if (OriginiumShardRecipe.Equals("Device", StringComparison.OrdinalIgnoreCase))
+        {
+            OriginiumShardRecipe = "Device";
+        }
+        else
+        {
+            _logger.Warning("InfrastTask: unknown OriginiumShardRecipe, reset to default: {Recipe}", OriginiumShardRecipe);
+            OriginiumShardRecipe = string.Empty;
+        }
 
         // 容错反序列化会删除无效枚举属性并回退默认值，可能产生重复房间
         if (RoomList.Select(i => i.Room).Distinct().Count() != RoomList.Count)

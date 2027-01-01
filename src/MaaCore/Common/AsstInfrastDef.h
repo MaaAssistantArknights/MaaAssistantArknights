@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cctype>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -403,4 +404,30 @@ struct CustomDronesConfig
     int index = 0;
     Order order = Order::Pre;
 };
+
+enum class OriginiumShardRecipe
+{
+    Default,
+    OrirockCube,
+    Device,
+};
+
+inline std::optional<OriginiumShardRecipe> parse_originium_shard_recipe(std::string_view raw)
+{
+    if (raw.empty()) {
+        return OriginiumShardRecipe::Default;
+    }
+
+    std::string lower(raw);
+    for (char& ch : lower) {
+        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    }
+    if (lower == "orirockcube") {
+        return OriginiumShardRecipe::OrirockCube;
+    }
+    if (lower == "device") {
+        return OriginiumShardRecipe::Device;
+    }
+    return std::nullopt;
+}
 } // namespace asst::infrast

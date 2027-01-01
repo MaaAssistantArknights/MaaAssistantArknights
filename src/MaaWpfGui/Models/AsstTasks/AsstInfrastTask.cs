@@ -77,6 +77,16 @@ public class AsstInfrastTask : AsstBaseTask
     public bool OriginiumShardAutoReplenishment { get; set; }
 
     /// <summary>
+    /// Gets or sets 制造站搓玉配方。可用值包括：
+    /// <list type="bullet">
+    /// <item><c>""</c>（默认）</item>
+    /// <item><c>OrirockCube</c></item>
+    /// <item><c>Device</c></item>
+    /// </list>
+    /// </summary>
+    public string OriginiumShardRecipe { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a value indicating whether 领取基建会客室留言板奖励
     /// </summary>
     public bool ReceptionMessageBoard { get; set; }
@@ -131,6 +141,7 @@ public class AsstInfrastTask : AsstBaseTask
             ["dorm_notstationed_enabled"] = DormFilterNotStationedEnabled,
             ["dorm_trust_enabled"] = DormTrustEnabled,
             ["replenish"] = OriginiumShardAutoReplenishment,
+            ["originium_shard_recipe"] = OriginiumShardRecipe,
             ["reception_message_board"] = ReceptionMessageBoard,
             ["reception_clue_exchange"] = ReceptionClueExchange,
             ["reception_send_clue"] = ReceptionSendClue,

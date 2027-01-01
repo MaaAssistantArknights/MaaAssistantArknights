@@ -433,6 +433,14 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
     }
 
     /// <summary>
+    /// Gets the list of Originium shard recipes.
+    /// </summary>
+    public LocalizedObservableList<string> OriginiumShardRecipeList { get; } = new(
+        (string.Empty, "Infrast.OriginiumShardRecipe.Default"),
+        ("OrirockCube", "Infrast.OriginiumShardRecipe.OrirockCube"),
+        ("Device", "Infrast.OriginiumShardRecipe.Device"));
+
+    /// <summary>
     /// Gets or sets a value indicating whether Originium shard auto replenishment is enabled.
     /// </summary>
     public bool OriginiumShardAutoReplenishment
@@ -440,6 +448,21 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         get => GetTaskConfig<InfrastTask>().OriginiumShardAutoReplenishment;
         set => SetTaskConfig<InfrastTask>(t => t.OriginiumShardAutoReplenishment == value, t => t.OriginiumShardAutoReplenishment = value);
     }
+
+    /// <summary>
+    /// Gets or sets the Originium shard recipe.
+    /// </summary>
+    public string OriginiumShardRecipe
+    {
+        get => GetTaskConfig<InfrastTask>().OriginiumShardRecipe;
+        set => SetTaskConfig<InfrastTask>(t => t.OriginiumShardRecipe == value, t => t.OriginiumShardRecipe = value);
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the Originium shard recipe selector is enabled.
+    /// </summary>
+    [PropertyDependsOn(nameof(OriginiumShardAutoReplenishment), nameof(InfrastMode))]
+    public bool IsOriginiumShardRecipeEnabled => OriginiumShardAutoReplenishment || InfrastMode == Mode.Custom;
 
     /// <summary>
     /// Selects infrast config file.
@@ -711,6 +734,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
     private void RefreshLocalization()
     {
         UsesOfDronesList.RefreshLocalization();
+        OriginiumShardRecipeList.RefreshLocalization();
         DefaultInfrastList.RefreshLocalization();
         InfrastModeList.RefreshLocalization();
         FiammettaTargetList.RefreshLocalization();
@@ -750,6 +774,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
                 DormFilterNotStationedEnabled = infrast.DormFilterNotStationed,
                 DormTrustEnabled = infrast.DormTrustEnabled,
                 OriginiumShardAutoReplenishment = infrast.OriginiumShardAutoReplenishment,
+                OriginiumShardRecipe = infrast.OriginiumShardRecipe,
                 ReceptionMessageBoard = infrast.ReceptionMessageBoard,
                 ReceptionClueExchange = infrast.ReceptionClueExchange,
                 ReceptionSendClue = infrast.SendClue,

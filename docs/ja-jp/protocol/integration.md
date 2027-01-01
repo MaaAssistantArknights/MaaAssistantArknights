@@ -506,7 +506,15 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 @type boolean  
 @default false  
 @optional  
-貿易所の ｢源石の欠片｣ を自動補充するかどうか。  
+製造所の ｢源石の欠片｣ を自動補充するかどうか。  
+:::  
+::: field originium_shard_recipe  
+@type string  
+@default ""  
+@optional  
+製造所の ｢源石の欠片｣ 製造レシピ（ASCII 大文字・小文字を区別しない）。省略または空文字列の場合はデフォルト動作を維持します（自動補充では現在のレシピを変更せず、カスタム切替では初級源岩を選択）。
+<br>
+選択肢：`""` | `"OrirockCube"`（初級源岩） | `"Device"`（初級装置）。`replenish` が `true` の場合の自動補充、およびカスタムモードでの源石の欠片への切替に適用されます。  
 :::  
 ::: field dorm_notstationed_enabled  
 @type boolean  

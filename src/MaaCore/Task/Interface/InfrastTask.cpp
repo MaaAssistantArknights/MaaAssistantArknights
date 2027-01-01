@@ -84,6 +84,28 @@ bool asst::InfrastTask::set_params(const json::value& params)
 {
     LogTraceFunction;
 
+    infrast::OriginiumShardRecipe shard_recipe = infrast::OriginiumShardRecipe::Default;
+    if (params.contains("originium_shard_recipe")) {
+        const auto recipe_opt = params.find<std::string>("originium_shard_recipe");
+        if (!recipe_opt) {
+            LogError << __FUNCTION__ << "| originium_shard_recipe must be a string";
+            return false;
+        }
+        const auto parsed = infrast::parse_originium_shard_recipe(*recipe_opt);
+        if (!parsed) {
+            std::string sanitized = *recipe_opt;
+            for (char& ch : sanitized) {
+                const auto uch = static_cast<unsigned char>(ch);
+                if (uch < 0x20 || uch == 0x7f) {
+                    ch = ' ';
+                }
+            }
+            LogError << __FUNCTION__ << "| unknown originium_shard_recipe:" << sanitized;
+            return false;
+        }
+        shard_recipe = *parsed;
+    }
+
     auto mode = static_cast<Mode>(params.get("mode", 0));
     // 仅常规模式支持菲亚梅塔配对；关闭时不把前置宿舍步骤纳入子任务序列。
     const bool fiammetta_recovery_enabled = mode == Mode::Default && params.get("fiammetta_recovery_enabled", false);
@@ -269,6 +291,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
 
     bool replenish = params.get("replenish", false);
     m_replenish_task_ptr->set_enable(replenish);
+    m_mfg_task_ptr->set_originium_shard_recipe(shard_recipe);
 
     if (mode == Mode::Custom && !m_running) {
         auto filename_opt = params.find<std::string>("filename");

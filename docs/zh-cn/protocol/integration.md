@@ -506,7 +506,15 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @type boolean  
 @default false  
 @optional  
-贸易站“源石碎片”是否自动补货。  
+制造站 ｢源石碎片｣ 是否自动补货。  
+:::  
+::: field originium_shard_recipe  
+@type string  
+@default ""  
+@optional  
+制造站 ｢源石碎片｣ 制造配方，忽略 ASCII 大小写；省略或空字符串表示沿用默认行为（不切换已有配方，自定义换产默认选固源岩）。
+<br>
+选项：`""` | `"OrirockCube"`（固源岩） | `"Device"`（装置）。开启 `replenish` 时会对已在制造源石碎片的制造站按指定配方补货，自定义模式切换产物至源石碎片时也会按指定配方切换。  
 :::  
 ::: field dorm_notstationed_enabled  
 @type boolean  

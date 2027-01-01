@@ -2,6 +2,8 @@
 
 #include "InfrastAbstractTask.h"
 
+#include <atomic>
+
 #include "Common/AsstInfrastDef.h"
 
 namespace asst
@@ -32,6 +34,18 @@ public:
     void set_perception_information_enabled(bool enabled) noexcept { m_perception_information_enabled = enabled; }
 
     void set_worldly_plight_enabled(bool enabled) noexcept { m_worldly_plight_enabled = enabled; }
+
+    void set_originium_shard_recipe(infrast::OriginiumShardRecipe recipe) noexcept
+    {
+        m_originium_shard_recipe.store(recipe, std::memory_order_relaxed);
+    }
+
+    infrast::OriginiumShardRecipe originium_shard_recipe() const noexcept
+    {
+        return m_originium_shard_recipe.load(std::memory_order_relaxed);
+    }
+
+    bool is_switching_away_from_originium_shard() const;
 
 protected:
     bool shift_facility_list();
@@ -74,5 +88,6 @@ protected:
     // 换产物重试耗尽仍失败时置位：产物计划可能已改但未确认执行，与补货一样会在
     // 切页签时留下 ｢尚未执行新的制造计划｣ 弹窗，探测条件据此扩展
     bool m_plan_may_be_unexecuted = false;
+    std::atomic<infrast::OriginiumShardRecipe> m_originium_shard_recipe { infrast::OriginiumShardRecipe::Default };
 };
 }
