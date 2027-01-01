@@ -2055,6 +2055,25 @@ public class AsstProxy
                             AchievementTrackerHelper.Instance.Unlock(AchievementIds.Irreplaceable);
                         }
                     }
+                    else if (why == "SSSToolMenInsufficient")
+                    {
+                        var role = details["details"]?["role"]?.ToString() ?? string.Empty;
+                        var roleName = Enum.TryParse<OperatorRole>(role, true, out var roleEnum)
+                            ? LocalizationHelper.GetString(roleEnum.LocalizationKey())
+                            : role;
+                        var location = details["details"]?["location"]?.ToString() ?? string.Empty;
+                        var locationName = location switch {
+                            "high" => LocalizationHelper.GetString("Copilot.ToolMenHigh"),
+                            "any" => LocalizationHelper.GetString("Copilot.ToolMenAny"),
+                            _ => LocalizationHelper.GetString("Copilot.ToolMenGround"),
+                        };
+                        var required = details["details"]?["required"]?.ToObject<int>() ?? 0;
+                        var found = details["details"]?["found"]?.ToObject<int>() ?? 0;
+                        Instances.CopilotViewModel.AddLog(
+                            LocalizationHelper.GetStringFormat("Asst.Copilot.SSSToolMenInsufficient", roleName, locationName, required, found),
+                            UiLogColor.Error,
+                            showTime: false);
+                    }
                     break;
                 }
             case "CopilotTask":
@@ -2077,6 +2096,35 @@ public class AsstProxy
                     if (what == "OperboxDataParseFailed")
                     {
                         Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Asst.Copilot.OperboxDataParseFailed"), UiLogColor.Error, showTime: false);
+                    }
+                    break;
+                }
+            case "SSSCopilotTask":
+                {
+                    var what = details["what"]?.ToString() ?? string.Empty;
+                    if (what == "OperboxDataParseFailed")
+                    {
+                        Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Asst.Copilot.OperboxDataParseFailed"), UiLogColor.Error, showTime: false);
+                    }
+                    else if (what == "SSSFormationCountInsufficient")
+                    {
+                        var required = details["details"]?["required"]?.ToObject<int>() ?? 20;
+                        var configured = details["details"]?["configured"]?.ToObject<int>() ?? 0;
+                        var missing = details["details"]?["missing"]?.ToObject<int>() ?? Math.Max(0, required - configured);
+                        Instances.CopilotViewModel.AddLog(
+                            LocalizationHelper.GetStringFormat("Asst.Copilot.SSSFormationCountInsufficient", required, configured, missing),
+                            UiLogColor.Error,
+                            showTime: false);
+                    }
+                    else if (what == "SSSFormationCountExceeded")
+                    {
+                        var required = details["details"]?["required"]?.ToObject<int>() ?? 20;
+                        var configured = details["details"]?["configured"]?.ToObject<int>() ?? 0;
+                        var excess = details["details"]?["excess"]?.ToObject<int>() ?? Math.Max(0, configured - required);
+                        Instances.CopilotViewModel.AddLog(
+                            LocalizationHelper.GetStringFormat("Asst.Copilot.SSSFormationCountExceeded", required, configured, excess),
+                            UiLogColor.Error,
+                            showTime: false);
                     }
                     break;
                 }

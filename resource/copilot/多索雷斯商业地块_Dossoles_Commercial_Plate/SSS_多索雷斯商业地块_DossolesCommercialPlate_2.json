@@ -801,7 +801,7 @@
                 {
                     "core": "战备激活阀",
                     "tool_men": {
-                        "caster": 1
+                        "caster": 0
                     },
                     "location": [6, 4],
                     "direction": "Right"

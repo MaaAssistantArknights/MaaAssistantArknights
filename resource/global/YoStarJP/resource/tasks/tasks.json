@@ -314,9 +314,6 @@
     "SSSStartFighting2": {
         "text": ["行動開始"]
     },
-    "SSSDropRecruitmentFlag": {
-        "text": ["拡張", "バーツ", "選別", "オペレーター", "選択", "行って", "ください"]
-    },
     "SSSDropRecruitmentConfirm": {
         "text": ["召集する", "放棄する", "選択を確認", "選択を確"],
         "roi": [1107, 521, 173, 147]

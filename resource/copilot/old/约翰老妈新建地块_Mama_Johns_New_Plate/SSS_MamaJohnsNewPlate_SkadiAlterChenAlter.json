@@ -10,7 +10,7 @@
     },
     "buff": "能量扰动放大器",
     "equipment": ["A", "A", "B", "A", "A", "A", "A", "A"],
-    "strategy": "Main Strategy",
+    "strategy": "优选策略",
     "opers": [
         {
             "name": "塞雷娅",

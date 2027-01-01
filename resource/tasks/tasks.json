@@ -5368,11 +5368,165 @@
         "text": ["装备确认"],
         "roi": [992, 576, 288, 144]
     },
+    "SSSEquipment-A-0": {
+        "Doc": "保全派驻战术装备第 1 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [33, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-0": {
+        "Doc": "保全派驻战术装备第 1 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [182, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-1": {
+        "Doc": "保全派驻战术装备第 2 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [348, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-1": {
+        "Doc": "保全派驻战术装备第 2 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [497, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-2": {
+        "Doc": "保全派驻战术装备第 3 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [663, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-2": {
+        "Doc": "保全派驻战术装备第 3 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [812, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-3": {
+        "Doc": "保全派驻战术装备第 4 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [978, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-3": {
+        "Doc": "保全派驻战术装备第 4 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1127, 148, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-4": {
+        "Doc": "保全派驻战术装备第 5 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [33, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-4": {
+        "Doc": "保全派驻战术装备第 5 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [182, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-5": {
+        "Doc": "保全派驻战术装备第 6 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [348, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-5": {
+        "Doc": "保全派驻战术装备第 6 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [497, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-6": {
+        "Doc": "保全派驻战术装备第 7 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [663, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-6": {
+        "Doc": "保全派驻战术装备第 7 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [812, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-A-7": {
+        "Doc": "保全派驻战术装备第 8 个选择 A",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [978, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSEquipment-B-7": {
+        "Doc": "保全派驻战术装备第 8 个选择 B",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1127, 377, 118, 16],
+        "postDelay": 300
+    },
+    "SSSStrategyCurrentOCR": {
+        "Doc": "保全派驻当前策略识别，text 依次为优选策略、自由策略，外服可替换为对应本地化名称",
+        "algorithm": "OcrDetect",
+        "text": ["优选策略", "自由策略"],
+        "roi": [225, 585, 205, 45]
+    },
+    "SSSEquipmentChangeStrategy": {
+        "Doc": "保全派驻更换策略按钮",
+        "algorithm": "OcrDetect",
+        "action": "ClickSelf",
+        "text": ["更换策略"],
+        "roi": [40, 575, 150, 55],
+        "postDelay": 500
+    },
+    "SSSStrategyPopupTitleOCR": {
+        "Doc": "保全派驻策略选择弹窗标题识别",
+        "algorithm": "OcrDetect",
+        "text": ["请选择干员的调配方式", "干员的调配方式"],
+        "roi": [200, 50, 880, 140]
+    },
+    "SSSStrategyCardPreferred": {
+        "Doc": "保全派驻策略弹窗选择优选策略",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [380, 320, 190, 160],
+        "postDelay": 300
+    },
+    "SSSStrategyCardFree": {
+        "Doc": "保全派驻策略弹窗选择自由策略",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [690, 320, 200, 160],
+        "postDelay": 300
+    },
+    "SSSCloseStrategyPopup": {
+        "Doc": "保全派驻点击策略弹窗外部关闭",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [610, 90, 60, 30],
+        "postDelay": 500
+    },
     "SSSTeamConfirm": {
         "action": "ClickSelf",
         "algorithm": "OcrDetect",
         "text": ["阵容确认"],
         "roi": [992, 576, 288, 144],
+        "maxTimes": 5,
         "next": ["#self", "Stop"]
     },
     "SSSStageNameOCR": {
@@ -5399,7 +5553,7 @@
         "algorithm": "OcrDetect",
         "text": ["开始部署", "重新部署"],
         "roi": [992, 576, 288, 144],
-        "next": ["SSSStartFighting2", "SSSDropRecruitmentFlag", "SSSStartFighting"]
+        "next": ["SSSStartFighting2", "SSSDropRecruitmentOperatorFlag", "SSSDropRecruitmentEquipmentFlag", "SSSStartFighting"]
     },
     "SSSStartFighting2": {
         "action": "ClickSelf",
@@ -5429,8 +5583,17 @@
         "action": "ClickSelf",
         "roi": [1060, 440, 120, 120]
     },
-    "SSSDrawCard": {
-        "action": "ClickSelf",
+    "SSSDrawCardText": {
+        "Doc": "保全派驻战斗中进度满时出现 ｢调配干员｣ 文字；进度未满时无此文字",
+        "algorithm": "OcrDetect",
+        "text": ["调配干员"],
+        "roi": [1150, 445, 130, 35],
+        "action": "DoNothing",
+        "next": ["SSSDrawCard"]
+    },
+    "SSSDrawCardActive": {
+        "Doc": "保全派驻战斗中 ｢调配干员｣ 按钮橙色高亮可点击状态；进度满但待部署区拥挤时按钮变灰",
+        "template": "SSSDrawCard.png",
         "method": "HSVCount",
         "colorScales": [
             [
@@ -5439,7 +5602,14 @@
             ]
         ],
         "templThreshold": 0.8,
-        "roi": [1151, 319, 129, 157]
+        "roi": [1151, 319, 129, 157],
+        "action": "DoNothing"
+    },
+    "SSSDrawCard": {
+        "Doc": "仅在进度满且 ｢调配干员｣ 按钮橙色高亮、可点击时命中；进度未满无文字、待部署区拥挤变灰时不命中",
+        "baseTask": "SSSDrawCardActive",
+        "template": "SSSDrawCard.png",
+        "action": "ClickSelf"
     },
     "SSSSettlement": {
         "action": "ClickSelf",
@@ -5454,12 +5624,21 @@
         "algorithm": "JustReturn",
         "next": ["SSSStartFighting", "SSSBegin", "SSSClickUntilStartScreen"]
     },
-    "SSSDropRecruitmentFlag": {
+    "SSSDropRecruitmentOperatorFlag": {
+        "Doc": "保全派驻战斗前选择干员界面标题识别（请选择一位干员），外服可替换为对应本地化文本",
         "algorithm": "OcrDetect",
-        "text": ["请选择", "请进行", "增调", "异能", "获得", "甄选", "导能"],
+        "text": ["请选择", "一位干员"],
         "roi": [163, 78, 900, 112],
         "postDelay": 3000,
-        "next": ["SSSStartFighting2", "SSSDropRecruitmentFlag"]
+        "next": ["SSSStartFighting2", "SSSDropRecruitmentOperatorFlag", "SSSDropRecruitmentEquipmentFlag"]
+    },
+    "SSSDropRecruitmentEquipmentFlag": {
+        "Doc": "保全派驻战斗前导能配件甄选界面标题识别（请进行XXX导能配件甄选），外服可替换为对应本地化文本",
+        "algorithm": "OcrDetect",
+        "text": ["请进行", "导能配件", "甄选", "导能"],
+        "roi": [163, 78, 900, 112],
+        "postDelay": 3000,
+        "next": ["SSSStartFighting2", "SSSDropRecruitmentOperatorFlag", "SSSDropRecruitmentEquipmentFlag"]
     },
     "SSSClickUntilStartScreen": {
         "algorithm": "JustReturn",
@@ -5472,6 +5651,12 @@
         "text": [],
         "roi": [0, 230, 1280, 400],
         "postDelay": 1000
+    },
+    "SSSDropRecruitmentNoRecruit": {
+        "Doc": "保全派驻战斗开始招募无匹配干员时，兜底点击最右侧 ｢无需增调干员｣ 卡片的位置",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [1060, 230, 160, 300]
     },
     "SSSDropRecruitmentConfirm": {
         "algorithm": "OcrDetect",
@@ -5497,6 +5682,12 @@
         "action": "ClickSelf",
         "templThreshold": 0.7,
         "roi": [1035, 284, 145, 145]
+    },
+    "SSSHalfTimeDropsFallback": {
+        "Doc": "半场调配干员 OCR 失败或没有合适候选时，兜底选择最左侧候选卡片",
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [303, 205, 172, 338]
     },
     "SSSHalfTimeDropsCancel": {
         "action": "ClickSelf",

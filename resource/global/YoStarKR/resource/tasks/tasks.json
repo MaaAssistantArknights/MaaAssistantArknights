@@ -511,10 +511,6 @@
         "ocrReplace": [["작전.*개.+", "작전개시"]],
         "text": ["작전개시"]
     },
-    "SSSDropRecruitmentFlag": {
-        "ocrReplace": [[".+퍼레.+터", "오퍼레이터"]],
-        "text": ["오퍼레이터", "전도"]
-    },
     "SSSDropRecruitmentConfirm": {
         "text": ["확인", "선택", "완료", "호출", "포기"]
     },

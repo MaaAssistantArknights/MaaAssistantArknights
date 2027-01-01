@@ -26,7 +26,7 @@ Supports automatic combat for any `Squad Formation Stage` and `Stationary Securi
   - You can add `custom operators` and `low-trust operators` to the auto squad as needed.
   - You can disable `Auto Squad` and manually form the squad before starting if needed (for example, when using `Friend Support`).
   - For "Paradox Simulation" stages, you must disable `Auto Squad`, manually select skills, and start automatic combat from the screen with the **Start Simulation** button.
-  - For "Stationary Security Service" stages, `Auto Squad` is ineffective. You must manually complete the **initial** task preparation until the screen with the **Start Deployment** button appears before starting automatic combat.
+  - For "Stationary Security Service" stages, you can start from any pre-battle screen; with `Auto Squad` enabled, MAA will also form the squad and select the strategy and tactical equipment automatically, or you can disable it, prepare manually, and then start.
 - You can set `Loop Times`, such as for Stationary Security Service. However, MAA will not borrow operators, so don't use this if you need to borrow operators.
 - You can use the `Multi-Job mode` feature for automatic continuous combat across stages in the same area.
   - The three buttons below the Job List from left to right are `Import task files`, `Add`, and `Clear`.  
