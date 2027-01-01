@@ -132,6 +132,20 @@
             ["[Aa]ttract", "受引"]
         ]
     },
+    "JieGarden@Roguelike@DeepExplorationName": {
+        "ocrReplace": [
+            ["^Unstrained *Liquor,? *Pellucid *Gold$", "浊酒澄金"],
+            ["^A *Tongbao *Aflame$", "炽吾通宝"],
+            ["^Wellspring *of *Wealth$", "财如泉涌"],
+            ["^Harvest *of *Millennia$", "千秋满粟"],
+            ["^Splendor *in *Bloom$", "花开富贵"],
+            ["^Sharpened *Swords *and *Fed *Beasts$", "厉兵秣驮"],
+            ["^Earthborn *Masters$", "地生五霸"],
+            ["^Hidden *Man$", "人隐晦明"],
+            ["^Beyond *the *Garden,? *Heaven$", "园外有天"],
+            ["^Solitude *Universal$", "万象伶仃"]
+        ]
+    },
     "JieGarden@Roguelike@GetDropSwitch": {
         "template": ["JieGarden@Roguelike@GetDropSwitch.png", "JieGarden@Roguelike@GetDropSwitch2.png"]
     },

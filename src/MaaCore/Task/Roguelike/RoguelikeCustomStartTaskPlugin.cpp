@@ -1,5 +1,7 @@
 #include "RoguelikeCustomStartTaskPlugin.h"
 
+#include <algorithm>
+
 #include "Config/GeneralConfig.h"
 #include "Config/Miscellaneous/BattleDataConfig.h"
 #include "Config/TaskData.h"
@@ -140,6 +142,13 @@ bool asst::RoguelikeCustomStartTaskPlugin::_run()
 bool asst::RoguelikeCustomStartTaskPlugin::hijack_squad()
 {
     std::string squad = !m_config->get_run_for_collectible() ? m_squad : m_collectible_mode_squad;
+    const auto& task = m_config->status().deep_exploration_task;
+    const bool fixed_squad = task && task->squads.size() == 1;
+    if (task && !task->squads.empty() && (fixed_squad || !squad.empty()) &&
+        std::ranges::find(task->squads, squad) == task->squads.end()) {
+        squad = task->squads.front();
+        LogInfo << __FUNCTION__ << "deep exploration squad:" << squad;
+    }
     if (squad.empty()) { // 简单处理，认为指挥分队无需滑屏，没有就随机
         return ProcessTask(
                    *this,
@@ -159,12 +168,18 @@ bool asst::RoguelikeCustomStartTaskPlugin::hijack_squad()
         analyzer.set_required({ squad });
 
         if (!analyzer.analyze()) {
+            if (fixed_squad) {
+                // 固定分队只有一张卡片，等待插件重试识别即可
+                return false;
+            }
             ProcessTask(*this, { "Roguelike@SquadSlowlySwipeToTheRight" }).run();
             sleep(Task.get("RoguelikeCustom-HijackSquad")->post_delay);
             continue;
         }
         const auto& rect = analyzer.get_result().front().rect;
-        ctrler()->click(rect);
+        if (!ctrler()->click(rect)) {
+            return false;
+        }
 
         m_config->set_squad(std::move(squad));
         return true;

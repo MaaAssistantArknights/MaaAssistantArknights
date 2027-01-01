@@ -2,6 +2,22 @@
     "Mizuki@Roguelike@CheckLevel": {
         "text": ["ECOSEQUENCE", "SEQUENCE"]
     },
+    "Mizuki@Roguelike@DeepExplorationName": {
+        "ocrReplace": [
+            ["^Esthesia *Lapse$", "感知流逝"],
+            ["^Exacerbated *Mutation$", "畸变加剧"],
+            ["^Adrenaline *Rush$", "肾上腺素飙升"],
+            ["^Mania$", "躁狂"],
+            ["^Terra['’]?s *Dawnlight$", "泰拉的晨曦"],
+            ["^Parliament['’]?s *Messenger$", "议会使者"],
+            ["^Empresses['’]? *Voice$", "女皇之声"],
+            ["^Coronation$", "加冕"],
+            ["^Fully[- ]?Armed$", "全副武装"],
+            ["^Life *From *Death['’]?s *Door$", "妙手回春"],
+            ["^Ambush$", "出其不意"],
+            ["^Roundabout *Tactics$", "旁敲侧击"]
+        ]
+    },
     "Mizuki@Roguelike@GetDropBoxOpen": {
         "templThreshold": 0.95
     },

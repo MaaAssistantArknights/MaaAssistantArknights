@@ -7,6 +7,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "Config/Roguelike/RoguelikeDeepExplorationConfig.h"
 #include "Config/Roguelike/RoguelikeMonthlySquadConfig.h"
 
 namespace asst
@@ -68,13 +69,15 @@ public:
     RoguelikeStatus& operator=(const RoguelikeStatus&) = default;
 
 public:
-    int hope = 0;                                         // 当前希望
-    int hp = 0;                                           // 当前生命值
-    int floor = 0;                                        // 当前到达层数
-    int formation_upper_limit = 6;                        // 当前编队上限
+    int hope = 0;                                             // 当前希望
+    int hp = 0;                                               // 当前生命值
+    int floor = 0;                                            // 当前到达层数
+    int formation_upper_limit = 6;                            // 当前编队上限
 
-    std::unordered_map<std::string, RoguelikeOper> opers; // 干员精英&等级
-    std::vector<std::string> collections;                 // 已获得的藏品
+    std::unordered_map<std::string, RoguelikeOper> opers;     // 干员精英&等级
+    std::vector<std::string> collections;                     // 已获得的藏品
+
+    std::optional<DeepExplorationTask> deep_exploration_task; // 当前调查的开局限制与局内策略
 
     // ------------------ 招募 ------------------
     bool team_full_without_rookie = false; // 编队内没有预备干员（晋升优先级<200
@@ -255,12 +258,21 @@ public:
     // 刷开局准备局另配了职业组时，准备局用它，目标局用任务参数的 roles
     const std::string& get_start_roles() const
     {
+        if (const auto& task = m_status.deep_exploration_task; task && task->roles) {
+            return *task->roles;
+        }
         return m_run_for_collectible && m_blackflow_preparation_roles ? *m_blackflow_preparation_roles : m_start_roles;
     }
 
     // 刷开局准备局另配了开局干员时，准备局用它，目标局用任务参数的顺位
     const std::vector<RoguelikeStartOper>& get_start_opers() const
     {
+        // 没有初始招募或调查指定了不同的职业组时，不能按原职业组的顺位找干员
+        if (const auto& task = m_status.deep_exploration_task;
+            task && task->roles && (task->roles->empty() || *task->roles != m_start_roles)) {
+            static const std::vector<RoguelikeStartOper> EmptyOpers;
+            return EmptyOpers;
+        }
         return m_run_for_collectible && m_blackflow_preparation_opers ? *m_blackflow_preparation_opers : m_start_opers;
     }
 

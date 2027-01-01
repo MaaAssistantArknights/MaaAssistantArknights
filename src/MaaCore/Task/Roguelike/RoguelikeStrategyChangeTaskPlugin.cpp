@@ -34,10 +34,16 @@ bool asst::RoguelikeStrategyChangeTaskPlugin::_run()
 
     const std::string theme = m_config->get_theme();
     const std::string stages_task_name = theme + "@Roguelike@Stages";
-    const std::string current_strategy = m_result.get("text", "");
+    std::string current_strategy = m_result.get("text", "");
     if (current_strategy.empty() || current_strategy.find("_SKIP_") != std::string::npos) {
         Log.info("Skip strategy change, current strategy is", current_strategy);
         return true;
+    }
+    // 界园的是非境等特殊地图仍走各自的寻路流程。
+    const auto& exploration = m_config->status().deep_exploration_task;
+    if (exploration && !exploration->strategy.empty() &&
+        (current_strategy == "_default" || current_strategy == "_pragmatic" || current_strategy == "_aggressive")) {
+        current_strategy = "_" + exploration->strategy;
     }
     const std::string strategy_task_name = stages_task_name + current_strategy;
 

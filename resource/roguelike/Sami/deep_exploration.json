@@ -1,0 +1,83 @@
+{
+    "观察者的视野": {
+        "strategy": "pragmatic"
+    },
+    "吹号者的视野": {
+        "strategy": "pragmatic",
+        "recruit": {
+            "count": 4,
+            "min_rarity": 4
+        }
+    },
+    "营商者的视野": {
+        "squads": [
+            "指挥分队",
+            "集群分队",
+            "矛头分队",
+            "突击战术分队",
+            "堡垒战术分队",
+            "远程战术分队",
+            "破坏战术分队",
+            "特训分队",
+            "高规格分队",
+            "永恒狩猎分队",
+            "生活至上分队",
+            "科学主义分队"
+        ],
+        "strategy": "pragmatic"
+    },
+    "勘察者的视野": {
+        "strategy": "default"
+    },
+    "天真者的视野": {
+        "strategy": "deepWindAndRain"
+    },
+    "护卫者的视野": {
+        "strategy": "deepDreadfulFoe"
+    },
+    "环游者的视野": {
+        "squads": [
+            "指挥分队",
+            "集群分队",
+            "后勤分队",
+            "矛头分队",
+            "特训分队",
+            "永恒狩猎分队",
+            "生活至上分队",
+            "科学主义分队"
+        ],
+        "roles": "有备而来",
+        "strategy": "deepCombat"
+    },
+    "受困者的视野": {
+        "squads": [
+            "指挥分队",
+            "集群分队",
+            "后勤分队",
+            "矛头分队",
+            "特训分队",
+            "永恒狩猎分队",
+            "生活至上分队",
+            "科学主义分队"
+        ],
+        "roles": "随心所欲",
+        "strategy": "pragmatic"
+    },
+    "观光者的视野": {
+        "strategy": "aggressive"
+    },
+    "复仇者的视野": {
+        "strategy": "deepCombat"
+    },
+    "愚痴者的视野": {
+        "strategy": "deepBoons"
+    },
+    "异化者的视野": {
+        "squads": ["生活至上分队"],
+        "strategy": "pragmatic",
+        "use_foldartal": true
+    },
+    "先知者的视野": {
+        "strategy": "pragmatic"
+    }
+}

@@ -683,6 +683,9 @@ bool asst::RoguelikeBattleTaskPlugin::do_once(const cv::Mat& image, const cv::Ma
         bool best_oper_is_dice = false;
         size_t normal_home_index = m_cur_home_index;
         if (!urgent_home_opt) {
+            if (try_use_exploration_dice()) {
+                return true;
+            }
             // 不要随便谁好了就上，等等费用，下点厉害的干员
             // TODO: 这个逻辑目前太简单了，待优化
             bool not_battlefield_too_few = m_battlefield_opers.size() > m_homes.size();
@@ -754,6 +757,35 @@ bool asst::RoguelikeBattleTaskPlugin::do_once(const cv::Mat& image, const cv::Ma
         }
     }
 
+    return true;
+}
+
+bool asst::RoguelikeBattleTaskPlugin::try_use_exploration_dice()
+{
+    // ｢泰拉的晨曦｣ 每战补充一次掷骰。首个干员落地后再尝试，每战至多主动掷一次。
+    const auto& task = m_config->status().deep_exploration_task;
+    if (!task || !task->use_dice || !m_allow_to_use_dice || m_first_deploy || m_battlefield_opers.empty() ||
+        m_tried_exploration_dice) {
+        return false;
+    }
+    const auto dice = std::ranges::find_if(m_cur_deployment_opers, [](const auto& oper) {
+        return oper.available && !oper.cooling && DiceSet.contains(oper.name);
+    });
+    if (dice == m_cur_deployment_opers.end()) {
+        return false;
+    }
+    const auto loc = calc_best_loc(*dice);
+    if (!loc) {
+        return false;
+    }
+    m_tried_exploration_dice = true;
+    if (!deploy_oper(dice->role, dice->name, loc->placed, loc->direction)) {
+        return false;
+    }
+    // 骰子使用后消失，不能一直占用部署格。
+    m_used_tiles.erase(loc->placed);
+    m_battlefield_opers.erase({ dice->role, dice->name });
+    m_last_use_skill_time.erase({ dice->role, dice->name });
     return true;
 }
 
@@ -993,6 +1025,7 @@ void asst::RoguelikeBattleTaskPlugin::clear()
 
     m_cur_home_index = 0;
     m_first_deploy = true;
+    m_tried_exploration_dice = false;
     m_monthly_squad = decltype(m_monthly_squad)();
     m_melee_full = false;
     m_ranged_full = false;
