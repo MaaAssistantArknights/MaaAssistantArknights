@@ -155,8 +155,6 @@ std::vector<std::vector<size_t>> asst::OperBoxDataConfig::get_adjacency(
     return adjacency;
 }
 
-// 预检失败的组按编队缺干员协议上报，与 BattleFormationTask::report_missing_operators 同构，
-// GUI 侧文案与成就处理直接复用 OperatorMissing 分支
 void asst::OperBoxDataConfig::report_missing_operators(
     const battle::copilot::OperUsageGroups& groups,
     const std::vector<size_t>& unmatched_left) const
@@ -166,11 +164,11 @@ void asst::OperBoxDataConfig::report_missing_operators(
     for (size_t idx : unmatched_left) {
         json::array opers_array;
         for (const auto& oper : groups[idx].opers) {
-            opers_array.emplace_back(json::object { { "name", oper.name }, { "reason", "Missing" } });
+            opers_array.emplace_back(json::object { { "name", oper.name } });
         }
         oper_names.emplace(groups[idx].name, std::move(opers_array));
     }
-    info["why"] = "OperatorMissing";
+    info["what"] = "OperatorPrecheckUnmatched";
     info["details"] = json::object { { "opers", std::move(oper_names) } };
     m_task_ptr->callback(AsstMsg::SubTaskError, info);
 }

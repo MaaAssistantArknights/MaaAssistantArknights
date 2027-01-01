@@ -742,8 +742,7 @@ public class AsstProxy
         if (gpuSelection.Option is GpuOption.EnableOption x)
         {
             var backend = ConfigFactory.Root.Gui.Performance.Backend;
-            var selector = backend switch
-            {
+            var selector = backend switch {
                 InferenceBackend.WebGPU => $"webgpu:{x.DeviceSelector}",
                 InferenceBackend.DirectML => $"directml:{x.DeviceSelector}",
                 _ => x.DeviceSelector,
@@ -1541,8 +1540,7 @@ public class AsstProxy
                         Bootstrapper.MarkRequiresRestart();
                     }
 
-                    var log = exceptionKind switch
-                    {
+                    var log = exceptionKind switch {
                         "OutOfMemory" => LocalizationHelper.GetStringFormat("Asst.TaskQueue.OutOfMemory", taskName),
                         "GpuDeviceRemoved" => LocalizationHelper.GetStringFormat("Asst.TaskQueue.GpuDeviceRemoved", taskName),
                         _ => LocalizationHelper.GetString("Asst.TaskQueue.TaskError") + taskName,
@@ -2060,6 +2058,34 @@ public class AsstProxy
             case "CopilotTask":
                 {
                     var what = details["what"]?.ToString() ?? string.Empty;
+                    if (what == "OperatorPrecheckUnmatched")
+                    {
+                        var missingOpers = details["details"]?["opers"]?.ToObject<Dictionary<string, JArray>>();
+                        var str = new StringBuilder();
+                        if (missingOpers is not null)
+                        {
+                            foreach (var (groupName, opers) in missingOpers)
+                            {
+                                if (opers.Count == 1)
+                                {
+                                    str.AppendLine($"{groupName}");
+                                    continue;
+                                }
+                                else
+                                {
+                                    var operList = opers.Cast<dynamic>().ToList(); // 确保 opers 是动态类型
+                                    str.AppendLine($"{groupName}=> {string.Join(" / ", operList.Select(i => i.name).ToList())}");
+                                }
+                            }
+                        }
+
+                        Instances.CopilotViewModel.AddLog(LocalizationHelper.GetStringFormat("Asst.Copilot.MissingOperators", str.ToString()), UiLogColor.Error, showTime: false);
+
+                        if (missingOpers is not null && missingOpers.Count >= 2)
+                        {
+                            AchievementTrackerHelper.Instance.Unlock(AchievementIds.Irreplaceable);
+                        }
+                    }
                     if (what == "UserAdditionalOperInvalid")
                     {
                         var operName = details["details"]?["name"]?.ToString();
@@ -2069,14 +2095,19 @@ public class AsstProxy
                     {
                         Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Copilot.FileReadError"), UiLogColor.Error, showTime: false);
                     }
+                    if (what == "OperboxDataParseFailed")
+                    {
+                        Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Asst.Copilot.OperboxDataParseFailed"), UiLogColor.Error, showTime: false);
+                    }
+                    break;
+                }
+            case "MultiCopilotTask":
+                {
+                    var what = details["what"]?.ToString() ?? string.Empty;
                     if (what == "CopilotStageNotSupported")
                     {
                         var stageName = details["details"]?["stage_name"]?.ToString();
                         Instances.CopilotViewModel.AddLog(LocalizationHelper.GetStringFormat("Asst.Copilot.UnsupportedStages", stageName ?? string.Empty), UiLogColor.Error, showTime: false);
-                    }
-                    if (what == "OperboxDataParseFailed")
-                    {
-                        Instances.CopilotViewModel.AddLog(LocalizationHelper.GetString("Asst.Copilot.OperboxDataParseFailed"), UiLogColor.Error, showTime: false);
                     }
                     break;
                 }

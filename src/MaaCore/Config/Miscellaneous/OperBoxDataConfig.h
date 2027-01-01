@@ -34,6 +34,7 @@ protected:
 
 private:
     bool can_match(const battle::OperUsage& usage, const OperBoxInfo& info) const;
+    // 预检失败上报
     void report_missing_operators(
         const battle::copilot::OperUsageGroups& groups,
         const std::vector<size_t>& unmatched_left) const;
