@@ -868,6 +868,9 @@ USB 디버깅 연결을 권장합니다.</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">연결 실패</system:String>
     <system:String x:Key="Connection.Connecting">에뮬레이터에 연결 중……</system:String>
+    <system:String x:Key="Connection.CustomControlUnit">사용자 정의 제어 유닛(실험)</system:String>
+    <system:String x:Key="Connection.CustomControlUnit.None">(없음)</system:String>
+    <system:String x:Key="Connection.CustomControlUnit.Tip">DLL을 MAA 설치 경로에 넣고 파일명과 익스포트 접두사(이름 + Create/GetVersion/Destroy)를 일치시키세요. 재시작 후 목록이 갱신됩니다.</system:String>
     <system:String x:Key="Connection.EmulatorException">에뮬레이터를 검색하는 중에 오류가 발생했습니다.\n관리자 권한으로 실행하거나\n수동으로 연결을 설정해 주세요.</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">에뮬레이터를 찾을 수 없습니다.\n에뮬레이터가 실행 중인지 확인해 주세요\n에뮬레이터가 관리자 권한으로 실행된 경우, 본 소프트웨어도 관리자 권한으로 실행해야 합니다\n그래도 감지되지 않으면 수동으로 연결을 설정해 주세요.</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">에뮬레이터 선택이 취소되었습니다</system:String>
@@ -961,6 +964,7 @@ C:\Program Files\Netease\MuMuPlayer으로 입력해야 합니다.
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (비권장)</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;터치 모드를 기본값인 Minitouch로 되돌리시겠습니까?</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">LDPlayer 에뮬레이터와 MaaTouch 터치 모드 조합은 스와이프 작업이 비정상적으로 느려지는 것으로 알려져 있습니다(실제 스와이프 지속 시간이 설정값을 훨씬 초과함). 스와이프가 끝나기 전에 다음 작업이 실행되어 다양한 문제가 발생할 수 있습니다.</system:String>
+    <system:String x:Key="Connection.TouchMode.MaaFw">MaaFw 플러그인 모드(실험적)</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (실험적)</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch (기본값)</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD 터치 (실험적)</system:String>

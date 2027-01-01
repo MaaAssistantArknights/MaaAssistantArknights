@@ -1995,13 +1995,18 @@ JSON 值
   ::: field control_unit  
   @type string  
   @required  
-  控制單元動態函式庫名稱。可選值：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  控制單元動態函式庫名稱。內建可選值：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`；也可填寫自訂第三方控制單元函式庫名（不含副檔名，僅限字母、數字與底線，最長 128 字元）。  
   :::  
   ::: field target_is_pc  
   @type boolean  
   @default false  
   @optional  
   啟用 PC 端最佳化（截圖前先移動滑鼠到不影響辨識的位置）。  
+  :::  
+  ::: field esc_keycode  
+  @type integer  
+  @optional  
+  傳送 ESC 按鍵時傳給控制單元的鍵碼。預設為 111（Android KEYCODE_ESCAPE），`MaaLinuxControlUnit` 預設為 1（Linux KEY_ESC）；自訂控制單元可按外掛自身鍵碼約定傳入覆寫值。  
   :::  
   ::::
 
@@ -2024,6 +2029,12 @@ JSON 值
     Linux 控制器配置 JSON，參見 [MaaLinuxControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
     :::  
     ::::
+
+- 自訂第三方控制單元函式庫名規則：
+
+  - 動態函式庫需位於動態載入器的搜尋路徑中。Windows 下載入 `<庫名>.dll`（放在 MAA 程式所在目錄即可被搜到）；Linux 下 `dlopen` 預設不搜尋程式所在目錄，需將檔案放入載入器搜尋路徑或設定 `LD_LIBRARY_PATH`，載入時在庫名未以 `lib` 開頭的情況下自動補 `lib` 前綴（已帶 `lib` 前綴則不重複添加）並加 `.so` 副檔名。
+  - 匯出函式命名與官方控制單元一致：`<庫名>Create`、`<庫名>GetVersion`、`<庫名>Destroy`。其中 `Create` 簽章為 `void* (*)(const char* extras_json)`，回傳繼承 MaaFramework `ControlUnitAPI` 介面的實例指標。
+  - 第三方函式庫的 `extras` JSON 原樣傳給 `Create`，由外掛自行解析參數與適配平台按鍵差異，Core 不做額外參數注入。
 
 ::: info MaaFw 觸控模式與 `AsstConnect`  
 MaaFw 觸控模式下的所有控制單元都會無視傳遞給 `AsstConnect` 的參數。  

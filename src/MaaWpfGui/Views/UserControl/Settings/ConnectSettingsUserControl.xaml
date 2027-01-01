@@ -31,6 +31,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel
             Grid.Row="0"
@@ -573,6 +574,35 @@
 
         <StackPanel
             Grid.Row="7"
+            HorizontalAlignment="Center"
+            d:Visibility="Visible"
+            IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
+            Orientation="Horizontal"
+            Visibility="{c:Binding 'TouchMode == enums:TouchMode.MaaFw'}">
+            <hc:ComboBox
+                Height="30"
+                Margin="5,5,0,5"
+                hc:TitleElement.Title="{DynamicResource Connection.CustomControlUnit}"
+                hc:TitleElement.TitlePlacement="Left"
+                DisplayMemberPath="Display"
+                IsHitTestVisible="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
+                ItemsSource="{Binding CustomControlUnits}"
+                SelectedValue="{Binding CustomControlUnit}"
+                SelectedValuePath="Value" />
+            <controls:TooltipBlock>
+                <controls:TooltipBlock.CustomToolTip>
+                    <TextBlock
+                        MaxWidth="400"
+                        FontSize="12"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Text="{DynamicResource Connection.CustomControlUnit.Tip}"
+                        TextWrapping="Wrap" />
+                </controls:TooltipBlock.CustomToolTip>
+            </controls:TooltipBlock>
+        </StackPanel>
+
+        <StackPanel
+            Grid.Row="8"
             d:Visibility="Visible"
             IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
             Visibility="{c:Binding ShowAdvancedConnectSettings and !DataContext.IsPCConnectConfig,

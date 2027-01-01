@@ -70,6 +70,8 @@ public partial class ConnectSettings : NotifyPropertyChangedWithValue, IJsonOnDe
 
     public TouchMode TouchMode { get; set; } = TouchMode.MiniTouch;
 
+    public string CustomControlUnit { get; set; } = string.Empty;
+
     public bool EnableAdbLite { get; set; }
 
     public bool KillAdbOnExit { get; set; }

@@ -867,6 +867,9 @@
     <system:String x:Key="Connection.Config.XYAZ">逍遥模拟器</system:String>
     <system:String x:Key="Connection.ConnectFailed">连接失败</system:String>
     <system:String x:Key="Connection.Connecting">正在连接模拟器……</system:String>
+    <system:String x:Key="Connection.CustomControlUnit">自定义控制单元（实验）</system:String>
+    <system:String x:Key="Connection.CustomControlUnit.None">（无）</system:String>
+    <system:String x:Key="Connection.CustomControlUnit.Tip">DLL 直接放在 MAA 安装目录，文件名需与导出名前缀一致（文件名后接 Create/GetVersion/Destroy），重启 MAA 后刷新列表。</system:String>
     <system:String x:Key="Connection.EmulatorException">检测模拟器出错\n请使用管理员权限打开本软件\n或手动设置连接</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">未检测到任何模拟器\n请确认已启动模拟器\n如模拟器是以管理员权限启动，需以管理员权限启动本软件\n如仍无法检测，请手动设置连接</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">已取消选择模拟器</system:String>
@@ -960,6 +963,7 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input（不推荐使用）</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;是否将触控模式切换回默认的 Minitouch？</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">已知雷电模拟器搭配 MaaTouch 触控模式时滑动操作会异常缓慢（滑动实际持续时间远大于设定值），可能导致后续操作在滑动尚未结束时提前执行，从而引发各种异常。</system:String>
+    <system:String x:Key="Connection.TouchMode.MaaFw">MaaFw 插件模式（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch（实验功能）</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch（默认）</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD 触控（实验功能）</system:String>

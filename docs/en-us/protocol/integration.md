@@ -1995,13 +1995,18 @@ JSON value
   ::: field control_unit  
   @type string  
   @required  
-  Control unit dynamic library name. Options: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`.  
+  Control unit dynamic library name. Built-in options: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`. Custom third-party library names (without extension, letters/digits/underscores only, max 128 chars) are also supported.  
   :::  
   ::: field target_is_pc  
   @type boolean  
   @default false  
   @optional  
   Optimize for PC client (by moving mouse pointer to somewhere not interfering with recognition before taking a screenshot).  
+  :::  
+  ::: field esc_keycode  
+  @type integer  
+  @optional  
+  Key code passed to the control unit for ESC. Defaults to 111 (Android `KEYCODE_ESCAPE`), or 1 for `MaaLinuxControlUnit` (Linux `KEY_ESC`); custom control units can pass a value matching their plugin's key-code convention.  
   :::  
   ::::
 
@@ -2024,6 +2029,12 @@ JSON value
     Linux controller config JSON, see [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
     :::  
     ::::
+
+- Rules for custom third-party control unit library names:
+
+  - The library must reside in the dynamic loader's search path. Windows loads `<name>.dll` (placing it in the directory containing the MAA executable is sufficient). On Linux, `dlopen` does not search the executable directory by default, so place the library in a loader search path or set `LD_LIBRARY_PATH`; MAA appends `.so` and prepends `lib` only when the library name does not already start with `lib`.
+  - Exported symbol names follow the same convention as the built-in units: `<name>Create`, `<name>GetVersion`, and `<name>Destroy`. `Create` has signature `void* (*)(const char* extras_json)` and returns an instance implementing the MaaFramework `ControlUnitAPI` interface.
+  - The `extras` JSON is passed verbatim to `Create` for third-party libraries; plugins parse their own options and handle platform-specific key codes without extra Core-side injection.
 
 ::: info MaaFw Touch Mode and `AsstConnect`  
 All control units in MaaFw touch mode ignore parameters passed to `AsstConnect`.  

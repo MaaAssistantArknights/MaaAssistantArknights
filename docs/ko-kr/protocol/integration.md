@@ -1996,13 +1996,18 @@ JSON 값
   ::: field control_unit  
   @type string  
   @required  
-  제어 유닛 동적 라이브러리명. 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`  
+  제어 유닛 동적 라이브러리명. 내장 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`. 사용자 정의 서드파티 라이브러리명(확장자 제외, 영문자·숫자·밑줄만 허용, 최대 128자)도 지정할 수 있습니다.  
   :::  
   ::: field target_is_pc  
   @type boolean  
   @default false  
   @optional  
   PC 최적화 활성화 (스크린샷 전 마우스를 인식에 영향이 없는 위치로 이동)  
+  :::  
+  ::: field esc_keycode  
+  @type integer  
+  @optional  
+  ESC 키 전송 시 제어 유닛에 전달하는 키 코드입니다. 기본값은 111(Android KEYCODE_ESCAPE)이며 `MaaLinuxControlUnit`은 1(Linux KEY_ESC)입니다. 커스텀 제어 유닛은 플러그인의 키 코드 규칙에 맞게 값을 지정해 재정의할 수 있습니다.  
   :::  
   ::::
 
@@ -2025,6 +2030,12 @@ JSON 값
     Linux 컨트롤러 설정 JSON, [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) 참고  
     :::  
     ::::
+
+- 사용자 정의 서드파티 제어 유닛 명명 규칙:
+
+  - 동적 라이브러리는 동적 로더의 검색 경로에 있어야 합니다. Windows에서는 `<이름>.dll`을 로드하며(MAA 실행 파일이 있는 디렉터리에 두면 찾을 수 있습니다), Linux에서는 `dlopen`이 기본적으로 실행 파일 디렉터리를 검색하지 않으므로 로더 검색 경로에 파일을 두거나 `LD_LIBRARY_PATH`를 설정해야 합니다. Linux에서는 `.so` 확장자를 붙이고 라이브러리 이름이 `lib`로 시작하지 않을 때만 `lib` 접두사를 추가합니다(이미 `lib`로 시작하면 추가하지 않음).
+  - 내보내기 함수 이름은 공식 유닛과 동일하게 `<이름>Create`, `<이름>GetVersion`, `<이름>Destroy`입니다. `Create` 시그니처는 `void* (*)(const char* extras_json)`이며 MaaFramework `ControlUnitAPI` 인터페이스를 구현하는 인스턴스 포인터를 반환합니다.
+  - 서드파티 라이브러리에는 `extras` JSON이 가공 없이 `Create`로 전달되므로 매개변수 해석과 플랫폼별 키 코드 처리는 플러그인이 직접 수행합니다.
 
 ::: info MaaFw 터치 모드와 `AsstConnect`  
 MaaFw 터치 모드의 모든 제어 유닛은 `AsstConnect`에 전달된 파라미터를 무시합니다.  

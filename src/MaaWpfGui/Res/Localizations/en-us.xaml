@@ -868,6 +868,9 @@ Please ensure only the target emulator is running during detection. Running mult
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">Connection Failed</system:String>
     <system:String x:Key="Connection.Connecting">Connecting to emulator……</system:String>
+    <system:String x:Key="Connection.CustomControlUnit">Custom control unit (experimental)</system:String>
+    <system:String x:Key="Connection.CustomControlUnit.None">(None)</system:String>
+    <system:String x:Key="Connection.CustomControlUnit.Tip">Place the DLL in the MAA install folder. Filename must match export prefix (name + Create/GetVersion/Destroy). Restart MAA to refresh the list.</system:String>
     <system:String x:Key="Connection.EmulatorException">Error in emulator detection\nPlease use administrator privileges to open this software\nor set connection manually</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">No emulator detected\nPlease make sure the emulator is running\nIf the emulator is started with administrator privileges, please run this software as administrator\nIf still not detected, please set the connection manually</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">Emulator selection cancelled</system:String>
@@ -960,6 +963,7 @@ Note:
     <system:String x:Key="Connection.TouchMode.AdbInput">ADB Input (Deprecated)</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.SwitchToMiniTouch" xml:space="preserve">{key=Connection.TouchMode.LDPlayerMaaTouch.Warning}&#10;&#10;Switch touch mode back to the default Minitouch?</system:String>
     <system:String x:Key="Connection.TouchMode.LDPlayerMaaTouch.Warning">Using LDPlayer with MaaTouch touch mode is known to cause abnormally slow swipe operations (the actual swipe duration far exceeds the configured value), which may cause subsequent actions to execute before a swipe finishes, leading to various issues.</system:String>
+    <system:String x:Key="Connection.TouchMode.MaaFw">MaaFw plugin mode (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MaaTouch">MaaTouch (Experimental)</system:String>
     <system:String x:Key="Connection.TouchMode.MiniTouch">Minitouch (Default)</system:String>
     <system:String x:Key="Connection.TouchMode.ModAvdExtras">ModAVD Touch (Experimental)</system:String>
