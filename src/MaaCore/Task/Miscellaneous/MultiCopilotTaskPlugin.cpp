@@ -6,6 +6,8 @@
 #include "Config/Miscellaneous/CopilotConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
+#include "MaaUtils/NoWarningCV.hpp"
+#include "Task/Fight/MedicineCounterTaskPlugin.h"
 #include "Task/Miscellaneous/BattleFormationTask.h"
 #include "Task/Miscellaneous/BattleProcessTask.h"
 #include "Task/ProcessTask.h"
@@ -15,20 +17,135 @@
 #include "Vision/Matcher.h"
 #include "Vision/Miscellaneous/PipelineAnalyzer.h"
 
+asst::MultiCopilotTaskPlugin::MultiCopilotTaskPlugin(
+    const AsstCallback& callback,
+    Assistant* inst,
+    std::string_view task_chain) :
+    AbstractTask(callback, inst, task_chain),
+    m_battle_task_ptr(std::make_shared<BattleProcessTask>(callback, inst, task_chain)),
+    m_formation_task_ptr(std::make_shared<BattleFormationTask>(callback, inst, task_chain))
+{
+    m_battle_task_ptr->set_retry_times(0);
+    m_formation_task_ptr->set_retry_times(0);
+
+    m_battle_task_ptr->set_formation_task_ptr(m_formation_task_ptr->get_opers_in_formation());
+}
+
 bool asst::MultiCopilotTaskPlugin::_run()
 {
     LogTraceFunction;
-    if (m_copilot_configs.size() < (size_t)m_index_current) {
-        LogError << __FUNCTION__ << "configs size:" << m_copilot_configs.size() << ", current index:" << m_index_current
-                 << ", out of range";
+    if (m_copilot_jobs.empty()) {
+        LogError << __FUNCTION__ << "No copilot jobs to run";
+        return false;
+    }
+    const size_t max_times = m_mode == Mode::Repeat ? m_repeat_times : m_copilot_jobs.size();
+    for (size_t i = 0; i < max_times; ++i) {
+        if (i != 0) {
+            sleep(Config.get_options().task_delay);
+        }
+        if (need_exit()) {
+            return false;
+        }
+        const auto& job = m_mode == Mode::Repeat ? m_copilot_jobs.front() : m_copilot_jobs[i];
+        if (m_mode == Mode::Repeat && i != 0) { // Repeat 模式只加载一次作业
+        }
+        else if (!load_job(job)) {
+            return false;
+        }
+
+        if (m_mode == Mode::Single || m_mode == Mode::Repeat) {
+        }
+        else if (!navigate_job(job)) {
+            return false;
+        }
+
+        sleep(Config.get_options().task_delay);
+        if (!process_copilot_job(job)) { // 待加入失败重试
+            return false;
+        }
+    }
+    return true;
+}
+
+bool asst::MultiCopilotTaskPlugin::process_copilot_job([[maybe_unused]] const CopilotJob& config)
+{
+    ProcessTask start_1_task(*this, { "BattleStartPre" });
+    start_1_task.set_retry_times(3).set_ignore_error(true);
+    start_1_task.run();
+    if (need_exit()) {
         return false;
     }
 
-    const auto& config = m_copilot_configs[m_index_current++];
+    if (m_use_sanity_potion) {
+        sleep(Config.get_options().task_delay);
+        ProcessTask medicine_task(*this, { "BattleStartPre@UseMedicine", "BattleStartPre@BattleQuickFormation" });
+        medicine_task.set_retry_times(20).set_ignore_error(true);
+        medicine_task.register_plugin<MedicineCounterTaskPlugin>()->set_count(999'999);
+        medicine_task.run();
+        if (need_exit()) {
+            return false;
+        }
+    }
 
+    sleep(Config.get_options().task_delay);
+    m_formation_task_ptr->set_enable(m_with_formation);
+    m_formation_task_ptr->set_select_formation(m_formation_index);
+    m_formation_task_ptr->set_add_trust(m_add_trust);
+    m_formation_task_ptr->set_user_additional(m_user_additional);
+    m_formation_task_ptr->set_ignore_requirements(m_ignore_requirements);
+    m_formation_task_ptr->set_support_unit_usage(m_support_unit_usage);
+    m_formation_task_ptr->set_specific_support_unit(m_support_unit_name);
+    m_formation_task_ptr->set_task_id(m_task_id);
+    if (need_exit() || !m_formation_task_ptr->run()) {
+        return false;
+    }
+
+    sleep(Config.get_options().task_delay);
+    ProcessTask start_2_task(*this, { "BattleStartAll" });
+    start_2_task.set_retry_times(3).set_ignore_error(false);
+    if (need_exit() || !start_2_task.run()) {
+        return false;
+    }
+
+    sleep(Config.get_options().task_delay);
+    // 跳过“以下干员出战后将被禁用，是否继续？”对话框
+    ProcessTask start_3_task(*this, { "SkipForbiddenOperConfirm", "Stop" });
+    start_3_task.set_retry_times(20).set_ignore_error(false);
+    if (need_exit() || !start_3_task.run()) {
+        return false;
+    }
+
+    sleep(Config.get_options().task_delay);
+    m_battle_task_ptr->set_task_id(m_task_id);
+    m_battle_task_ptr->set_wait_until_end(m_mode != Mode::Single);
+    if (need_exit() || !m_battle_task_ptr->run()) {
+        return false;
+    }
+
+    sleep(Config.get_options().task_delay);
+    if (m_mode == Mode::List) {
+        ProcessTask stop_task(*this, { "Copilot@WaitUntilEndOfAction" }); // 带三星检查
+        stop_task.set_retry_times(20);
+        if (need_exit() || !stop_task.run()) {
+            return false;
+        }
+    }
+    else if (m_mode == Mode::Repeat) {
+        ProcessTask stop_task(*this, { "ClickCornerUntilStartButton" });
+        stop_task.set_retry_times(20);
+        if (need_exit() || !stop_task.run()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool asst::MultiCopilotTaskPlugin::load_job(const CopilotJob& config)
+{
+    LogTraceFunction;
     std::string file_name;
     if (!Copilot.load(config.copilot_file)) {
-        Log.error("CopilotConfig parse failed");
+        LogError << __FUNCTION__ << "CopilotConfig parse failed";
         return false;
     }
     file_name = utils::path_to_utf8_string(config.copilot_file);
@@ -42,7 +159,10 @@ bool asst::MultiCopilotTaskPlugin::_run()
 
     const auto& stage_name = Copilot.get_stage_name();
     if (!m_battle_task_ptr->set_stage_name(stage_name)) {
-        Log.error("Not support stage");
+        LogError << __FUNCTION__ << "Not support stage";
+        json::value info = basic_info_with_what("CopilotStageNotSupported");
+        info["details"]["stage_name"] = stage_name;
+        callback(AsstMsg::SubTaskError, info);
         return false;
     }
 
@@ -51,7 +171,11 @@ bool asst::MultiCopilotTaskPlugin::_run()
     info["details"]["file_name"] = std::move(file_name);
     info["details"]["id"] = config.id;
     callback(AsstMsg::SubTaskExtraInfo, info);
+    return true;
+}
 
+bool asst::MultiCopilotTaskPlugin::navigate_job(const CopilotJob& config)
+{
     bool ret = true;
     for (int i = 0; i < m_max_retry; ++i) {
         ret = navigate_to_stage(config.nav_name);
@@ -78,7 +202,8 @@ bool asst::MultiCopilotTaskPlugin::navigate_to_stage(const std::string& stage_na
     // 优先检查是否存在对应活动关卡名的模板资源，如果存在则走模板匹配
     std::string templ_path = StageNavigationHelper::get_stage_template_path(stage_name);
     if (!templ_path.empty()) {
-        Log.info("Stage template found, using template matching for", stage_name, ", templ:", templ_path);
+        LogInfo << __FUNCTION__ << "Stage template found, using template matching for" << stage_name
+                << ", templ:" << templ_path;
         // 动态注入模板路径到 MatchTaskInfo（需带 .png 后缀）
         Task.get<MatchTaskInfo>(stage_name + "@Copilot@ClickStageByTemplate")->templ_names = { templ_path + ".png" };
         Task.get<OcrTaskInfo>(stage_name + "@Copilot@ClickedCorrectStage")->text = { stage_name };
@@ -88,7 +213,7 @@ bool asst::MultiCopilotTaskPlugin::navigate_to_stage(const std::string& stage_na
     }
 
     // 模板不存在，使用基于图像分析的 OCR 方案
-    Log.info("No stage template available, using image-based OCR for", stage_name);
+    LogInfo << __FUNCTION__ << "No stage template available, using image-based OCR for" << stage_name;
 
     auto image = ctrler()->get_image();
 
