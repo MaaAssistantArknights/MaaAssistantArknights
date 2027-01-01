@@ -141,6 +141,9 @@
     "JieGarden@Roguelike@StageSafeHouseReuse": {
         "text": ["活用安全屋"]
     },
+    "JieGarden@Roguelike@StartExplore": {
+        "templThreshold": 0.9
+    },
     "JieGarden@Roguelike@StrategyChange_mode0": {
         "ocrReplace": [
             ["洪陸樓", "_default"],
