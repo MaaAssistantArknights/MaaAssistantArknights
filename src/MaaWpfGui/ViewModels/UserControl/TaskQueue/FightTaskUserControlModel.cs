@@ -1449,7 +1449,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             return 0;
         }
 
-        var yjTime = time.ToYjDateTime().ToLocalTime();
+        var yjTime = time.ToYjDateTime();
         return ((7 - (int)yjTime.DayOfWeek + 7) % 7) + 1; // 距离本周结束的天数, 用鹰历计算
     }
 
