@@ -740,15 +740,15 @@ void Assistant::working_proc()
                 continue;
             }
 
+            lock.lock();
             if (m_tasks_list.empty()) {
                 callback_json["finished_tasks"] = json::array(finished_tasks);
+                clear_cache();
                 append_callback(AsstMsg::AllTasksCompleted, callback_json);
                 finished_tasks.clear();
-                clear_cache();
             }
 
             const int delay = Config.get_options().task_delay;
-            lock.lock();
             m_condvar.wait_for(lock, std::chrono::milliseconds(delay), [&]() -> bool { return m_thread_idle; });
 
             if (m_thread_idle) {
@@ -761,6 +761,7 @@ void Assistant::working_proc()
             best_effort([&] {
                 std::unique_lock<std::mutex> recovery_lock(m_mutex);
                 m_tasks_list.clear();
+                clear_cache();
             });
             // 任务链可能在 TaskChainStart 后中断于此，补发停止消息，避免上层等待链终结回调悬挂
             best_effort([&] { append_callback(AsstMsg::TaskChainStopped, json::object {}); });
@@ -1051,6 +1052,7 @@ void asst::Assistant::append_callback_for_inst(AsstMsg msg, const json::value& d
 
 void Assistant::clear_cache()
 {
+    m_status->set_latest_recruit_box(std::nullopt);
     m_status->clear_number();
     m_status->clear_rect();
     m_status->clear_str();
