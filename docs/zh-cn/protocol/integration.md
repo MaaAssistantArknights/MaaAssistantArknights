@@ -338,6 +338,12 @@ B服：`张三`，可输入 `张三`、`张`、`三`
 @optional  
 干员箱快照，键为已拥有干员 ID，值为整数潜能（1–6）。省略时使用常规选词逻辑，空对象表示尚未拥有任何干员。领取干员后快照不会自动更新，请在下次运行时传入最新干员箱。  
 :::  
+::: field use_latest_recruit_box  
+@type boolean  
+@default false  
+@optional  
+优先使用本次运行中最近一次成功的 OperBox 识别结果。无结果时使用传入的 `recruit_box`。开始新运行或切换账号会清除识别快照。  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -438,6 +444,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "use_latest_recruit_box": true,
    "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,

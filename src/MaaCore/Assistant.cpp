@@ -552,6 +552,7 @@ bool asst::Assistant::start(bool block)
     if (block) { // 外部调用
         lock = std::unique_lock<std::mutex>(m_mutex);
     }
+    m_status->set_latest_recruit_box(std::nullopt);
     m_thread_idle = false;
     m_running = true;
     m_condvar.notify_one();

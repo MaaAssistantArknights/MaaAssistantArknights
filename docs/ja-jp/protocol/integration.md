@@ -338,6 +338,12 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 @optional  
 所持オペレーターの ID をキー、潜在能力（1～6 の整数）を値とするスナップショット。省略すると通常のタグ選択を使用し、空のオブジェクトは全員未所持として扱います。採用後に自動更新されないため、次回の実行時に最新の情報を渡してください。  
 :::  
+::: field use_latest_recruit_box  
+@type boolean  
+@default false  
+@optional  
+今回の実行で最後に成功した OperBox の結果を優先します。結果がない場合は `recruit_box` を使用します。実行開始時とアカウント切り替え時に結果を消去します。  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -438,6 +444,7 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "use_latest_recruit_box": true,
    "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,

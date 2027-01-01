@@ -5,6 +5,7 @@
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "MaaUtils/ImageIo.h"
+#include "Status.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
 #include "Vision/MultiMatcher.h"
@@ -28,6 +29,7 @@ bool asst::AccountSwitchTask::_run()
         return false;
     }
 
+    status()->set_latest_recruit_box(std::nullopt);
     // 退出到选择账号界面
     if (!navigate_to_start_page()) {
         return false;

@@ -35,8 +35,7 @@ public:
     AutoRecruitTask& set_force_refresh(bool force_refrest) noexcept;
     AutoRecruitTask& set_recruitment_time(std::unordered_map<int, int>) noexcept;
     // 新增：配置档干员箱（干员 ID -> 当前潜能）。不调用则完全沿用旧算法。
-    AutoRecruitTask& set_recruit_box(std::unordered_map<std::string, int> box) noexcept;
-    AutoRecruitTask& clear_recruit_box() noexcept;
+    AutoRecruitTask& set_recruit_box(std::optional<std::unordered_map<std::string, int>> box, bool use_latest);
 
     AutoRecruitTask& set_penguin_enabled(bool enable, std::string penguin_id = std::string()) noexcept;
     AutoRecruitTask& set_yituliu_enabled(bool enable, std::string yituliu_id = std::string()) noexcept;
@@ -185,6 +184,7 @@ protected:
     bool m_use_expedited = false; // 是否使用加急许可
     ExtraTagsMode m_select_extra_tags_mode = ExtraTagsMode::NoExtra;
     std::vector<std::string> m_first_tags;
+    bool m_use_latest_recruit_box = false;
     std::mutex m_recruit_box_mutex;
     std::optional<std::unordered_map<std::string, int>> m_recruit_box;
     std::vector<RecruitConfig::TagId> m_preserve_tags = { "支援机械" };

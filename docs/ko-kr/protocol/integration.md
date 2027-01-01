@@ -341,6 +341,12 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 @optional  
 보유한 오퍼레이터 ID를 키로, 잠재능력(1–6 사이의 정수)을 값으로 갖는 스냅샷입니다. 생략하면 기본 태그 선택을 사용하며, 빈 객체는 모든 오퍼레이터를 미보유로 처리합니다. 채용 후 자동으로 갱신되지 않으므로 다음 실행 시 최신 정보를 전달하세요.  
 :::  
+::: field use_latest_recruit_box  
+@type boolean  
+@default false  
+@optional  
+이번 실행에서 가장 최근에 성공한 OperBox 인식 결과를 우선합니다. 결과가 없으면 전달된 `recruit_box`를 사용합니다. 새 실행 또는 계정 전환 시 인식 결과를 지웁니다.  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -441,6 +447,7 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "use_latest_recruit_box": true,
    "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,

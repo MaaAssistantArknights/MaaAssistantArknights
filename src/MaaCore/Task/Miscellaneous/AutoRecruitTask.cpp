@@ -4,6 +4,7 @@
 #include "Config/Miscellaneous/RecruitConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
+#include "Status.h"
 #include "Task/ProcessTask.h"
 #include "Task/ReportDataTask.h"
 #include "Utils/Logger.hpp"
@@ -186,17 +187,13 @@ asst::AutoRecruitTask& asst::AutoRecruitTask::set_recruitment_time(std::unordere
     return *this;
 }
 
-asst::AutoRecruitTask& asst::AutoRecruitTask::set_recruit_box(std::unordered_map<std::string, int> box) noexcept
+asst::AutoRecruitTask& asst::AutoRecruitTask::set_recruit_box(
+    std::optional<std::unordered_map<std::string, int>> box,
+    bool use_latest)
 {
     std::scoped_lock lock(m_recruit_box_mutex);
     m_recruit_box = std::move(box);
-    return *this;
-}
-
-asst::AutoRecruitTask& asst::AutoRecruitTask::clear_recruit_box() noexcept
-{
-    std::scoped_lock lock(m_recruit_box_mutex);
-    m_recruit_box.reset();
+    m_use_latest_recruit_box = use_latest;
     return *this;
 }
 
@@ -420,7 +417,12 @@ asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc
     std::optional<std::unordered_map<std::string, int>> box;
     {
         std::scoped_lock lock(m_recruit_box_mutex);
-        box = m_recruit_box;
+        if (m_use_latest_recruit_box) {
+            box = status()->latest_recruit_box();
+        }
+        if (!box) {
+            box = m_recruit_box;
+        }
     }
     return recruit_calc_task_impl(index, box ? &*box : nullptr);
 }

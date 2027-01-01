@@ -1,6 +1,7 @@
 #pragma once
 
 // #include <any>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -12,6 +13,18 @@ namespace asst
 class Status
 {
 public:
+    using RecruitBox = std::unordered_map<std::string, int>;
+    std::optional<RecruitBox> latest_recruit_box() const
+    {
+        std::scoped_lock lock(m_recruit_box_mutex);
+        return m_latest_recruit_box;
+    }
+    void set_latest_recruit_box(std::optional<RecruitBox> box)
+    {
+        std::scoped_lock lock(m_recruit_box_mutex);
+        m_latest_recruit_box = std::move(box);
+    }
+
     Status() = default;
     Status(const Status& rhs) = delete;
     Status(Status&& rhs) noexcept = delete;
@@ -42,6 +55,8 @@ public:
     static inline const std::string ProcessTaskLastTimePrefix = "#LastTime#";
 
 private:
+    mutable std::mutex m_recruit_box_mutex;
+    std::optional<RecruitBox> m_latest_recruit_box;
     std::unordered_map<std::string, int64_t> m_number;
     std::unordered_map<std::string, Rect> m_rect;
     std::unordered_map<std::string, std::string> m_string;     // 跨任务时会被清理的量

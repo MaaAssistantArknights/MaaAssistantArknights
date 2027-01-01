@@ -56,6 +56,11 @@ bool asst::RecruitTask::set_params(const json::value& params)
     std::vector<std::string> first_tags = params.get("first_tags", std::vector<std::string>(0));
     std::optional<std::unordered_map<std::string, int>> recruit_box;
 
+    if (params.contains("use_latest_recruit_box") && !params.at("use_latest_recruit_box").is_boolean()) {
+        LogError << "Expected a boolean for use_latest_recruit_box";
+        return false;
+    }
+    const bool use_latest = params.get("use_latest_recruit_box", false);
     if (params.contains("recruit_box")) {
         const auto& roster = params.at("recruit_box");
         if (!roster.is_object()) {
@@ -99,12 +104,7 @@ bool asst::RecruitTask::set_params(const json::value& params)
     std::string server = params.get("server", "CN");
 
     m_auto_recruit_task_ptr->set_enable(true);
-    if (recruit_box) {
-        m_auto_recruit_task_ptr->set_recruit_box(std::move(*recruit_box));
-    }
-    else {
-        m_auto_recruit_task_ptr->clear_recruit_box();
-    }
+    m_auto_recruit_task_ptr->set_recruit_box(std::move(recruit_box), use_latest);
 
     m_auto_recruit_task_ptr->set_max_times(times)
         .set_need_refresh(refresh)

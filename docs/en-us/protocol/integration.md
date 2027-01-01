@@ -338,6 +338,12 @@ For 3★ recruits, MAA will try to include as many of the listed tags as possibl
 @optional  
 Snapshot mapping owned operator IDs to integer potentials (1–6). Omit to use standard tag selection. An empty object treats all operators as unowned. Collection does not update this snapshot. Supply a fresh roster for the next run.  
 :::  
+::: field use_latest_recruit_box  
+@type boolean  
+@default false  
+@optional  
+Prefer the most recent successful OperBox scan in this run. If unavailable, use `recruit_box` when supplied. Starting a run or switching accounts clears the scan.  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -438,6 +444,7 @@ Options: `CN` | `US` | `JP` | `KR`
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "use_latest_recruit_box": true,
    "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
