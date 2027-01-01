@@ -7,6 +7,17 @@ icon: basil:apple-solid
 
 ## Apple Silicon Chips
 
+### Mac App Store, CN official server (experimental)
+
+On macOS 14 or later, you can use ArknightsBridge (方舟直连) with the [Mac App Store](https://apps.apple.com/cn/app/id1454663939) version of the official CN iOS client. This separately built helper uses MAA's existing `MacPlayTools` protocol.
+
+1. Install the Xcode Command Line Tools. From the root of the MAA source repository, run `bash tools/ArknightsBridge/build.sh` and open `build/ArknightsBridge/方舟直连.app`.
+2. Open the game manually. Grant the helper Screen Recording and Accessibility permissions, then select `获取预览` (Preview). Adjust the crop to show the whole game at close to 16:9 and select `启动连接` (Start connection).
+3. In MAA's connection settings, set the touch mode to `MacPlayTools`, the address to `127.0.0.1:17179` and the screenshot mode to `优化加速模式` (Optimized Acceleration). Disable automatic client launch in the startup task and uncheck the task that closes the game.
+4. In Toolbox, open `分辨率指南` (Resolution Guide) and select `测试` (Test). Check that the 1280 × 720 screenshot matches the current game window. The helper waits for MAA to reconnect after the test.
+
+Keep the helper running and the game window on the current desktop. After resizing the window or moving it to another display, preview it again and restart the connection. Only single-touch gestures are supported. Operator placement and facing in Copilot still need testing.
+
 ### ✅ [PlayCover](https://playcover.io) (Runs most fluently as it's native 🚀)
 
 Experimental support. Please submit issues if you encounter problems, and include `macOS` in the title.
