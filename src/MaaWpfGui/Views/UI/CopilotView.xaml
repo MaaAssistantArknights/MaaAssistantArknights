@@ -511,7 +511,7 @@
                                         Height="20"
                                         InputMethod.IsInputMethodEnabled="False"
                                         Maximum="9999"
-                                        Minimum="0"
+                                        Minimum="1"
                                         Value="{Binding LoopTimes}" />
                                 </StackPanel>
                             </StackPanel>
