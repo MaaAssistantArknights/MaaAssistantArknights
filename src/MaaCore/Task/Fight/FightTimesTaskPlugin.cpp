@@ -20,9 +20,14 @@ bool asst::FightTimesTaskPlugin::verify(AsstMsg msg, const json::value& details)
     const std::string task = details.get("details", "task", "");
     if (/* task.ends_with("MedicineConfirm") 走插件调用 */ task.ends_with("StoneConfirm")) {
         m_has_used_medicine = true;
+        m_min_series_bypass = true;
     }
-    else if (task.ends_with("StartButton2")) {
+    else if (task.ends_with("StartButton2")) { // 剿灭只有 1 倍，不走最小倍率检查
+        m_check_min_series_at_start =
+            m_series == 0 && m_min_series > 1 && m_series_current < m_min_series && !m_min_series_bypass;
         m_has_used_medicine = false;
+        // m_min_series_bypass 不在 StartButton2 清零，本次任务后续继续放行
+        return m_check_min_series_at_start;
     }
     else if (task.ends_with("CloseStonePage")) {
         m_is_medicine_exhausted = true;
@@ -42,6 +47,10 @@ bool asst::FightTimesTaskPlugin::verify(AsstMsg msg, const json::value& details)
 
 bool asst::FightTimesTaskPlugin::_run()
 {
+    if (m_check_min_series_at_start) {
+        m_check_min_series_at_start = false;
+        return check_min_series_before_start();
+    }
     LogTraceFunction;
     json::value sanity_info = basic_info_with_what("SanityBeforeStage");
     json::value fight = basic_info_with_what("FightTimes");
@@ -130,6 +139,28 @@ bool asst::FightTimesTaskPlugin::_run()
     }
     callback(AsstMsg::SubTaskExtraInfo, fight);
     return true;
+}
+
+bool asst::FightTimesTaskPlugin::finish_by_min_series(int series, json::value& fight)
+{
+    fight["details"]["series"] = series;
+    fight["details"]["min_series"] = m_min_series;
+    fight["details"]["min_series_skipped"] = true;
+    fight["details"]["finished"] = true;
+    m_task_ptr->set_enable(false);
+    LogInfo << __FUNCTION__ << "AUTO series" << series << "is below minimum" << m_min_series
+            << ", finish current fight";
+    callback(AsstMsg::SubTaskExtraInfo, fight);
+    return true;
+}
+
+bool asst::FightTimesTaskPlugin::check_min_series_before_start()
+{
+    json::value fight = basic_info_with_what("FightTimes");
+    fight["details"]["times_finished"] = m_fight_times;
+    LogInfo << __FUNCTION__ << "AUTO series" << m_series_current << "is below minimum" << m_min_series
+            << ", guard before StartButton2";
+    return finish_by_min_series(m_series_current, fight);
 }
 
 bool asst::FightTimesTaskPlugin::open_series_list(const cv::Mat& image)

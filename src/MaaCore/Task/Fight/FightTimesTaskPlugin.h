@@ -37,11 +37,19 @@ public:
 
     void set_series(int series) { m_series = series; }
 
+    void set_min_series(int min_series) { m_min_series = min_series; }
+
     void set_fight_times(int times) { m_fight_times_max = times; }
 
     void finish_fight() { m_fight_times += m_series_current; }
 
     void set_has_used_medicine() { m_has_used_medicine = true; }
+
+    // 本次任务实际使用药/石后，后续轮次持续放行最小倍率检查
+    void set_min_series_bypass() { m_min_series_bypass = true; }
+
+    // 新的一次作战任务开始时重置
+    void reset_min_series_bypass() { m_min_series_bypass = false; }
 
     // 识别 当前理智/最大理智
     static std::optional<asst::SanityResult> analyze_sanity_remain(const cv::Mat& image);
@@ -72,13 +80,20 @@ private:
     bool select_series(int times);
     // 选择指定代理倍率
     bool select_series_new(int times);
+    // AUTO 选到的倍率低于最小倍率时，正常结束本次理智作战
+    bool finish_by_min_series(int series, json::value& fight);
+    // 到达 StartButton2 时，按本轮是否实际用药/碎石复核最小倍率
+    bool check_min_series_before_start();
 
-    mutable int m_fight_times = 0;                // 已战斗次数
-    int m_fight_times_max = INT_MAX;              // 最大战斗次数
-    int m_series = -1;                            // 代理倍率
-    int m_series_current = 1;                     // 当前代理倍率
-    const int m_series_max = 10;                  // 最大代理倍率
-    mutable bool m_has_used_medicine = false;     // 是否使用过药品
-    mutable bool m_is_medicine_exhausted = false; // 是否药品、石头用完
+    mutable int m_fight_times = 0;                    // 已战斗次数
+    int m_fight_times_max = INT_MAX;                  // 最大战斗次数
+    int m_series = -1;                                // 代理倍率
+    int m_min_series = 1;                             // 最小代理倍率
+    int m_series_current = 1;                         // 当前代理倍率
+    const int m_series_max = 10;                      // 最大代理倍率
+    mutable bool m_check_min_series_at_start = false; // 已在 StartButton2 前等待复核最小倍率
+    mutable bool m_has_used_medicine = false;         // 是否使用过药品
+    mutable bool m_min_series_bypass = false;         // 本次任务实际用药/碎石后持续放行最小倍率检查
+    mutable bool m_is_medicine_exhausted = false;     // 是否药品、石头用完
 };
 }

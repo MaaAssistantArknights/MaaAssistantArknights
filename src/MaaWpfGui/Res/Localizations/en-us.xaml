@@ -431,6 +431,7 @@
     <system:String x:Key="Asst.Fight.MedicineUsed">Medicine used</system:String>
     <system:String x:Key="Asst.Fight.MedicineUsedTimes" xml:space="preserve">Medicine: {0}  </system:String>
     <system:String x:Key="Asst.Fight.MedicineUsedTimesWithExpiring" xml:space="preserve">Medicine: {0},{1}(Expiring)  </system:String>
+    <system:String x:Key="Asst.Fight.MinSeriesSkipped">AUTO multiplier {0} is below the minimum multiplier {1}; ending this sanity battle.</system:String>
     <system:String x:Key="Asst.Fight.MissionFailedAndStop">Proxy failed too many times, task stopped</system:String>
     <system:String x:Key="Asst.Fight.MissionStart">Mission started</system:String>
     <system:String x:Key="Asst.Fight.MissionStartSummary">Mission started {0} times (-{1} Sanity)</system:String>
@@ -2262,6 +2263,8 @@ Do not adjust the proxy multiplier setting in the game</system:String>
     <system:String x:Key="TaskQueue.Fight.TargetInventory">Goal</system:String>
     <system:String x:Key="TaskQueue.Fight.UseAlternateStage">Use alternative stage</system:String>
     <system:String x:Key="TaskQueue.Fight.UseExpireMedicineForActivity">Use sanity potions that expire this week within 48 hours before the activity ends</system:String>
+    <system:String x:Key="TaskQueue.Fight.UseMinSeries">Use minimum series</system:String>
+    <system:String x:Key="TaskQueue.Fight.UseMinSeries.Tip">MAA checks before each round starts: if the multiplier AUTO selects for this round is lower than the value entered here (1~10) and no sanity potion or Originium has actually been used in this task, the current sanity battle ends. Annihilation battles, a stage selection of "Current/Previous", and a non-AUTO Series are not supported by this feature, and the option will not be shown. Empty or invalid values are treated as 1.</system:String>
     <system:String x:Key="TaskQueue.Fight.UseOriginitePrime">Use Originium</system:String>
     <system:String x:Key="TaskQueue.Fight.UseSanityPotion">Use Sanity Potion</system:String>
     <system:String x:Key="TaskQueue.FightTimesMayNotExhausted">Battle count ({0} times) may not be exhausted, {key=TaskQueue.Fight.Series}: {1}</system:String>

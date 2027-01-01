@@ -211,6 +211,12 @@ Input validation depends on whether the resource contains `FightSeries-OldMethod
 
 The JP, EN and KR servers have switched to the new list with the 2026/12/17 resource update, and the limit is now 10. The Windows GUI series dropdown currently always offers up to 10; on the Traditional Chinese server, manually selecting 7~10 will be rejected by Core when the task is submitted.  
 :::  
+::: field min_series  
+@type number  
+@default 1  
+@optional  
+Minimum proxy multiplier threshold (1~10). Only applies when `series` is `0` (AUTO) and `stage` is a specific non-Annihilation stage; no such check is performed when `stage` is empty (Current/Previous) or ends with `Annihilation`. Checked in the `SubTaskStart` callback for `StartButton2` before it is actually clicked: if AUTO selects a multiplier less than this value for the current round and no sanity potion or Originium has actually been used in this sanity battle task, the current sanity battle ends without entering battle, and `min_series_skipped=true` is reported. Actual use of a sanity potion or Originium is determined by a successful `MedicineConfirm` or a triggered `StoneConfirm`; invalid values are treated as 1, and the default value 1 disables the limit.  
+:::  
 ::: field drops  
 @type object  
 @optional  

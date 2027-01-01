@@ -212,6 +212,12 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 
 日服、美服與韓服已於 2026/12/17 的資源更新中改用新列表，上限變為 10。Windows GUI 的代理倍率下拉目前固定提供到 10；繁中服若手動選擇 7~10，任務下發時會被 Core 拒絕。  
 :::  
+::: field min_series  
+@type number  
+@default 1  
+@optional  
+最小代理倍率閾值（1~10）。僅在 `series` 為 `0`（AUTO）且 `stage` 為具體的非剿滅關卡時生效；`stage` 為空（當前/上一次）或以 `Annihilation` 結尾時不進行此檢查。在 `StartButton2` 的 `SubTaskStart` 回呼中、實際點擊前檢查：若本輪 AUTO 選擇的代理倍率小於該值，且本次理智作戰任務中尚未實際使用過藥劑或源石，則結束本次理智作戰、不進入戰鬥，並上報 `min_series_skipped=true`。實際使用藥劑或源石以 `MedicineConfirm` 成功或 `StoneConfirm` 觸發為準；無效值按 1 處理，預設值 1 表示不限制。  
+:::  
 ::: field drops  
 @type object  
 @optional  

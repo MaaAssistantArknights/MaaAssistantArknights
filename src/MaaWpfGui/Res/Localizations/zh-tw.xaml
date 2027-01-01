@@ -431,6 +431,7 @@
     <system:String x:Key="Asst.Fight.MedicineUsed">已使用理智藥</system:String>
     <system:String x:Key="Asst.Fight.MedicineUsedTimes" xml:space="preserve">藥: {0}  </system:String>
     <system:String x:Key="Asst.Fight.MedicineUsedTimesWithExpiring" xml:space="preserve">藥: {0}，{1} (即將過期)  </system:String>
+    <system:String x:Key="Asst.Fight.MinSeriesSkipped">AUTO 倍率 {0} 低於最小倍率 {1}，結束本次理智作戰</system:String>
     <system:String x:Key="Asst.Fight.MissionFailedAndStop">代理失敗次數已達上限，任務已停止</system:String>
     <system:String x:Key="Asst.Fight.MissionStart">已開始行動</system:String>
     <system:String x:Key="Asst.Fight.MissionStartSummary">開始行動 {0} 次，消耗 {1} 理智</system:String>
@@ -2262,6 +2263,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="TaskQueue.Fight.TargetInventory">目標庫存</system:String>
     <system:String x:Key="TaskQueue.Fight.UseAlternateStage">使用備選關卡</system:String>
     <system:String x:Key="TaskQueue.Fight.UseExpireMedicineForActivity">活動結束前 48H 吃當週過期理智藥</system:String>
+    <system:String x:Key="TaskQueue.Fight.UseMinSeries">選擇最小倍率</system:String>
+    <system:String x:Key="TaskQueue.Fight.UseMinSeries.Tip">MAA 會在每輪開戰前檢查：若 AUTO 本輪選擇的倍率低於此處填寫的值（1~10），且本次任務中尚未實際使用過藥劑或源石，則結束本次理智作戰。剿滅作戰、關卡指定為「當前/上一次」以及代理倍率為非 AUTO 時，不支援此功能，選項不會顯示。為空或填寫無效時按 1 處理。</system:String>
     <system:String x:Key="TaskQueue.Fight.UseOriginitePrime">吃源石</system:String>
     <system:String x:Key="TaskQueue.Fight.UseSanityPotion">吃理智藥</system:String>
     <system:String x:Key="TaskQueue.FightTimesMayNotExhausted">戰鬥次數 ({0}) 無法被 {key=TaskQueue.Fight.Series} ({1}) 整除，可能無法耗盡</system:String>

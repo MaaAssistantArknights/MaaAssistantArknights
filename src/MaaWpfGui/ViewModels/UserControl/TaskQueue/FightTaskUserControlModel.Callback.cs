@@ -85,9 +85,14 @@ public partial class FightTaskUserControlModel
                         }
 
                         var task = Instance.GetConfigByTaskId<FightTask>(msg.TaskId);
-                        if (task is not null && task.EnableTimesLimit != false && FightReport.IsFinished && FightReport.TimesFinished < task.TimesLimit)
+                        if (task is not null && task.EnableTimesLimit != false && FightReport.IsFinished && !FightReport.MinSeriesSkipped && FightReport.TimesFinished < task.TimesLimit)
                         {
                             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("Asst.Fight.TimesUnused", FightReport.TimesFinished, FightReport.Series, FightReport.TimesFinished + FightReport.Series, task.TimesLimit), UiLogColor.Warning);
+                        }
+
+                        if (FightReport.MinSeriesSkipped)
+                        {
+                            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("Asst.Fight.MinSeriesSkipped", FightReport.Series, FightReport.MinSeries), UiLogColor.Info);
                         }
                     }
 

@@ -91,11 +91,20 @@ bool asst::FightTask::set_params(const json::value& params)
     const int stone = params.get("stone", 0);
     const int times = params.get("times", INT_MAX);
     const int series = params.get("series", 1);
+    int min_series = params.get("min_series", 1);
 
     bool is_new_series_list = Task.get("FightSeries-OldMethodFlag") == nullptr;
     if (series < -1 || (series > 10 && is_new_series_list) || (series > 6 && !is_new_series_list)) {
         Log.error("Invalid series");
         return false;
+    }
+    if (min_series < 1 || min_series > 10) {
+        LogWarn << __FUNCTION__ << "Invalid min_series," << min_series << ", fallback to 1";
+        min_series = 1;
+    }
+    // 剿灭作战和未指定具体关卡（当前/上次）不检查最小倍率
+    if (stage.empty() || stage.ends_with("Annihilation")) {
+        min_series = 1;
     }
 
     bool enable_penguin = params.get("report_to_penguin", false);
@@ -142,9 +151,13 @@ bool asst::FightTask::set_params(const json::value& params)
         }
     }
 
+    if (!m_running) {
+        m_fight_times_prt->reset_min_series_bypass();
+    }
     m_fight_times_prt->set_fight_times(times);
     m_medicine_plugin->set_reduce_when_exceed(series == 0);
     m_fight_times_prt->set_series(series);
+    m_fight_times_prt->set_min_series(min_series);
     m_stage_drops_plugin_ptr->set_specify_quantity(drops);
 
     if (!m_running) {

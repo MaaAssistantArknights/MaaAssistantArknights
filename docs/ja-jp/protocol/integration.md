@@ -211,6 +211,12 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 
 日本版・グローバル版・韓国版は 2026/12/17 のリソース更新で新リストに切り替わり、上限は 10 になります。Windows GUI の連戦回数ドロップダウンは現在固定で 10 まで表示されます。繁体字中国語サーバーで手動で 7～10 を選ぶと、タスク投入時に Core に拒否されます。  
 :::  
+::: field min_series  
+@type number  
+@default 1  
+@optional  
+最小連戦回数のしきい値（1～10）。`series` が `0`（AUTO）で、かつ `stage` が具体的な非殲滅ステージの場合にのみ有効です。`stage` が空（現在/前回）または `Annihilation` で終わる場合は、この確認を行いません。`StartButton2` の `SubTaskStart` コールバック内で、実際にクリックする前に確認します：今回 AUTO が選択した倍率がこの値より小さく、かつ今回の理性作戦タスクで理性剤や源石をまだ実際に使用していない場合、今回の理性作戦を終了して戦闘には入らず、`min_series_skipped=true` を報告します。理性剤や源石の実際の使用は、`MedicineConfirm` の成功または `StoneConfirm` のトリガーで判定します。無効な値は 1 として扱われ、デフォルト値 1 は制限なしを意味します。  
+:::  
 ::: field drops  
 @type object  
 @optional  

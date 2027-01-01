@@ -85,6 +85,16 @@ public class FightTask : BaseTask, IJsonOnDeserialized
     public int Series { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether 启用最小代理倍率
+    /// </summary>
+    public bool UseMinSeries { get; set; }
+
+    /// <summary>
+    /// Gets or sets 最小代理倍率输入文本
+    /// </summary>
+    public string MinSeriesInput { get; set; } = "1";
+
+    /// <summary>
     /// Gets or sets 关卡列表, 从上往下选择第一个可用关卡
     /// </summary>
     public List<string> StagePlan { get; set; } = [string.Empty];

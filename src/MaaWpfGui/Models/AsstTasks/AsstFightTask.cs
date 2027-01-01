@@ -62,6 +62,12 @@ public class AsstFightTask : AsstBaseTask
     public int Series { get; set; } = 1;
 
     /// <summary>
+    /// Gets or sets 最小代理倍率
+    /// </summary>
+    [JsonProperty("min_series")]
+    public int MinSeries { get; set; } = 1;
+
+    /// <summary>
     /// Gets or sets a value indicating whether 葛朗台
     /// </summary>
     [JsonProperty("DrGrandet")]

@@ -183,6 +183,7 @@ bool asst::MedicineCounterTaskPlugin::_run()
 
     if (auto ptr = m_task_ptr->find_plugin<FightTimesTaskPlugin>()) {
         ptr->set_has_used_medicine();
+        ptr->set_min_series_bypass();
     }
     m_has_used_medicine = true;
     auto info = basic_info_with_what("UseMedicine");

@@ -431,6 +431,7 @@
     <system:String x:Key="Asst.Fight.MedicineUsed">回復剤を使った</system:String>
     <system:String x:Key="Asst.Fight.MedicineUsedTimes" xml:space="preserve">薬: {0}  </system:String>
     <system:String x:Key="Asst.Fight.MedicineUsedTimesWithExpiring" xml:space="preserve">薬: {0},{1}(期限切れ)  </system:String>
+    <system:String x:Key="Asst.Fight.MinSeriesSkipped">AUTO 倍率 {0} は最小倍率 {1} を下回るため、今回の理性作戦を終了します。</system:String>
     <system:String x:Key="Asst.Fight.MissionFailedAndStop">自動指揮の失敗回数が上限に達したため、任務が停止されました</system:String>
     <system:String x:Key="Asst.Fight.MissionStart">行動開始しました</system:String>
     <system:String x:Key="Asst.Fight.MissionStartSummary">行動開始しました {0} 回 (-{1}理性)</system:String>
@@ -2264,6 +2265,8 @@ MAA は非インストール型のアプリケーションであり、レジス�
     <system:String x:Key="TaskQueue.Fight.TargetInventory">目標在庫</system:String>
     <system:String x:Key="TaskQueue.Fight.UseAlternateStage">代替ステージを選択可能にする</system:String>
     <system:String x:Key="TaskQueue.Fight.UseExpireMedicineForActivity">イベント終了 48 時間前から今週期限切れの理性剤を使用</system:String>
+    <system:String x:Key="TaskQueue.Fight.UseMinSeries">最小倍率を選択</system:String>
+    <system:String x:Key="TaskQueue.Fight.UseMinSeries.Tip">MAA は各ラウンドの戦闘開始前に確認します：今回 AUTO が選択した倍率がここで設定した値（1～10）より低く、かつ今回のタスクで理性剤や源石をまだ実際に使用していない場合、今回の理性作戦を終了します。殲滅作戦、ステージ指定が「現在/前回」の場合、および連戦回数が AUTO でない場合、この機能はサポートされず、オプションは表示されません。空欄または無効な値は 1 として扱います。</system:String>
     <system:String x:Key="TaskQueue.Fight.UseOriginitePrime">割る源石の数</system:String>
     <system:String x:Key="TaskQueue.Fight.UseSanityPotion">理性剤使用数</system:String>
     <system:String x:Key="TaskQueue.FightTimesMayNotExhausted">戦闘回数 ({0}) は {key=TaskQueue.Fight.Series} ({1}) で割り切れないため、使い切られない可能性があります。</system:String>

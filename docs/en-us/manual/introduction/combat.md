@@ -117,6 +117,10 @@ MAA will use the specified Series setting:
   - Doesn't change the in-game multiplier setting
   - If sanity is insufficient for a full run of the current in-game multiplier, recovers sanity as configured (medicines first, then Originium); ends the task if none are set or exhausted
 
+- **Minimum multiplier** (Advanced Settings):
+  - MAA checks before each round starts: if the multiplier AUTO selects for this round is less than the configured minimum (1~10) and no sanity potion or Originium has actually been used in this sanity battle, the current sanity battle ends without entering battle; empty or invalid values are treated as 1; it has no effect when this option is not enabled.
+  - Only shown and effective when the specified stage is a specific regular stage and Series is AUTO
+
 ### Perform Battles
 
 MAA will run up to the specified number of battles. Actual battle count is floored to whole series runs: `floor(Perform Battles / series) × series`. It will not split a partial series just to fill the remaining count (except AUTO, see below).

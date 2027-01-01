@@ -2116,6 +2116,11 @@ public class AsstProxy
                     {
                         case "StartButton2":
                         case "AnnihilationConfirm":
+                            if (FightSetting.FightReport?.MinSeriesSkipped == true)
+                            {
+                                break;
+                            }
+
                             StringBuilder missionStartLogBuilder = new();
                             if (FightSetting.FightReport is null)
                             {

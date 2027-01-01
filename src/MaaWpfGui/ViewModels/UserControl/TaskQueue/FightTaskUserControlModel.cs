@@ -531,6 +531,59 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         }
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 启用最小代理倍率。
+    /// </summary>
+    public bool UseMinSeries
+    {
+        get => GetTaskConfig<FightTask>().UseMinSeries;
+
+        set {
+            if (SetTaskConfig<FightTask>(t => t.UseMinSeries == value, t => t.UseMinSeries = value))
+            {
+                SetFightParams();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets 最小代理倍率输入文本。
+    /// </summary>
+    public string MinSeriesInput
+    {
+        get => GetTaskConfig<FightTask>().MinSeriesInput;
+
+        set {
+            if (SetTaskConfig<FightTask>(t => t.MinSeriesInput == value, t => t.MinSeriesInput = value))
+            {
+                SetFightParams();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether 最小倍率选项适用于当前关卡和代理倍率。
+    /// </summary>
+    [PropertyDependsOn(nameof(StagePlan), nameof(Series))]
+    public bool ShowMinSeriesOption
+    {
+        get {
+            if (Series != 0)
+            {
+                return false;
+            }
+
+            var stage = GetFightStage(StagePlan.Select(i => i.Stage));
+            if (string.IsNullOrEmpty(stage))
+            {
+                return false;
+            }
+
+            stage = Instances.StageManager.NormalizeStage(stage);
+            return !stage.EndsWith(AnnihilationName, StringComparison.Ordinal);
+        }
+    }
+
     #region Drops
 
     /// <summary>
@@ -1405,6 +1458,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
             Medicine = fight.UseMedicine != false ? fight.MedicineCount : 0,
             Stone = fight.UseStone != false ? fight.StoneCount : 0,
             Series = fight.Series,
+            MinSeries = GetEffectiveMinSeries(fight),
             MaxTimes = maxTimes,
             MedicineExpireDays = GetMedicineExpireDays(fight),
             IsDrGrandet = fight.IsDrGrandet,
@@ -1433,6 +1487,21 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
         return Math.Max(
             fight.UseExpiringMedicine ? fight.MedicineExpireDays : 0,
             fight.UseExpireMedicineForActivity ? GetActivityExpireMedicineDays() : 0);
+    }
+
+    /// <summary>
+    /// 计算下发给核心的最小代理倍率；未启用、非 AUTO 模式或输入非法时按 1 处理。
+    /// </summary>
+    /// <param name="fight">理智作战任务配置。</param>
+    /// <returns>有效的最小代理倍率。</returns>
+    public static int GetEffectiveMinSeries(FightTask fight)
+    {
+        if (!fight.UseMinSeries || fight.Series != 0)
+        {
+            return 1;
+        }
+
+        return int.TryParse(fight.MinSeriesInput, out int minSeries) && minSeries is >= 1 and <= 10 ? minSeries : 1;
     }
 
     /// <summary>
@@ -1644,6 +1713,7 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
     {
         var list = StagePlan.Select(i => i.Stage).ToList();
         SetTaskConfig<FightTask>(t => t.StagePlan.SequenceEqual(list), t => t.StagePlan = list);
+        NotifyOfPropertyChange(nameof(ShowMinSeriesOption));
     }
 
     private void RefreshWeeklySchedule()
@@ -1708,6 +1778,12 @@ public partial class FightTaskUserControlModel : TaskSettingsViewModel, FightTas
 
         [JsonProperty("series")]
         public int Series { get; set; }
+
+        [JsonProperty("min_series")]
+        public int MinSeries { get; set; }
+
+        [JsonProperty("min_series_skipped")]
+        public bool MinSeriesSkipped { get; set; }
 
         [JsonProperty("times_finished")]
         public int TimesFinished { get; set; }

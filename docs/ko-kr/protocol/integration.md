@@ -212,6 +212,12 @@ v6.8.0부터 폐기됨. 대신 `medicine_expire_days`를 사용하세요.
 
 일본·글로벌·한국 서버는 2026/12/17 리소스 업데이트에서 새 목록으로 전환되어 상한은 10이 되었습니다. Windows GUI의 연속 전투 드롭다운은 현재 고정으로 10까지 제공합니다. 번체 중국어 서버에서 수동으로 7~10을 선택하면 작업 전달 시 Core에서 거부됩니다.  
 :::  
+::: field min_series  
+@type number  
+@default 1  
+@optional  
+최소 연속 전투 배율 임계값(1~10). `series`가 `0`(AUTO)이고 `stage`가 구체적인 비섬멸 스테이지일 때만 적용됩니다. `stage`가 비어 있거나(현재/이전) `Annihilation`으로 끝나는 경우에는 이 확인을 수행하지 않습니다. `StartButton2`의 `SubTaskStart` 콜백에서 실제로 클릭하기 전에 확인합니다: 이번 라운드에서 AUTO가 선택한 배율이 이 값보다 작고 이번 이성 작전에서 이성 회복제나 오리지늄을 아직 실제로 사용하지 않았다면 이번 이성 작전을 종료하고 전투에 들어가지 않으며 `min_series_skipped=true`를 보고합니다. 이성 회복제나 오리지늄의 실제 사용 여부는 `MedicineConfirm` 성공 또는 `StoneConfirm` 트리거로 판정합니다. 잘못된 값은 1로 처리하며 기본값 1은 제한 없음을 뜻합니다.  
+:::  
 ::: field drops  
 @type object  
 @optional  
