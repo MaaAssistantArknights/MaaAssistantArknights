@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <set>
+#include <unordered_map>
 #include <vector>
 
 #include "Common/AsstTypes.h"
@@ -32,6 +33,9 @@ public:
     AutoRecruitTask& set_set_time(bool set_time) noexcept;
     AutoRecruitTask& set_force_refresh(bool force_refrest) noexcept;
     AutoRecruitTask& set_recruitment_time(std::unordered_map<int, int>) noexcept;
+    // 新增：配置档干员箱（干员 ID -> 当前潜能）。不调用则完全沿用旧算法。
+    AutoRecruitTask& set_recruit_box(std::unordered_map<std::string, int> box) noexcept;
+    AutoRecruitTask& clear_recruit_box() noexcept;
 
     AutoRecruitTask& set_penguin_enabled(bool enable, std::string penguin_id = std::string()) noexcept;
     AutoRecruitTask& set_yituliu_enabled(bool enable, std::string yituliu_id = std::string()) noexcept;
@@ -68,6 +72,10 @@ protected:
     std::vector<std::string> get_tag_names(const std::vector<RecruitConfig::TagId>& ids) const;
     std::vector<asst::RecruitConfig::TagId>
         get_select_tags(const std::vector<RecruitCombs>& combinations, std::vector<RecruitConfig::TagId> tag_ids);
+    std::vector<asst::RecruitConfig::TagId> get_select_tags_smart(
+        const std::vector<RecruitCombs>& combinations,
+        const std::vector<RecruitConfig::TagId>& tag_ids,
+        const std::unordered_map<std::string, int>& box);
     static std::vector<TextRect> start_recruit_analyze(const cv::Mat& image);
 
     template <typename Rng>
@@ -165,6 +173,13 @@ protected:
     }
 
     calc_task_result_type recruit_calc_task(slot_index = 0);
+    // 新增的干员箱驱动版本；旧入口 recruit_calc_task() 的行为不变。
+    calc_task_result_type recruit_calc_task_smart(
+        slot_index index,
+        const std::unordered_map<std::string, int>& box);
+    calc_task_result_type recruit_calc_task_impl(
+        slot_index index,
+        const std::unordered_map<std::string, int>* box);
 
     std::vector<int> m_select_level;
     std::vector<int> m_confirm_level;
@@ -173,6 +188,7 @@ protected:
     bool m_use_expedited = false; // 是否使用加急许可
     ExtraTagsMode m_select_extra_tags_mode = ExtraTagsMode::NoExtra;
     std::vector<std::string> m_first_tags;
+    std::optional<std::unordered_map<std::string, int>> m_recruit_box;
     std::vector<RecruitConfig::TagId> m_preserve_tags = { "支援机械" };
     int m_max_times = 0;
     bool m_has_permit = true;

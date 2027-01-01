@@ -102,6 +102,9 @@ struct RecruitCombs
     int max_level = 0;
     int min_level = 0;
     double avg_level = 0;
+    // 仅在调用方提供了干员箱时填充，用于智能公招排序；旧路径保持默认值
+    bool has_unowned = false;
+    int best_unowned_star = 0;
 
     void update_attributes()
     {

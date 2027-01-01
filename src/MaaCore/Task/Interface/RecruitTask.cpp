@@ -54,6 +54,19 @@ bool asst::RecruitTask::set_params(const json::value& params)
     [[maybe_unused]] int expedite_times = params.get("expedite_times", 0);
     std::vector<RecruitConfig::TagId> preserve_tags;
     std::vector<std::string> first_tags = params.get("first_tags", std::vector<std::string>(0));
+    std::optional<std::unordered_map<std::string, int>> recruit_box;
+
+    if (auto recruit_box_opt = params.find<json::object>("recruit_box")) {
+        std::unordered_map<std::string, int> box;
+        for (const auto& [oper_id, potential] : *recruit_box_opt) {
+            if (!potential.is_number()) {
+                LogError << "Invalid recruit_box potential for operator" << oper_id;
+                return false;
+            }
+            box.emplace(oper_id, potential.as_integer());
+        }
+        recruit_box = std::move(box);
+    }
 
     if (auto preserve_tags_opt = params.find<std::vector<RecruitConfig::TagId>>("preserve_tags")) {
         preserve_tags.swap(*preserve_tags_opt);
@@ -80,6 +93,12 @@ bool asst::RecruitTask::set_params(const json::value& params)
     std::string server = params.get("server", "CN");
 
     m_auto_recruit_task_ptr->set_enable(true);
+    if (recruit_box) {
+        m_auto_recruit_task_ptr->set_recruit_box(std::move(*recruit_box));
+    }
+    else {
+        m_auto_recruit_task_ptr->clear_recruit_box();
+    }
 
     m_auto_recruit_task_ptr->set_max_times(times)
         .set_need_refresh(refresh)
