@@ -91,7 +91,6 @@ public class AsstCopilotTask : AsstBaseTask
             ["ignore_requirements"] = IgnoreRequirements,
             ["loop_times"] = LoopTimes,
             ["use_sanity_potion"] = UseSanityPotion,
-            ["operbox_data_path"] = OperBoxDataPath,
         };
 
         if (!string.IsNullOrEmpty(FileName) && MultiTasks.Count > 0)
@@ -119,6 +118,11 @@ public class AsstCopilotTask : AsstBaseTask
         if (UserAdditionals?.Count > 0)
         {
             taskParams["user_additional"] = JArray.FromObject(UserAdditionals);
+        }
+
+        if (!string.IsNullOrEmpty(OperBoxDataPath))
+        {
+            taskParams["operbox_data_path"] = OperBoxDataPath;
         }
 
         return (TaskType, taskParams);
