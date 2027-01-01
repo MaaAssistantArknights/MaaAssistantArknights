@@ -469,7 +469,7 @@ ProcessTask::NodeStatus ProcessTask::click_pc_navigation(const HitDetail& hits, 
         }
         else if (
             fresh.task_ptr && fresh.task_ptr->name == targets.front() &&
-            fresh.task_ptr->algorithm != AlgorithmType::JustReturn) {
+            fresh.task_ptr->algorithm == AlgorithmType::MatchTemplate) {
             return NodeStatus::Success;
         }
 
@@ -574,7 +574,9 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
             (task_name.starts_with("QuickSwitch@To") || task_name.find("@QuickSwitch@To") != std::string::npos) &&
             task->next.size() == 2 && task->next.back() == task_name &&
             task->next.front() == task_name.substr(0, task_name.size() - 4) + "Entry";
-        navigation = home || menu;
+        // 自定义 Entry 可能是 JustReturn，find_first 会直接返回，不会截图。只复核有图标的菜单。
+        const auto entry = menu ? Task.get(task->next.front()) : nullptr;
+        navigation = home || (entry && entry->algorithm == AlgorithmType::MatchTemplate);
     }
     if (navigation) {
         if (auto result = click_pc_navigation(hits, home); result != NodeStatus::Success) {
