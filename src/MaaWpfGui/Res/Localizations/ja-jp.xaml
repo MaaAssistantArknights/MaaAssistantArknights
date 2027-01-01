@@ -450,6 +450,8 @@
     <system:String x:Key="Asst.Infrast.ClueExchangeUnlocked">手がかり交換を開始しました</system:String>
     <system:String x:Key="Asst.Infrast.DormDoubleConfirmed">他の施設に配属中の{key=Game.Operator}がいたため、二次確認を自動で行いました</system:String>
     <system:String x:Key="Asst.Infrast.FacilityKeptUnchanged">はスケジュール表で部屋が未設定のため、施設全体をそのまま維持します</system:String>
+    <system:String x:Key="Asst.Infrast.FacilityRotated">{0}の勤務交代が完了しました</system:String>
+    <system:String x:Key="Asst.Infrast.FacilityRotationFailed">施設の勤務交代中にエラーが発生しました。各施設で交代が完了しているか確認してください。</system:String>
     <system:String x:Key="Asst.Infrast.ProductChangeFail">製産物の切り替えに失敗しました</system:String>
     <system:String x:Key="Asst.Infrast.ProductChanged">製産物が切り替わった</system:String>
     <system:String x:Key="Asst.Infrast.ProductIncorrect">製産物が構成と一致しません。</system:String>
@@ -1409,10 +1411,12 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Infrast.Mode.Custom">カスタムされた基地構成</system:String>
     <system:String x:Key="Infrast.Mode.Normal">通常モード</system:String>
     <system:String x:Key="Infrast.Mode.Rotation">一括シフト休暇</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.ByFacility">選択した施設ごとに交代</system:String>
     <system:String x:Key="Infrast.Mode.Rotation.Requirement">一括シフト休暇を使用する前に、ゲーム内で{key=Game.Operator}のシフト編成を手動で設定してください</system:String>
-    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve"> ｢{key=Infrast.Mode.Rotation}｣ の交代ロジックは、ゲーム内の基地右下にある ｢{key=Infrast.Mode.Rotation}｣ と全く同じです。
-現在の班にいるオペレーターの中で、いずれかの士気が0になると、班全体が次の班に交代します。
-交代スケジュールをカスタマイズする場合は ｢{key=Infrast.Mode.Custom}｣ をご利用ください。</system:String>
+    <system:String x:Key="Infrast.Mode.Rotation.Tip" xml:space="preserve">初期設定ではゲーム内の一括交代を使用し、士気が 0 のオペレーターがいる班を丸ごと交代します。
+｢{key=Infrast.Mode.Rotation.ByFacility}｣ を有効にすると、士気にかかわらず、選択した種類の全施設で個別の交代ボタンを押します。
+どちらの設定でもオペレーターを休ませます。
+｢{key=Infrast.Room.Processing}｣ と ｢{key=Infrast.Room.Training}｣ では交代できません。</system:String>
     <system:String x:Key="Infrast.OriginiumShardAutoReplenishment">源石の欠片を自動で補充</system:String>
     <system:String x:Key="Infrast.Preset.153Time3">153 3周/日</system:String>
     <system:String x:Key="Infrast.Preset.153Time4">153 4周/日</system:String>

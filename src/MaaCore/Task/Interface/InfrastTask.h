@@ -16,6 +16,7 @@ class InfrastReceptionTask;
 class InfrastOfficeTask;
 class InfrastTrainingTask;
 class InfrastDormTask;
+class InfrastFacilityRotationTaskPlugin;
 class ReplenishOriginiumShardTaskPlugin;
 class InfrastProcessingTask;
 class InfrastRecycleTask;
@@ -60,6 +61,7 @@ private:
     std::shared_ptr<InfrastDormTask> m_dorm_task_ptr = nullptr;
     std::shared_ptr<InfrastDormTask> m_dorm_task_ptr_post = nullptr;
     std::shared_ptr<InfrastAssistantChangeTask> m_assistant_change_task_ptr = nullptr;
+    std::shared_ptr<InfrastFacilityRotationTaskPlugin> m_facility_rotation_plugin = nullptr;
     std::shared_ptr<ReplenishOriginiumShardTaskPlugin> m_replenish_task_ptr = nullptr;
     std::shared_ptr<infrast::TaskData> m_task_data;
 };

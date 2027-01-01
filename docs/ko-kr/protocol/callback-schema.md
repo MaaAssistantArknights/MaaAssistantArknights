@@ -575,6 +575,17 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   :::  
   ::::
 
+- `InfrastFacilityRotated`  
+  시설별 교대 시 같은 유형의 시설에서 교대를 모두 마치면 해당 유형에 대해 한 번 알립니다. `details` 필드 내용은 다음과 같습니다:
+
+  :::: field-group  
+  ::: field facility  
+  @type string  
+  @required  
+  시설명  
+  :::  
+  ::::
+
 - `NotEnoughStaff`  
   기반시설 가용 오퍼레이터 부족. `details` 필드 내용은 다음과 같습니다:
 

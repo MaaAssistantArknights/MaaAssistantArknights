@@ -581,6 +581,17 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
   :::  
   ::::
 
+- `InfrastFacilityRotated`  
+  按设施轮换时，MAA 每完成一类设施的换班就报告一次。`details` 字段内容如下：
+
+  :::: field-group  
+  ::: field facility  
+  @type string  
+  @required  
+  设施名。  
+  :::  
+  ::::
+
 - `NotEnoughStaff`  
   基建可用干员不足。`details` 字段内容如下：
 

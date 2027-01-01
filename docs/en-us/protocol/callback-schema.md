@@ -533,6 +533,16 @@ Todo
   }
   ```
 
+- `InfrastFacilityRotated`  
+  When rotating selected facilities, MAA sends this message once per facility type after rotating all eligible rooms of that type.
+
+  ```json
+  // Corresponding details field example
+  {
+    "facility": "Mfg" // Facility name
+  }
+  ```
+
 - `NotEnoughStaff`  
   Base available operators insufficient
 
