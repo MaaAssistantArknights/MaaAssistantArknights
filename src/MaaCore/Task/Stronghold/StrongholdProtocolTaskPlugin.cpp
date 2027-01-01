@@ -35,6 +35,49 @@ static Rect task_roi(const std::string& task_name)
     return {};
 }
 
+static bool has_bench_control(const cv::Mat& image, const std::string& task)
+{
+    OCRer ocr(image);
+    ocr.set_task_info(task);
+    return ocr.analyze().has_value();
+}
+
+static bool high_tier(int tier)
+{
+    return tier == 5 || tier == 6;
+}
+
+static bool is_shop_damage_dealer(const std::string& name)
+{
+    const auto role = StrongholdProtocol.get_role(name);
+    if (role == battle::Role::Warrior || role == battle::Role::Sniper || role == battle::Role::Caster ||
+        StrongholdProtocol.priority(name) > 0) {
+        return true;
+    }
+    const auto oper = BattleData.find_first_oper(role, name);
+    if (!oper) {
+        return false;
+    }
+    using enum battle::SubRole;
+    switch (oper->sub_role) {
+    case Tank_ArtsProtector:
+    case Tank_Duelist:
+    case Tank_Fortress:
+    case Support_Summoner:
+    case Support_Ritualist:
+    case Medic_IncantationMedic:
+    case Pioneer_Agent:
+    case Special_Executor:
+    case Special_Stalker:
+    case Special_Geek:
+    case Special_DollKeeper:
+    case Special_Dispatcher:
+        return true;
+    default:
+        return false;
+    }
+}
+
 static bool has_facing_cancel(const cv::Mat& image, const Point& tile)
 {
     const auto task = Task.get<OcrTaskInfo>("StrongholdProtocol@FacingCancelOcr");
@@ -1166,7 +1209,8 @@ std::vector<StrongholdProtocolTaskPlugin::ShopCard>
         for (const auto& tr : results) {
             const int cx = center(tr.rect);
             const int cy = center_y(tr.rect);
-            if (std::abs(cx - x) > text_distance) {
+            // The price badge is offset to the right of short, left-aligned card names.
+            if (cx < x - text_distance - tier_frame.width || cx > x + text_distance) {
                 continue;
             }
             LogTrace << "shop tr card" << x << "text" << tr.text << "cx" << cx << "cy" << cy;
@@ -1185,6 +1229,7 @@ std::vector<StrongholdProtocolTaskPlugin::ShopCard>
                 continue;
             }
             if (cy >= name_lo2 && cy <= name_hi2 && card.name.empty() && oper_names.contains(tr.text)) {
+                card.is_oper = true;
                 card.name = tr.text;
                 card.name_left = tr.rect.x;
                 LogTrace << "shop name matched" << tr.text << "card" << x;
@@ -1204,21 +1249,36 @@ std::vector<StrongholdProtocolTaskPlugin::ShopCard>
             card.cost = read_card_cost(x);
         }
         if (!card.empty) {
-            card.tier = stronghold::match_tier_badge(image, card_rect(tier_frame, x));
+            auto badge = card_rect(tier_frame, x);
+            card.tier = stronghold::match_tier_badge(image, badge);
+            // The shelf slides a few pixels during its opening animation.
+            for (int dy : { -4, 4, -8, 8 }) {
+                if (card.tier) {
+                    break;
+                }
+                badge.y = tier_frame.y + dy;
+                for (int dx : { 0, -2, 2 }) {
+                    badge.x = x + tier_frame.x + dx;
+                    if ((card.tier = stronghold::match_tier_badge(image, badge))) {
+                        break;
+                    }
+                }
+            }
         }
         card.is_oper = card.is_oper && !card.empty;
         cards.emplace_back(card);
         LogTrace << "shop card x" << x << "cost" << card.cost << "tier" << card.tier << "oper" << card.is_oper
                  << "empty" << card.empty << "name" << card.name;
     }
-    // 普通商店的费用徽章可能只读出一小段像 0 的笔画；混有付费卡时，单独的 0 需要补读。
-    if (std::ranges::any_of(cards, [](const ShopCard& c) { return !c.empty && c.cost > 0; }) &&
-        !is_reward_shop(cards)) {
+    // A partial reward shelf must have an independently readable zero price.
+    const auto free_cards =
+        std::ranges::count_if(cards, [](const auto& c) { return c.is_oper && !c.empty && c.cost == 0; });
+    const bool mixed = std::ranges::any_of(cards, [](const auto& c) { return !c.empty && c.cost > 0; });
+    if (free_cards > 0 && (free_cards < 3 || mixed)) {
         for (auto& card : cards) {
             if (card.is_oper && card.cost == 0) {
                 const int cost = read_card_cost(card.x);
-                card.cost = cost > 0 ? cost : -1;
-                LogTrace << "rechecked isolated zero cost" << card.x << "cost" << card.cost;
+                card.cost = mixed && cost == 0 ? -1 : cost;
             }
         }
     }
@@ -1261,8 +1321,10 @@ bool StrongholdProtocolTaskPlugin::can_buy_card(
         return vacancy_purchase_tile(board, card, slots).has_value();
     }
     const auto role = StrongholdProtocol.get_role(card.name);
-    if (role == battle::Role::Unknown || role == battle::Role::Drone ||
-        (phase == ShopPhase::Maxed && card.cost > 0 && card.tier < 5)) {
+    if (role == battle::Role::Unknown || role == battle::Role::Drone) {
+        return false;
+    }
+    if (phase == ShopPhase::Maxed && card.cost > 0 && !high_tier(card.tier)) {
         return false;
     }
     if (card.cost > 0) {
@@ -1285,9 +1347,8 @@ bool StrongholdProtocolTaskPlugin::can_buy_card(
 
 bool StrongholdProtocolTaskPlugin::is_reward_shop(const std::vector<ShopCard>& cards)
 {
-    return std::ranges::count_if(cards, [](const ShopCard& card) {
-               return card.is_oper && !card.empty && card.cost == 0;
-           }) == 3;
+    return std::ranges::any_of(cards, [](const ShopCard& c) { return c.is_oper && !c.empty && c.cost == 0; }) &&
+           std::ranges::none_of(cards, [](const ShopCard& c) { return !c.empty && c.cost > 0; });
 }
 
 bool StrongholdProtocolTaskPlugin::may_have_bench_elite(const BoardState& board, const std::string& name)
@@ -1539,11 +1600,16 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_o
 {
     const bool reward = phase == ShopPhase::PromotionReward;
     const int slots = card.cost > 0 && phase != ShopPhase::Opening ? slots_left(before).value_or(-1) : -1;
-    if ((phase == ShopPhase::FillVacancy || !card.name.empty()) && !can_buy_card(board, card, phase, slots)) {
+    const bool inspect_tier = phase == ShopPhase::Maxed && card.tier == 0;
+    if (!inspect_tier && (phase == ShopPhase::FillVacancy || !card.name.empty()) &&
+        !can_buy_card(board, card, phase, slots)) {
         return PurchaseResult::Skipped;
     }
     const auto gold0 = card.cost == 0 ? std::nullopt : read_gold(before);
-    if (phase == ShopPhase::FillVacancy && (!gold0 || *gold0 >= MinGoldToRefresh || *gold0 < card.cost)) {
+    if (card.cost > 0 && (!gold0 || *gold0 < card.cost)) {
+        return PurchaseResult::Skipped;
+    }
+    if (phase == ShopPhase::FillVacancy && gold0 && *gold0 >= MinGoldToRefresh) {
         return PurchaseResult::Skipped;
     }
     const auto selected_name = card.name;
@@ -1630,7 +1696,7 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_o
             break; // 降价即成交
         }
     }
-    if (failed || (card.cost != 0 && gold0 && gold1 && *gold1 >= *gold0)) {
+    if (failed || (card.cost != 0 && (!gold0 || !gold1 || *gold1 >= *gold0))) {
         ProcessTask(*this, { "StrongholdProtocol@PopupClose" }).run();
         return PurchaseResult::Failed;
     }
@@ -1711,7 +1777,7 @@ StrongholdProtocolTaskPlugin::PurchaseResult StrongholdProtocolTaskPlugin::buy_a
             card = *reward;
             phase = ShopPhase::PromotionReward;
         }
-        else if (phase == ShopPhase::Early || phase == ShopPhase::Opening) {
+        else {
             return PurchaseResult::Skipped;
         }
     }
@@ -1884,6 +1950,25 @@ bool StrongholdProtocolTaskPlugin::is_opening(BoardState& board, std::optional<i
 
 // ---------------- 局内：回合准备主流程 ----------------
 
+// Read the action that is currently offered. Only click a positively recognized
+// opposite state. A missed acknowledgement never toggles the button blindly.
+bool StrongholdProtocolTaskPlugin::set_shop_frozen(bool freeze)
+{
+    const auto desired = freeze ? "StrongholdProtocol@ShopFrozen" : "StrongholdProtocol@ShopFreeze";
+    const auto action = freeze ? "StrongholdProtocol@ShopFreeze" : "StrongholdProtocol@ShopThaw";
+    for (int attempt = 0; attempt < 3 && !need_exit(); ++attempt) {
+        const auto image = ctrler()->get_image();
+        if (has_bench_control(image, desired)) {
+            return true;
+        }
+        ProcessTask task(*this, { action });
+        task.set_reusable_image(image);
+        task.set_retry_times(0).run();
+        sleep(200);
+    }
+    return !need_exit() && has_bench_control(ctrler()->get_image(), desired);
+}
+
 bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
 {
     auto image = ctrler()->get_image();
@@ -1920,41 +2005,6 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
             assign_opening_tiles(opening);
             opening.resize(2);
         }
-        if (shop_changed) {
-            image = ctrler()->get_image();
-            shop = read_shop(image, board);
-            shop_changed = false;
-        }
-        int budget = shop.gold.value_or(-1);
-        std::vector<int> failed_slots;
-        std::vector<ShopCard> previous;
-        while (opening.size() < 2 && !need_exit()) {
-            const int remaining = 2 - static_cast<int>(opening.size());
-            auto cards = read_shop_cards(image, previous);
-            const bool reward_shop = is_reward_shop(cards);
-            std::erase_if(cards, [&](const ShopCard& c) {
-                return (reward_shop && c.cost != 0) ||
-                       std::ranges::any_of(failed_slots, [&](int x) { return std::abs(c.x - x) < 30; });
-            });
-            auto pick = reward_shop ? shop_pick(cards, board, 0, -1) : opening_pick(cards, budget, remaining, board);
-            if (!pick) {
-                break;
-            }
-            previous = std::move(cards);
-            std::erase_if(previous, [&](const ShopCard& c) { return reward_shop || std::abs(c.x - pick->x) < 30; });
-            shop_changed = true;
-            if (buy_and_deploy(board, *pick, ShopPhase::Opening, &opening) == PurchaseResult::Bought) {
-                if (budget >= 0) {
-                    budget = std::max(0, budget - pick->cost);
-                }
-                failed_slots.clear();
-            }
-            else {
-                failed_slots.emplace_back(pick->x);
-            }
-            image = ctrler()->get_image();
-            budget = read_gold(image).value_or(budget);
-        }
         if (!opening.empty()) {
             assign_opening_tiles(opening);
             deploy_opening(board, opening);
@@ -1978,7 +2028,26 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
         reconcile_bench_copies(board);
         shop = read_shop(image, board);
     }
-    if (!shop.maxed) {
+    bool upgrade_pending = false;
+    if (shop.maxed) {
+        board.shop_level = std::max(board.shop_level, 5);
+    }
+    auto read_shelf = [&](const cv::Mat& frame) {
+        auto shelf = read_shop_cards(frame);
+        for (auto& card : shelf) {
+            if (card.tier == 0 && board.squad.contains(card.name)) {
+                card.tier = board.squad.at(card.name);
+            }
+        }
+        return shelf;
+    };
+    const auto has_high_card = [&](const cv::Mat& frame) {
+        const auto slots = slots_left(frame).value_or(-1);
+        return std::ranges::any_of(read_shelf(frame), [&](const ShopCard& c) {
+            return c.is_oper && !c.empty && high_tier(c.tier) && can_buy_card(board, c, ShopPhase::Maxed, slots);
+        });
+    };
+    if (board.shop_level < 5 && !board.reserved_card && !has_high_card(image)) {
         // 关闭干员详情或升级后，整排商店会横移。连续两帧文字与位置一致后才使用按钮和费用。
         const auto settled_button = [&](bool after_confirm) -> std::optional<TextRect> {
             std::optional<TextRect> previous;
@@ -2019,11 +2088,13 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
             }
             return 0;
         };
-        bool upgrade_pending = false;
         auto button = settled_button(false);
         shop = read_shop(image, board);
-        for (int i = 0; i < 8 && button && !shop.maxed && !need_exit(); ++i) {
-            if (shop.gold && shop.upgrade_cost && *shop.gold < *shop.upgrade_cost) {
+        if (button) {
+            board.shop_level = std::max(board.shop_level, level(*button));
+        }
+        for (int i = 0; i < 4 && button && board.shop_level < 5 && !shop.maxed && !need_exit(); ++i) {
+            if (!shop.gold || *shop.gold == 0 || !shop.upgrade_cost || *shop.gold < *shop.upgrade_cost) {
                 break;
             }
             const ShopInfo before = shop;
@@ -2042,87 +2113,143 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
             for (int retry = 0; retry < 2 && !need_exit(); ++retry) {
                 button = settled_button(true);
                 shop = read_shop(image, board);
-                if (!button || shop.maxed) {
+                if (shop.maxed) {
+                    board.shop_level = std::max(board.shop_level, 5);
+                    upgrade_pending = false;
+                    break;
+                }
+                if (!button) {
                     break;
                 }
                 if ((before.gold && shop.gold && *shop.gold < *before.gold) ||
                     (before.upgrade_cost && shop.upgrade_cost && *shop.upgrade_cost != *before.upgrade_cost) ||
                     (old_level > 0 && level(*button) > old_level)) {
                     upgrade_pending = false;
-                    LogInfo << "shop upgraded, gold" << before.gold.value_or(-1) << "->" << shop.gold.value_or(-1);
+                    board.shop_level = std::max(board.shop_level + 1, level(*button));
+                    LogInfo << "shop level" << board.shop_level << "upgraded, gold" << before.gold.value_or(-1) << "->"
+                            << shop.gold.value_or(-1);
                     break;
                 }
             }
-            if (upgrade_pending) {
+            if (upgrade_pending || has_high_card(image)) {
                 break;
-            }
-        }
-        if (!shop.maxed && !upgrade_pending && shop.gold != 0) {
-            // 剩余资金买干员（资金不跨回合，不买装备）
-            for (const auto& card : read_shop_cards(image)) {
-                image = ctrler()->get_image();
-                const auto gold = read_gold(image);
-                if (gold == 0) {
-                    break;
-                }
-                if (!card.is_oper || card.cost < 0 || (gold && card.cost > *gold)) {
-                    continue;
-                }
-                buy_and_deploy(board, card, ShopPhase::Early);
-                if (m_bench_shop_unconfirmed) {
-                    return false;
-                }
             }
         }
     }
 
-    if (shop.maxed) {
-        // 满级先领赠卡，再按本局偏好购买 V/VI 阶干员。
+    if (!upgrade_pending) {
         std::string last_signature;
         std::vector<int> skipped_slots;
         bool refreshed = false;
         int same_count = 0;
+        int reservation_misses = 0;
         for (int i = 0; i < 40 && !need_exit(); ++i) {
+            if (board.thaw_pending) {
+                if (!set_shop_frozen(false)) {
+                    LogWarn << "shop thaw unconfirmed; retry next round";
+                    break;
+                }
+                board.reserved_card.reset();
+                board.thaw_pending = false;
+            }
             image = ctrler()->get_image();
             const auto gold = read_gold(image);
-            auto cards = read_shop_cards(image);
+            auto cards = read_shelf(image);
             std::string signature;
             for (const auto& card : cards) {
                 signature += card.name + ":" + std::to_string(card.cost) + ",";
             }
-            if (refreshed && signature != last_signature) {
-                skipped_slots.clear();
-            }
-            refreshed = false;
-            if (signature == last_signature) {
-                if (++same_count >= 2) {
-                    LogWarn << "refresh has no effect, stop refreshing";
+            if (refreshed) {
+                if (signature != last_signature) {
+                    skipped_slots.clear();
+                    same_count = 0;
+                }
+                else if (++same_count >= 2) {
+                    LogWarn << "unchanged shelf after refresh; finish this round";
                     break;
                 }
-            }
-            else {
-                same_count = 0;
+                refreshed = false;
             }
             last_signature = signature;
 
-            if (!is_reward_shop(cards)) {
+            const auto reserved_match = [&](const ShopCard& c) {
+                return board.reserved_card && c.is_oper && !c.empty && c.name == board.reserved_card->name;
+            };
+            const bool reward = is_reward_shop(cards);
+            if (board.reserved_card && !reward) {
+                const auto it = std::ranges::find_if(cards, reserved_match);
+                if (it == cards.end() || it->cost <= 0) {
+                    if (++reservation_misses < 3) {
+                        sleep(250);
+                        continue;
+                    }
+                    LogWarn << "reserved card not confirmed; release shelf";
+                    board.thaw_pending = true;
+                    continue;
+                }
+                if (!it->tier) {
+                    it->tier = board.reserved_card->tier;
+                }
+            }
+            if (!reward) {
                 std::erase_if(cards, [&](const ShopCard& c) {
                     return std::ranges::any_of(skipped_slots, [&](int x) { return std::abs(c.x - x) < 30; });
                 });
             }
             const int available = slots_left(image).value_or(-1);
-            auto phase = ShopPhase::Maxed;
-            auto pick = shop_pick(cards, board, gold.value_or(99), available);
-            if (!pick && gold) {
-                phase = ShopPhase::FillVacancy;
-                pick = vacancy_pick(cards, board, *gold, available);
+            const auto phase = board.shop_level >= 5 || reward ? ShopPhase::Maxed : ShopPhase::Early;
+            LogInfo << "shop level" << board.shop_level << "gold" << gold.value_or(-1) << "slots" << available;
+            std::optional<ShopCard> pick;
+            std::optional<ShopCard> reserve;
+            const auto score = [&](const ShopCard& c) {
+                return std::tuple { reserved_match(c), StrongholdProtocol.priority(c.name),
+                                    high_tier(c.tier), c.tier,
+                                    !is_medic(c.name), -c.cost };
+            };
+            if (reward) {
+                pick = shop_pick(cards, board, 0, available);
+            }
+            else if (gold) {
+                for (const auto& card : cards) {
+                    if (!card.is_oper || card.empty || card.cost <= 0) {
+                        continue;
+                    }
+                    if (!card.name.empty() && (card.tier || phase != ShopPhase::Maxed) &&
+                        !can_buy_card(board, card, phase, available)) {
+                        continue;
+                    }
+                    if (card.cost > *gold) {
+                        if (high_tier(card.tier) && is_shop_damage_dealer(card.name) &&
+                            (!reserve || score(card) > score(*reserve))) {
+                            reserve = card;
+                        }
+                        continue;
+                    }
+                    if (!pick || score(card) > score(*pick)) {
+                        pick = card;
+                    }
+                }
+            }
+            if (reserve && (!pick || !high_tier(pick->tier) || reserved_match(*reserve))) {
+                board.reserved_card = reserve;
+                if (!set_shop_frozen(true)) {
+                    LogWarn << "freeze unconfirmed; recover button before shopping again";
+                    board.thaw_pending = true;
+                    break;
+                }
+                LogInfo << "reserved for next round" << reserve->name << "tier" << reserve->tier << "gold" << *gold;
+                break;
             }
             if (pick) {
-                LogInfo << (phase == ShopPhase::FillVacancy ? "buy to fill vacancy:" : "buy V/VI:") << pick->name
-                        << "cost" << pick->cost;
+                LogInfo << "shop pick:" << pick->name << "cost" << pick->cost << "level" << board.shop_level;
                 const auto result = buy_and_deploy(board, *pick, phase);
                 if (m_bench_shop_unconfirmed) {
                     return false;
+                }
+                if (reserved_match(*pick) && !reward) {
+                    // The purchase may already have removed the card. Thaw separately
+                    // so a missed button read cannot trigger a second purchase.
+                    board.thaw_pending = true;
                 }
                 if (result == PurchaseResult::Failed) {
                     LogWarn << "buy failed, stop purchasing this round";
@@ -2134,10 +2261,20 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
                 last_signature.clear();
                 continue;
             }
-            if (gold && *gold < MinGoldToRefresh) {
+            if (!gold || *gold <= 0) {
+                if (!gold) {
+                    LogWarn << "balance unreadable after retries; finish this round";
+                }
                 break;
             }
-            ProcessTask(*this, { "StrongholdProtocol@RefreshClick" }).run();
+            if (board.reserved_card) {
+                board.thaw_pending = true;
+                continue;
+            }
+            if (!ProcessTask(*this, { "StrongholdProtocol@RefreshClick" }).set_retry_times(1).run()) {
+                LogWarn << "refresh failed; finish this round";
+                break;
+            }
             // 同一架上的匿名卡已在详情确认过，刷新后才能重新检查该位置。
             refreshed = true;
         }
@@ -2153,7 +2290,6 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
     if (m_bench_shop_unconfirmed) {
         return false;
     }
-    board.round_done = round;
     // 等 ｢资金不足｣ 等提示消散，避免挡住准备按钮（≤1.5s）
     for (int i = 0; i < 8 && !need_exit(); ++i) {
         sleep(200);
@@ -2163,6 +2299,10 @@ bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
             break;
         }
     }
+    if (need_exit()) {
+        return false;
+    }
+    board.round_done = round;
     ProcessTask(*this, { "StrongholdProtocol@ReadyClick" }).run();
     handle_popups();
     return true;
@@ -2182,13 +2322,6 @@ void StrongholdProtocolTaskPlugin::handle_popups()
 }
 
 // ---------------- 局内：部署 ----------------
-
-static bool has_bench_control(const cv::Mat& image, const std::string& task)
-{
-    OCRer ocr(image);
-    ocr.set_task_info(task);
-    return ocr.analyze().has_value();
-}
 
 static bool is_bench_shop(const cv::Mat& image)
 {
