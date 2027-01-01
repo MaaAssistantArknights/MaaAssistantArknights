@@ -1,4 +1,13 @@
 {
+    "InfrastDefault": {
+        "roi": [880, 540, 280, 180]
+    },
+    "RecruitDefault": {
+        "roi": [880, 425, 245, 150]
+    },
+    "TaskDefault": {
+        "roi": [660, 530, 270, 190]
+    },
     "Roguelike@StageTraderInvestSystem": {
         "template": ["Roguelike@StageTraderInvestSystem.png", "Roguelike@StageTraderInvestSystemPC.png"],
         "templThreshold": 0.7

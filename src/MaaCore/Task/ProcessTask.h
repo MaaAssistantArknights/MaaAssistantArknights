@@ -75,6 +75,9 @@ protected:
     HitDetail find_first(const TaskList& list);
     NodeStatus run_action(const HitDetail& hits) const;
     NodeStatus run_task(const HitDetail& hits);
+#ifdef _WIN32
+    NodeStatus click_pc_navigation(const HitDetail& hits, bool home);
+#endif
     std::pair<NodeStatus, TaskConstPtr> find_and_run_task(const TaskList& list);
     // for fast init only, not for runtime use
     ProcessTask& set_override_next(std::unordered_map<std::string, TaskList> next_override);
