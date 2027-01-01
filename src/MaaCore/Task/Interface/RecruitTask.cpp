@@ -56,11 +56,17 @@ bool asst::RecruitTask::set_params(const json::value& params)
     std::vector<std::string> first_tags = params.get("first_tags", std::vector<std::string>(0));
     std::optional<std::unordered_map<std::string, int>> recruit_box;
 
-    if (auto recruit_box_opt = params.find<json::object>("recruit_box")) {
+    if (params.contains("recruit_box")) {
+        const auto& roster = params.at("recruit_box");
+        if (!roster.is_object()) {
+            LogError << "Expected an object for recruit_box";
+            return false;
+        }
         std::unordered_map<std::string, int> box;
-        for (const auto& [oper_id, potential] : *recruit_box_opt) {
-            if (!potential.is_number()) {
-                LogError << "Invalid recruit_box potential for operator" << oper_id;
+        for (const auto& [oper_id, potential] : roster.as_object()) {
+            const auto value = potential.to_string();
+            if (!potential.is_number() || value.size() != 1 || value.front() < '1' || value.front() > '6') {
+                LogError << "Expected an integer potential from 1 to 6 for recruit_box";
                 return false;
             }
             box.emplace(oper_id, potential.as_integer());

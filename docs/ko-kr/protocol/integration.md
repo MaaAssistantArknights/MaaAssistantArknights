@@ -336,6 +336,11 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 <br>
 태그 등급이 3일 때, 여기에 있는 태그(존재하는 경우)를 가능한 많이 선택하며, 강제 선택이므로 "3성 태그 선택 안 함" 설정을 무시함  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+보유한 오퍼레이터 ID를 키로, 잠재능력(1–6 사이의 정수)을 값으로 갖는 스냅샷입니다. 생략하면 기본 태그 선택을 사용하며, 빈 객체는 모든 오퍼레이터를 미보유로 처리합니다. 채용 후 자동으로 갱신되지 않으므로 다음 실행 시 최신 정보를 전달하세요.  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -436,6 +441,7 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,

@@ -323,12 +323,16 @@ bool asst::Assistant::ctrl_screencap()
 
 asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, const std::string& params)
 {
-    Log.info(__FUNCTION__, type, params);
+    Log.info(__FUNCTION__, type);
 
     auto ret = json::parse(params.empty() ? "{}" : params);
     if (!ret) {
         Log.error("json::parse failed");
         return 0;
+    }
+
+    if (!ret->contains("recruit_box")) {
+        Log.info(__FUNCTION__, params);
     }
 
     std::shared_ptr<InterfaceTask> ptr = nullptr;
@@ -376,7 +380,7 @@ asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, co
 
     bool params_ret = ptr->set_params(json);
     if (!params_ret) {
-        Log.error(__FUNCTION__, "| invalid params:", params);
+        Log.error(__FUNCTION__, "| invalid params for task", type);
         return 0;
     }
     ptr->set_enable(json.get("enable", true));
@@ -392,7 +396,7 @@ asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, co
 
 bool asst::Assistant::set_task_params(TaskId task_id, const std::string& params)
 {
-    Log.info(__FUNCTION__, task_id, params);
+    Log.info(__FUNCTION__, task_id);
 
     if (task_id <= 0) {
         return false;
@@ -403,6 +407,10 @@ bool asst::Assistant::set_task_params(TaskId task_id, const std::string& params)
         return false;
     }
     auto& json = ret.value();
+
+    if (!json.contains("recruit_box")) {
+        Log.info(__FUNCTION__, params);
+    }
 
     bool is_set = false;
     std::unique_lock<std::mutex> lock(m_mutex);

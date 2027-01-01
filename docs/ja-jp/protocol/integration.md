@@ -333,6 +333,11 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 <br>
 タグレベルが 3 の場合、ここのタグがあれば可能な限り多くを選択します（存在する場合）。強制選択であり、 ｢3 星タグを選択しない｣ 設定はすべて無視されます。  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+所持オペレーターの ID をキー、潜在能力（1～6 の整数）を値とするスナップショット。省略すると通常のタグ選択を使用し、空のオブジェクトは全員未所持として扱います。採用後に自動更新されないため、次回の実行時に最新の情報を渡してください。  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -433,6 +438,7 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,

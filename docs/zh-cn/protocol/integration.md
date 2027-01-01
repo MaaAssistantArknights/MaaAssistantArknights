@@ -333,6 +333,11 @@ B服：`张三`，可输入 `张三`、`张`、`三`
 <br>
 当 Tag 等级为 3 时，会尽可能多地选择这里的 Tags（如果有），而且是强制选择，也就是会忽略所有“让 3 星 Tag 不被选择”的设置。  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+干员箱快照，键为已拥有干员 ID，值为整数潜能（1–6）。省略时使用常规选词逻辑，空对象表示尚未拥有任何干员。领取干员后快照不会自动更新，请在下次运行时传入最新干员箱。  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -433,6 +438,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,

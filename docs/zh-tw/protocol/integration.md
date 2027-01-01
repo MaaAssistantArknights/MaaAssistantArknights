@@ -334,6 +334,11 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 <br>
 當 Tag 等級為 3 時，會盡可能多選擇此處設定的 Tags（若有出現），且為強制選擇，會忽略所有 "讓 3 星 Tag 不被選擇" 的設定。  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+幹員箱快照，鍵為已擁有幹員 ID，值為整數潛能（1–6）。省略時使用一般選詞邏輯，空物件表示未擁有任何幹員。領取幹員後快照不會自動更新，請於下次執行時提供最新幹員箱。  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -434,6 +439,7 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,

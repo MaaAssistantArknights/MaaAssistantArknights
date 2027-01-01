@@ -188,12 +188,14 @@ asst::AutoRecruitTask& asst::AutoRecruitTask::set_recruitment_time(std::unordere
 
 asst::AutoRecruitTask& asst::AutoRecruitTask::set_recruit_box(std::unordered_map<std::string, int> box) noexcept
 {
+    std::scoped_lock lock(m_recruit_box_mutex);
     m_recruit_box = std::move(box);
     return *this;
 }
 
 asst::AutoRecruitTask& asst::AutoRecruitTask::clear_recruit_box() noexcept
 {
+    std::scoped_lock lock(m_recruit_box_mutex);
     m_recruit_box.reset();
     return *this;
 }
@@ -415,17 +417,12 @@ asst::AutoRecruitTask::recruit_result asst::AutoRecruitTask::recruit_one(const R
 // set recruit timer and tags only
 asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc_task(slot_index index)
 {
-    if (m_recruit_box) {
-        return recruit_calc_task_smart(index, *m_recruit_box);
+    std::optional<std::unordered_map<std::string, int>> box;
+    {
+        std::scoped_lock lock(m_recruit_box_mutex);
+        box = m_recruit_box;
     }
-    return recruit_calc_task_impl(index, nullptr);
-}
-
-asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc_task_smart(
-    slot_index index,
-    const std::unordered_map<std::string, int>& box)
-{
-    return recruit_calc_task_impl(index, &box);
+    return recruit_calc_task_impl(index, box ? &*box : nullptr);
 }
 
 asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc_task_impl(
@@ -573,6 +570,7 @@ asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc
                 }
             }
             if (box != nullptr) {
+                std::erase_if(rc.opers, [&](const Recruitment& oper) { return oper.level < rc.min_level; });
                 rc.has_unowned = false;
                 rc.best_unowned_star = 0;
                 for (const Recruitment& oper : rc.opers) {
@@ -814,8 +812,7 @@ asst::AutoRecruitTask::calc_task_result_type asst::AutoRecruitTask::recruit_calc
         // nothing to select, leave the selection empty
         // 空选不消耗招募许可，因此不受上方 3 星许可保留线的约束，属有意行为
         if (!(final_combination.min_level == 3 && has_preferred_tag) &&
-            !is_select_level_valid(final_combination.min_level) &&
-            !(box != nullptr && final_combination.has_unowned)) {
+            !is_select_level_valid(final_combination.min_level)) {
             calc_task_result_type result(calc_task_result::nothing_to_select, recruitment_time);
             return result;
         }
@@ -1058,12 +1055,11 @@ std::vector<asst::RecruitConfig::TagId> asst::AutoRecruitTask::get_select_tags_s
     }
 
     const RecruitCombs& front = combinations.front();
-    // 3★ 且没有未拥有候选时，继续保持原来的优先词条行为。
-    if (front.min_level == 3 && !m_first_tags.empty() && !front.has_unowned) {
+    if (m_select_extra_tags_mode == ExtraTagsMode::ExtraOnlyRare || (front.min_level == 3 && !m_first_tags.empty())) {
         return get_select_tags(combinations, tag_ids);
     }
 
-    // 只在已排好序的最终组合内部选“代表干员”：
+    // 只在已排好序的最终组合内部选 ｢代表干员｣：
     // 未拥有优先 -> 星级高优先 -> 同星级已拥有干员里潜能低优先。
     // 这个顺序只影响选哪些词条来收窄候选池，不参与组合之间的排序。
     const Recruitment* target = nullptr;

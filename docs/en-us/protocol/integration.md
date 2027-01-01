@@ -333,6 +333,11 @@ Preferred Tags, valid only when selecting 3★ tags. Default is empty.
 <br>
 For 3★ recruits, MAA will try to include as many of the listed tags as possible. This is treated as a hard requirement and will override any "don't select 3★ Tags" settings.  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+Snapshot mapping owned operator IDs to integer potentials (1–6). Omit to use standard tag selection. An empty object treats all operators as unowned. Collection does not update this snapshot. Supply a fresh roster for the next run.  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -433,6 +438,7 @@ Options: `CN` | `US` | `JP` | `KR`
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,

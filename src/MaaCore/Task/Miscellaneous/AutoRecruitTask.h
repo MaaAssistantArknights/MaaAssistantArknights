@@ -1,6 +1,7 @@
 #pragma once
 #include "Task/AbstractTask.h"
 
+#include <mutex>
 #include <optional>
 #include <set>
 #include <unordered_map>
@@ -173,10 +174,6 @@ protected:
     }
 
     calc_task_result_type recruit_calc_task(slot_index = 0);
-    // 新增的干员箱驱动版本；旧入口 recruit_calc_task() 的行为不变。
-    calc_task_result_type recruit_calc_task_smart(
-        slot_index index,
-        const std::unordered_map<std::string, int>& box);
     calc_task_result_type recruit_calc_task_impl(
         slot_index index,
         const std::unordered_map<std::string, int>* box);
@@ -188,6 +185,7 @@ protected:
     bool m_use_expedited = false; // 是否使用加急许可
     ExtraTagsMode m_select_extra_tags_mode = ExtraTagsMode::NoExtra;
     std::vector<std::string> m_first_tags;
+    std::mutex m_recruit_box_mutex;
     std::optional<std::unordered_map<std::string, int>> m_recruit_box;
     std::vector<RecruitConfig::TagId> m_preserve_tags = { "支援机械" };
     int m_max_times = 0;
