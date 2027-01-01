@@ -121,6 +121,11 @@
         </StackPanel>
 
         <StackPanel Visibility="{c:Binding EnableAdvancedSettings}">
+            <controls:TextBlock
+                Margin="0,6,0,0"
+                Foreground="{DynamicResource ThirdlyTextBrush}"
+                Text="{DynamicResource Mall.ShoppingList.Tip}"
+                TextWrapping="Wrap" />
             <TextBox
                 Margin="0,10"
                 hc:InfoElement.Title="{DynamicResource Mall.HighPriority}"

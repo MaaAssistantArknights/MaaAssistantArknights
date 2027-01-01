@@ -1473,6 +1473,7 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Mall.ReceptionOptionsRequireInfrast">{key=TaskQueue.Task.Infrast} で以下の関数を設定して実行する必要があります</system:String>
     <system:String x:Key="Mall.ReserveMaxCredit">FPが300未満になった場合、アイテムの購入を停止します</system:String>
     <system:String x:Key="Mall.ReserveMaxCredit.Tip">FPが300未満でも、ホワイトリストに登録されたアイテムは引き続き購入されます！</system:String>
+    <system:String x:Key="Mall.ShoppingList.Tip">商品名は一部でも指定できます。｢家具｣ は ｢家具パーツ｣ にも一致します。空欄なら条件を追加しません。</system:String>
     <system:String x:Key="Mall.SocialPtShop">FP交換</system:String>
     <system:String x:Key="Mall.Visiting">戦友訪問</system:String>
     <system:String x:Key="OperBox.AvatarMode">アイコン表示</system:String>
