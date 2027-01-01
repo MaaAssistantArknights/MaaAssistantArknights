@@ -215,8 +215,35 @@ asst::OperProgressProcessTask::ResultDetail
         }
 
         const auto& operators = analyzer.get_result();
-        const auto target_iter = std::ranges::find(operators, name, &OperBoxInfo::name);
+        auto target_iter = std::ranges::find(operators, name, &OperBoxInfo::name);
+        // 末页可能回弹。即使任务间隔为零，也要间隔截图，连续两帧同名干员的旗标位置稳定后再点击。
+        constexpr int RecheckInterval = 150;
+        constexpr int MaxRechecks = 4;
+        constexpr int PositionTolerance = 4;
+        for (int retry = 0; page > 0 && target_iter != operators.cend(); ++retry) {
+            if (retry == MaxRechecks) {
+                LogWarn << __FUNCTION__ << "operator position did not settle" << name;
+                return ResultDetail::RecognitionFailed;
+            }
+            const Rect previous = target_iter->rect;
+            const int delay = retry == 0 ? std::max(Config.get_options().task_delay, RecheckInterval) : RecheckInterval;
+            if (!sleep(delay)) {
+                return ResultDetail::Interrupt;
+            }
+            analyzer.set_image(ctrler()->get_image());
+            if (!analyzer.analyze()) {
+                return ResultDetail::RecognitionFailed;
+            }
+            target_iter = std::ranges::find(operators, name, &OperBoxInfo::name);
+            if (target_iter != operators.cend() && std::abs(target_iter->rect.x - previous.x) <= PositionTolerance &&
+                std::abs(target_iter->rect.y - previous.y) <= PositionTolerance) {
+                break;
+            }
+        }
         if (target_iter != operators.cend()) {
+            if (need_exit()) {
+                return ResultDetail::Interrupt;
+            }
             // OperBoxImageAnalyzer 同时使用八职业标志、OperBoxNameOCR 和精英标志；卡片点击锚定于识别结果。
             // 精英化等级不取此处的识别值,由 execute_xxx 在档案页现场识别。
             // 卡片顶部不响应点击，向右下偏移 50px。
