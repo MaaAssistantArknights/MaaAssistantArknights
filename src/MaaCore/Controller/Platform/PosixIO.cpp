@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <thread>
 
 #include "Common/AsstTypes.h"
 #include "MaaUtils/NoWarningCV.hpp"
@@ -346,8 +347,34 @@ asst::IOHandlerPosix::~IOHandlerPosix()
     if (m_read_fd != -1) {
         ::close(m_read_fd);
     }
-    if (m_process > 0) {
-        ::kill(m_process, SIGTERM);
+    if (m_process <= 0) {
+        return;
+    }
+
+    // 只发信号不 waitpid 会留下僵尸进程；子进程可能不响应 SIGTERM，超时后强制结束。等待都有时限，避免析构卡住
+    using namespace std::chrono_literals;
+    const auto wait_for_exit = [this]() {
+        const auto deadline = std::chrono::steady_clock::now() + 500ms;
+        while (true) {
+            const pid_t ret = ::waitpid(m_process, nullptr, WNOHANG);
+            if (ret > 0 || (ret < 0 && errno != EINTR)) {
+                return true;
+            }
+            if (std::chrono::steady_clock::now() >= deadline) {
+                return false;
+            }
+            std::this_thread::sleep_for(10ms);
+        }
+    };
+
+    ::kill(m_process, SIGTERM);
+    if (wait_for_exit()) {
+        return;
+    }
+    LogWarn << __FUNCTION__ << "child did not exit after SIGTERM, killing pid:" << m_process;
+    ::kill(m_process, SIGKILL);
+    if (!wait_for_exit()) {
+        LogWarn << __FUNCTION__ << "child not reaped after SIGKILL, pid:" << m_process;
     }
 }
 
