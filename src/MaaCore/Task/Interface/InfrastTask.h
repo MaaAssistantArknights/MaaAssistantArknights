@@ -42,8 +42,10 @@ public:
     virtual bool set_params(const json::value& params) override;
 
 private:
+    void on_ignored_subtask_error(const AbstractTask& task) override;
     bool parse_and_set_custom_config(const std::filesystem::path& path, int index);
 
+    std::vector<std::string> m_failed_facilities;
     std::shared_ptr<ProcessTask> m_infrast_begin_task_ptr = nullptr;
     std::shared_ptr<ProcessTask> m_queue_rotation_task = nullptr;
     std::shared_ptr<InfrastInfoTask> m_info_task_ptr = nullptr;
