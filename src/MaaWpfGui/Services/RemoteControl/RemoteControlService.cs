@@ -396,6 +396,11 @@ public class RemoteControlService
                             break;
                         }
 
+                        if (SettingsViewModel.ConnectSettings.IsPCConnectConfig && !string.IsNullOrEmpty(errMsg))
+                        {
+                            Instances.TaskQueueViewModel.AddLog(errMsg, UiLogColor.Error);
+                        }
+
                         status = "FAILED";
                         break;
                     }
@@ -494,6 +499,11 @@ public class RemoteControlService
 
                             payload = Convert.ToBase64String(bytes);
                             break;
+                        }
+
+                        if (SettingsViewModel.ConnectSettings.IsPCConnectConfig && !string.IsNullOrEmpty(errMsg))
+                        {
+                            Instances.TaskQueueViewModel.AddLog(errMsg, UiLogColor.Error);
                         }
 
                         status = "FAILED";

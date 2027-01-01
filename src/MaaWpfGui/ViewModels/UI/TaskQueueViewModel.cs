@@ -2361,7 +2361,7 @@ public class TaskQueueViewModel : Screen
                 return false;
             }
 
-            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg, out _));
+            connected = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         }
 
         // Window attachment does not use ADB recovery.

@@ -3389,23 +3389,17 @@ public class AsstProxy
     }
 
     /// <summary>
-    /// 连接设备并直接提示 PC 窗口连接错误。
+    /// 连接设备。失败时由调用方在对应界面显示错误。
     /// </summary>
     /// <param name="error">具体的连接错误。</param>
     /// <returns>是否成功。</returns>
     public bool AsstConnect(ref string error)
     {
-        var connected = AsstConnect(ref error, out _);
-        if (!connected && SettingsViewModel.ConnectSettings.IsPCConnectConfig && !string.IsNullOrEmpty(error))
-        {
-            Instances.TaskQueueViewModel.AddLog(error, UiLogColor.Error);
-        }
-
-        return connected;
+        return AsstConnect(ref error, out _);
     }
 
     /// <summary>
-    /// 连接设备，PC 窗口连接失败时由调用方决定重试或提示。
+    /// 连接设备，并区分是否未找到 PC 客户端窗口。
     /// </summary>
     /// <param name="error">具体的连接错误。</param>
     /// <param name="windowNotFound">仅在未找到 PC 客户端窗口时为 true。</param>
