@@ -193,7 +193,7 @@ bool asst::BattleFormationTask::_run()
     }
 
     // add_additional();
-    if (m_add_trust) {
+    if (!m_used_support_unit && m_add_trust) {
         add_trust_operators();
     }
     confirm_selection();
