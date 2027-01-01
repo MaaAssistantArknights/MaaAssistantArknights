@@ -76,6 +76,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         InfrastRoomType.Dorm,
         InfrastRoomType.Processing,
         InfrastRoomType.Training,
+        InfrastRoomType.Activity,
         InfrastRoomType.AssistantChange,
     ];
 

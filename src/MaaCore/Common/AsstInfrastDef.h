@@ -36,6 +36,7 @@ enum class FacilityStep
     Processing,
     Training,
     Recycle,
+    Activity,
     AssistantChange,
 };
 
@@ -72,6 +73,9 @@ inline std::optional<std::vector<FacilityStep>>
         }
         if (facility == "Recycle") {
             return FacilityStep::Recycle;
+        }
+        if (facility == "Activity") {
+            return FacilityStep::Activity;
         }
         if (facility == "AssistantChange") {
             return FacilityStep::AssistantChange;
@@ -136,6 +140,9 @@ inline std::optional<std::vector<FacilityStep>>
     }
     if (enabled.contains("Training")) {
         result.emplace_back(FacilityStep::Training);
+    }
+    if (enabled.contains("Activity")) {
+        result.emplace_back(FacilityStep::Activity);
     }
     if (enabled.contains("AssistantChange")) {
         result.emplace_back(FacilityStep::AssistantChange);

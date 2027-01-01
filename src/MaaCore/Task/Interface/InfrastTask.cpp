@@ -4,6 +4,7 @@
 
 #include "Status.h"
 #include "Task/Infrast/DronesForShamareTaskPlugin.h"
+#include "Task/Infrast/InfrastActivityTask.h"
 #include "Task/Infrast/InfrastAssistantChangeTask.h"
 #include "Task/Infrast/InfrastControlTask.h"
 #include "Task/Infrast/InfrastDormTask.h"
@@ -36,6 +37,7 @@ asst::InfrastTask::InfrastTask(const AsstCallback& callback, Assistant* inst) :
     m_processing_task_ptr(std::make_shared<InfrastProcessingTask>(callback, inst, TaskType)),
     m_training_task_ptr(std::make_shared<InfrastTrainingTask>(callback, inst, TaskType)),
     m_recycle_task_ptr(std::make_shared<InfrastRecycleTask>(callback, inst, TaskType)),
+    m_activity_task_ptr(std::make_shared<InfrastActivityTask>(callback, inst, TaskType)),
     m_dorm_task_ptr(std::make_shared<InfrastDormTask>(callback, inst, TaskType)),
     m_dorm_task_ptr_post(std::make_shared<InfrastDormTask>(callback, inst, TaskType)),
     m_assistant_change_task_ptr(std::make_shared<InfrastAssistantChangeTask>(callback, inst, TaskType))
@@ -61,6 +63,7 @@ asst::InfrastTask::InfrastTask(const AsstCallback& callback, Assistant* inst) :
     m_training_task_ptr->set_ignore_error(true);
     m_processing_task_ptr->set_ignore_error(true);
     m_recycle_task_ptr->set_ignore_error(true);
+    m_activity_task_ptr->set_ignore_error(true);
     m_dorm_task_ptr->set_ignore_error(true);
     m_dorm_task_ptr_post->set_ignore_error(true);
     m_dorm_task_ptr->set_prepare_phase(true);
@@ -99,7 +102,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
 
     const std::initializer_list<std::shared_ptr<InfrastProductionTask>> selection_tasks = {
         m_mfg_task_ptr,       m_mfg_info_task_ptr, m_trade_task_ptr, m_power_task_ptr,     m_control_task_ptr,
-        m_reception_task_ptr, m_office_task_ptr,   m_dorm_task_ptr,  m_dorm_task_ptr_post,
+        m_reception_task_ptr, m_office_task_ptr,   m_dorm_task_ptr,  m_dorm_task_ptr_post, m_activity_task_ptr,
     };
     for (const auto& task : selection_tasks) {
         task->set_default_mode(mode == Mode::Default);
@@ -120,6 +123,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
             m_processing_task_ptr, m_training_task_ptr,
             m_recycle_task_ptr,    m_dorm_task_ptr,
             m_dorm_task_ptr_post,  m_assistant_change_task_ptr,
+            m_activity_task_ptr,
         };
         for (const auto& task : data_tasks) {
             task->set_task_data(m_task_data);
@@ -169,6 +173,8 @@ bool asst::InfrastTask::set_params(const json::value& params)
                 return m_training_task_ptr;
             case infrast::FacilityStep::Recycle:
                 return m_recycle_task_ptr;
+            case infrast::FacilityStep::Activity:
+                return m_activity_task_ptr;
             case infrast::FacilityStep::AssistantChange:
                 return m_assistant_change_task_ptr;
             }
@@ -228,6 +234,7 @@ bool asst::InfrastTask::set_params(const json::value& params)
     m_office_task_ptr->set_mood_threshold(threshold);
     m_processing_task_ptr->set_mood_threshold(threshold);
     m_recycle_task_ptr->set_mood_threshold(threshold);
+    m_activity_task_ptr->set_mood_threshold(threshold);
     m_dorm_task_ptr->set_mood_threshold(threshold);
     m_dorm_task_ptr_post->set_mood_threshold(threshold);
     // 训练室协助者候补同按生产类语义过滤低心情（低于阈值跳过）
