@@ -55,12 +55,6 @@ bool asst::RoguelikeRecruitTaskPlugin::verify(AsstMsg msg, const json::value& de
             m_voucher_screen_kind = VoucherScreenKind::GetDropSelectRecruit;
             return true;
         }
-        if (task_view.ends_with("Roguelike@GetDrop") || task_view.ends_with("Roguelike@GetDropRecruit") ||
-            task_view.ends_with("Roguelike@GetDrop1") || task_view.ends_with("Roguelike@GetDrop2") ||
-            task_view.ends_with("Roguelike@GetDrop3") || task_view.ends_with("Roguelike@GetDrop4")) {
-            m_voucher_screen_kind = VoucherScreenKind::GetDropCard;
-            return true;
-        }
         return false;
     }
 
@@ -94,6 +88,11 @@ bool asst::RoguelikeRecruitTaskPlugin::load_params(const json::value& params)
     m_voucher_screen_kind = VoucherScreenKind::None;
 
     if (!params.get("use_operbox_recruit", false)) {
+        return true;
+    }
+    if (m_config->get_mode() == RoguelikeMode::Squad) {
+        // 月度小队有独立的留希望晋升流程，跳过干员识别数据招募，避免打断原逻辑
+        Log.info(__FUNCTION__, "| monthly squad mode, skip operbox recruit");
         return true;
     }
 
@@ -230,27 +229,18 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     if (m_use_operbox_recruit) {
         if (m_pending_plan.has_value()) {
             const VoucherPickPlan plan = *std::exchange(m_pending_plan, std::nullopt);
-            Log.info(
-                __FUNCTION__,
-                "| OperBox target:",
-                plan.target_name,
-                "role:",
-                static_cast<int>(plan.role),
-                "promotion:",
-                plan.is_promotion,
-                "priority:",
-                plan.priority,
-                "hope_cost:",
-                plan.hope_cost);
+            LogInfo << __FUNCTION__ << "| OperBox plan target:" << plan.target_name
+                    << "role:" << static_cast<int>(plan.role) << "promotion:" << plan.is_promotion
+                    << "priority:" << plan.priority << "hope_cost:" << plan.hope_cost;
             preferred_target = plan.target_name;
         }
         else {
-            // 商店购买招募券后直接进入招募界面，没有券选择界面，需要按购买记录生成目标
+            // 商店购买或战后掉落获得招募券后直接进入招募界面，没有券选择界面，需要按记录生成目标
             const std::string applied_voucher =
                 std::exchange(m_config->status().pending_recruit_voucher, std::string());
             if (!applied_voucher.empty()) {
                 const auto hope_opt = detect_current_hope(ctrler()->get_image());
-                LogInfo << __FUNCTION__ << "| Shop recruitment, voucher:" << applied_voucher
+                LogInfo << __FUNCTION__ << "| Pending voucher recruitment, voucher:" << applied_voucher
                         << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");
                 const VoucherInfo voucher = parse_voucher_info(applied_voucher);
                 const bool hope_ready = voucher.promotion_only || hope_opt.has_value();
@@ -260,29 +250,17 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
                     const auto candidates = collect_operbox_candidates(m_recruit_count);
                     const VoucherPickPlan plan = pick_plan_for_voucher(voucher, candidates, hope);
                     selected_target = plan.target_name;
-                    Log.info(
-                        __FUNCTION__,
-                        "| Shop voucher plan, voucher:",
-                        applied_voucher,
-                        "target:",
-                        plan.target_name,
-                        "promotion:",
-                        plan.is_promotion,
-                        "reserve:",
-                        plan.fallback_reserve,
-                        "priority:",
-                        plan.priority,
-                        "cost:",
-                        plan.hope_cost,
-                        "hope:",
-                        hope);
+                    LogInfo << __FUNCTION__ << "| Pending voucher plan, voucher:" << applied_voucher
+                            << "target:" << plan.target_name << "promotion:" << plan.is_promotion
+                            << "reserve:" << plan.fallback_reserve << "priority:" << plan.priority
+                            << "cost:" << plan.hope_cost << "hope:" << hope;
                     preferred_target = plan.target_name.empty() ? std::nullopt
                                                                 : std::optional<std::string>(plan.target_name);
                 }
                 else {
                     Log.warn(
                         __FUNCTION__,
-                        "| Shop voucher cannot plan:",
+                        "| Pending voucher cannot plan:",
                         applied_voucher,
                         "valid:",
                         voucher.valid,
@@ -958,6 +936,25 @@ int asst::RoguelikeRecruitTaskPlugin::recruit_hope_cost(
         }
     }
 
+    const auto& owned_collections = m_config->status().collections;
+    for (const auto& modifier : RoguelikeRecruit.get_collectible_hope_modifiers(theme)) {
+        if (modifier.floor_parity == FloorParity::Odd && (floor <= 0 || floor % 2 == 0)) {
+            continue;
+        }
+        if (modifier.floor_parity == FloorParity::Even && (floor <= 0 || floor % 2 != 0)) {
+            continue;
+        }
+        const bool owned = std::ranges::any_of(modifier.collections, [&](const std::string& collection) {
+            return std::ranges::find(owned_collections, collection) != owned_collections.end();
+        });
+        if (!owned || !hope_modifier_matches(modifier, rarity, role, sub_role)) {
+            continue;
+        }
+        if (modifier.recruit.has_value()) {
+            cost += *modifier.recruit;
+        }
+    }
+
     return std::max(cost, 0);
 }
 
@@ -1007,6 +1004,28 @@ int asst::RoguelikeRecruitTaskPlugin::promote_hope_cost(
             continue;
         }
         if (!hope_modifier_matches(modifier, rarity, role, sub_role)) {
+            continue;
+        }
+        if (modifier.promote_override.has_value()) {
+            cost = *modifier.promote_override;
+        }
+        if (modifier.promote.has_value()) {
+            cost += *modifier.promote;
+        }
+    }
+
+    const auto& owned_collections = m_config->status().collections;
+    for (const auto& modifier : RoguelikeRecruit.get_collectible_hope_modifiers(theme)) {
+        if (modifier.floor_parity == FloorParity::Odd && (floor <= 0 || floor % 2 == 0)) {
+            continue;
+        }
+        if (modifier.floor_parity == FloorParity::Even && (floor <= 0 || floor % 2 != 0)) {
+            continue;
+        }
+        const bool owned = std::ranges::any_of(modifier.collections, [&](const std::string& collection) {
+            return std::ranges::find(owned_collections, collection) != owned_collections.end();
+        });
+        if (!owned || !hope_modifier_matches(modifier, rarity, role, sub_role)) {
             continue;
         }
         if (modifier.promote_override.has_value()) {
@@ -1127,6 +1146,13 @@ asst::RoguelikeRecruitTaskPlugin::VoucherInfo
         return info;
     }
 
+    // 只接受明确的招募券名称，避免藏品等包含职业词的名字被误识别为招募券
+    if (clean.find("招募券") == std::string::npos && clean.find("调度函") == std::string::npos &&
+        clean.find("配给券") == std::string::npos && clean.find("随机直升") == std::string::npos &&
+        clean.find("高级资深干员") == std::string::npos) {
+        return info;
+    }
+
     auto add_role = [&info](battle::Role role) {
         if (role == battle::Role::Unknown) {
             return;
@@ -1136,7 +1162,8 @@ asst::RoguelikeRecruitTaskPlugin::VoucherInfo
         }
     };
 
-    if (clean.find("随机直升") != std::string::npos || clean.find("高级资深干员") != std::string::npos) {
+    if (clean.find("随机直升") != std::string::npos || clean.find("高级资深干员") != std::string::npos ||
+        clean.find("高级招募券") != std::string::npos || clean.find("精锐") != std::string::npos) {
         info.valid = true;
         info.random_temp = true;
         return info;
@@ -1263,21 +1290,9 @@ std::vector<asst::RoguelikeRecruitTaskPlugin::VoucherOption>
             Log.trace(__FUNCTION__, "| Ignored voucher text:", res.text, res.rect);
             continue;
         }
-        Log.info(
-            __FUNCTION__,
-            "| Voucher:",
-            res.text,
-            "roles:",
-            voucher.roles.size(),
-            "any_role:",
-            voucher.roles.empty(),
-            "max_rarity:",
-            voucher.max_rarity,
-            "promotion_only:",
-            voucher.promotion_only,
-            "random_temp:",
-            voucher.random_temp,
-            res.rect);
+        LogInfo << __FUNCTION__ << "| Voucher:" << res.text << "rect:" << res.rect.to_string()
+                << "role_count:" << voucher.roles.size() << "max_rarity:" << voucher.max_rarity
+                << "promotion_only:" << voucher.promotion_only << "random_temp:" << voucher.random_temp;
         options.emplace_back(VoucherOption { .voucher = std::move(voucher), .rect = res.rect });
     }
     std::ranges::sort(options, [](const VoucherOption& lhs, const VoucherOption& rhs) {
@@ -1459,7 +1474,6 @@ std::vector<asst::RoguelikeRecruitTaskPlugin::OperCandidate>
     const auto& chars_map = m_config->status().opers;
     const bool team_full_without_rookie = m_config->status().team_full_without_rookie;
     const auto& owned_collection = m_config->status().collections;
-    const bool reserve_hope_for_monthly = m_config->monthly_squad_promotion_target().has_value();
 
     for (const auto& box_oper : m_operbox_opers) {
         if (!box_oper.own || box_oper.id.empty()) {
@@ -1482,15 +1496,12 @@ std::vector<asst::RoguelikeRecruitTaskPlugin::OperCandidate>
             if (chars_map.at(name).elite >= 2) {
                 continue;
             }
-            if (recruit_info.is_alternate || box_oper.elite != 1) {
+            if (recruit_info.is_alternate || box_oper.elite != 2) {
                 continue;
             }
             int priority = team_full_without_rookie ? recruit_info.promote_priority_when_team_full
                                                     : recruit_info.promote_priority;
             if (priority <= 0) {
-                continue;
-            }
-            if (reserve_hope_for_monthly && !is_zero_hope_recruit(name)) {
                 continue;
             }
             candidates.push_back(OperCandidate {
@@ -1557,9 +1568,6 @@ std::vector<asst::RoguelikeRecruitTaskPlugin::OperCandidate>
             }
         }
 
-        if (reserve_hope_for_monthly && !is_zero_hope_recruit(name)) {
-            continue;
-        }
         if (priority <= 0) {
             continue;
         }
@@ -1593,7 +1601,13 @@ asst::RoguelikeRecruitTaskPlugin::VoucherPickPlan asst::RoguelikeRecruitTaskPlug
     int hope) const
 {
     VoucherPickPlan plan;
-    if (!voucher.valid || voucher.random_temp) {
+    if (!voucher.valid) {
+        return plan;
+    }
+    if (voucher.random_temp) {
+        // 高级/精锐等必出临时招募的券优先级最高，点击后仍由原有临时招募逻辑挑选干员
+        plan.priority = 10'000;
+        plan.hope_cost = 0;
         return plan;
     }
 
@@ -1720,111 +1734,10 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_screen(VoucherScreenKind kind
         return true;
     }
 
-    if (kind == VoucherScreenKind::GetDropCard) {
-        return run_get_drop_card(image);
-    }
-
-    // 新出现的招募券选择界面使用界面 OCR 名称，清理可能残留的商店购买记录
+    // 新出现的招募券选择界面使用界面 OCR 名称，清理可能残留的商店购买/掉落记录
     m_config->status().pending_recruit_voucher.clear();
 
     return run_voucher_pick(kind, image);
-}
-
-bool asst::RoguelikeRecruitTaskPlugin::run_get_drop_card(const cv::Mat& image)
-{
-    auto* process = dynamic_cast<ProcessTask*>(m_task_ptr);
-    if (!process) {
-        return true;
-    }
-    const auto& hit = process->get_last_hit();
-    if (!hit || !hit->task_ptr) {
-        click_like_click_self();
-        return true;
-    }
-    Rect hit_rect = hit->rect;
-    if (!hit->task_ptr->rect_move.empty()) {
-        hit_rect = hit_rect.move(hit->task_ptr->rect_move);
-    }
-
-    // 主题专属招募按钮使用原选券界面标题区域，通用“收下”掉落卡片使用掉落卡片标题行
-    auto options = detect_voucher_options(image);
-    if (options.empty()) {
-        options = detect_voucher_options(image, "Roguelike@RecruitDropVoucherOcr");
-    }
-    const int hit_center_x = hit_rect.x + hit_rect.width / 2;
-    const VoucherOption* best = nullptr;
-    int best_dist = hit_rect.width;
-    for (const auto& option : options) {
-        const int center_x = option.rect.x + option.rect.width / 2;
-        const int dist = std::abs(center_x - hit_center_x);
-        if (dist <= best_dist) {
-            best_dist = dist;
-            best = &option;
-        }
-    }
-    if (best == nullptr) {
-        Log.trace(__FUNCTION__, "| Clicked drop card is not a recruit voucher");
-        click_like_click_self();
-        return true;
-    }
-    m_config->status().pending_recruit_voucher.clear();
-    return accept_voucher_option(*best, image);
-}
-
-bool asst::RoguelikeRecruitTaskPlugin::accept_voucher_option(const VoucherOption& chosen, const cv::Mat& image)
-{
-    const auto hope_opt = detect_current_hope(image);
-    LogInfo << __FUNCTION__ << "| Single voucher recruitment, voucher:" << chosen.voucher.name
-            << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");
-
-    if (const auto monthly_target = m_config->monthly_squad_promotion_target(); monthly_target.has_value()) {
-        const battle::Role monthly_role = BattleData.get_first_role(*monthly_target);
-        const int monthly_rarity = BattleData.get_rarity(monthly_role, *monthly_target);
-        if (voucher_allows_role(chosen.voucher, monthly_role) && monthly_rarity <= chosen.voucher.max_rarity) {
-            Log.info(__FUNCTION__, "| Prefer monthly promotion target:", *monthly_target);
-            notify_recruit_context({ chosen.voucher.name }, hope_opt, *monthly_target);
-            m_pending_plan.reset();
-            click_like_click_self();
-            return true;
-        }
-    }
-
-    if (!chosen.voucher.promotion_only && !hope_opt.has_value()) {
-        Log.warn(__FUNCTION__, "| Failed to detect hope, use legacy click");
-        notify_recruit_context({ chosen.voucher.name }, hope_opt, {});
-        m_pending_plan.reset();
-        click_like_click_self();
-        return true;
-    }
-    const int hope = hope_opt.value_or(0);
-
-    const auto candidates = collect_operbox_candidates(m_recruit_count + 1);
-    const VoucherPickPlan plan = pick_plan_for_voucher(chosen.voucher, candidates, hope);
-    notify_recruit_context({ chosen.voucher.name }, hope_opt, plan.target_name);
-    Log.info(
-        __FUNCTION__,
-        "| Single voucher plan, voucher:",
-        chosen.voucher.name,
-        "target:",
-        plan.target_name,
-        "promotion:",
-        plan.is_promotion,
-        "reserve:",
-        plan.fallback_reserve,
-        "priority:",
-        plan.priority,
-        "cost:",
-        plan.hope_cost,
-        "hope:",
-        hope);
-    if (plan.target_name.empty()) {
-        m_pending_plan.reset();
-    }
-    else {
-        m_pending_plan = plan;
-    }
-    click_like_click_self();
-    return true;
 }
 
 bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, const cv::Mat& image)
@@ -1860,15 +1773,6 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
             if (role != battle::Role::Unknown) {
                 preferred_role = role;
                 preferred_name = start_oper->name;
-            }
-        }
-    }
-    if (!preferred_role.has_value()) {
-        if (const auto monthly_target = m_config->monthly_squad_promotion_target(); monthly_target.has_value()) {
-            const battle::Role role = BattleData.get_first_role(*monthly_target);
-            if (role != battle::Role::Unknown) {
-                preferred_role = role;
-                preferred_name = *monthly_target;
             }
         }
     }
@@ -1919,22 +1823,10 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
     }
 
     notify_recruit_context(voucher_list, hope_opt, best_plan->target_name);
-    Log.info(
-        __FUNCTION__,
-        "| Voucher plan, voucher:",
-        best_option->voucher.name,
-        "target:",
-        best_plan->target_name,
-        "promotion:",
-        best_plan->is_promotion,
-        "reserve:",
-        best_plan->fallback_reserve,
-        "priority:",
-        best_plan->priority,
-        "cost:",
-        best_plan->hope_cost,
-        "hope:",
-        hope);
+    LogInfo << __FUNCTION__ << "| Voucher plan, voucher:" << best_option->voucher.name
+            << "target:" << best_plan->target_name << "promotion:" << best_plan->is_promotion
+            << "reserve:" << best_plan->fallback_reserve << "priority:" << best_plan->priority
+            << "cost:" << best_plan->hope_cost << "hope:" << hope;
     if (best_plan->target_name.empty()) {
         m_pending_plan.reset();
     }
@@ -1948,10 +1840,18 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
 void asst::RoguelikeRecruitTaskPlugin::select_oper(const battle::roguelike::Recruitment& oper)
 {
     Log.info(__FUNCTION__, "| Choose oper:", oper.name, "( elite", oper.elite, "level", oper.level, ")");
+    const bool is_new_recruit = !m_config->status().opers.contains(oper.name);
 
     ctrler()->click(oper.rect);
 
     m_config->status().opers[oper.name] = { .elite = oper.elite, .level = oper.level };
+    if (is_new_recruit) {
+        const auto consumed =
+            RoguelikeRecruit.consume_once_collections(m_config->get_theme(), m_config->status().collections);
+        if (!consumed.empty()) {
+            LogInfo << __FUNCTION__ << "| Consumed once collections:" << consumed;
+        }
+    }
 }
 
 void asst::RoguelikeRecruitTaskPlugin::swipe_to_the_left_of_operlist(int loop_times)

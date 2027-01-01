@@ -30,17 +30,27 @@ struct CollectionPriorityOffset
     int offset = 0;         // 优先级改变的大小
 };
 
+enum class FloorParity
+{
+    Any,
+    Odd,
+    Even,
+};
+
 // 招募/进阶希望消耗修正（主题资源配置）
 struct HopeCostModifier
 {
     std::string squad; // 分队名；难度规则为空
+    std::vector<std::string> collections; // 藏品名列表，任一拥有即生效（精确匹配）
     int min_difficulty = 0;
     int max_difficulty = std::numeric_limits<int>::max();
     int min_rarity = 0;
     int max_rarity = std::numeric_limits<int>::max();
     int min_floor = 0;
     int max_floor = std::numeric_limits<int>::max();
-    bool non_initial_only = false; // 仅非初始招募生效
+    FloorParity floor_parity = FloorParity::Any; // 层数奇偶限制，层数未知时不生效
+    bool non_initial_only = false;               // 仅非初始招募生效
+    bool once = false;                           // 仅下次招募生效，生效后消耗对应藏品
     std::vector<battle::Role> roles;       // 为空表示不限职业
     std::vector<battle::SubRole> sub_roles; // 为空表示不限子职业
     std::optional<int> recruit;            // 招募希望消耗增减
@@ -112,6 +122,11 @@ public:
 
     const std::vector<HopeCostModifier>& get_difficulty_hope_modifiers(const std::string& theme) const noexcept;
     const std::vector<HopeCostModifier>& get_squad_hope_modifiers(const std::string& theme) const noexcept;
+    const std::vector<HopeCostModifier>& get_collectible_hope_modifiers(const std::string& theme) const noexcept;
+    // 消耗一次性藏品修正所对应的藏品，返回被移除的藏品名
+    std::vector<std::string> consume_once_collections(
+        const std::string& theme,
+        std::vector<std::string>& collections) const;
     int get_max_difficulty(const std::string& theme) const noexcept;
 
 protected:
@@ -131,6 +146,7 @@ protected:
     std::unordered_map<std::string, int> m_team_complete_require; // <theme, require> 阵容完备所需干员总数
     std::unordered_map<std::string, std::vector<HopeCostModifier>> m_difficulty_hope_modifiers; // <theme, modifiers>
     std::unordered_map<std::string, std::vector<HopeCostModifier>> m_squad_hope_modifiers;      // <theme, modifiers>
+    std::unordered_map<std::string, std::vector<HopeCostModifier>> m_collectible_hope_modifiers; // <theme, modifiers>
     std::unordered_map<std::string, int> m_max_difficulty;                                      // <theme, max>
 };
 

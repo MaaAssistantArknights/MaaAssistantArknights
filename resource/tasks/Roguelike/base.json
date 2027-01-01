@@ -713,10 +713,8 @@
     },
     "Roguelike@GetDrop": {
         "Doc": "base_task",
-        "Doc2": "战后/抉择等掉落卡片的按钮（收下/拿走/翻开等）",
-        "Doc3": "本任务注册了插件 RoguelikeRecruitTaskPlugin，默认行为为复刻点击匹配到的按钮；开启使用干员识别数据招募时识别本次点击的卡片是否为招募券并生成招募目标",
         "template": "empty.png",
-        "action": "DoNothing",
+        "action": "ClickSelf",
         "roi": [0, 471, 1280, 157],
         "templThreshold": 0.85,
         "postDelay": 1000
@@ -777,10 +775,9 @@
     },
     "Roguelike@GetDropRecruit": {
         "Doc": "base_task",
-        "Doc2": "战后掉落中的招募券按钮（各主题为“收下”或“招募”按钮）",
-        "Doc3": "本任务注册了插件 RoguelikeRecruitTaskPlugin，默认行为为复刻点击匹配到的按钮；开启使用干员识别数据招募时识别本次点击卡片的招募券类型并生成招募目标，无可用目标或随机临时券时回退原逻辑",
+        "Doc2": "战后掉落中的招募券按钮（各主题为“招募”或“收下”按钮）",
         "template": "empty.png",
-        "action": "DoNothing",
+        "action": "ClickSelf",
         "roi": [0, 471, 1280, 157],
         "postDelay": 1000,
         "next": [
@@ -792,7 +789,7 @@
     },
     "Roguelike@GetDropSelect": {
         "Doc": "base_task",
-        "Doc2": "“选择”按钮，有可能是招募二选一，也有收藏品二选一",
+        "Doc2": "“选择”按钮，可能是招募多选一、藏品多选一或主题特有物品（如界园通宝）的多选一；当前仅识别招募券与藏品",
         "template": "empty.png",
         "action": "ClickSelf",
         "roi": [0, 471, 1280, 157],
@@ -817,6 +814,7 @@
     },
     "Roguelike@GetDropSelectReward": {
         "Doc": "base_task",
+        "Doc2": "由 RoguelikeDropRecognitionTaskPlugin 在点击前识别卡片标题并记录获得的藏品",
         "template": "empty.png",
         "action": "ClickSelf",
         "roi": [0, 420, 1280, 175],
@@ -1102,11 +1100,17 @@
         "text": [],
         "roi": [80, 317, 1200, 27]
     },
-    "Roguelike@RecruitDropVoucherOcr": {
-        "Doc": "识别战后掉落卡片标题行中的招募券名称（各主题“收下”卡片界面）",
+    "Roguelike@DropCardTitleOcr": {
+        "Doc": "识别战后掉落卡片标题行（招募券或藏品名称）",
         "algorithm": "OcrDetect",
         "text": [],
         "roi": [60, 344, 1160, 40]
+    },
+    "Roguelike@DropCardTitleOcrAlt": {
+        "Doc": "识别战后掉落卡片标题行的备用区域（部分主题标题位置靠上）",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [80, 317, 1200, 27]
     },
     "Roguelike@RecruitHopeOcr": {
         "Doc": "识别右上角黄色当前希望值（用于招募券选择、单张招募券收下与商店购买后的招募界面）",

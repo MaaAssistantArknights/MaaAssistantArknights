@@ -10,7 +10,52 @@
                 "recruit": 1
             }
         ],
-        "squad_modifiers": []
+        "squad_modifiers": [],
+        "collectible_modifiers": [
+            {
+                "collections": ["一份演讲稿"],
+                "recruit": -2
+            },
+            {
+                "collections": ["人事部密信"],
+                "min_rarity": 6,
+                "max_rarity": 6,
+                "recruit": -2
+            },
+            {
+                "collections": ["全局作战文件"],
+                "min_rarity": 5,
+                "max_rarity": 5,
+                "recruit": -2
+            },
+            {
+                "collections": ["地区行动方案"],
+                "min_rarity": 4,
+                "max_rarity": 4,
+                "recruit": -2
+            },
+            {
+                "collections": ["高卢长袍"],
+                "min_rarity": 4,
+                "recruit": 1
+            },
+            {
+                "collections": ["高卢长袍（重铸）"],
+                "min_rarity": 4,
+                "floor_parity": "odd",
+                "recruit": 2
+            },
+            {
+                "collections": ["高卢长袍（重铸）"],
+                "floor_parity": "even",
+                "promote": 2
+            },
+            {
+                "collections": ["剧作家手稿：维多利亚"],
+                "once": true,
+                "recruit": 1
+            }
+        ]
     },
     "priority": [
         {

@@ -1427,6 +1427,15 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
                     break;
                 }
 
+            case "RoguelikeDropCollection":
+                {
+                    var collection = subTaskDetails?["collection"]?.ToString() ?? string.Empty;
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat("Asst.Roguelike.CollectionRecognized", collection),
+                        UiLogColor.EventIS);
+                    break;
+                }
+
             // 肉鸽结算
             case "RoguelikeSettlement":
                 {

@@ -1,5 +1,6 @@
 #include "RoguelikeDifficultySelectionTaskPlugin.h"
 
+#include "Config/Roguelike/RoguelikeRecruitConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "Task/ProcessTask.h"
@@ -80,9 +81,9 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::_run()
     }
 
     const int difficulty = m_config->get_run_for_collectible() ? m_collectible_difficulty : m_config->get_difficulty();
-    Log.info(__FUNCTION__, "| current_difficulty:", m_current_difficulty, "next difficulty:", difficulty);
+    LogInfo << __FUNCTION__ << "| actual difficulty:" << m_config->get_actual_difficulty() << "target:" << difficulty;
 
-    // 仅在插件记录的当前难度与目标难度不一致时重新选择难度
+    // 当前难度保存在 config 中，目标一致时不再重复识别和选择
     select_difficulty(difficulty);
 
     m_has_changed = true;
@@ -118,6 +119,20 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
 
     const std::string& theme = m_config->get_theme();
     static std::unordered_set<std::string> initialized_themes;
+    const int max_difficulty = RoguelikeRecruit.get_max_difficulty(theme);
+
+    auto is_target_satisfied = [&](int target, int current) {
+        if (current < 0) {
+            return false;
+        }
+        if (target == -1) {
+            return true;
+        }
+        if (target == INT_MAX) {
+            return max_difficulty > 0 && current >= max_difficulty;
+        }
+        return current == target;
+    };
 
     if (!initialized_themes.contains(theme)) {
         ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyEnter" }).run();
@@ -138,9 +153,8 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
             }
         }
 
-        if (difficulty != -1 && difficulty == m_current_difficulty) {
-            Log.info("Current difficulty is already set to the target difficulty:", difficulty);
-            m_config->set_actual_difficulty(m_current_difficulty);
+        if (is_target_satisfied(difficulty, m_config->get_actual_difficulty())) {
+            LogInfo << __FUNCTION__ << "| difficulty already satisfied:" << m_config->get_actual_difficulty();
             ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyConfirm" }).run();
             initialized_themes.insert(theme);
             return true;
@@ -148,35 +162,42 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
         initialized_themes.insert(theme);
     }
     else {
-        if (difficulty != -1 && difficulty == m_current_difficulty) {
-            Log.info("Current difficulty is already set to the target difficulty:", difficulty);
-            m_config->set_actual_difficulty(m_current_difficulty);
+        if (is_target_satisfied(difficulty, m_config->get_actual_difficulty())) {
+            LogInfo << __FUNCTION__ << "| difficulty already satisfied:" << m_config->get_actual_difficulty();
             return true;
         }
         ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyEnter" }).run();
     }
 
+    auto update_current_difficulty = [&]() {
+        const int detected = detect_current_difficulty();
+        if (detected >= 0) {
+            m_config->set_actual_difficulty(detected);
+        }
+        return detected;
+    };
+
+    int current = m_config->get_actual_difficulty();
     if (difficulty == INT_MAX) {
         ProcessTask(*this, { "SwipeToTheDown" }).run();
         ProcessTask(*this, { "SwipeToTheDown" }).run();
-        m_current_difficulty = detect_current_difficulty();
+        current = update_current_difficulty();
     }
     else if (difficulty == 0) {
         ProcessTask(*this, { "SwipeToTheUp" }).run();
         ProcessTask(*this, { "SwipeToTheUp" }).run();
-        m_current_difficulty = detect_current_difficulty();
+        current = update_current_difficulty();
     }
     else if (difficulty == -1) {
         // 不切换难度时也识别当前难度，供招募希望消耗计算使用
-        m_current_difficulty = detect_current_difficulty();
-        Log.info("Keep current difficulty, detected:", m_current_difficulty);
+        current = update_current_difficulty();
+        LogInfo << __FUNCTION__ << "| keep current difficulty, detected:" << current;
     }
     else {
-        m_current_difficulty = detect_current_difficulty();
-        Log.info("Target difficulty:", difficulty);
-        Log.info("Current difficulty:", m_current_difficulty);
-        if (m_current_difficulty != difficulty) {
-            if (m_current_difficulty < difficulty) {
+        current = update_current_difficulty();
+        LogInfo << __FUNCTION__ << "| target difficulty:" << difficulty << "current:" << current;
+        if (current != difficulty) {
+            if (current < difficulty) {
                 ProcessTask(*this, { "SwipeToTheDown" }).run();
                 ProcessTask(*this, { "SwipeToTheDown" }).run();
             }
@@ -186,17 +207,16 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
             }
             Task.get<OcrTaskInfo>(theme + "@Roguelike@ChooseDifficulty_Specified")->text = difficulty_list;
             ProcessTask(*this, { theme + "@Roguelike@ChooseDifficulty_Specified", "Stop" }).run();
-            m_current_difficulty = detect_current_difficulty();
+            current = update_current_difficulty();
         }
     }
 
-    Log.info("Target difficulty:", difficulty);
-    Log.info("Current difficulty:", m_current_difficulty);
+    LogInfo << __FUNCTION__ << "| target difficulty:" << difficulty << "current:" << current;
 
     ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyConfirm" }).run();
 
-    if (m_current_difficulty >= 0) {
-        m_config->set_actual_difficulty(m_current_difficulty);
+    if (current >= 0) {
+        m_config->set_actual_difficulty(current);
     }
 
     return true;

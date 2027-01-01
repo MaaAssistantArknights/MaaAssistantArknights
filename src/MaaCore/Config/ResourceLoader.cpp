@@ -25,6 +25,7 @@
 #include "Roguelike/BlackFlow/BlackFlowScrapMarketConfig.h"
 #include "Roguelike/BlackFlow/BlackFlowStrategyConfig.h"
 #include "Roguelike/JieGarden/RoguelikeCoppersConfig.h"
+#include "Roguelike/RoguelikeCollectionConfig.h"
 #include "Roguelike/RoguelikeCopilotConfig.h"
 #include "Roguelike/RoguelikeMapConfig.h"
 #include "Roguelike/RoguelikeMonthlySquadConfig.h"
@@ -275,6 +276,16 @@ bool asst::ResourceLoader::load(const std::filesystem::path& path)
             if (!load_with_custom.template operator()<RoguelikeRecruitConfig>(
                     roguelike_path(theme, "recruitment.json"_p),
                     "RoguelikeRecruitConfig",
+                    &config_files)) {
+                return false;
+            }
+        }
+
+        // Collection Config
+        for (auto theme : roguelike_themes) {
+            if (!load_with_custom.template operator()<RoguelikeCollectionConfig>(
+                    roguelike_path(theme, "collections.json"_p),
+                    "RoguelikeCollectionConfig",
                     &config_files)) {
                 return false;
             }

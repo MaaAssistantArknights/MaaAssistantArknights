@@ -14,6 +14,7 @@
 #include "Task/Roguelike/RoguelikeCustomStartTaskPlugin.h"
 #include "Task/Roguelike/RoguelikeDebugTaskPlugin.h"
 #include "Task/Roguelike/RoguelikeDifficultySelectionTaskPlugin.h"
+#include "Task/Roguelike/RoguelikeDropRecognitionTaskPlugin.h"
 #include "Task/Roguelike/RoguelikeFormationTaskPlugin.h"
 #include "Task/Roguelike/RoguelikeInvestTaskPlugin.h"
 #include "Task/Roguelike/RoguelikeIterateDeepExplorationPlugin.h"
@@ -85,6 +86,9 @@ asst::RoguelikeTask::RoguelikeTask(const AsstCallback& callback, Assistant* inst
         .set_ignore_error(true);
     m_roguelike_task_ptr->register_plugin<RoguelikeRecruitTaskPlugin>(m_config_ptr, m_control_ptr)
         ->set_retry_times(2)
+        .set_ignore_error(true);
+    m_roguelike_task_ptr->register_plugin<RoguelikeDropRecognitionTaskPlugin>(m_config_ptr, m_control_ptr)
+        ->set_retry_times(0)
         .set_ignore_error(true);
 
     m_roguelike_task_ptr->register_plugin<RoguelikeSkillSelectionTaskPlugin>(m_config_ptr, m_control_ptr)

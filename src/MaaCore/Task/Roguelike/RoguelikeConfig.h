@@ -78,7 +78,7 @@ public:
 
     // ------------------ 招募 ------------------
     bool team_full_without_rookie = false; // 编队内没有预备干员（晋升优先级<200
-    std::string pending_recruit_voucher;   // 商店购买后待使用的招募券名称
+    std::string pending_recruit_voucher;   // 商店购买或战后掉落获得后待使用的招募券名称
 
     // ------------------ 商店 ------------------
     bool trader_no_longer_buy = false; // 不再购买藏品

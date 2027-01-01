@@ -668,6 +668,7 @@
     <system:String x:Key="Asst.Roguelike.Bosky.Playtime">節點: 常樂</system:String>
     <system:String x:Key="Asst.Roguelike.Bosky.Scheme">節點: 籌謀</system:String>
     <system:String x:Key="Asst.Roguelike.Bosky.YiTrader">節點: 易與</system:String>
+    <system:String x:Key="Asst.Roguelike.CollectionRecognized">獲得藏品：{0}</system:String>
     <system:String x:Key="Asst.Roguelike.CombatOps">關卡: 普通作戰</system:String>
     <system:String x:Key="Asst.Roguelike.CoppersExchange">通寶交換: {0} → {1}</system:String>
     <system:String x:Key="Asst.Roguelike.CoppersRecognitionError">通寶辨識失敗: "{0}"</system:String>
@@ -1806,7 +1807,7 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
 3. 目前難度 ≥ N15 時，6★ 幹員希望消耗 +1，使用部分分隊時可能無法招募開局 6★ 幹員，導致出錯或失敗</system:String>
     <system:String x:Key="Roguelike.UseNonFriendSupport">可以使用非好友助戰</system:String>
     <system:String x:Key="Roguelike.UseOperBoxRecruit">使用幹員識別資料招募</system:String>
-    <system:String x:Key="Roguelike.UseOperBoxRecruit.Tip" xml:space="preserve">根據幹員識別資料、招募券類型與目前希望，自動選擇招募券與要招募/進階的幹員，並計入難度與分隊希望消耗修正。&#10;商店購買的招募券同樣會識別；需先生成幹員識別資料。&#10;開啟凹直升精二相關選項時不接管招募券選擇；找不到目標或希望不足時回退預設招募邏輯。</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit.Tip" xml:space="preserve">根據幹員識別資料、招募券類型與目前希望，自動選擇招募券與要招募/進階的幹員，並計入難度、分隊與已持有藏品的希望消耗修正。&#10;商店購買的招募券與戰後掉落的招募券同樣會識別；需先生成幹員識別資料。&#10;開啟凹直升精二相關選項時不接管招募券選擇；找不到目標或希望不足時回退預設招募邏輯。</system:String>
     <system:String x:Key="Roguelike.UseSupportUnit.Format">{0} 使用助戰</system:String>
     <system:String x:Key="Settings.About.Administrator">系統管理員</system:String>
     <system:String x:Key="Settings.About.Title">關於我們</system:String>

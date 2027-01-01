@@ -19,6 +19,7 @@ icon: ri:game-fill
       - `default.json`：刷等級模式。
       - `deposit.json`：刷源石錠模式。
     - `recruitment.json`：幹員招募邏輯。
+    - `collections.json`：戰後掉落卡片識別用的藏品名稱列表。
     - `shopping.json`：商店購買收藏品邏輯。
     - `monthly_squad.json`：月度小隊任務邏輯。
 
@@ -238,7 +239,7 @@ icon: ri:game-fill
 
 ### 希望消耗修正——hope_cost
 
-`hope_cost` 為可選欄位，用於設定主題特有的難度與分隊對招募/進階希望消耗的修正，由 `RoguelikeRecruitConfig` 解析，`RoguelikeRecruitTaskPlugin` 用於計算希望消耗（開啟 `use_operbox_recruit` 時用於候選篩選）。
+`hope_cost` 為可選欄位，用於設定主題特有的難度、分隊與藏品對招募/進階希望消耗的修正，由 `RoguelikeRecruitConfig` 解析，`RoguelikeRecruitTaskPlugin` 用於計算希望消耗（開啟 `use_operbox_recruit` 時用於候選篩選）。
 
 ```json5
 {
@@ -265,6 +266,14 @@ icon: ri:game-fill
                 "squad": "特训分队",
                 "promote_override": 0            // 進階希望消耗固定為該值
             }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["人事部密信"],   // 必須填寫；與已持有藏品名稱精確匹配，任意一項命中即生效
+                "min_rarity": 6,
+                "recruit": -2,
+                "promote": -1
+            }
         ]
     }
 }
@@ -272,6 +281,8 @@ icon: ri:game-fill
 
 - `difficulty_modifiers` 規則可選條件：`min_difficulty` / `max_difficulty`、`min_floor` / `max_floor`（由 `NextLevel` 識別到的區域名換算層數，未識別到層數時不會命中帶層數限制的規則）、`non_initial_only`；兩類規則都支援 `min_rarity` / `max_rarity`、`roles`、`sub_roles`（填 `battle_data.json` 的 `subProfessionId`，如 `primcaster`）
 - `squad_modifiers` 規則必須填寫 `squad`（分隊名稱），難度相關條件不會作用於分隊規則
+- `collectible_modifiers` 規則必須填寫 `collections`（藏品名稱列表，與已持有藏品名稱精確匹配，任意一項命中即生效），用於計算藏品帶來的招募/進階希望消耗變化
+- 藏品規則還支援 `floor_parity`（`odd` 奇數層 / `even` 偶數層，層數未知時不生效）與 `once`（僅下次招募生效，生效後消耗對應藏品）
 - 規則可選效果：`recruit`、`promote`、`promote_override`（將進階希望消耗設為該值），未填寫的項不修改
 - 多條命中的規則會依次累加，最終希望消耗不會低於 0
 

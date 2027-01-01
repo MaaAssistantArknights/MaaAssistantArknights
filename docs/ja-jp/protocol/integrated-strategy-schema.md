@@ -19,6 +19,7 @@ JSONファイルはコメントをサポートしていません。テキスト�
       - `default.json` 経験値モード
       - `deposit.json` 源石錐モード
     - `recruitment.json` オペレーター招集ロジック
+    - `collections.json` 戦後ドロップカード認識用のコレクション名リスト
     - `shopping.json` ストア購入ロジック
     - `monthly_squad.json` 月次小隊の任務ロジック
 
@@ -237,7 +238,7 @@ JSONファイルはコメントをサポートしていません。テキスト�
 
 ### 希望消費補正——hope_cost
 
-`hope_cost` は省略可能で、テーマ固有の難易度と分隊による招集/昇進時の希望消費補正を設定します。`RoguelikeRecruitConfig` が解析し、`RoguelikeRecruitTaskPlugin` が希望消費の計算に使用します（`use_operbox_recruit` 有効時は候補の絞り込みにも使用）。
+`hope_cost` は省略可能で、テーマ固有の難易度、分隊、コレクションによる招集/昇進時の希望消費補正を設定します。`RoguelikeRecruitConfig` が解析し、`RoguelikeRecruitTaskPlugin` が希望消費の計算に使用します（`use_operbox_recruit` 有効時は候補の絞り込みにも使用）。
 
 ```json5
 {
@@ -264,6 +265,14 @@ JSONファイルはコメントをサポートしていません。テキスト�
                 "squad": "特训分队",
                 "promote_override": 0            // 昇進希望消費をこの値に固定
             }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["人事部密信"],   // 必須。所持コレクション名と完全一致し、いずれかが一致すれば適用
+                "min_rarity": 6,
+                "recruit": -2,
+                "promote": -1
+            }
         ]
     }
 }
@@ -271,6 +280,8 @@ JSONファイルはコメントをサポートしていません。テキスト�
 
 - `difficulty_modifiers` の条件：`min_difficulty` / `max_difficulty`、`min_floor` / `max_floor`（`NextLevel` で認識したエリア名から算出した層数。層数が未認識の場合、層数制限のあるルールは一致しません）、`non_initial_only`。両タイプとも `min_rarity` / `max_rarity`、`roles`、`sub_roles` に対応（`battle_data.json` の `subProfessionId`、例：`primcaster`）
 - `squad_modifiers` には `squad`（分隊名）が必須です。難易度関連の条件は分隊ルールには適用されません
+- `collectible_modifiers` には `collections`（コレクション名のリスト）が必須です。所持コレクション名と完全一致する項目が 1 つでも一致すれば適用され、コレクションによる招集/昇進希望消費の変化を計算するために使用されます
+- コレクションルールは `floor_parity`（`odd` 奇数層 / `even` 偶数層、層数が未認識の場合は無効）と `once`（次の招集にのみ適用され、使用後に該当コレクションを消費）にも対応しています
 - 効果：`recruit`、`promote`、`promote_override`（昇進希望消費をこの値に固定）。省略した項目は変更しません
 - 複数一致したルールは順に加算され、最終的な希望消費は 0 未満になりません
 

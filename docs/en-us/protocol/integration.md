@@ -1014,7 +1014,7 @@ Whether to refresh the shop with dice for special items. Only applicable to the 
 @type boolean  
 @default false  
 @optional  
-Whether to use operator recognition data (OperBoxData.json) to assist recruitment in Integrated Strategies: recognizes voucher/dispatch/permit and supply voucher types and current Hope, then selects operators considering difficulty and squad Hope cost modifiers; falls back to the normal recruitment logic if the target is missing or Hope is insufficient. Voucher selection is not taken over when an Elite 2 repeat option is enabled.  
+Whether to use operator recognition data (OperBoxData.json) to assist recruitment in Integrated Strategies: recognizes voucher/dispatch/permit and supply voucher types and current Hope, then selects operators considering difficulty, squad, and owned collectible Hope cost modifiers; recognizes shop-purchased and post-battle vouchers; falls back to the normal recruitment logic if the target is missing or Hope is insufficient. Voucher selection is not taken over when an Elite 2 repeat option is enabled.  
 :::  
 ::: field operbox_data_path  
 @type string  

@@ -44,6 +44,20 @@
                 "recruit": -2,
                 "promote": -1
             }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["人事部密信"],
+                "min_rarity": 6,
+                "max_rarity": 6,
+                "recruit": -2
+            },
+            {
+                "collections": ["奎萨图什塔允诺"],
+                "min_rarity": 5,
+                "recruit": 1,
+                "promote": 1
+            }
         ]
     },
     "priority": [

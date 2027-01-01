@@ -61,14 +61,14 @@ private:
         const RecruitPriorityOffset& condition,
         const std::unordered_map<std::string, RoguelikeOper>& chars_map);
 
-    // 招募券选择界面（由插件接管点击）
+    // 由招募插件接管点击的“多券选择”界面
+    // 战后单张招募券直接点卡片进入 ChooseOper，由掉落识别插件记录 pending_recruit_voucher 后在此消费，不经过该枚举
     enum class VoucherScreenKind
     {
         None,
         RecruitMain,          // 开局/券选干员：招募
         RecruitOther,         // 其他招募券选择：招募
-        GetDropSelectRecruit, // 抉择后多选一招募券：招募
-        GetDropCard,          // 战后掉落卡片中的单张招募券：收下/招募
+        GetDropSelectRecruit, // 抉择后多选一中的招募券：招募
     };
 
     // 招募券/调度函/配给券信息（支持特殊券名）
@@ -111,10 +111,6 @@ private:
 
     bool run_voucher_screen(VoucherScreenKind kind);
     bool run_voucher_pick(VoucherScreenKind kind, const cv::Mat& image);
-    // 战斗后掉落卡片：仅当本次点击的卡片是招募券时生成招募目标，否则继续原收下逻辑
-    bool run_get_drop_card(const cv::Mat& image);
-    // 处理单张已识别的招募券
-    bool accept_voucher_option(const VoucherOption& chosen, const cv::Mat& image);
     // 按旧逻辑点击当前任务匹配到的位置
     void click_like_click_self();
     // 识别屏幕上的招募券名称，按横坐标排序

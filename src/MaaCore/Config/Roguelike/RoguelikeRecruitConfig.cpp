@@ -304,6 +304,19 @@ bool asst::RoguelikeRecruitConfig::parse(const json::value& json)
                 }
             }
         }
+        if (auto modifiers_opt = hope_cost.find<json::array>("collectible_modifiers")) {
+            for (const auto& modifier_json : modifiers_opt.value()) {
+                auto modifier = parse_hope_cost_modifier(modifier_json, false);
+                if (!modifier) {
+                    continue;
+                }
+                if (modifier->collections.empty()) {
+                    LogWarn << __FUNCTION__ << "collectible modifier missing collections";
+                    continue;
+                }
+                m_collectible_hope_modifiers[theme].emplace_back(std::move(*modifier));
+            }
+        }
     }
 
     return true;
@@ -327,7 +340,27 @@ std::optional<asst::HopeCostModifier>
     modifier.min_floor = json.get("min_floor", 0);
     modifier.max_floor = json.get("max_floor", std::numeric_limits<int>::max());
     modifier.non_initial_only = json.get("non_initial_only", false);
+    modifier.once = json.get("once", false);
+    const std::string floor_parity = json.get("floor_parity", std::string());
+    if (floor_parity == "odd") {
+        modifier.floor_parity = FloorParity::Odd;
+    }
+    else if (floor_parity == "even") {
+        modifier.floor_parity = FloorParity::Even;
+    }
+    else if (!floor_parity.empty()) {
+        LogWarn << __FUNCTION__ << "invalid floor_parity in hope_cost:" << floor_parity;
+        return std::nullopt;
+    }
 
+    if (auto collections_opt = json.find<json::array>("collections")) {
+        for (const auto& collection_json : collections_opt.value()) {
+            const std::string collection = collection_json.as_string();
+            if (!collection.empty()) {
+                modifier.collections.emplace_back(collection);
+            }
+        }
+    }
     if (auto roles_opt = json.find<json::array>("roles")) {
         for (const auto& role_json : roles_opt.value()) {
             const std::string role_str = role_json.as_string();
@@ -378,6 +411,35 @@ const std::vector<asst::HopeCostModifier>&
     return it != m_squad_hope_modifiers.end() ? it->second : Empty;
 }
 
+const std::vector<asst::HopeCostModifier>&
+    asst::RoguelikeRecruitConfig::get_collectible_hope_modifiers(const std::string& theme) const noexcept
+{
+    static const std::vector<HopeCostModifier> Empty;
+    auto it = m_collectible_hope_modifiers.find(theme);
+    return it != m_collectible_hope_modifiers.end() ? it->second : Empty;
+}
+
+std::vector<std::string> asst::RoguelikeRecruitConfig::consume_once_collections(
+    const std::string& theme,
+    std::vector<std::string>& collections) const
+{
+    std::vector<std::string> consumed;
+    for (const auto& modifier : get_collectible_hope_modifiers(theme)) {
+        if (!modifier.once) {
+            continue;
+        }
+        for (const auto& collection : modifier.collections) {
+            const auto it = std::ranges::find(collections, collection);
+            if (it == collections.end()) {
+                continue;
+            }
+            consumed.emplace_back(collection);
+            collections.erase(it);
+        }
+    }
+    return consumed;
+}
+
 int asst::RoguelikeRecruitConfig::get_max_difficulty(const std::string& theme) const noexcept
 {
     auto it = m_max_difficulty.find(theme);
@@ -393,5 +455,6 @@ void asst::RoguelikeRecruitConfig::clear(const std::string& theme)
     m_team_complete_require.erase(theme);
     m_difficulty_hope_modifiers.erase(theme);
     m_squad_hope_modifiers.erase(theme);
+    m_collectible_hope_modifiers.erase(theme);
     m_max_difficulty.erase(theme);
 }

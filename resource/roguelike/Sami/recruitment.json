@@ -42,6 +42,30 @@
                 "squad": "特训分队",
                 "promote_override": 0
             }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["一份演讲稿"],
+                "recruit": -2
+            },
+            {
+                "collections": ["人事部密信"],
+                "min_rarity": 6,
+                "max_rarity": 6,
+                "recruit": -2
+            },
+            {
+                "collections": ["全局作战文件"],
+                "min_rarity": 5,
+                "max_rarity": 5,
+                "recruit": -2
+            },
+            {
+                "collections": ["地区行动方案"],
+                "min_rarity": 4,
+                "max_rarity": 4,
+                "recruit": -2
+            }
         ]
     },
     "priority": [

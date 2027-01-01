@@ -25,6 +25,7 @@ Please note that JSON files do not support comments. Comments are for demonstrat
       - `default.json` levelling mode
       - `deposit.json` investing mode
     - `recruitment.json` operators recruitment logic
+    - `collections.json` collectible name list used for post-battle drop card recognition
     - `shopping.json` trade store purchasing logic
     - `monthly_squad.json` Monthly Squad task logic
 
@@ -240,7 +241,7 @@ For example: Operator `焰影苇草` (Reed the Flame Shadow) may appear in both 
 
 ### Hope cost modifiers -- hope_cost
 
-`hope_cost` is optional and configures theme-specific difficulty and squad modifiers to recruitment/promotion hope costs. `RoguelikeRecruitConfig` parses it, and `RoguelikeRecruitTaskPlugin` uses it to calculate hope costs (and for candidate filtering when `use_operbox_recruit` is enabled).
+`hope_cost` is optional and configures theme-specific difficulty, squad, and collectible modifiers to recruitment/promotion hope costs. `RoguelikeRecruitConfig` parses it, and `RoguelikeRecruitTaskPlugin` uses it to calculate hope costs (and for candidate filtering when `use_operbox_recruit` is enabled).
 
 ```json5
 {
@@ -267,6 +268,14 @@ For example: Operator `焰影苇草` (Reed the Flame Shadow) may appear in both 
                 "squad": "特训分队",
                 "promote_override": 0            // Set promotion hope cost to this fixed value
             }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["人事部密信"],   // Required; exact match against owned collectible names, applies if any matches
+                "min_rarity": 6,
+                "recruit": -2,
+                "promote": -1
+            }
         ]
     }
 }
@@ -274,6 +283,8 @@ For example: Operator `焰影苇草` (Reed the Flame Shadow) may appear in both 
 
 - `difficulty_modifiers` optional conditions: `min_difficulty` / `max_difficulty`, `min_floor` / `max_floor` (floor derived from the area name recognized by `NextLevel`; rules with floor limits do not match when the floor is unknown), `non_initial_only`; both types support `min_rarity` / `max_rarity`, `roles`, `sub_roles` (use `subProfessionId` from `battle_data.json`, e.g. `primcaster`)
 - `squad_modifiers` rules require `squad` (squad name); difficulty conditions do not apply to squad rules
+- `collectible_modifiers` rules require `collections` (a list of collectible names matched exactly against owned collectibles; applies if any matches), used to calculate recruit/promote hope cost changes from collectibles
+- Collectible rules also support `floor_parity` (`odd` / `even`; inactive when the floor is unknown) and `once` (applies only to the next recruitment and consumes the corresponding collectible after use)
 - Optional effects: `recruit`, `promote`, `promote_override` (sets the promotion hope cost to that value); omitted values do not modify the cost
 - Multiple matching rules accumulate in order; the final hope cost is never below 0
 
