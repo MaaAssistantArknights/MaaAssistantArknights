@@ -41,7 +41,7 @@ public class SwitchThemeTaskUserControlModel : TaskSettingsViewModel, SwitchThem
     public ObservableCollection<ThemeItem> Themes { get; } = [];
 
     /// <summary>
-    /// Gets or sets Core 本次随机选中的目标主题名，由 AsstProxy 从 SelectTheme 子任务回调的识别文本写入，供切换结果日志引用。
+    /// Gets or sets Core 本次选中的目标主题名，由 AsstProxy 从识别文本或缩略图任务名中取得，供切换结果日志引用。
     /// </summary>
     public string CurrentTargetTheme { get; set; } = string.Empty;
 
