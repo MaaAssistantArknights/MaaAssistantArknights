@@ -124,6 +124,28 @@
         "roi": [912, 648, 58, 58],
         "action": "ClickSelf"
     },
+    "RoguelikeOperListElite": {
+        "Doc": "在干员列表界面用精英化图标定位干员",
+        "template": [
+            "RoguelikeRecruitElite0.png",
+            "RoguelikeRecruitElite1.png",
+            "RoguelikeRecruitElite2.png"
+        ],
+        "templThreshold": 0.75,
+        "roi": [440, 110, 800, 500],
+        "nmsDistance": 40
+    },
+    "RoguelikeOperListLevel": {
+        "template": "empty.png",
+        "rectMove_Doc": "干员列表界面检测等级用，相对精英化图标的位移",
+        "rectMove": [-15, 36, 30, 24]
+    },
+    "RoguelikeOperListName": {
+        "baseTask": "CharsNameOcrReplace",
+        "Doc": "干员列表界面干员姓名位置，相对精英化图标的位移",
+        "roi": [120, 36, 130, 44],
+        "binThreshold": [95, 255]
+    },
     "RoguelikeRecruitElite": {
         "Doc": "base_task",
         "template": "empty.png",
@@ -386,6 +408,7 @@
     "Roguelike@Begin": {
         "algorithm": "JustReturn",
         "next": [
+            "Roguelike@OperListScan",
             "Roguelike@ChooseDifficulty",
             "Roguelike@StartExplore",
             "Roguelike@Stages#next",
@@ -402,6 +425,38 @@
             "Roguelike@ReturnConfirm",
             "Roguelike@StartUpThemes#next"
         ]
+    },
+    "Roguelike@OperListScan": {
+        "Doc": "中途开始时从地图进入干员列表扫描已有干员",
+        "template": "Roguelike@DropsFlag.png",
+        "templThreshold": 0.9,
+        "roi": [875, 601, 152, 119],
+        "action": "DoNothing",
+        "next": [
+            "Roguelike@ChooseDifficulty",
+            "Roguelike@StartExplore",
+            "Roguelike@Stages#next",
+            "Roguelike@GetDrops#next",
+            "Roguelike@NextLevel",
+            "Roguelike@NextLevel#next",
+            "Roguelike@ExitThenAbandon",
+            "Roguelike@Abandon",
+            "Roguelike@TodoEnter",
+            "Roguelike@Continue",
+            "Roguelike@StartExploreCD",
+            "(Roguelike@IntegratedStrategies)@QuickSwitch@ToTerminal#next",
+            "Roguelike@ReturnButtons#next",
+            "Roguelike@ReturnConfirm",
+            "Roguelike@StartUpThemes#next"
+        ]
+    },
+    "Roguelike@OperListClose": {
+        "Doc": "干员列表界面的返回按钮",
+        "template": "Return.png",
+        "templThreshold": 0.65,
+        "roi": [0, 0, 180, 80],
+        "action": "ClickSelf",
+        "postDelay": 500
     },
     "Roguelike@CheckLevel": {
         "Doc": "base_task 进入肉鸽等级界面",
@@ -804,7 +859,7 @@
     },
     "Roguelike@GetDropSelectRecruit": {
         "Doc": "base_task",
-        "Doc2": "本任务注册了插件 RoguelikeRecruitTaskPlugin，默认行为为点击匹配到的招募按钮；开启使用干员识别数据招募时识别招募券名称并选择招募券与目标干员",
+        "Doc2": "本任务注册了插件 RoguelikeRecruitTaskPlugin",
         "template": "empty.png",
         "action": "DoNothing",
         "roi": [0, 420, 1280, 175],
@@ -814,7 +869,6 @@
     },
     "Roguelike@GetDropSelectReward": {
         "Doc": "base_task",
-        "Doc2": "由 RoguelikeDropRecognitionTaskPlugin 在点击前识别卡片标题并记录获得的藏品",
         "template": "empty.png",
         "action": "ClickSelf",
         "roi": [0, 420, 1280, 175],
@@ -1079,7 +1133,7 @@
     },
     "Roguelike@RecruitMain": {
         "Doc": "肉鸽开始探索时, 招募第一个干员用, base_task",
-        "Doc2": "本任务注册了插件 RoguelikeRecruitTaskPlugin，默认行为为点击匹配到的招募按钮；开启使用干员识别数据招募时识别招募券名称并选择招募券与目标干员",
+        "Doc2": "本任务注册了插件 RoguelikeRecruitTaskPlugin",
         "template": "empty.png",
         "action": "DoNothing",
         "roi": [80, 470, 540, 154],
@@ -1088,14 +1142,14 @@
     },
     "Roguelike@RecruitOther": {
         "Doc": "base_task",
-        "Doc2": "本任务注册了插件 RoguelikeRecruitTaskPlugin，默认行为为点击匹配到的招募按钮；开启使用干员识别数据招募时识别招募券名称并选择招募券与目标干员",
+        "Doc2": "本任务注册了插件 RoguelikeRecruitTaskPlugin",
         "template": "empty.png",
         "baseTask": "Roguelike@RecruitMain",
         "roi": [80, 470, 1120, 154],
         "next": ["Roguelike@ChooseOperFlag", "Roguelike@RecruitCloseGuide", "#self"]
     },
     "Roguelike@RecruitVoucherOcr": {
-        "Doc": "识别招募券/调度函/配给券名称（含协议、统合、协调、人事、配给、随机临时等特殊券），供使用干员识别数据招募时选择招募券",
+        "Doc": "识别招募券/调度函/配给券名称",
         "algorithm": "OcrDetect",
         "text": [],
         "roi": [80, 317, 1200, 27]
@@ -1107,13 +1161,13 @@
         "roi": [60, 344, 1160, 40]
     },
     "Roguelike@DropCardTitleOcrAlt": {
-        "Doc": "识别战后掉落卡片标题行的备用区域（部分主题标题位置靠上）",
+        "Doc": "识别战后掉落卡片标题行的备用区域",
         "algorithm": "OcrDetect",
         "text": [],
         "roi": [80, 317, 1200, 27]
     },
     "Roguelike@RecruitHopeOcr": {
-        "Doc": "识别右上角黄色当前希望值（用于招募券选择、单张招募券收下与商店购买后的招募界面）",
+        "Doc": "识别右上角当前希望值",
         "algorithm": "OcrDetect",
         "text": [],
         "roi": [760, 0, 420, 64]
@@ -1797,7 +1851,7 @@
         "next": ["Roguelike@StartExploreWithSeed-BackToMainPage"]
     },
     "Roguelike@StrategyChange": {
-        "Doc": "RoguelikeStrategyChangeTaskPlugin；同时根据 NextLevel 识别结果按 text 列表顺序记录当前层数",
+        "Doc": "本任务注册了插件 RoguelikeStrategyChangeTaskPlugin",
         "baseTask": "Roguelike@StrategyChange_default"
     },
     "Roguelike@StrategyChange_ReachThirdFloor": {

@@ -884,7 +884,7 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
     }
 
     /// <summary>
-    /// 刷新干员识别数据存在性；数据缺失时收回勾选，避免配置停留在不可用状态。
+    /// 刷新干员识别数据存在性。
     /// </summary>
     public void RefreshOperBoxRecruitAvailability()
     {

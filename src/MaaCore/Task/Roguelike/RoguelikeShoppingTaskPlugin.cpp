@@ -280,7 +280,6 @@ bool asst::RoguelikeShoppingTaskPlugin::buy_once()
         // 的，保证不会点出去 即 ProcessTask 多点的那一下会点到不影响的地方 然后继续走 next 里确认
         // or 取消等等的逻辑
         Log.info("Ready to buy", goods.name);
-        // 记录购买的招募券，供招募插件在随后进入的招募界面识别券类型
         const bool is_recruit_voucher = goods.name.find("招募券") != std::string::npos ||
                                         goods.name.find("调度函") != std::string::npos ||
                                         goods.name.find("配给券") != std::string::npos;

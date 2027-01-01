@@ -52,6 +52,8 @@ private:
     //   is_rtl: 滑动方向 (true: 从右向左; false: 从左向右，需要先滑动到最左侧)
     // 返回值: 招募结果 (true: 成功; false: 失败)
     bool recruit_appointed_char(const std::string& char_name, bool is_rtl = false);
+    // 中途开始时扫描干员列表，记录已拥有干员
+    bool scan_oper_list();
     // 选择干员
     void select_oper(const battle::roguelike::Recruitment& oper);
     // 保留月度干员晋升希望时，是否允许本次招募
@@ -61,14 +63,14 @@ private:
         const RecruitPriorityOffset& condition,
         const std::unordered_map<std::string, RoguelikeOper>& chars_map);
 
-    // 由招募插件接管点击的“多券选择”界面
-    // 战后单张招募券直接点卡片进入 ChooseOper，由掉落识别插件记录 pending_recruit_voucher 后在此消费，不经过该枚举
+    // 由招募插件接管点击的｢多券选择｣界面
     enum class VoucherScreenKind
     {
         None,
         RecruitMain,          // 开局/券选干员：招募
         RecruitOther,         // 其他招募券选择：招募
         GetDropSelectRecruit, // 抉择后多选一中的招募券：招募
+        OperListScan,         // 地图进入干员列表：扫描已有干员
     };
 
     // 招募券/调度函/配给券信息（支持特殊券名）
@@ -177,6 +179,7 @@ private:
     std::string m_collectible_squad;
 
     bool m_use_operbox_recruit = false;
+    bool m_oper_list_scanned = false; // 本局是否已扫描过干员列表
     std::vector<OperBoxInfo> m_operbox_opers;
     mutable VoucherScreenKind m_voucher_screen_kind = VoucherScreenKind::None;
     std::optional<VoucherPickPlan> m_pending_plan;

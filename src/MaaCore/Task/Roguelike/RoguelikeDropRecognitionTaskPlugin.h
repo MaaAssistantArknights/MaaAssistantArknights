@@ -9,7 +9,6 @@ namespace asst
 {
 class ProcessTask;
 
-// 战后/抉择掉落卡片的独立识别插件：始终记录藏品；开启使用干员识别数据招募时识别掉落招募券
 class RoguelikeDropRecognitionTaskPlugin : public AbstractRoguelikeTaskPlugin
 {
 public:

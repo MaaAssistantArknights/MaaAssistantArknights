@@ -55,6 +55,10 @@ bool asst::RoguelikeRecruitTaskPlugin::verify(AsstMsg msg, const json::value& de
             m_voucher_screen_kind = VoucherScreenKind::GetDropSelectRecruit;
             return true;
         }
+        if (task_view.ends_with("Roguelike@OperListScan")) {
+            m_voucher_screen_kind = VoucherScreenKind::OperListScan;
+            return true;
+        }
         return false;
     }
 
@@ -86,12 +90,12 @@ bool asst::RoguelikeRecruitTaskPlugin::load_params(const json::value& params)
     m_operbox_opers.clear();
     m_pending_plan.reset();
     m_voucher_screen_kind = VoucherScreenKind::None;
+    m_oper_list_scanned = false;
 
     if (!params.get("use_operbox_recruit", false)) {
         return true;
     }
     if (m_config->get_mode() == RoguelikeMode::Squad) {
-        // 月度小队有独立的留希望晋升流程，跳过干员识别数据招募，避免打断原逻辑
         Log.info(__FUNCTION__, "| monthly squad mode, skip operbox recruit");
         return true;
     }
@@ -137,6 +141,9 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     LogTraceFunction;
 
     const VoucherScreenKind voucher_screen_kind = std::exchange(m_voucher_screen_kind, VoucherScreenKind::None);
+    if (voucher_screen_kind == VoucherScreenKind::OperListScan) {
+        return scan_oper_list();
+    }
     if (voucher_screen_kind != VoucherScreenKind::None) {
         return run_voucher_screen(voucher_screen_kind);
     }
@@ -235,7 +242,6 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
             preferred_target = plan.target_name;
         }
         else {
-            // 商店购买或战后掉落获得招募券后直接进入招募界面，没有券选择界面，需要按记录生成目标
             const std::string applied_voucher =
                 std::exchange(m_config->status().pending_recruit_voucher, std::string());
             if (!applied_voucher.empty()) {
@@ -623,6 +629,124 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     return recruit_appointed_char(char_name, is_rtl);
 }
 
+bool asst::RoguelikeRecruitTaskPlugin::scan_oper_list()
+{
+    LogTraceFunction;
+
+    if (!m_use_operbox_recruit) {
+        LogTrace << __FUNCTION__ << "| operbox recruit disabled, skip oper list scan";
+        return true;
+    }
+    if (m_oper_list_scanned) {
+        return true;
+    }
+    if (!m_config->status().opers.empty()) {
+        LogInfo << __FUNCTION__ << "| Operators already known, skip oper list scan";
+        m_oper_list_scanned = true;
+        return true;
+    }
+
+    const auto hit = get_hit_detail<Matcher::Result>();
+    if (hit == nullptr) {
+        LogWarn << __FUNCTION__ << "| Oper list button hit detail is missing";
+        return true;
+    }
+
+    ctrler()->click(hit->rect);
+
+    bool opened = false;
+    for (int i = 0; i != 5 && !opened; ++i) {
+        sleep(300);
+        Matcher matcher(ctrler()->get_image());
+        matcher.set_task_info("Roguelike@OperListClose");
+        opened = matcher.analyze().has_value();
+    }
+    if (!opened) {
+        LogWarn << __FUNCTION__ << "| Oper list did not open";
+        return true;
+    }
+
+    swipe_to_the_left_of_operlist();
+
+    const int SwipeTimes = Task.get("RoguelikeRecruitSwipeMaxTime")->max_times;
+    std::unordered_map<std::string, Rect> last_oper_rects;
+    std::unordered_set<std::string> pre_oper_names;
+    int i = 0;
+    for (; i != SwipeTimes; ++i) {
+        if (need_exit()) {
+            return false;
+        }
+        const auto image = ctrler()->get_image();
+        RoguelikeRecruitImageAnalyzer analyzer(image);
+        if (!analyzer.analyze_oper_list()) {
+            Log.trace(__FUNCTION__, "| Page", i, "oper list analyse failed");
+            break;
+        }
+
+        const auto& oper_list = analyzer.get_result();
+        std::unordered_set<std::string> oper_names;
+        bool stop_swipe = false;
+        int max_oper_x = 0;
+
+        for (const auto& oper_info : oper_list) {
+            oper_names.emplace(oper_info.name);
+            max_oper_x = std::max(max_oper_x, oper_info.rect.x);
+
+            const auto& rect_it = last_oper_rects.find(oper_info.name);
+            if (rect_it == last_oper_rects.cend()) {
+                last_oper_rects.emplace(oper_info.name, oper_info.rect);
+            }
+            else {
+                const int x_offset = abs(rect_it->second.x - oper_info.rect.x);
+                const int y_offset = abs(rect_it->second.y - oper_info.rect.y);
+                if (x_offset < 20 && y_offset < 5) {
+                    stop_swipe = true;
+                    Log.trace(
+                        __FUNCTION__,
+                        "| Page",
+                        i,
+                        "oper",
+                        oper_info.name,
+                        "did not move, stop swiping");
+                    break;
+                }
+                rect_it->second = oper_info.rect;
+            }
+
+            if (!m_config->status().opers.contains(oper_info.name)) {
+                LogInfo << __FUNCTION__ << "| Record oper:" << oper_info.name << "elite:" << oper_info.elite
+                        << "level:" << oper_info.level;
+            }
+            m_config->status().opers[oper_info.name] = { .elite = oper_info.elite, .level = oper_info.level };
+        }
+
+        LogInfo << __FUNCTION__ << "| Page" << i << "oper list:" << oper_names;
+
+        if (stop_swipe) {
+            break;
+        }
+
+        const size_t oper_count = oper_list.size();
+        if ((i == 0 && oper_count < 8) || (oper_count != 4 && oper_count != 8)) {
+            Log.trace(__FUNCTION__, "| Page", i, "oper count:", oper_count, "- stop swiping");
+            break;
+        }
+        if (pre_oper_names == oper_names) {
+            Log.trace(__FUNCTION__, "| Oper list not changed, stop swiping");
+            break;
+        }
+        pre_oper_names = std::move(oper_names);
+
+        Log.trace(__FUNCTION__, "| Page", i, "oper count:", oper_count, "- continue swiping");
+        slowly_swipe(false, max_oper_x - 200);
+        sleep(Task.get("RoguelikeCustom-HijackCoChar")->post_delay);
+    }
+
+    m_oper_list_scanned = true;
+    ProcessTask(*this, { "Roguelike@OperListClose" }).run();
+    return true;
+}
+
 void asst::RoguelikeRecruitTaskPlugin::reset_in_run_variables()
 {
     m_recruit_count = 0;
@@ -630,6 +754,7 @@ void asst::RoguelikeRecruitTaskPlugin::reset_in_run_variables()
     m_team_complete = false;
     m_pending_plan.reset();
     m_voucher_screen_kind = VoucherScreenKind::None;
+    m_oper_list_scanned = false;
     m_config->reset_start_oper_index();
 }
 
@@ -1117,14 +1242,12 @@ void asst::RoguelikeRecruitTaskPlugin::update_team_status(int recruit_count)
         m_team_complete = complete;
         if (complete_count <= RoguelikeRecruit.get_team_complete_require(m_config->get_theme()) / 2 &&
             recruit_count >= 10) {
-            // 如果第10次招募还没拿到半队key干员，说明账号阵容不齐，放开招募限制，有啥用啥吧
             m_team_complete = true;
         }
         Log.trace("__FUNCTION__", "complete_count:", complete_count, "m_team_complete:", m_team_complete);
     }
 
     if (recruit_count >= 3 && !m_starts_complete) {
-        // 如果第3次招募还没拿到start干员，说明账号练度低且阵容不齐，放开招募限制，有啥用啥吧
         m_starts_complete = true;
         m_team_complete = true;
     }
@@ -1146,7 +1269,6 @@ asst::RoguelikeRecruitTaskPlugin::VoucherInfo
         return info;
     }
 
-    // 只接受明确的招募券名称，避免藏品等包含职业词的名字被误识别为招募券
     if (clean.find("招募券") == std::string::npos && clean.find("调度函") == std::string::npos &&
         clean.find("配给券") == std::string::npos && clean.find("随机直升") == std::string::npos &&
         clean.find("高级资深干员") == std::string::npos) {
@@ -1377,7 +1499,6 @@ std::optional<int> asst::RoguelikeRecruitTaskPlugin::detect_current_hope(const c
         const int w = stats.at<int>(label, cv::CC_STAT_WIDTH);
         const int h = stats.at<int>(label, cv::CC_STAT_HEIGHT);
         const int area = stats.at<int>(label, cv::CC_STAT_AREA);
-        // 黄色进度条右侧紧跟一个小三角箭头，箭头之后才是当前希望数字
         if (x < bar_right + 13 || h < 12 || h > 40 || w > 35 || area < 12) {
             continue;
         }
@@ -1492,7 +1613,6 @@ std::vector<asst::RoguelikeRecruitTaskPlugin::OperCandidate>
         const auto& recruit_info = RoguelikeRecruit.get_oper_info(theme, name);
 
         if (chars_map.contains(name)) {
-            // 已在编队中：只考虑尚未精二时的进阶
             if (chars_map.at(name).elite >= 2) {
                 continue;
             }
@@ -1516,7 +1636,6 @@ std::vector<asst::RoguelikeRecruitTaskPlugin::OperCandidate>
             continue;
         }
 
-        // 未持有：按精二/精一55级与招募配置的技能要求筛选
         const bool level_ok = box_oper.elite == 2 || (box_oper.elite == 1 && box_oper.level >= 55);
         if (!level_ok) {
             continue;
@@ -1605,7 +1724,6 @@ asst::RoguelikeRecruitTaskPlugin::VoucherPickPlan asst::RoguelikeRecruitTaskPlug
         return plan;
     }
     if (voucher.random_temp) {
-        // 高级/精锐等必出临时招募的券优先级最高，点击后仍由原有临时招募逻辑挑选干员
         plan.priority = 10'000;
         plan.hope_cost = 0;
         return plan;
@@ -1636,7 +1754,6 @@ asst::RoguelikeRecruitTaskPlugin::VoucherPickPlan asst::RoguelikeRecruitTaskPlug
         return plan;
     }
 
-    // 单职业券没有符合条件的干员时，使用该职业券的预备干员兜底（按三星计算希望消耗）
     if (!voucher.promotion_only && voucher.roles.size() == 1) {
         const battle::Role role = voucher.roles.front();
         const std::string reserve = reserve_name_for_role(role);
@@ -1711,7 +1828,6 @@ bool asst::RoguelikeRecruitTaskPlugin::click_voucher_button(
         }
     }
 
-    // 模板匹配失败时按卡牌布局兜底点击券名下方按钮
     const int click_x = option.rect.x + option.rect.width / 2;
     const int click_y = option.rect.y + option.rect.height + fallback_y_offset;
     Log.warn(__FUNCTION__, "| Voucher button match failed, fallback click:", click_x, click_y);
@@ -1734,7 +1850,6 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_screen(VoucherScreenKind kind
         return true;
     }
 
-    // 新出现的招募券选择界面使用界面 OCR 名称，清理可能残留的商店购买/掉落记录
     m_config->status().pending_recruit_voucher.clear();
 
     return run_voucher_pick(kind, image);
@@ -1764,7 +1879,6 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
     LogInfo << __FUNCTION__ << "| Voucher choice, vouchers:" << voucher_names
             << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");
 
-    // 开局指定干员/月度干员：优先点可招募该职业的券（含任意职业券），后续仍走原有指定招募/晋升逻辑
     std::optional<battle::Role> preferred_role;
     std::string preferred_name;
     if (m_initail_recruit) {

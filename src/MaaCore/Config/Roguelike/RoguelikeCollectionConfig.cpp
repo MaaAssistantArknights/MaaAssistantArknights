@@ -60,7 +60,6 @@ std::optional<std::string> asst::RoguelikeCollectionConfig::find_collection(
         return found->second;
     }
 
-    // OCR 可能把标题前的标签一起识别进来，允许在文本中匹配最长的藏品名称
     if (normalized.size() <= 32) {
         const std::string* best_key = nullptr;
         for (const auto& [key, canonical] : theme_it->second) {

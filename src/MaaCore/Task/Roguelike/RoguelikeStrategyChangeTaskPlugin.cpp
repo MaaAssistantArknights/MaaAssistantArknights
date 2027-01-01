@@ -23,7 +23,6 @@ bool asst::RoguelikeStrategyChangeTaskPlugin::verify(AsstMsg msg, const json::va
         task_view.remove_prefix(roguelike_name.length());
     }
 
-    // NextLevel 的 OCR 文本就是当前区域名，text 列表按层数顺序排列，用于记录当前层数
     if (msg == AsstMsg::SubTaskCompleted && task_view == "Roguelike@NextLevel") {
         m_result = details.get("details", "result", json::object());
         m_pending_next_level = true;

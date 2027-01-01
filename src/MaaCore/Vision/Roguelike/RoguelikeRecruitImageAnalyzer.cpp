@@ -4,6 +4,7 @@
 #include "MaaUtils/NoWarningCV.hpp"
 #include "Utils/Logger.hpp"
 #include "Vision/Matcher.h"
+#include "Vision/MultiMatcher.h"
 #include "Vision/RegionOCRer.h"
 #include "Vision/TemplDetOCRer.h"
 
@@ -55,6 +56,80 @@ bool asst::RoguelikeRecruitImageAnalyzer::analyze()
     return !m_result.empty();
 }
 
+bool asst::RoguelikeRecruitImageAnalyzer::analyze_oper_list()
+{
+    LogTraceFunction;
+
+    m_result.clear();
+
+    MultiMatcher anchor_analyzer(m_image);
+    anchor_analyzer.set_task_info("RoguelikeOperListElite");
+    auto anchor_opt = anchor_analyzer.analyze();
+    if (!anchor_opt) {
+        return false;
+    }
+
+    cv::Mat bbb_image;
+    {
+        cv::Mat blue;
+        cv::extractChannel(m_image, blue, 0);
+        cv::merge(std::array { blue, blue, blue }, bbb_image);
+    }
+
+    static const std::unordered_map<std::string, int> EliteTaskName = {
+        { "RoguelikeRecruitElite0.png", 0 },
+        { "RoguelikeRecruitElite1.png", 1 },
+        { "RoguelikeRecruitElite2.png", 2 },
+    };
+
+    auto anchors = *anchor_opt;
+    sort_by_vertical_(anchors);
+    for (const auto& anchor : anchors) {
+        const auto elite_it = EliteTaskName.find(anchor.templ_name);
+        const int elite = elite_it != EliteTaskName.cend() ? elite_it->second : 0;
+
+        Rect name_rect;
+        const std::string name = match_oper_list_name(anchor.rect, name_rect);
+        if (name.empty()) {
+            Log.trace(__FUNCTION__, "| Oper name analyse failed, rect:", anchor.rect);
+            continue;
+        }
+
+        int level = match_level(bbb_image, anchor.rect, "RoguelikeOperListLevel");
+        if (level < 0) {
+            level = 0;
+        }
+
+        battle::roguelike::Recruitment info;
+        info.rect = name_rect;
+        info.name = name;
+        info.elite = elite;
+        info.level = level;
+
+        Log.info(__FUNCTION__, info.name, elite, level, info.rect);
+        m_result.emplace_back(std::move(info));
+    }
+
+    return !m_result.empty();
+}
+
+std::string asst::RoguelikeRecruitImageAnalyzer::match_oper_list_name(const Rect& raw_roi, Rect& name_rect)
+{
+    LogTraceFunction;
+
+    RegionOCRer analyzer(m_image);
+    auto name_task_ptr = Task.get<OcrTaskInfo>("RoguelikeOperListName");
+    analyzer.set_task_info(name_task_ptr);
+    analyzer.set_roi(raw_roi.move(name_task_ptr->roi));
+
+    if (!analyzer.analyze()) {
+        return {};
+    }
+    const auto& result = analyzer.get_result();
+    name_rect = result.rect;
+    return result.text;
+}
+
 int asst::RoguelikeRecruitImageAnalyzer::match_elite(const Rect& raw_roi)
 {
     LogTraceFunction;
@@ -86,13 +161,16 @@ int asst::RoguelikeRecruitImageAnalyzer::match_elite(const Rect& raw_roi)
     return elite_result;
 }
 
-int asst::RoguelikeRecruitImageAnalyzer::match_level(const cv::Mat& image, const Rect& raw_roi)
+int asst::RoguelikeRecruitImageAnalyzer::match_level(
+    const cv::Mat& image,
+    const Rect& raw_roi,
+    const std::string& level_task)
 {
     LogTraceFunction;
 
     RegionOCRer analyzer(image);
     analyzer.set_task_info("NumberOcrReplace");
-    analyzer.set_roi(raw_roi.move(Task.get("RoguelikeRecruitLevel")->rect_move));
+    analyzer.set_roi(raw_roi.move(Task.get(level_task)->rect_move));
     analyzer.set_bin_expansion(1);
 
     if (!analyzer.analyze()) {

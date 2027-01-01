@@ -15,6 +15,7 @@
     "Mizuki@Roguelike@Begin": {
         "baseTask": "Roguelike@Begin",
         "next": [
+            "Mizuki@Roguelike@OperListScan",
             "Mizuki@Roguelike@ChooseDifficulty",
             "Mizuki@Roguelike@StartExplore",
             "Mizuki@Roguelike@Stages#next",

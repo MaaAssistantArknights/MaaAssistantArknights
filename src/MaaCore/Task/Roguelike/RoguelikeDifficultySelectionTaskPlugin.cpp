@@ -83,7 +83,6 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::_run()
     const int difficulty = m_config->get_run_for_collectible() ? m_collectible_difficulty : m_config->get_difficulty();
     LogInfo << __FUNCTION__ << "| actual difficulty:" << m_config->get_actual_difficulty() << "target:" << difficulty;
 
-    // 当前难度保存在 config 中，目标一致时不再重复识别和选择
     select_difficulty(difficulty);
 
     m_has_changed = true;
@@ -189,7 +188,6 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
         current = update_current_difficulty();
     }
     else if (difficulty == -1) {
-        // 不切换难度时也识别当前难度，供招募希望消耗计算使用
         current = update_current_difficulty();
         LogInfo << __FUNCTION__ << "| keep current difficulty, detected:" << current;
     }
