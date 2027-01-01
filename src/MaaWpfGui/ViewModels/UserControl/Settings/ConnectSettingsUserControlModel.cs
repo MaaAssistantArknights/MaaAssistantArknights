@@ -701,7 +701,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         _runningState.SetIdle(false);
 
         var errMsg = string.Empty;
-        TestLinkInfo = LocalizationHelper.GetString("Connection.Connecting");
+        TestLinkInfo = LocalizationHelper.GetString(ConnectingMessageKey);
         Instances.AsstProxy.Connected = false;
         var caught = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         if (!caught)
@@ -1081,6 +1081,9 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
     [PropertyDependsOn(nameof(ConnectConfig))]
     public bool IsPCConnectConfig => ConnectConfig == ConnectConfig.PC;
+
+    [PropertyDependsOn(nameof(ConnectConfig))]
+    internal string ConnectingMessageKey => IsPCConnectConfig ? "Connection.ConnectingPcClient" : "Connection.Connecting";
 
     #endregion
 

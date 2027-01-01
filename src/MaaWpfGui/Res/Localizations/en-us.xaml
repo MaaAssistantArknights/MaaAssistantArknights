@@ -371,7 +371,7 @@
     <system:String x:Key="Asst.Connection.AttachWindow.Failed">AttachWindow failed, please check screencap/input method settings</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.Found">Found window "{0}"</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.MultipleFound">Found {0} "{1}" windows, using the first one</system:String>
-    <system:String x:Key="Asst.Connection.AttachWindow.NotFound">Window "{0}" not found, please ensure the game is running</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.NotFound">Game window "{0}" not found. Start the game and check that the client selected in MAA matches your game server.</system:String>
     <system:String x:Key="Asst.Connection.CurrentResolution">Current resolution: {0}x{1}</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.ErrorTip">Emulator refresh rate is set too low ({0} FPS), which may cause tasks to malfunction. Please turn off background frame rate reduction and set the frame rate to 60 FPS</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.HighTip">Emulator refresh rate is set to {0} FPS, above the game's native frame rate cap (60 FPS). This may be the emulator's frame interpolation feature, which can cause visual artifacts or unstable recognition. It is recommended to disable frame interpolation and set the frame rate to 60 FPS</system:String>
@@ -868,6 +868,7 @@ Please ensure only the target emulator is running during detection. Running mult
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">Connection Failed</system:String>
     <system:String x:Key="Connection.Connecting">Connecting to emulator……</system:String>
+    <system:String x:Key="Connection.ConnectingPcClient">Connecting to the PC client…</system:String>
     <system:String x:Key="Connection.EmulatorException">Error in emulator detection\nPlease use administrator privileges to open this software\nor set connection manually</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">No emulator detected\nPlease make sure the emulator is running\nIf the emulator is started with administrator privileges, please run this software as administrator\nIf still not detected, please set the connection manually</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">Emulator selection cancelled</system:String>

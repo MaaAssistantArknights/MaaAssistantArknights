@@ -371,7 +371,7 @@
     <system:String x:Key="Asst.Connection.AttachWindow.Failed">AttachWindow 연결에 실패했습니다. 스크린샷/입력 방법 설정을 확인하세요</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.Found">창 "{0}"을(를) 찾았습니다</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.MultipleFound">{0}개의 "{1}" 창을 찾았습니다. 첫 번째 창을 사용합니다</system:String>
-    <system:String x:Key="Asst.Connection.AttachWindow.NotFound">창 "{0}"을(를) 찾을 수 없습니다. 게임이 실행 중인지 확인하세요</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.NotFound">게임 창 "{0}"을(를) 찾을 수 없습니다. 게임이 실행 중인지, MAA에서 선택한 클라이언트가 게임 서버와 일치하는지 확인하세요.</system:String>
     <system:String x:Key="Asst.Connection.CurrentResolution">현재 해상도: {0}x{1}</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.ErrorTip">에뮬레이터 설정 주사율이 너무 낮습니다 ({0} FPS). 작업에 문제가 발생할 수 있습니다. 에뮬레이터 설정에서 백그라운드 프레임 저하를 끄고 프레임 속도를 60 FPS로 설정해 주세요</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.HighTip">에뮬레이터 설정 주사율이 {0} FPS로 게임의 기본 프레임 속도 상한(60 FPS)을 초과합니다. 이는 에뮬레이터의 프레임 보간 기능일 수 있으며, 화면 왜곡이나 인식 불안정을 유발할 수 있습니다. 프레임 보간을 비활성화하고 프레임 속도를 60 FPS로 설정하는 것을 권장합니다</system:String>
@@ -868,6 +868,7 @@ USB 디버깅 연결을 권장합니다.</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">연결 실패</system:String>
     <system:String x:Key="Connection.Connecting">에뮬레이터에 연결 중……</system:String>
+    <system:String x:Key="Connection.ConnectingPcClient">PC 클라이언트에 연결 중……</system:String>
     <system:String x:Key="Connection.EmulatorException">에뮬레이터를 검색하는 중에 오류가 발생했습니다.\n관리자 권한으로 실행하거나\n수동으로 연결을 설정해 주세요.</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">에뮬레이터를 찾을 수 없습니다.\n에뮬레이터가 실행 중인지 확인해 주세요\n에뮬레이터가 관리자 권한으로 실행된 경우, 본 소프트웨어도 관리자 권한으로 실행해야 합니다\n그래도 감지되지 않으면 수동으로 연결을 설정해 주세요.</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">에뮬레이터 선택이 취소되었습니다</system:String>

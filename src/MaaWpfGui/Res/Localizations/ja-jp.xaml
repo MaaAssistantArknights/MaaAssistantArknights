@@ -371,7 +371,7 @@
     <system:String x:Key="Asst.Connection.AttachWindow.Failed">AttachWindow の接続に失敗しました。スクリーンキャプチャ/入力方法の設定を確認してください</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.Found">ウィンドウ "{0}" が見つかりました</system:String>
     <system:String x:Key="Asst.Connection.AttachWindow.MultipleFound">{0} 個の "{1}" ウィンドウが見つかりました。最初のものを使用します</system:String>
-    <system:String x:Key="Asst.Connection.AttachWindow.NotFound">ウィンドウ "{0}" が見つかりません。ゲームが起動していることを確認してください</system:String>
+    <system:String x:Key="Asst.Connection.AttachWindow.NotFound">ゲームウィンドウ "{0}" が見つかりません。ゲームが起動していることと、MAA で選択したクライアントがプレイ中のサーバーと一致していることを確認してください。</system:String>
     <system:String x:Key="Asst.Connection.CurrentResolution">現在の解像度: {0}x{1}</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.ErrorTip">エミュレータの設定フレームレートが低すぎます（{0} FPS）。タスクが異常になる可能性があります。エミュレータの設定でバックグラウンドのフレームレート低下をオフにし、フレームレートを 60 FPS に設定してください</system:String>
     <system:String x:Key="Asst.Connection.EmulatorFps.HighTip">エミュレータの設定フレームレートが {0} FPS で、ゲームのネイティブフレームレート上限（60 FPS）を上回っています。これはエミュレータのフレーム補間機能の可能性があり、画面の異常や認識の不安定化を招くことがあります。フレーム補間を無効にし、フレームレートを 60 FPS に設定することを推奨します</system:String>
@@ -869,6 +869,7 @@ USB デバッグでの接続を推奨します。</system:String>
     <system:String x:Key="Connection.Config.XYAZ">MEmu</system:String>
     <system:String x:Key="Connection.ConnectFailed">接続失敗</system:String>
     <system:String x:Key="Connection.Connecting">エミュレータ接続中……</system:String>
+    <system:String x:Key="Connection.ConnectingPcClient">PC 版クライアントに接続中……</system:String>
     <system:String x:Key="Connection.EmulatorException">エミュレータのエラー検出\n管理者権限でこのアプリを開くか\n手動で接続設定を行ってください</system:String>
     <system:String x:Key="Connection.EmulatorNotFound">エミュレータが検出されません\nエミュレータが起動していることを確認してください\nエミュレータが管理者権限で起動されている場合、本ソフトも管理者権限で起動してください\nそれでも検出できない場合は、手動で接続設定を行ってください</system:String>
     <system:String x:Key="Connection.EmulatorSelectionCancelled">エミュレータの選択がキャンセルされました</system:String>

@@ -2243,7 +2243,7 @@ public partial class CopilotViewModel : Screen
 
     private async Task<bool> ConnectToEmulatorAsync()
     {
-        AddLog(LocalizationHelper.GetString("Connection.Connecting"));
+        AddLog(LocalizationHelper.GetString(SettingsViewModel.ConnectSettings.ConnectingMessageKey));
 
         string errMsg = string.Empty;
         bool caught = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
