@@ -5920,7 +5920,8 @@
     },
     "GachaLastOnceResult": {
         "algorithm": "OcrDetect",
-        "action": "ClickSelf",
+        "action": "ClickRect",
+        "specificRect": [799, 325, 40, 40],
         "text": ["凭证", "信物", "获得"],
         "roi": [1002, 241, 278, 371],
         "next": ["GachaBegin#next"]
