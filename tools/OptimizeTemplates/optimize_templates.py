@@ -99,9 +99,11 @@ def update_png_with_optipng(file_path: str, perfect_pngs: dict, quiet: bool):
     remove_auxiliary_data(input_file, output_file)
     # 参数列表形式直接传给程序, 不经过 shell 解析, 文件名中的特殊字符不会被当作命令执行
     if quiet:
-        subprocess.run(["optipng", "-quiet", "-o7", "-zm1-9", "-fix", output_file])
+        subprocess.run(
+            ["optipng", "-quiet", "-o7", "-zm1-9", "-fix", output_file], check=True
+        )
     else:
-        subprocess.run(["optipng", "-o7", "-zm1-9", "-fix", output_file])
+        subprocess.run(["optipng", "-o7", "-zm1-9", "-fix", output_file], check=True)
 
     sz_after = os.stat(file_path).st_size
 
@@ -137,11 +139,15 @@ def update_png_with_oxipng(file_path: str, perfect_pngs: dict, quiet: bool):
 
     # 参数列表形式直接传给程序, 不经过 shell 解析, 文件名中的特殊字符不会被当作命令执行
     if quiet:
-        subprocess.run(["oxipng", "-o", "max", "--fast", "-Z", "-s", "-q", file_path])
-        subprocess.run(["oxipng", "-o", "2", "-s", "-q", file_path])
+        subprocess.run(
+            ["oxipng", "-o", "max", "--fast", "-Z", "-s", "-q", file_path], check=True
+        )
+        subprocess.run(["oxipng", "-o", "2", "-s", "-q", file_path], check=True)
     else:
-        subprocess.run(["oxipng", "-o", "max", "--fast", "-Z", "-s", file_path])
-        subprocess.run(["oxipng", "-o", "2", "-s", file_path])
+        subprocess.run(
+            ["oxipng", "-o", "max", "--fast", "-Z", "-s", file_path], check=True
+        )
+        subprocess.run(["oxipng", "-o", "2", "-s", file_path], check=True)
 
     sz_after = os.stat(file_path).st_size
 
