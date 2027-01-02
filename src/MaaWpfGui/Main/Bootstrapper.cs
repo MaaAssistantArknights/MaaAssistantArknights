@@ -1351,7 +1351,26 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
         // 重启不把窗口终点向后漂移；已过期的窗口不重新打开
         AppendKeepAwakeForwardArgs(startInfo.ArgumentList);
 
-        Process.Start(startInfo);
+        using var process = Process.Start(startInfo);
+        if (process is null || SleepManagement.KeepAwakeRemaining <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        // 保活请求随本进程退出被回收，无人值守唤醒后系统可能趁两进程交接的空档再次睡眠。
+        // 新进程先持有保活请求再创建单实例互斥量，等到互斥量重新出现即可安全退出
+        SpinWait.SpinUntil(() => process.HasExited || InstanceMutexExists(), TimeSpan.FromSeconds(10));
+    }
+
+    private static bool InstanceMutexExists()
+    {
+        if (!Mutex.TryOpenExisting(MutexName, out var mutex))
+        {
+            return false;
+        }
+
+        mutex.Dispose();
+        return true;
     }
 
     public static void Release()
