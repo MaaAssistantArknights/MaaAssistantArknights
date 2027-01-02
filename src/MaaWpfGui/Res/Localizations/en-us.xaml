@@ -679,6 +679,7 @@
     <system:String x:Key="Asst.Roguelike.Bosky.Playtime">Bosky: Leisure</system:String>
     <system:String x:Key="Asst.Roguelike.Bosky.Scheme">Bosky: Plan</system:String>
     <system:String x:Key="Asst.Roguelike.Bosky.YiTrader">Bosky: Trade</system:String>
+    <system:String x:Key="Asst.Roguelike.CollectionRecognized">Obtained collectible: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.CombatOps">Node: Combat Operation</system:String>
     <system:String x:Key="Asst.Roguelike.CoppersExchange">Tongbao Exchange: {0} → {1}</system:String>
     <system:String x:Key="Asst.Roguelike.CoppersRecognitionError">Tongbao recognition failed: "{0}"</system:String>
@@ -702,18 +703,22 @@
     <system:String x:Key="Asst.Roguelike.FoldartalGainOcrNextLevel">Foldartal Foresee:&#160;</system:String>
     <system:String x:Key="Asst.Roguelike.GainParadigm">Collapsal Paradigm Deepening: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.GamePass">Exploration completed! Congratulations!</system:String>
+    <system:String x:Key="Asst.Roguelike.HopeUnknown">Unknown</system:String>
     <system:String x:Key="Asst.Roguelike.Investment">Invested {1}(+{0}), deposit: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachFull">Ingots reach full, Stop exploring</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachLimit">Ingots reach limit({0}), Stop exploring</system:String>
     <system:String x:Key="Asst.Roguelike.JieGarden.TargetFound">Target playtime node found {0}</system:String>
     <system:String x:Key="Asst.Roguelike.LoseParadigm">Collapsal Paradigm Regression: {1}</system:String>
     <system:String x:Key="Asst.Roguelike.MonthlySquadCompleted">Monthly squad all clear! Congratulations!</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitTargetFallback">Preselected operator: {0} not found or cannot be selected, falling back to normal recruitment logic</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitVoucher">Recruit voucher: {0} | Current Hope: {1} | Preselected operator: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.RoutingRestartTooManyBattles">Too many battles ahead: {0}, restarting route</system:String>
     <system:String x:Key="Asst.Roguelike.SafeHouse">Node: Safe House</system:String>
     <system:String x:Key="Asst.Roguelike.Settlement">Roguelike Settlement: {0}\nExplore: {1} Floor {2} Step\nCombat: {3} / {4} Emergency / {5} BOSS\nRecruit: {6}\nCollectibles: {7}\nDifficulty: {8}\nScore: {9}  Exp: {10}  Skill: {11}</system:String>
     <system:String x:Key="Asst.Roguelike.SpecialItemBought">Special Item Purchased!</system:String>
     <system:String x:Key="Asst.Roguelike.StageInfoError">Stage recognition error</system:String>
     <system:String x:Key="Asst.Roguelike.StartCombat" xml:space="preserve">Start combat:&#160;</system:String>
+    <system:String x:Key="Asst.Roguelike.TargetNone">None</system:String>
     <system:String x:Key="Asst.Roguelike.Trader">Node: Rogue Trader</system:String>
     <system:String x:Key="Asst.Roguelike.UpperLimit">Investment limit reached</system:String>
     <system:String x:Key="Asst.Roguelike.WeakenParadigm">Collapsal Paradigm {1} Regressed to {0}</system:String>
@@ -1816,6 +1821,8 @@ When difficulty ≥ N6, 6★ Hope cost +1; some squads may be unable to recruit 
 2. Using ｢{key=Roguelike.Squad.IS4NewSquad6}｣ can improve ingot farming efficiency, but note the strategy must be set to "Farm Originium Ingots"
 3. When difficulty ≥ N15, 6★ Hope cost +1; some squads may be unable to recruit a 6★ operator at the start, which can cause errors or failures</system:String>
     <system:String x:Key="Roguelike.UseNonFriendSupport">Enable non-friend support</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit">Recruit with operator recognition data</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit.Tip" xml:space="preserve">Selects vouchers and operators to recruit or promote from operator recognition data, voucher type, and current Hope, including difficulty, squad, and owned collectible Hope cost modifiers.&#10;Shop-purchased vouchers and post-battle vouchers are also recognized; operator recognition data must be generated first.&#10;Voucher selection is not taken over when an Elite 2 repeat option is enabled; falls back to the default recruitment logic if the target is missing or Hope is insufficient.</system:String>
     <system:String x:Key="Roguelike.UseSupportUnit.Format">Select {0} from support unit list</system:String>
     <system:String x:Key="Settings.About.Administrator">Admin</system:String>
     <system:String x:Key="Settings.About.Title">About us</system:String>

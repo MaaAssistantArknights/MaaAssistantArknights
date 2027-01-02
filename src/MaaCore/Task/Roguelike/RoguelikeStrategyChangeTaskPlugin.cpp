@@ -1,11 +1,14 @@
 #include "RoguelikeStrategyChangeTaskPlugin.h"
 
+#include <algorithm>
+#include <iterator>
+
 #include "Config/TaskData.h"
 #include "Utils/Logger.hpp"
 
 bool asst::RoguelikeStrategyChangeTaskPlugin::verify(AsstMsg msg, const json::value& details) const
 {
-    if (msg != AsstMsg::SubTaskStart || details.get("subtask", std::string()) != "ProcessTask") {
+    if (details.get("subtask", std::string()) != "ProcessTask") {
         return false;
     }
 
@@ -19,13 +22,19 @@ bool asst::RoguelikeStrategyChangeTaskPlugin::verify(AsstMsg msg, const json::va
     if (task_view.starts_with(roguelike_name)) {
         task_view.remove_prefix(roguelike_name.length());
     }
-    if (task_view == "Roguelike@StrategyChange") {
+
+    if (msg == AsstMsg::SubTaskCompleted && task_view == "Roguelike@NextLevel") {
         m_result = details.get("details", "result", json::object());
+        m_pending_next_level = true;
         return true;
     }
-    else {
+
+    if (msg != AsstMsg::SubTaskStart || task_view != "Roguelike@StrategyChange") {
         return false;
     }
+    m_result = details.get("details", "result", json::object());
+    m_pending_next_level = false;
+    return true;
 }
 
 bool asst::RoguelikeStrategyChangeTaskPlugin::_run()
@@ -33,6 +42,25 @@ bool asst::RoguelikeStrategyChangeTaskPlugin::_run()
     LogTraceFunction;
 
     const std::string theme = m_config->get_theme();
+    if (m_pending_next_level) {
+        m_pending_next_level = false;
+        const std::string area_name = m_result.get("text", "");
+        const auto task = Task.get<OcrTaskInfo>(theme + "@Roguelike@NextLevel");
+        if (task != nullptr && !area_name.empty()) {
+            const auto& floor_names = task->text;
+            const auto matched = std::ranges::find(floor_names, area_name);
+            if (matched != floor_names.end()) {
+                const int floor = static_cast<int>(std::distance(floor_names.begin(), matched)) + 1;
+                m_config->status().floor = floor;
+                LogInfo << __FUNCTION__ << "current floor recognized" << floor << area_name;
+            }
+            else {
+                LogWarn << __FUNCTION__ << "NextLevel area name not configured" << area_name;
+            }
+        }
+        return true;
+    }
+
     const std::string stages_task_name = theme + "@Roguelike@Stages";
     const std::string current_strategy = m_result.get("text", "");
     if (current_strategy.empty() || current_strategy.find("_SKIP_") != std::string::npos) {

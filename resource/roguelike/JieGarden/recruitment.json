@@ -1,5 +1,63 @@
 {
     "theme": "JieGarden",
+    "hope_cost": {
+        "max_difficulty": 18,
+        "difficulty_modifiers": [
+            {
+                "min_difficulty": 8,
+                "min_rarity": 5,
+                "max_rarity": 5,
+                "recruit": 1
+            },
+            {
+                "min_difficulty": 15,
+                "min_rarity": 6,
+                "recruit": 1
+            }
+        ],
+        "squad_modifiers": [
+            {
+                "squad": "突击战术分队",
+                "roles": ["PIONEER", "WARRIOR"],
+                "min_rarity": 4,
+                "recruit": -1,
+                "promote": -1
+            },
+            {
+                "squad": "堡垒战术分队",
+                "roles": ["TANK", "SUPPORT"],
+                "min_rarity": 4,
+                "recruit": -1,
+                "promote": -1
+            },
+            {
+                "squad": "远程战术分队",
+                "roles": ["MEDIC", "SNIPER"],
+                "min_rarity": 4,
+                "recruit": -1,
+                "promote": -1
+            },
+            {
+                "squad": "破坏战术分队",
+                "roles": ["CASTER", "SPECIAL"],
+                "min_rarity": 4,
+                "recruit": -1,
+                "promote": -1
+            },
+            {
+                "squad": "高台突破分队",
+                "roles": ["CASTER", "SNIPER", "MEDIC", "SUPPORT"],
+                "min_rarity": 4,
+                "recruit": -2
+            },
+            {
+                "squad": "地面突破分队",
+                "roles": ["PIONEER", "WARRIOR", "TANK", "SPECIAL"],
+                "min_rarity": 4,
+                "recruit": -2
+            }
+        ]
+    },
     "priority": [
         {
             "name": "益达",

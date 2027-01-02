@@ -679,6 +679,7 @@
     <system:String x:Key="Asst.Roguelike.Bosky.Playtime">節點: 常樂</system:String>
     <system:String x:Key="Asst.Roguelike.Bosky.Scheme">節點: 籌謀</system:String>
     <system:String x:Key="Asst.Roguelike.Bosky.YiTrader">節點: 易與</system:String>
+    <system:String x:Key="Asst.Roguelike.CollectionRecognized">獲得藏品：{0}</system:String>
     <system:String x:Key="Asst.Roguelike.CombatOps">關卡: 普通作戰</system:String>
     <system:String x:Key="Asst.Roguelike.CoppersExchange">通寶交換: {0} → {1}</system:String>
     <system:String x:Key="Asst.Roguelike.CoppersRecognitionError">通寶辨識失敗: "{0}"</system:String>
@@ -702,18 +703,22 @@
     <system:String x:Key="Asst.Roguelike.FoldartalGainOcrNextLevel">預見:</system:String>
     <system:String x:Key="Asst.Roguelike.GainParadigm">坍縮範式加深: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.GamePass">肉鴿通關啦！</system:String>
+    <system:String x:Key="Asst.Roguelike.HopeUnknown">未知</system:String>
     <system:String x:Key="Asst.Roguelike.Investment">已投資 {1}(+{0}), 存款: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachFull">投資源石錠存滿, 停止探索</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachLimit">投資源石錠達到設定次數({0}), 停止探索</system:String>
     <system:String x:Key="Asst.Roguelike.JieGarden.TargetFound">發現目標常樂節點 {0}</system:String>
     <system:String x:Key="Asst.Roguelike.LoseParadigm">坍縮範式消退: {1}</system:String>
     <system:String x:Key="Asst.Roguelike.MonthlySquadCompleted">月度小隊清完啦！</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitTargetFallback">預選幹員：{0}未找到或無法選擇，回退普通招募邏輯</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitVoucher">招募券：{0}｜目前希望：{1}｜預選幹員：{2}</system:String>
     <system:String x:Key="Asst.Roguelike.RoutingRestartTooManyBattles">前方戰鬥數：{0}，重新規劃路線</system:String>
     <system:String x:Key="Asst.Roguelike.SafeHouse">節點: 安全的角落</system:String>
     <system:String x:Key="Asst.Roguelike.Settlement">肉鴿結算: {0}\n探索: {1} 層 {2} 步\n戰鬥: {3}/{4} 緊急/{5} BOSS\n招募: {6}  收藏品: {7}\n難度: {8}  得分: {9}\nExp: {10}  Skill: {11}</system:String>
     <system:String x:Key="Asst.Roguelike.SpecialItemBought">購買了特殊商品！</system:String>
     <system:String x:Key="Asst.Roguelike.StageInfoError">關卡辨識錯誤</system:String>
     <system:String x:Key="Asst.Roguelike.StartCombat" xml:space="preserve">開始戰鬥: </system:String>
+    <system:String x:Key="Asst.Roguelike.TargetNone">無</system:String>
     <system:String x:Key="Asst.Roguelike.Trader">節點: 詭意行商</system:String>
     <system:String x:Key="Asst.Roguelike.UpperLimit">投資已達上限</system:String>
     <system:String x:Key="Asst.Roguelike.WeakenParadigm">坍縮範式 {1} 消退為 {0}</system:String>
@@ -1816,6 +1821,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
 2. 使用 ｢{key=Roguelike.Squad.IS4NewSquad6}｣ 可提升刷源石錠效率，但需要注意策略選擇為 ｢刷源石錠｣
 3. 目前難度 ≥ N15 時，6★ 幹員希望消耗 +1，使用部分分隊時可能無法招募開局 6★ 幹員，導致出錯或失敗</system:String>
     <system:String x:Key="Roguelike.UseNonFriendSupport">可以使用非好友助戰</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit">使用幹員識別資料招募</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit.Tip" xml:space="preserve">根據幹員識別資料、招募券類型與目前希望，自動選擇招募券與要招募/進階的幹員，並計入難度、分隊與已持有藏品的希望消耗修正。&#10;商店購買的招募券與戰後掉落的招募券同樣會識別；需先生成幹員識別資料。&#10;開啟凹直升精二相關選項時不接管招募券選擇；找不到目標或希望不足時回退預設招募邏輯。</system:String>
     <system:String x:Key="Roguelike.UseSupportUnit.Format">{0} 使用助戰</system:String>
     <system:String x:Key="Settings.About.Administrator">系統管理員</system:String>
     <system:String x:Key="Settings.About.Title">關於我們</system:String>

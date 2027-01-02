@@ -84,11 +84,17 @@
         },
         {
             "name": "转机",
+            "option_collections": {
+                "2": "死仇葬送者"
+            },
             "option_num": 3,
             "choose": 2
         },
         {
             "name": "离去者的庭院",
+            "option_collections": {
+                "5": "十戒"
+            },
             "option_num": 3,
             "choose": 3
         },
@@ -225,6 +231,11 @@
         },
         {
             "name": "相遇",
+            "option_collections": {
+                "1": "希望时代的涂鸦",
+                "2": "死仇时代的恨意",
+                "3": "美愿时代的留恋"
+            },
             "option_num": 4,
             "choose": 1,
             "choices": [
@@ -501,6 +512,9 @@
         },
         {
             "name": "表达欲",
+            "option_collections": {
+                "2": "滚动先祖"
+            },
             "option_num": 3,
             "choose": 1
         },
@@ -593,6 +607,9 @@
         },
         {
             "name": "原初异途",
+            "option_collections": {
+                "5": "希望时代的涂鸦"
+            },
             "option_num": 4,
             "choose": 4,
             "fallback_choices": [[3, 3]]
@@ -649,6 +666,9 @@
         },
         {
             "name": "空无前兆",
+            "option_collections": {
+                "1": "预言显像"
+            },
             "option_num": 2,
             "choose": 2
         },
@@ -678,6 +698,9 @@
         },
         {
             "name": "扣响异音",
+            "option_collections": {
+                "1": "时与光"
+            },
             "option_num": 2,
             "choose": 2
         },
@@ -693,6 +716,9 @@
         },
         {
             "name": "似是而非",
+            "option_collections": {
+                "1": "罗德之门"
+            },
             "option_num": 3,
             "choose": 2
         }

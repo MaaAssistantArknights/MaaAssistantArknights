@@ -19,6 +19,7 @@ JSON 파일은 주석을 지원하지 않습니다. 본문의 주석은 설명�
       - `default.json` 레벨링 모드
       - `deposit.json` 오리지늄각뿔 파밍 모드
     - `recruitment.json` 오퍼레이터 모집 로직
+    - `collections.json` 시작 시, 이벤트, 전투 후 드롭 카드 인식에 사용하는 소장품 이름 목록
     - `shopping.json` 상점 소장품 구매 로직
     - `monthly_squad.json` 월간 스쿼드 임무 로직
 
@@ -51,6 +52,9 @@ JSON 파일은 주석을 지원하지 않습니다. 본문의 주석은 설명�
 ```json5
 {
     "theme": "Phantom",              // 통합 전략 테마 (여기서는 팬텀)
+    "hope_cost": {                   // 테마별 난이도/분대 희망 소모 보정 (선택)
+             ...
+        },
     "priority": [                    // 그룹별 우선순위 (순서대로)
              ...
         ],
@@ -236,6 +240,55 @@ JSON 파일은 주석을 지원하지 않습니다. 본문의 주석은 설명�
 하지만 **서로 다른 조건 그룹 간에는 중복 카운트**됩니다.  
 예: `리드 더 플레임 섀도우`가 `高台输出`와 `奶` 그룹에 모두 속해 있다면, 첫 번째 조건과 세 번째 조건을 동시에 만족시키는 데 기여할 수 있습니다.  
 :::
+
+### 희망 소모 보정 — hope_cost
+
+`hope_cost`는 선택 필드로, 테마별 난이도, 분대, 소장품이 모집/정예화 희망 소모에 미치는 보정을 설정합니다. `RoguelikeRecruitConfig`가 이를 파싱하고 `RoguelikeRecruitTaskPlugin`이 희망 소모 계산에 사용합니다(`use_operbox_recruit` 활성화 시 후보 필터링에도 사용).
+
+```json5
+{
+    "theme": "Phantom",
+    "hope_cost": {
+        "max_difficulty": 15,            // 테마 최고 난이도. MAX 선택 시 난이도 인식 실패 시의 예비값
+        "difficulty_modifiers": [
+            {
+                "min_difficulty": 9,     // 적용되는 최소 난이도
+                "min_floor": 4,          // 4층 이후에만 적용
+                "min_rarity": 6,         // 적용되는 최소 등급
+                "recruit": 1             // 모집 희망 소모 증감
+            }
+        ],
+        "squad_modifiers": [
+            {
+                "squad": "突击战术分队",           // 분대 이름
+                "roles": ["PIONEER", "WARRIOR"], // 직업 제한, 생략 시 모든 직업
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1                    // 정예화 희망 소모 증감
+            },
+            {
+                "squad": "特训分队",
+                "promote_override": 0            // 정예화 희망 소모를 이 값으로 고정
+            }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["人事部密信"],   // 필수 입력; 보유 소장품 이름과 정확히 일치하며 하나라도 일치하면 적용
+                "min_rarity": 6,
+                "recruit": -2,
+                "promote": -1
+            }
+        ]
+    }
+}
+```
+
+- `difficulty_modifiers` 조건: `min_difficulty` / `max_difficulty`, `min_floor` / `max_floor`(`NextLevel`에서 인식한 지역 이름으로 환산한 층수, 층수를 인식하지 못하면 층수 제한 규칙은 일치하지 않음), `non_initial_only`. 두 유형 모두 `min_rarity` / `max_rarity`, `roles`, `sub_roles` 지원 (`battle_data.json`의 `subProfessionId`, 예: `primcaster`)
+- `squad_modifiers` 규칙에는 `squad`(분대 이름)가 필수이며, 난이도 관련 조건은 분대 규칙에 적용되지 않음
+- `collectible_modifiers` 규칙에는 `collections`(소장품 이름 목록)가 필수이며, 보유 소장품 이름과 정확히 일치하는 항목이 하나라도 있으면 적용됩니다. 소장품으로 인한 모집/정예화 희망 소모 변화를 계산하는 데 사용됩니다
+- 소장품 규칙은 `floor_parity`(`odd` 홀수 층 / `even` 짝수 층, 층수를 모르면 적용되지 않음)와 `once`(다음 모집에만 적용되고 사용 후 해당 소장품을 소비)도 지원합니다
+- 효과: `recruit`, `promote`, `promote_override`(정예화 희망 소모를 해당 값으로 고정). 생략한 항목은 변경하지 않음
+- 일치하는 규칙이 여러 개면 순서대로 누적되며, 최종 희망 소모는 0 미만이 되지 않음
 
 ### 오퍼레이터 모집 파라미터 조정
 
@@ -616,6 +669,7 @@ OCR로 이벤트 이름을 인식하지만, 선택지는 **고정된 위치**를
 - `option_text`: 문자열 배열, 이벤트 각 선택지의 텍스트로 인식 매칭을 보조하는 데 사용
 - `next_event`: 문자열, 해당 이벤트 처리가 끝난 뒤 이동할 다음 이벤트 이름
 - `fallback_choices`: `[[실제 선택지 수, 우선 선택], ...]` 형식의 배열. 실제로 인식된 선택지 수가 `option_num`과 다르면 실제 선택지 수에 맞는 항목으로 해당 선택지를 선택
+- `option_collections`: 객체. 키는 1부터 시작하는 선택지 번호이며, 값은 해당 선택지에서 획득하는 소장품 이름. 선택 후 보유 소장품으로 기록됩니다
 
 ### BlackFlow 이벤트 전략과 선택 결과
 

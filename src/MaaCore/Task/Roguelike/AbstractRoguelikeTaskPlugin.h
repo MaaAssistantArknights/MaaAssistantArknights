@@ -25,6 +25,8 @@ public:
     virtual void reset_in_run_variables() {}
 
 protected:
+    void record_collection(const std::string& name);
+
     std::shared_ptr<RoguelikeConfig> m_config = nullptr;
     std::shared_ptr<RoguelikeControlTaskPlugin> m_control_ptr = nullptr;
 };

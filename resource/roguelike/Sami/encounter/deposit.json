@@ -166,6 +166,10 @@
         },
         {
             "name": "不见群山",
+            "option_collections": {
+                "1": "“永夜的窥视”",
+                "2": "“枯木的回声”"
+            },
             "option_num": 4,
             "choose": 4,
             "choices": [
@@ -185,6 +189,10 @@
         },
         {
             "name": "远见所向",
+            "option_collections": {
+                "1": "凝冰砥石",
+                "2": "远见者之示"
+            },
             "option_num": 4,
             "choose": 4,
             "choices": [

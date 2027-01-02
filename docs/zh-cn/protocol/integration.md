@@ -962,7 +962,7 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @type number  
 @default -1  
 @optional  
-指定难度等级，`-1` 表示不指定难度。若指定难度未解锁，则会选择当前已解锁的最高难度。  
+指定难度等级，`-1` 表示不切换难度（仍会识别当前难度用于希望消耗计算）。若指定难度未解锁，则会选择当前已解锁的最高难度。  
 :::  
 ::: field stop_at_final_boss  
 @type boolean  
@@ -1017,6 +1017,17 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 @default false  
 @optional  
 是否用骰子刷新商店购买特殊商品。仅适用于 Mizuki 主题，用于刷指路鳞。  
+:::  
+::: field use_operbox_recruit  
+@type boolean  
+@default false  
+@optional  
+是否使用干员识别数据（OperBoxData.json）辅助肉鸽招募：识别招募券/调度函/配给券类型与当前希望，结合难度、分队与已持有藏品的希望消耗修正选择干员；识别商店购买与战后掉落的招募券；找不到目标或希望不足时回退普通招募逻辑；启用凹直升精二相关选项时不接管招募券选择。  
+:::  
+::: field operbox_data_path  
+@type string  
+@optional  
+干员识别数据文件路径；仅在 `use_operbox_recruit` 为 true 时使用，文件不存在或读取失败时回退普通招募逻辑。  
 :::  
 ::: field first_floor_foldartal  
 @type string  

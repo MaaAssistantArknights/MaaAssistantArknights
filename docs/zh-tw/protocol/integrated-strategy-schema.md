@@ -19,6 +19,7 @@ icon: ri:game-fill
       - `default.json`：刷等級模式。
       - `deposit.json`：刷源石錠模式。
     - `recruitment.json`：幹員招募邏輯。
+    - `collections.json`：開局、事件與戰後掉落卡片識別用的藏品名稱列表。
     - `shopping.json`：商店購買收藏品邏輯。
     - `monthly_squad.json`：月度小隊任務邏輯。
 
@@ -51,6 +52,9 @@ icon: ri:game-fill
 ```json5
 {
     "theme": "Phantom",              // 肉鴿主題名稱（這裡是傀影）
+    "hope_cost": {                   // 主題特有的難度/分隊希望消耗修正（可選）
+             ...
+        },
     "priority": [                    // 群組的優先度，有先後順序
              ...
         ],
@@ -232,6 +236,55 @@ icon: ri:game-fill
 但每個策略組會分別計數。  
 例如：幹員 `焰影苇草` 可能同時出現在 `高台输出` 和 `奶` 群組中，此時兩個不同的策略組都可以計入幹員 `焰影苇草`。  
 :::
+
+### 希望消耗修正——hope_cost
+
+`hope_cost` 為可選欄位，用於設定主題特有的難度、分隊與藏品對招募/進階希望消耗的修正，由 `RoguelikeRecruitConfig` 解析，`RoguelikeRecruitTaskPlugin` 用於計算希望消耗（開啟 `use_operbox_recruit` 時用於候選篩選）。
+
+```json5
+{
+    "theme": "Phantom",
+    "hope_cost": {
+        "max_difficulty": 15,            // 主題最高難度，選擇 MAX 且未識別到難度時的保底
+        "difficulty_modifiers": [
+            {
+                "min_difficulty": 9,     // 生效的最低難度
+                "min_floor": 4,          // 僅第 4 層及以後生效
+                "min_rarity": 6,         // 生效的最低星級
+                "recruit": 1             // 招募希望消耗增減
+            }
+        ],
+        "squad_modifiers": [
+            {
+                "squad": "突击战术分队",           // 分隊名稱
+                "roles": ["PIONEER", "WARRIOR"], // 限制職業，省略表示任意職業
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1                    // 進階希望消耗增減
+            },
+            {
+                "squad": "特训分队",
+                "promote_override": 0            // 進階希望消耗固定為該值
+            }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["人事部密信"],   // 必須填寫；與已持有藏品名稱精確匹配，任意一項命中即生效
+                "min_rarity": 6,
+                "recruit": -2,
+                "promote": -1
+            }
+        ]
+    }
+}
+```
+
+- `difficulty_modifiers` 規則可選條件：`min_difficulty` / `max_difficulty`、`min_floor` / `max_floor`（由 `NextLevel` 識別到的區域名換算層數，未識別到層數時不會命中帶層數限制的規則）、`non_initial_only`；兩類規則都支援 `min_rarity` / `max_rarity`、`roles`、`sub_roles`（填 `battle_data.json` 的 `subProfessionId`，如 `primcaster`）
+- `squad_modifiers` 規則必須填寫 `squad`（分隊名稱），難度相關條件不會作用於分隊規則
+- `collectible_modifiers` 規則必須填寫 `collections`（藏品名稱列表，與已持有藏品名稱精確匹配，任意一項命中即生效），用於計算藏品帶來的招募/進階希望消耗變化
+- 藏品規則還支援 `floor_parity`（`odd` 奇數層 / `even` 偶數層，層數未知時不生效）與 `once`（僅下次招募生效，生效後消耗對應藏品）
+- 規則可選效果：`recruit`、`promote`、`promote_override`（將進階希望消耗設為該值），未填寫的項不修改
+- 多條命中的規則會依次累加，最終希望消耗不會低於 0
 
 ### 調整幹員招募參數
 
@@ -621,6 +674,7 @@ icon: ri:game-fill
 - `option_text`：字串陣列，事件各選項的文字，用於輔助辨識匹配
 - `next_event`：字串，該事件處理完後要跳轉到的下一個事件名稱
 - `fallback_choices`：形如 `[[實際選項數, 優先選擇], ...]` 的陣列，當實際辨識到的選項數與 `option_num` 不一致時，按實際選項數匹配並選擇對應的選項
+- `option_collections`：物件，鍵為從 1 開始的選項序號，值為該選項會獲得的藏品名稱；選擇該選項後記錄到已持有藏品
 
 ### 黑流樹海事件策略與選擇結果
 

@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "AbstractRoguelikeTaskPlugin.h"
+#include "Config/Roguelike/RoguelikeShoppingConfig.h"
 
 namespace asst::blackflow
 {
@@ -45,7 +46,7 @@ private:
     std::optional<int> read_wallet(const cv::Mat& image) const;
 
     std::shared_ptr<blackflow::BlackFlowSession> m_blackflow_session;
-    std::optional<std::string> m_pending_purchase;
+    std::optional<RoguelikeGoods> m_pending_purchase;
     mutable PendingWork m_pending = PendingWork::None;
 };
 }

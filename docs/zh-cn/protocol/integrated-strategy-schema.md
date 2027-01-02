@@ -19,6 +19,7 @@ icon: ri:game-fill
       - `default.json` 刷等级模式
       - `deposit.json` 刷源石锭模式
     - `recruitment.json` 干员招募逻辑
+    - `collections.json` 开局、事件与战后掉落卡片识别用的藏品名称列表
     - `shopping.json` 商店购买藏品逻辑
     - `monthly_squad.json` 月度小队任务逻辑
 
@@ -51,6 +52,9 @@ icon: ri:game-fill
 ```json5
 {
     "theme": "Phantom",              //肉鸽主题（这里是傀影）
+    "hope_cost": {                   //主题特有的难度/分队希望消耗修正（可选）
+             ...
+        },
     "priority": [                    //群组的优先度，有序
              ...
         ],
@@ -232,6 +236,55 @@ icon: ri:game-fill
 但每个策略组分别计数  
 比如：干员 `焰影苇草` 可能同时出现在干员组 `高台输出` 和 `奶` 中，此时两个策略组都可以计入干员 `焰影苇草`  
 :::
+
+### 希望消耗修正——hope_cost
+
+`hope_cost` 为可选字段，用于配置主题特有的难度、分队与藏品对招募/进阶希望消耗的修正，由 `RoguelikeRecruitConfig` 解析，`RoguelikeRecruitTaskPlugin` 用于计算希望消耗（开启 `use_operbox_recruit` 时用于候选筛选）。
+
+```json5
+{
+    "theme": "Phantom",
+    "hope_cost": {
+        "max_difficulty": 15,            // 主题最高难度，选择 MAX 且未识别到难度时的保底
+        "difficulty_modifiers": [
+            {
+                "min_difficulty": 9,     // 生效的最低难度
+                "min_floor": 4,          // 仅第 4 层及以后生效
+                "min_rarity": 6,         // 生效的最低星级
+                "recruit": 1             // 招募希望消耗增减
+            }
+        ],
+        "squad_modifiers": [
+            {
+                "squad": "突击战术分队",           // 分队名称
+                "roles": ["PIONEER", "WARRIOR"], // 限制职业，省略表示任意职业
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1                    // 进阶希望消耗增减
+            },
+            {
+                "squad": "特训分队",
+                "promote_override": 0            // 进阶希望消耗固定为该值
+            }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["人事部密信"],   // 必须填写；与已持有藏品名称精确匹配，任意一项命中即生效
+                "min_rarity": 6,
+                "recruit": -2,
+                "promote": -1
+            }
+        ]
+    }
+}
+```
+
+- `difficulty_modifiers` 规则可选条件：`min_difficulty` / `max_difficulty`、`min_floor` / `max_floor`（由 `NextLevel` 识别的区域名换算层数，未识别到层数时不会命中带层数限制的规则）、`non_initial_only`；两类规则都支持 `min_rarity` / `max_rarity`、`roles`、`sub_roles`（填 `battle_data.json` 的 `subProfessionId`，如 `primcaster`）
+- `squad_modifiers` 规则必须填写 `squad`（分队名称），难度相关条件不会作用于分队规则
+- `collectible_modifiers` 规则必须填写 `collections`（藏品名称列表，与已持有藏品名称精确匹配，任意一项命中即生效），用于计算藏品带来的招募/晋升希望消耗变化
+- 藏品规则还支持 `floor_parity`（`odd` 奇数层 / `even` 偶数层，层数未知时不生效）与 `once`（仅下次招募生效，生效后消耗对应藏品）
+- 规则可选效果：`recruit`、`promote`、`promote_override`（将进阶希望消耗设为该值），未填写的项不修改
+- 多条命中的规则会依次累加，最终希望消耗不会低于 0
 
 ### 调整干员招募参数
 
@@ -621,6 +674,7 @@ OCR 识别不期而遇事件名称，但是选项是操作固定的位置
 - `option_text`：字符串数组，事件各选项的文本，用于辅助识别匹配
 - `next_event`：字符串，该事件处理完后要跳转到的下一个事件名
 - `fallback_choices`：形如 `[[实际选项数, 优先选择], ...]` 的数组，当实际识别到的选项数与 `option_num` 不一致时，按实际选项数匹配并选择对应的选项
+- `option_collections`：对象，键为从 1 开始的选项序号，值为该选项会获得的藏品名称；选择该选项后记录到已持有藏品
 
 ### 黑流树海事件策略与选择结果
 

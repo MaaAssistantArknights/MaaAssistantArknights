@@ -63,6 +63,7 @@
     "BlackFlow@Roguelike@Begin": {
         "baseTask": "Roguelike@Begin",
         "next": [
+            "BlackFlow@Roguelike@OperListScan",
             "BlackFlow@Roguelike@ChooseDifficulty",
             "BlackFlow@Roguelike@StartExplore",
             "BlackFlow@Roguelike@MapPrepare-FloorEnterZoom",

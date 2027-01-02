@@ -1,5 +1,73 @@
 {
     "theme": "Sami",
+    "hope_cost": {
+        "max_difficulty": 15,
+        "difficulty_modifiers": [
+            {
+                "min_difficulty": 6,
+                "min_rarity": 4,
+                "recruit": 1
+            }
+        ],
+        "squad_modifiers": [
+            {
+                "squad": "突击战术分队",
+                "roles": ["PIONEER", "WARRIOR"],
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1
+            },
+            {
+                "squad": "堡垒战术分队",
+                "roles": ["TANK", "SUPPORT"],
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1
+            },
+            {
+                "squad": "远程战术分队",
+                "roles": ["MEDIC", "SNIPER"],
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1
+            },
+            {
+                "squad": "破坏战术分队",
+                "roles": ["CASTER", "SPECIAL"],
+                "min_rarity": 4,
+                "recruit": -2,
+                "promote": -1
+            },
+            {
+                "squad": "特训分队",
+                "promote_override": 0
+            }
+        ],
+        "collectible_modifiers": [
+            {
+                "collections": ["一份演讲稿"],
+                "recruit": -2
+            },
+            {
+                "collections": ["人事部密信"],
+                "min_rarity": 6,
+                "max_rarity": 6,
+                "recruit": -2
+            },
+            {
+                "collections": ["全局作战文件"],
+                "min_rarity": 5,
+                "max_rarity": 5,
+                "recruit": -2
+            },
+            {
+                "collections": ["地区行动方案"],
+                "min_rarity": 4,
+                "max_rarity": 4,
+                "recruit": -2
+            }
+        ]
+    },
     "priority": [
         {
             "name": "益达",

@@ -1,6 +1,8 @@
 #include "RoguelikeStageEncounterConfig.h"
 
+#include <charconv>
 #include <meojson/json.hpp>
+#include <system_error>
 
 #include "Utils/Logger.hpp"
 
@@ -66,6 +68,24 @@ bool asst::RoguelikeStageEncounterConfig::parse(const json::value& json)
             }
         }
         event.continue_single_option = event_json.get("continue_single_option", false);
+        if (const auto collections_opt = event_json.find("option_collections"); collections_opt) {
+            if (!collections_opt->is_object()) {
+                LogError << __FUNCTION__ << "| option_collections must be an object, event:" << event.name;
+                return false;
+            }
+            for (const auto& [option_key, value] : collections_opt->as_object()) {
+                int option_index = 0;
+                const auto [ptr, ec] =
+                    std::from_chars(option_key.data(), option_key.data() + option_key.size(), option_index);
+                if (ec != std::errc {} || ptr != option_key.data() + option_key.size() || option_index <= 0 ||
+                    !value.is_string() || value.as_string().empty()) {
+                    LogError << __FUNCTION__ << "| invalid option_collections entry, event:" << event.name
+                             << "key:" << option_key;
+                    return false;
+                }
+                event.option_collections.emplace(static_cast<size_t>(option_index), value.as_string());
+            }
+        }
         if (event.continue_single_option &&
             (theme != RoguelikeTheme::BlackFlow || !event.next_event.empty() || !event.option_tasks.empty())) {
             LogError << "Continuous encounter requires BlackFlow without next_event or option_tasks";

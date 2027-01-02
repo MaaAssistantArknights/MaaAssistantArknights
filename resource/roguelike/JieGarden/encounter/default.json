@@ -81,11 +81,18 @@
         },
         {
             "name": "老贼羽",
+            "option_collections": {
+                "1": "烧火棍"
+            },
             "option_num": 2,
             "choose": 1
         },
         {
             "name": "鲍老板连锁",
+            "option_collections": {
+                "1": "鲍老板的凭证",
+                "2": "鲍老板的凭证"
+            },
             "option_num": 2,
             "choose": 1,
             "fallback_choices": [[3, 2]]
@@ -183,6 +190,9 @@
         },
         {
             "name": "柳儿",
+            "option_collections": {
+                "1": "木疙瘩"
+            },
             "option_num": 2,
             "choose": 2
         },
@@ -324,6 +334,9 @@
         },
         {
             "name": "榆蝶",
+            "option_collections": {
+                "1": "隐蝶墨"
+            },
             "option_num": 3,
             "choose": 3
         },

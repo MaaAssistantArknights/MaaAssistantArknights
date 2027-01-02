@@ -965,7 +965,7 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 @type number  
 @default -1  
 @optional  
-지정 난이도 등급, `-1`는 미지정. 미해금 시 현재 해금된 최고 난이도 선택  
+지정 난이도 등급, `-1`는 난이도 미지정(현재 난이도를 인식해 희망 소모 계산에 사용). 미해금 시 현재 해금된 최고 난이도 선택  
 :::  
 ::: field stop_at_final_boss  
 @type boolean  
@@ -1020,6 +1020,17 @@ OF-1 플레이 시 사용할 편성 슬롯 번호
 @default false  
 @optional  
 주사위로 상점을 새로고침하여 특수 상품 구매 시도 여부. Mizuki 테마 전용, 길잡이 비늘 파밍용  
+:::  
+::: field use_operbox_recruit  
+@type boolean  
+@default false  
+@optional  
+오퍼레이터 인식 데이터(OperBoxData.json)로 통합 전략 모집을 보조할지 여부. 모집권/인사 배치서/물자 배급권 유형과 현재 희망을 인식하고, 난이도·분대·보유 소장품의 희망 소모 보정을 반영해 오퍼레이터를 선택합니다. 상점에서 구매한 모집권과 전투 후 드롭된 모집권을 인식합니다. 대상이 없거나 희망이 부족하면 일반 모집 로직으로 복귀합니다. 2차 정예화 반복 관련 옵션이 활성화되면 모집권 선택을 대신하지 않습니다.  
+:::  
+::: field operbox_data_path  
+@type string  
+@optional  
+오퍼레이터 인식 데이터 파일 경로. `use_operbox_recruit`가 true일 때만 사용하며, 파일이 없거나 읽기에 실패하면 일반 모집 로직으로 복귀합니다.  
 :::  
 ::: field first_floor_foldartal  
 @type string  

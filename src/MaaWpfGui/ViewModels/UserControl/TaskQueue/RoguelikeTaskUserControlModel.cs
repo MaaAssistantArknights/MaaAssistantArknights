@@ -49,12 +49,14 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
         Instance = new();
         Instances.AsstProxy.AsstSubTaskMsgEvent += Instance.ProcSubTaskMsg;
         LocalizationHelper.LanguageChanged += Instance.RefreshLocalization;
+        OperBoxAssistHelper.StateChanged += Instance.RefreshOperBoxRecruitAvailability;
     }
 
     public static RoguelikeTaskUserControlModel Instance { get; }
 
     public void InitRoguelike()
     {
+        RefreshOperBoxRecruitAvailability();
         UpdateRoguelikeParams();
     }
 
@@ -859,6 +861,45 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
     }
 
     /// <summary>
+    /// Gets a value indicating whether 干员识别数据存在，可勾选使用干员识别数据招募。
+    /// </summary>
+    public bool RoguelikeUseOperBoxRecruitEnabled => File.Exists(OperBoxAssistHelper.OperBoxDataJsonPath);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether 使用干员识别数据招募
+    /// </summary>
+    public bool RoguelikeUseOperBoxRecruit
+    {
+        get => RoguelikeUseOperBoxRecruitEnabled && GetTaskConfig<RoguelikeTask>().UseOperBoxRecruit;
+        set
+        {
+            if (value && !RoguelikeUseOperBoxRecruitEnabled)
+            {
+                NotifyOfPropertyChange(nameof(RoguelikeUseOperBoxRecruit));
+                return;
+            }
+
+            SetTaskConfig<RoguelikeTask>(t => t.UseOperBoxRecruit == value, t => t.UseOperBoxRecruit = value);
+        }
+    }
+
+    /// <summary>
+    /// 刷新干员识别数据存在性。
+    /// </summary>
+    public void RefreshOperBoxRecruitAvailability()
+    {
+        NotifyOfPropertyChange(nameof(RoguelikeUseOperBoxRecruitEnabled));
+        if (!RoguelikeUseOperBoxRecruitEnabled && GetTaskConfig<RoguelikeTask>().UseOperBoxRecruit)
+        {
+            RoguelikeUseOperBoxRecruit = false;
+        }
+        else
+        {
+            NotifyOfPropertyChange(nameof(RoguelikeUseOperBoxRecruit));
+        }
+    }
+
+    /// <summary>
     /// Gets or sets the invests count of roguelike.
     /// </summary>
     public int RoguelikeInvestsCount
@@ -1357,6 +1398,43 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
                 AchievementTrackerHelper.Instance.SetProgress(AchievementIds.RoguelikeGoldMax, (int)subTaskDetails["deposit"]!);
                 break;
 
+            case "RoguelikeRecruit":
+                {
+                    var unknownText = LocalizationHelper.GetString("Asst.Roguelike.HopeUnknown");
+                    var voucherText = subTaskDetails?["vouchers"]?.Values<string>().FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? unknownText;
+                    var hopeText = subTaskDetails?["hope"]?.ToString() ?? unknownText;
+                    var target = subTaskDetails?["target"]?.ToString();
+                    var targetText = string.IsNullOrWhiteSpace(target)
+                        ? LocalizationHelper.GetString("Asst.Roguelike.TargetNone")
+                        : target;
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat(
+                            "Asst.Roguelike.RecruitVoucher",
+                            voucherText,
+                            hopeText,
+                            targetText),
+                        UiLogColor.EventIS);
+                    break;
+                }
+
+            case "RoguelikeRecruitFallback":
+                {
+                    var target = subTaskDetails?["target"]?.ToString() ?? string.Empty;
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat("Asst.Roguelike.RecruitTargetFallback", target),
+                        UiLogColor.Warning);
+                    break;
+                }
+
+            case "RoguelikeDropCollection":
+                {
+                    var collection = subTaskDetails?["collection"]?.ToString() ?? string.Empty;
+                    Instances.TaskQueueViewModel.AddLog(
+                        LocalizationHelper.GetStringFormat("Asst.Roguelike.CollectionRecognized", collection),
+                        UiLogColor.EventIS);
+                    break;
+                }
+
             // 肉鸽结算
             case "RoguelikeSettlement":
                 {
@@ -1742,6 +1820,8 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
                 InvestmentStopWhenFull = roguelike.StopWhenDepositFull && roguelike.Mode == Mode.Investment,
                 InvestmentWithMoreScore = roguelike.Theme != Theme.BlackFlow && roguelike.InvestWithMoreScore && roguelike.Mode == Mode.Investment,
                 RefreshTraderWithDice = roguelike.Theme == Theme.Mizuki && roguelike.RefreshTraderWithDice,
+                UseOperBoxRecruit = roguelike.UseOperBoxRecruit,
+                OperBoxDataPath = roguelike.UseOperBoxRecruit ? OperBoxAssistHelper.OperBoxDataJsonPath : string.Empty,
 
                 StopAtFinalBoss = roguelike.StopAtFinalBoss,
                 StopAtMaxLevel = roguelike.StopWhenLevelMax,

@@ -17,5 +17,6 @@ protected:
 
 private:
     mutable json::object m_result;
+    mutable bool m_pending_next_level = false;
 };
 }

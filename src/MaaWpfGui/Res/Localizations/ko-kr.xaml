@@ -679,6 +679,7 @@
     <system:String x:Key="Asst.Roguelike.Bosky.Playtime">잔식: 여흥</system:String>
     <system:String x:Key="Asst.Roguelike.Bosky.Scheme">잔식: 계획</system:String>
     <system:String x:Key="Asst.Roguelike.Bosky.YiTrader">잔식: 거래</system:String>
+    <system:String x:Key="Asst.Roguelike.CollectionRecognized">소장품 획득: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.CombatOps">작전: 일반 작전</system:String>
     <system:String x:Key="Asst.Roguelike.CoppersExchange">주화 교환: {0} → {1}</system:String>
     <system:String x:Key="Asst.Roguelike.CoppersRecognitionError">주화 인식 실패: "{0}"</system:String>
@@ -702,18 +703,22 @@
     <system:String x:Key="Asst.Roguelike.FoldartalGainOcrNextLevel">암호판:</system:String>
     <system:String x:Key="Asst.Roguelike.GainParadigm">붕괴 패러다임 심화: {0}</system:String>
     <system:String x:Key="Asst.Roguelike.GamePass">{key=TaskQueue.Task.AutoRoguelike} 클리어!</system:String>
+    <system:String x:Key="Asst.Roguelike.HopeUnknown">알 수 없음</system:String>
     <system:String x:Key="Asst.Roguelike.Investment">각뿔 투자: {1}(+{0}), 예금: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachFull">오리지늄각뿔 투자 완료, 탐험 종료</system:String>
     <system:String x:Key="Asst.Roguelike.InvestmentReachLimit">오리지늄각뿔 투자 횟수({0}) 도달, 탐험 종료</system:String>
     <system:String x:Key="Asst.Roguelike.JieGarden.TargetFound">목표 여흥 노드 발견 {0}</system:String>
     <system:String x:Key="Asst.Roguelike.LoseParadigm">붕괴 패러다임 소멸: {1}</system:String>
     <system:String x:Key="Asst.Roguelike.MonthlySquadCompleted">월간 스쿼드 보상을 모두 획득했습니다!</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitTargetFallback">사전 선택 오퍼레이터: {0}, 찾지 못했거나 선택할 수 없어 기본 모집 로직으로 복귀합니다</system:String>
+    <system:String x:Key="Asst.Roguelike.RecruitVoucher">모집권: {0} | 현재 희망: {1} | 사전 선택 오퍼레이터: {2}</system:String>
     <system:String x:Key="Asst.Roguelike.RoutingRestartTooManyBattles">전방 작전 노드 수: {0}, 경로 재시작</system:String>
     <system:String x:Key="Asst.Roguelike.SafeHouse">노드: 안전가옥</system:String>
     <system:String x:Key="Asst.Roguelike.Settlement">{key=TaskQueue.Task.AutoRoguelike} 종착점: {0}\n클리어 : {1} 층 {2} 노드\n전투 횟수: {3} 일반 / {4} 정예 / {5} 리더\n모집 횟수 : {6} 회\n소장: {7}\n난이도: {8}\n점수: {9}\n경험치: {10}, 스킬: {11}</system:String>
     <system:String x:Key="Asst.Roguelike.SpecialItemBought">특별 상품을 구매했습니다!</system:String>
     <system:String x:Key="Asst.Roguelike.StageInfoError">스테이지 인식 오류</system:String>
     <system:String x:Key="Asst.Roguelike.StartCombat" xml:space="preserve">작전 시작: </system:String>
+    <system:String x:Key="Asst.Roguelike.TargetNone">없음</system:String>
     <system:String x:Key="Asst.Roguelike.Trader">노드: 교활한 상인</system:String>
     <system:String x:Key="Asst.Roguelike.UpperLimit">투자 상한 도달</system:String>
     <system:String x:Key="Asst.Roguelike.WeakenParadigm">붕괴 패러다임 {1} → {0} 약화</system:String>
@@ -1817,6 +1822,8 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
 2. ｢{key=Roguelike.Squad.IS4NewSquad6}｣를 사용하면 오리지늄각뿔 투자 효율이 향상되지만, 전략을 ｢오리지늄각뿔 투자｣로 설정해야 해요
 3. 난이도 15 이상일 경우 6성 오퍼레이터의 희망 소모가 1 증가해요. 일부 분대에서는 시작 시 6성 오퍼레이터를 모집하지 못해 오류나 실패로 이어질 수 있어요</system:String>
     <system:String x:Key="Roguelike.UseNonFriendSupport">친구가 아니어도 지원 유닛 사용</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit">오퍼레이터 인식 데이터로 모집</system:String>
+    <system:String x:Key="Roguelike.UseOperBoxRecruit.Tip" xml:space="preserve">오퍼레이터 인식 데이터, 모집권 유형, 현재 희망을 바탕으로 사용할 모집권과 모집/정예화할 오퍼레이터를 자동으로 선택하며, 난이도·분대·보유 소장품의 희망 소모 보정도 반영합니다.&#10;상점에서 구매한 모집권과 전투 후 드롭된 모집권도 인식합니다. 먼저 오퍼레이터 인식 데이터를 생성해야 합니다.&#10;2차 정예화 반복 관련 옵션이 활성화되면 모집권 선택을 대신하지 않습니다. 대상을 찾지 못하거나 희망이 부족하면 기본 모집 로직으로 복귀합니다.</system:String>
     <system:String x:Key="Roguelike.UseSupportUnit.Format">지원 유닛 {0} 사용</system:String>
     <system:String x:Key="Settings.About.Administrator">관리자</system:String>
     <system:String x:Key="Settings.About.Title">정보</system:String>
