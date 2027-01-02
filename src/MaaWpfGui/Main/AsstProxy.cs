@@ -79,10 +79,10 @@ public class AsstProxy
     private readonly RunningState _runningState;
     private static readonly ILogger _logger = Log.ForContext<AsstProxy>();
     private readonly Dictionary<AsstTaskId, long> _taskChainStartTimes = [];
+    private (AsstTaskId TaskId, string? OperatorName, string TimeLeft, DateTimeOffset ObservedAt)? _trainingReport;
 
     // 最近一次 EnterFacility 开出的设施卡片标识（facility#序号），供保持原样等
     // 设施行 + 原因行提示判断是否复用该卡片；core 侧不感知 UI 卡片状态。
-    // 回调处理为静态方法，AsstProxy 单例语义下静态字段与实例字段等价
     private static string? _lastFacilityCardKey;
 
     public DateTimeOffset StartTaskTime { get; set; }
@@ -1522,6 +1522,7 @@ public class AsstProxy
                 {
                     // 手动停止、掉线、强制定时启动统一走到这里，把未定稿的作战日报 session 定稿
                     DailyReportCollector.OnQueueStopped();
+                    _trainingReport = null;
                     Instances.TaskQueueViewModel.SetStopped();
                 }
 
@@ -1662,6 +1663,8 @@ public class AsstProxy
 
             case AsstMsg.AllTasksCompleted:
                 var taskList = details["finished_tasks"]?.ToObject<AsstTaskId[]>();
+                var trainingReport = _trainingReport;
+                _trainingReport = null;
 
                 // 完成判定按发起归属而非 _tasksStatus 条目类型推断：条目 Type 与队列任务脱节
                 // （更新数据/仓库维护展开的链不在白名单、copilot 启动失败残留条目误判轮次归属）。
@@ -1701,7 +1704,7 @@ public class AsstProxy
                     var allTaskCompleteTitle = hasTaskErrors ?
                         LocalizationHelper.GetStringFormat("Asst.TaskQueue.CompletedWithErrors", string.Join(", ", failedTaskNames), diffTaskTime) :
                         LocalizationHelper.GetStringFormat("Asst.TaskQueue.AllTasksComplete", diffTaskTime);
-                    var sanityReport = string.Empty;
+                    var reports = new List<string>(2);
 
                     var configurationPreset = ConfigFactory.Root.Current;
 
@@ -1711,14 +1714,13 @@ public class AsstProxy
                         .Replace("{Preset}", configurationPreset)
                         .Replace("{TimeDiff}", diffTaskTime);
 
-                    var allTaskCompleteLog = allTaskCompleteTitle;
-
                     if (FightSetting.SanityReport is not null)
                     {
                         var recoveryTime = FightSetting.SanityReport.ReportTime.AddMinutes(FightSetting.SanityReport.SanityCurrent < FightSetting.SanityReport.SanityMax ? (FightSetting.SanityReport.SanityMax - FightSetting.SanityReport.SanityCurrent) * 6 : 0);
-                        sanityReport = LocalizationHelper.GetString("Asst.Fight.SanityReport").Replace("{DateTime}", recoveryTime.ToString("yyyy-MM-dd HH:mm")).Replace("{TimeDiff}", (recoveryTime - DateTimeOffset.Now).ToString(@"h\h\ m\m"));
+                        reports.Add(LocalizationHelper.GetString("Asst.Fight.SanityReport")
+                            .Replace("{DateTime}", recoveryTime.ToString("yyyy-MM-dd HH:mm"))
+                            .Replace("{TimeDiff}", (recoveryTime - DateTimeOffset.Now).ToString(@"h\h\ m\m")));
 
-                        allTaskCompleteLog = allTaskCompleteLog + Environment.NewLine + sanityReport;
                         if (_sanityRecoveryTimer is not null)
                         {
                             DisposeTimer();
@@ -1735,15 +1737,19 @@ public class AsstProxy
                         }
                     }
 
+                    // 识别后可能更换协助干员，保留当时读到的剩余时间，不推算完成时刻。
+                    if (trainingReport is { } training && taskList.Contains(training.TaskId))
+                    {
+                        var name = DataHelper.GetLocalizedCharacterName(training.OperatorName) ?? training.OperatorName ?? "UnKnown";
+                        reports.Add(LocalizationHelper.GetStringFormat("Asst.Infrast.TrainingSummary",
+                            name, training.TimeLeft, training.ObservedAt.ToString("MM-dd HH:mm")));
+                    }
+
                     // 出错时保留完成上下文（时间/配置等）再附错误清单，避免通知正文只剩清单
                     var allTaskCompleteContent = hasTaskErrors
                         ? allTaskCompleteMessage + Environment.NewLine + BuildTaskErrorSummaryLog(failedTaskNames)
                         : allTaskCompleteMessage;
-                    var notificationContent = string.IsNullOrEmpty(sanityReport)
-                        ? allTaskCompleteContent
-                        : allTaskCompleteContent + Environment.NewLine + sanityReport;
-                    AddTaskCompletionLog(allTaskCompleteLog, hasTaskErrors,
-                        new(hasTaskErrors ? NotificationKind.TaskCompleteWithErrors : NotificationKind.TaskComplete, allTaskCompleteTitle, notificationContent));
+                    AddTaskCompletionLog(allTaskCompleteTitle, allTaskCompleteContent, hasTaskErrors, string.Join(Environment.NewLine, reports));
 
                     if (DateTime.UtcNow.ToYjDate().IsAprilFoolsDay())
                     {
@@ -1855,7 +1861,7 @@ public class AsstProxy
         return taskChain == "Depot" ? $" ({LocalizationHelper.GetString("Depot.Title")})" : string.Empty;
     }
 
-    private static void ProcSubTaskMsg(AsstMsg msg, JObject details)
+    private void ProcSubTaskMsg(AsstMsg msg, JObject details)
     {
         // 下面几行注释暂时没用到，先注释起来...
         // string taskChain = details["taskchain"].ToString();
@@ -2452,7 +2458,7 @@ public class AsstProxy
         }
     }
 
-    private static void ProcSubTaskExtraInfo(JObject details)
+    private void ProcSubTaskExtraInfo(JObject details)
     {
         string taskChain = details["taskchain"]?.ToString() ?? string.Empty;
         switch (taskChain)
@@ -3055,11 +3061,13 @@ public class AsstProxy
                 }
 
             case "InfrastTrainingIdle":
+                _trainingReport = null;
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Infrast.TrainingIdle"), updateCardImage: true);
                 break;
 
             case "InfrastTrainingCompleted":
                 {
+                    _trainingReport = null;
                     var operatorName = DataHelper.GetLocalizedCharacterName(subTaskDetails!["operator"]?.ToString()) ?? "UnKnown";
                     var skillName = subTaskDetails["skill"]?.ToString() ?? "UnKnown";
                     Instances.TaskQueueViewModel.AddLog(
@@ -3072,12 +3080,17 @@ public class AsstProxy
 
             case "InfrastTrainingTimeLeft":
                 {
-                    var operatorName = DataHelper.GetLocalizedCharacterName(subTaskDetails!["operator"]?.ToString()) ?? "UnKnown";
+                    var rawName = subTaskDetails!["operator"]?.ToString();
+                    var timeLeft = subTaskDetails["time"]?.ToString();
+                    _trainingReport = taskId > 0 && timeLeft?.Contains(':') == true
+                        ? (taskId, rawName, timeLeft, DateTimeOffset.Now)
+                        : null;
+                    var operatorName = DataHelper.GetLocalizedCharacterName(rawName) ?? "UnKnown";
                     var skillName = subTaskDetails["skill"]?.ToString() ?? "UnKnown";
                     Instances.TaskQueueViewModel.AddLog(
                         $"[{operatorName}] {skillName}\n" +
                         $"{LocalizationHelper.GetString("Asst.Infrast.TrainingLevel")}: {(int)(subTaskDetails["level"] ?? -1)}\n" +
-                        $"{LocalizationHelper.GetString("Asst.Infrast.TrainingTimeLeft")}: {subTaskDetails["time"]}",
+                        $"{LocalizationHelper.GetString("Asst.Infrast.TrainingTimeLeft")}: {timeLeft}",
                         UiLogColor.Info,
                         updateCardImage: true);
                     break;
@@ -4031,8 +4044,13 @@ public class AsstProxy
         return string.Join('\n', failedTaskNames.Prepend(LocalizationHelper.GetString("Asst.TaskQueue.TaskErrorSummary.Title")));
     }
 
-    private static void AddTaskCompletionLog(string completionLog, bool hasTaskErrors, NotificationMessage notification)
+    private static void AddTaskCompletionLog(string title, string content, bool hasTaskErrors, string reports)
     {
+        var suffix = string.IsNullOrEmpty(reports) ? string.Empty : Environment.NewLine + reports;
+        var completionLog = title + suffix;
+        var notification = new NotificationMessage(
+            hasTaskErrors ? NotificationKind.TaskCompleteWithErrors : NotificationKind.TaskComplete, title, content + suffix);
+
         // 有错误时标题行标红单独成段，理智报告等后续内容留在下一段，避免整卡变红
         // 完成事件只发布一次，分段显示不能再次进入通知触发和历史记录。
         Instances.NotificationService.Notify(NotificationSource.TaskQueue, notification,
@@ -4043,7 +4061,7 @@ public class AsstProxy
                     return;
                 }
 
-                var (errorHeadline, extraContent) = SplitTaskCompletionLog(completionLog);
+                var (errorHeadline, extraContent) = string.IsNullOrEmpty(reports) ? SplitTaskCompletionLog(title) : (title, reports);
                 var hasExtraContent = !string.IsNullOrWhiteSpace(extraContent);
                 Instances.TaskQueueViewModel.DisplayLog(errorHeadline, UiLogColor.Error,
                     splitMode: hasExtraContent ? TaskQueueViewModel.LogCardSplitMode.Before : TaskQueueViewModel.LogCardSplitMode.Both);

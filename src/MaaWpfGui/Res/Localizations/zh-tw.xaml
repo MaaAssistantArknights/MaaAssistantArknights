@@ -477,6 +477,7 @@
     <system:String x:Key="Asst.Infrast.TrainingCompleted">訓練完成</system:String>
     <system:String x:Key="Asst.Infrast.TrainingIdle">訓練室空閒中</system:String>
     <system:String x:Key="Asst.Infrast.TrainingLevel">專精等級</system:String>
+    <system:String x:Key="Asst.Infrast.TrainingSummary">[{0}] 專精剩餘 {1}（{2} 記錄）</system:String>
     <system:String x:Key="Asst.Infrast.TrainingTimeLeft">剩餘時間</system:String>
     <system:String x:Key="Asst.InitializationError">初始化錯誤！</system:String>
     <system:String x:Key="Asst.Mall.CreditFullOnlyBuyDiscount">博士！\n只購買折扣商品讓信用點數溢出了！\n小心信用點數浪費哦！\n剩餘信用點數：</system:String>
