@@ -15,6 +15,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using MaaWpfGui.Configuration.Factory;
+using MaaWpfGui.Main;
 using MaaWpfGui.Models;
 using MaaWpfGui.Views.UI;
 using Serilog;
@@ -34,7 +35,7 @@ public class WindowManager : Stylet.WindowManager
 
     private readonly bool _loadWindowPlacement = ConfigFactory.Root.Gui.LoadWindowPlacement;
     private readonly bool _saveWindowPlacement = ConfigFactory.Root.Gui.SaveWindowPlacement;
-    private readonly bool _minimizeDirectly = ConfigFactory.Root.Gui.MinimizeOnStartup;
+    private readonly bool _minimizeDirectly = ConfigFactory.Root.Gui.MinimizeOnStartup && !Bootstrapper.ShouldSkipStartupMinimize;
     private readonly bool _minimizeToTray = ConfigFactory.Root.Gui.MinimizeToTray;
 
     /// <summary>

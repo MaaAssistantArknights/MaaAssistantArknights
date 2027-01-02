@@ -528,13 +528,14 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     }
 
     /// <summary>
-    /// 解析启动早期即生效的命令行参数：skip-startup-auto-run、keep-awake、skip-core-init 与 demo 截图模式。
+    /// 解析启动早期即生效的命令行参数：跳过自动运行或最小化、keep-awake、skip-core-init 与 demo 截图模式。
     /// </summary>
     /// <param name="args">命令行参数。</param>
     /// <param name="launchDir">启动时的工作目录，相对路径参数按此解析。</param>
     private static void ParseEarlyLaunchArgs(string[] args, string launchDir)
     {
         // 尽早解析 skip 参数：pending 更新早退重启需要原样转发
+        ShouldSkipStartupMinimize = args.Any(arg => string.Equals(arg, SkipStartupMinimizeArg, StringComparison.OrdinalIgnoreCase));
         _skipStartupAutoRun = args.Any(arg => string.Equals(arg, SkipStartupAutoRunArg, StringComparison.OrdinalIgnoreCase));
         if (_skipStartupAutoRun)
         {
@@ -1347,9 +1348,8 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
         ProcessStartInfo startInfo = new ProcessStartInfo { FileName = Environment.ProcessPath, };
 
-        // 无参重启不携带用户参数（skip 等不转发），仅保活窗口仍有剩余时转发剩余时长，
-        // 重启不把窗口终点向后漂移；已过期的窗口不重新打开
-        AppendKeepAwakeForwardArgs(startInfo.ArgumentList);
+        // 手动切换配置只让下一个窗口保持可见，不继承本次启动的 skip 参数。
+        AppendRestartArgs(startInfo.ArgumentList, _skipMinimizeOnRestart);
 
         Process.Start(startInfo);
     }
@@ -1406,6 +1406,8 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     /// </summary>
     public const string SkipStartupAutoRunArg = "--skip-startup-auto-run";
 
+    private const string SkipStartupMinimizeArg = "--skip-startup-minimize";
+
     /// <summary>
     /// 定时唤醒拉起时由计划任务写入的启动参数：保持系统唤醒一段时间（值为分钟数，缺省
     /// <see cref="DefaultKeepAwakeMinutes"/>），防止无人值守唤醒被系统的无人值守睡眠超时送回睡眠；
@@ -1439,6 +1441,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     public const string ShotsDirArg = "--shots";
 
     private static bool _isRestartingWithoutArgs;
+    private static volatile bool _skipMinimizeOnRestart;
     private static ProcessStartInfo _restartStartInfo;
     private static bool _skipStartupAutoRun;
 
@@ -1471,6 +1474,11 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     /// (tasks / emulator launch after MAA start).
     /// </summary>
     public static bool ShouldSkipStartupAutoRun => _skipStartupAutoRun;
+
+    /// <summary>
+    /// Gets a value indicating whether the main window should stay visible for this launch.
+    /// </summary>
+    internal static bool ShouldSkipStartupMinimize { get; private set; }
 
     private static bool _skipCoreInit;
 
@@ -1560,7 +1568,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
 
     /// <summary>
     /// 在完整 GUI 尚未初始化前，应用待处理更新后立即重启。
-    /// 若当前进程已带 <see cref="SkipStartupAutoRunArg"/>，则原样转发给下一进程。
+    /// 主窗口尚未显示，将本次启动的跳过选项转发给下一进程。
     /// </summary>
     private static void RestartAfterPendingUpdateEarly()
     {
@@ -1587,7 +1595,7 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     }
 
     /// <summary>
-    /// 获取需要转发给下一进程的启动参数（当前转发 skip-startup-auto-run 与 keep-awake 及剩余时长）。
+    /// 获取应用待处理更新时需要转发的启动参数，包括跳过选项和剩余保活时长。
     /// </summary>
     /// <returns>需要转发的参数数组；无需转发时为空数组。</returns>
     public static string[] GetForwardableRestartArgs()
@@ -1598,18 +1606,23 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
             forwardable.Add(SkipStartupAutoRunArg);
         }
 
-        AppendKeepAwakeForwardArgs(forwardable);
+        AppendRestartArgs(forwardable, ShouldSkipStartupMinimize);
 
         return [.. forwardable];
     }
 
     /// <summary>
-    /// 保活窗口仍有剩余时，把剩余分钟数（向上取整）追加进转发参数；重启与保活信号都按剩余时长
-    /// 传递，保证窗口终点不随重启或实例接续向后漂移。
+    /// 追加本次重启的窗口选项和剩余保活时长。只传剩余分钟数，避免重启延长保活窗口。
     /// </summary>
     /// <param name="args">待追加的目标集合。</param>
-    private static void AppendKeepAwakeForwardArgs(ICollection<string> args)
+    /// <param name="skipStartupMinimize">是否跳过启动最小化。</param>
+    private static void AppendRestartArgs(ICollection<string> args, bool skipStartupMinimize)
     {
+        if (skipStartupMinimize)
+        {
+            args.Add(SkipStartupMinimizeArg);
+        }
+
         int remainingMinutes = (int)Math.Ceiling(SleepManagement.KeepAwakeRemaining.TotalMinutes);
         if (remainingMinutes <= 0)
         {
@@ -1644,8 +1657,15 @@ public class Bootstrapper : Bootstrapper<RootViewModel>
     /// 重启，不带用户启动参数（当前进程持有的 keep-awake 等内部可转发状态仍会带过去）。
     /// </summary>
     /// <param name="caller">Caller Member Name</param>
-    public static void ShutdownAndRestartWithoutArgs([CallerMemberName] string caller = "")
+    /// <param name="skipStartupMinimize">仅在本次重启时跳过启动最小化。</param>
+    public static void ShutdownAndRestartWithoutArgs([CallerMemberName] string caller = "", bool skipStartupMinimize = false)
     {
+        // 退出前可能收到多次重启请求，保留手动切换配置时的显示请求。
+        if (skipStartupMinimize)
+        {
+            _skipMinimizeOnRestart = true;
+        }
+
         _isRestartingWithoutArgs = true;
         _logger.Information("Shutdown and restart without Args, call by `{Caller}`", caller);
         Execute.OnUIThread(Application.Current.Shutdown);
