@@ -12,6 +12,7 @@
 #include <windows.h>
 #include <shellapi.h>
 
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -21,11 +22,15 @@ namespace
 // 标题取 Error.Congratulations（与 GUI 喜报窗口同名），
 // 正文取 src/MaaWpfGui/Res/Localizations/*.xaml 的 Error.Solution.MoveMaaExeOutOfFolder，
 // 临时目录场景的正文为 stub 自带文案（对应 GUI 侧 Boot.UnsupportedInstallLocationError 的场景）。
-// 以上文案与 xaml 逐字同步，由 tools/CheckStubLocalization.py 在 CI 校验。
+// 标题和单独移动 MAA.exe 的提示由 tools/CheckStubLocalization.py 校验，其余文案仅用于原生启动器。
 struct FatalMessage
 {
     const wchar_t *title;
     const wchar_t *text;
+    const wchar_t *missing_files;
+    const wchar_t *missing_dirs;
+    const wchar_t *repair;
+    const wchar_t *retry;
 };
 
 FatalMessage GetFatalMessage(const bool running_from_temp)
@@ -46,6 +51,10 @@ FatalMessage GetFatalMessage(const bool running_from_temp)
                       L"請先將整個壓縮檔解壓縮到獨立資料夾（例如 D:\\MAA\\），再執行其中的 MAA.exe。"
                     : L"請勿直接移動 MAA.exe 檔案。若需變更軟體位置，請移動整個資料夾；或右鍵點擊 MAA.exe "
                       L"建立捷徑，然後將捷徑移動到其他位置。",
+                L"缺少或無法使用的檔案：",
+                L"缺少或無法使用的資料夾：",
+                L"請將 MAA 完整壓縮檔解壓縮到新的資料夾，再執行其中的 MAA.exe。",
+                L"請重試。若問題持續發生，請在回報時附上以上錯誤資訊。",
             };
         default:
             return {
@@ -55,6 +64,10 @@ FatalMessage GetFatalMessage(const bool running_from_temp)
                       L"请先将整个压缩包解压到独立文件夹（例如 D:\\MAA\\），再运行其中的 MAA.exe。"
                     : L"请勿直接移动 MAA.exe 文件。若需更改软件位置，请移动整个文件夹；或右键 MAA.exe 创建快捷方式，"
                       L"然后将快捷方式移动到其他位置。",
+                L"缺失或不可用的文件：",
+                L"缺失或不可用的文件夹：",
+                L"请将 MAA 完整安装包解压到新文件夹，再运行其中的 MAA.exe。",
+                L"请重试。若问题仍然存在，请在反馈时附上以上错误信息。",
             };
         }
     }
@@ -71,6 +84,10 @@ FatalMessage GetFatalMessage(const bool running_from_temp)
                 : L"MAA.exe ファイルを単独で移動しないでください。ソフトウェアの場所を変更する必要がある場合は、"
                   L"フォルダー全体を移動するか、このフォルダーに MAA.exe のショートカットを作成してから、"
                   L"ショートカットを別の場所にドラッグしてください。",
+            L"見つからない、または使用できないファイル：",
+            L"見つからない、または使用できないフォルダー：",
+            L"MAA の完全版アーカイブを新しいフォルダーに展開し、その中の MAA.exe を実行してください。",
+            L"もう一度お試しください。問題が続く場合は、上記のエラー情報を添えてご報告ください。",
         };
     case LANG_KOREAN:
         return {
@@ -80,6 +97,10 @@ FatalMessage GetFatalMessage(const bool running_from_temp)
                   L"전체 압축 파일을 독립된 폴더(예: D:\\MAA\\)에 먼저 풀고 그 안의 MAA.exe를 실행하세요."
                 : L"MAA.exe 파일을 단독으로 옮기지 마세요. 소프트웨어 위치를 변경해야 하는 경우, 전체 폴더를 "
                   L"이동시키거나 MAA.exe의 바로 가기를 만든 다음 바로 가기를 옮기세요.",
+            L"없거나 사용할 수 없는 파일: ",
+            L"없거나 사용할 수 없는 폴더: ",
+            L"MAA 전체 패키지를 새 폴더에 압축 해제한 후 그 안의 MAA.exe를 실행하세요.",
+            L"다시 시도하세요. 문제가 계속되면 위의 오류 정보를 첨부하여 신고해 주세요.",
         };
     default:
         return {
@@ -91,6 +112,10 @@ FatalMessage GetFatalMessage(const bool running_from_temp)
                 : L"Do not move the MAA.exe file alone. If you need to change the software location, please move the "
                   L"entire folder, or create a shortcut for MAA.exe in this folder and then drag the shortcut to "
                   L"another location.",
+            L"Missing or unavailable files: ",
+            L"Missing or unavailable folders: ",
+            L"Extract the full MAA package to a new folder and run MAA.exe from there.",
+            L"Please try again. If the problem persists, include the error above in your report.",
         };
     }
 }
@@ -192,23 +217,12 @@ LRESULT CALLBACK FatalMessageBoxCbtProc(const int code, const WPARAM wParam, con
     return CallNextHookEx(nullptr, code, wParam, lParam);
 }
 
-void ShowFatalError(
-    const std::wstring &dir,
-    const bool running_from_temp,
-    const std::wstring &detail,
-    const bool write_debug_log)
+void ShowFatalError(const wchar_t *title, const std::wstring &text)
 {
-    if (write_debug_log)
-    {
-        AppendDebugLog(dir, detail);
-    }
-
-    const FatalMessage msg = GetFatalMessage(running_from_temp);
-
     g_dialog_small_icon = LoadLogoIcon(GetSystemMetrics(SM_CXSMICON));
     g_dialog_big_icon = LoadLogoIcon(GetSystemMetrics(SM_CXICON));
     g_message_box_hook = SetWindowsHookExW(WH_CBT, FatalMessageBoxCbtProc, nullptr, GetCurrentThreadId());
-    MessageBoxW(nullptr, msg.text, msg.title, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    MessageBoxW(nullptr, text.c_str(), title, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
     if (g_message_box_hook != nullptr)
     {
         UnhookWindowsHookEx(g_message_box_hook);
@@ -224,6 +238,15 @@ void ShowFatalError(
         DestroyIcon(g_dialog_big_icon);
         g_dialog_big_icon = nullptr;
     }
+}
+
+// 文件存在但加载失败时，保留系统错误码，避免把运行库损坏误报为单独移动了 MAA.exe。
+void ReportStartupError(const std::wstring &dir, const std::wstring &detail, bool damaged_package = false)
+{
+    AppendDebugLog(dir, detail);
+    const auto msg = GetFatalMessage(false);
+    const auto location = dir.empty() ? L"" : L"\n" + dir;
+    ShowFatalError(msg.title, detail + location + L"\n\n" + (damaged_package ? msg.repair : msg.retry));
 }
 
 // 与 GUI 侧 Bootstrapper.TryGetTempInstallLocation 的判定保持一致：
@@ -306,7 +329,8 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
     const DWORD path_len = GetModuleFileNameW(nullptr, self_path.data(), static_cast<DWORD>(self_path.size()));
     if (path_len == 0 || path_len >= self_path.size())
     {
-        ShowFatalError(L"", false, L"GetModuleFileNameW failed", true);
+        const DWORD error = GetLastError();
+        ReportStartupError(L"", L"GetModuleFileNameW failed, GetLastError=" + std::to_wstring(error));
         return 1;
     }
     self_path.resize(path_len);
@@ -314,7 +338,7 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
     const auto last_sep = self_path.find_last_of(L"\\/");
     if (last_sep == std::wstring::npos)
     {
-        ShowFatalError(L"", false, L"unexpected module path: " + self_path, true);
+        ReportStartupError(L"", L"unexpected module path: " + self_path);
         return 1;
     }
     const std::wstring dir = self_path.substr(0, last_sep);
@@ -322,72 +346,105 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
     const std::wstring hostfxr_dll = dir + L"\\hostfxr.dll";
 
     // 完整性哨兵与 GUI 内 Bootstrapper 的检查同源（MaaCore.dll、resource），
-    // 外加 MAA.dll 和 externals（NetBeauty 打包后的 .NET 运行时目录）：
-    // 除移动整个文件夹外，任何部分移动都在这里拦下并弹提示；目录类哨兵须校验
-    // FILE_ATTRIBUTE_DIRECTORY，防止同名文件骗过检查。
+    // 补查自包含运行时的启动依赖，不在正常启动时遍历整个文件清单。
     // 注意开发构建目录没有 externals，stub 只用于打包产物。
     const wchar_t *required_files[] = {
+        L"\\MAA.deps.json",
+        L"\\MAA.runtimeconfig.json",
         L"\\MAA.dll",
         L"\\MaaCore.dll",
+        L"\\hostfxr.dll",
+        L"\\hostpolicy.dll",
+        L"\\coreclr.dll",
+        L"\\clrjit.dll",
+        L"\\System.Private.CoreLib.dll",
     };
-    const wchar_t *required_dirs[] = {
-        L"\\resource",
-        L"\\externals",
-    };
-    // 文件/目录哨兵对称校验：文件不得是目录，目录不得是文件，防止同名条目骗过检查
-    const auto sentinel_ok = [](const std::wstring &path, const bool require_directory) {
+    std::wstring missing_files;
+    std::wstring missing_dirs;
+    std::wstring detail;
+    std::wstring query_error;
+    bool has_install_files = false;
+    const auto check = [&](const wchar_t *name, bool is_dir) {
+        const auto path = dir + name;
         const DWORD attributes = GetFileAttributesW(path.c_str());
         if (attributes == INVALID_FILE_ATTRIBUTES)
         {
-            return false;
+            const DWORD error = GetLastError();
+            if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND)
+            {
+                // 权限、设备等错误不代表文件缺失。
+                if (query_error.empty())
+                {
+                    query_error = std::wstring(L"GetFileAttributesW(") + name + L") failed, GetLastError=" + std::to_wstring(error);
+                }
+                return false;
+            }
         }
-        const bool is_directory = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-        return require_directory ? is_directory : !is_directory;
+        else if (((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0) == is_dir)
+        {
+            has_install_files = true;
+            return true;
+        }
+
+        auto &list = is_dir ? missing_dirs : missing_files;
+        if (!list.empty())
+        {
+            list += L", ";
+        }
+        list += name + 1; // 界面只显示名称，日志保留原有的前导反斜杠
+        detail += detail.empty() ? L"missing " : L", ";
+        detail += name;
+        return false;
     };
-    const wchar_t *missing = nullptr;
-    int present_count = 0;
-    // 两个循环都无条件跑完：present_count 统计全部哨兵，missing 记录第一个缺失项
     for (const wchar_t *name : required_files)
     {
-        if (sentinel_ok(dir + name, false))
-        {
-            ++present_count;
-        }
-        else if (missing == nullptr)
-        {
-            missing = name;
-        }
+        check(name, false);
     }
-    for (const wchar_t *name : required_dirs)
+    check(L"\\resource", true);
+    // NetBeauty 将 WPF 依赖移至 externals。目录本身缺失时无需重复列出其中的文件。
+    if (check(L"\\externals", true))
     {
-        if (sentinel_ok(dir + name, true))
-        {
-            ++present_count;
-        }
-        else if (missing == nullptr)
-        {
-            missing = name;
-        }
+        check(L"\\externals\\PresentationCore.dll", false);
+        check(L"\\externals\\System.Private.Uri.dll", false);
     }
-    if (missing != nullptr)
+    if (!query_error.empty())
     {
-        // 文件缺失时才判断是否处于临时目录（如直接双击压缩包内的文件），以选择对应文案；
-        // 安装完整时的位置检查交给 GUI（Boot.UnsupportedInstallLocationError 的提示更详细）。
-        // 仅当目录看起来像安装目录（至少命中一个哨兵）时才落日志，
-        // 避免在桌面等位置凭空创建 debug 目录
-        ShowFatalError(
-            dir,
-            IsRunningFromTempDirectory(dir),
-            std::wstring(L"missing ") + missing,
-            present_count > 0);
+        ReportStartupError(has_install_files ? dir : L"", query_error);
+        return 1;
+    }
+    if (!detail.empty())
+    {
+        // 避免在桌面等仅有 MAA.exe 的位置创建 debug 目录。
+        if (has_install_files)
+        {
+            AppendDebugLog(dir, detail);
+        }
+
+        const bool from_temp = IsRunningFromTempDirectory(dir);
+        const auto msg = GetFatalMessage(from_temp);
+        std::wstring text;
+        if (!missing_files.empty())
+        {
+            text += msg.missing_files + missing_files + L"\n";
+        }
+        if (!missing_dirs.empty())
+        {
+            text += msg.missing_dirs + missing_dirs + L"\n";
+        }
+        text += L"\n" + self_path + L"\n\n";
+        text += from_temp || !has_install_files ? msg.text : msg.repair;
+        ShowFatalError(msg.title, text);
         return 1;
     }
 
     const HMODULE fxr = LoadLibraryW(hostfxr_dll.c_str());
     if (fxr == nullptr)
     {
-        // MAA.dll 在而 hostfxr.dll 不在，同样只可能是文件被单独挪走，提示相同文案
-        ShowFatalError(dir, false, L"LoadLibraryW(hostfxr.dll) failed, GetLastError=" + std::to_wstring(GetLastError()), true);
+        const DWORD error = GetLastError();
+        ReportStartupError(
+            dir,
+            L"LoadLibraryW(hostfxr.dll) failed, GetLastError=" + std::to_wstring(error),
+            error == ERROR_BAD_EXE_FORMAT || error == ERROR_MOD_NOT_FOUND);
         return 1;
     }
 
@@ -402,7 +459,7 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
     if (hostfxr_main_startupinfo == nullptr && hostfxr_main == nullptr)
     {
         FreeLibrary(fxr);
-        ShowFatalError(dir, false, L"GetProcAddress(hostfxr_main_startupinfo/hostfxr_main) failed", true);
+        ReportStartupError(dir, L"hostfxr.dll: GetProcAddress(hostfxr_main_startupinfo/hostfxr_main) failed", true);
         return 1;
     }
 
@@ -410,8 +467,9 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
     LPWSTR *const raw_argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     if (raw_argv == nullptr)
     {
+        const DWORD error = GetLastError();
         FreeLibrary(fxr);
-        ShowFatalError(dir, false, L"CommandLineToArgvW failed, GetLastError=" + std::to_wstring(GetLastError()), true);
+        ReportStartupError(dir, L"CommandLineToArgvW failed, GetLastError=" + std::to_wstring(error));
         return 1;
     }
 
@@ -425,12 +483,57 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
         forward_argv.push_back(raw_argv[i]);
     }
 
+    // hostfxr 在当前线程逐行报告错误。保留首行诊断（通常含文件名）和原有 stderr 输出。
+    using error_writer_fn = void(__cdecl *)(const wchar_t *);
+    using set_error_writer_fn = error_writer_fn(__cdecl *)(error_writer_fn);
+    const auto set_error_writer = reinterpret_cast<set_error_writer_fn>(GetProcAddress(fxr, "hostfxr_set_error_writer"));
+    static thread_local wchar_t host_error[768] = {};
+    static thread_local error_writer_fn previous_writer = nullptr;
+    const auto capture_error = [](const wchar_t *line) {
+        if (host_error[0] == L'\0')
+        {
+            wcsncpy_s(host_error, line, _TRUNCATE);
+        }
+        if (previous_writer)
+        {
+            previous_writer(line);
+        }
+        else
+        {
+            std::fwprintf(stderr, L"%ls\n", line);
+        }
+    };
+    if (set_error_writer)
+    {
+        previous_writer = set_error_writer(capture_error);
+    }
+
     // 首选 hostfxr_main_startupinfo：显式给出三个路径，不依赖 argv[0] 的名字推导
     const int exit_code = hostfxr_main_startupinfo != nullptr
                               ? hostfxr_main_startupinfo(
                                   static_cast<int>(forward_argv.size()), forward_argv.data(), self_path.c_str(), dir.c_str(), app_dll.c_str())
                               : hostfxr_main(static_cast<int>(forward_argv.size()), forward_argv.data());
 
+    if (set_error_writer)
+    {
+        set_error_writer(previous_writer);
+    }
     LocalFree(raw_argv);
+
+    // hostfxr 也透传托管程序的退出码，只提示 .NET 宿主定义的启动错误。
+    // https://github.com/dotnet/runtime/blob/main/docs/design/features/host-error-codes.md
+    const auto status = static_cast<DWORD>(exit_code);
+    if (status >= 0x80008081 && status <= 0x800080a7)
+    {
+        wchar_t detail[64] = {};
+        swprintf_s(detail, L"hostfxr: 0x%08lX", status);
+        std::wstring message = detail;
+        if (host_error[0] != L'\0')
+        {
+            message += L"\n";
+            message += host_error;
+        }
+        ReportStartupError(dir, message);
+    }
     return exit_code;
 }
