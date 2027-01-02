@@ -32,29 +32,33 @@ bool asst::SSSDropRewardsTaskPlugin::_run()
         return false;
     }
 
+    const auto& ocr_results = analyzer.get_result();
+    if (ocr_results.empty()) {
+        LogError << __FUNCTION__ << "| OCR result is empty";
+        return false;
+    }
+
     struct DropRecruitment
     {
         TextRect ocr_res;
-        std::optional<Role> role;
+        std::unordered_set<Role> roles;
     };
 
     std::vector<DropRecruitment> opers;
-    for (const auto& result : analyzer.get_result()) {
-        if (SSSCopilot.get_data().blacklist.contains(result.text)) {
-            Log.info("Operator is blacklisted:", result.text);
+    for (const auto& result : ocr_results) {
+        if (SSSCopilot.is_blacklisted(Role::Unknown, result.text)) {
+            LogInfo << __FUNCTION__ << "| Operator is blacklisted:" << result.text;
             continue;
         }
-        auto role = BattleData.get_first_role(result.text);
-        opers.emplace_back(
-            DropRecruitment { .ocr_res = result,
-                              .role = role == Role::Unknown ? std::nullopt : std::optional<Role>(role) });
+        opers.emplace_back(DropRecruitment { .ocr_res = result, .roles = BattleData.get_roles(result.text, true) });
     }
 
     bool operSelect = false;
     for (const std::string& name : SSSCopilot.get_data().order_of_drops) {
+        const Role role = get_role_type(name);
         auto iter = std::ranges::find_if(opers, [&](const auto& props) {
-            auto role = get_role_type(name);
-            return (role != Role::Unknown && props.role) ? *props.role == role : props.ocr_res.text == name;
+            return (role != Role::Unknown && !props.roles.empty()) ? props.roles.contains(role)
+                                                                   : props.ocr_res.text == name;
         });
         if (iter != opers.cend()) {
             ctrler()->click(iter->ocr_res.rect);
@@ -64,8 +68,16 @@ bool asst::SSSDropRewardsTaskPlugin::_run()
         }
     }
     if (!operSelect) {
-        Log.warn("No operator selected. Bypassing blacklist...");
-        ctrler()->click(opers.at(0).ocr_res.rect);
+        if (!opers.empty()) {
+            LogWarn << __FUNCTION__
+                    << "| No operator matched order_of_drops, selecting first non-blacklisted candidate";
+            ctrler()->click(opers.front().ocr_res.rect);
+        }
+        else {
+            LogWarn << __FUNCTION__ << "| All candidates are blacklisted, bypassing blacklist with first OCR result";
+            ctrler()->click(ocr_results.front().rect);
+        }
+        sleep(Task.get("SSSDropRecruitmentOCR")->post_delay);
     }
 
     return ProcessTask(*this, { "SSSDropRecruitmentConfirm" }).set_retry_times(5).run();

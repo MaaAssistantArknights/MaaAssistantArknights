@@ -1,5 +1,6 @@
 #pragma once
 #include <set>
+#include <tuple>
 
 #include "Task/Miscellaneous/BattleProcessTask.h"
 
@@ -37,5 +38,6 @@ protected:
     battle::sss::CombatData m_sss_combat_data;
     std::multiset<std::string> m_all_cores;
     std::unordered_set<std::string> m_all_action_opers;
+    std::set<std::tuple<int, int, int>> m_warned_deploy_compat;
 };
 }
