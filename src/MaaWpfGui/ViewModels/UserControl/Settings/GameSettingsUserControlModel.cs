@@ -89,6 +89,7 @@ public class GameSettingsUserControlModel : PropertyChangedBase
             // 主题列表的 ｢未适配｣ 后缀按客户端类型求值
             RoguelikeTaskUserControlModel.Instance.RoguelikeThemeList.RefreshLocalization();
             ReclamationUserControlModel.Instance.ReclamationThemeList.RefreshLocalization();
+            ReclamationUserControlModel.Instance.ModeList.RefreshLocalization();
 
             if (!NeedRestartAfterClientTypeChange(oldValue, value))
             {

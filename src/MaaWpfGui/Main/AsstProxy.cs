@@ -3084,6 +3084,18 @@ public class AsstProxy
                 }
 
             /* 生息演算 */
+            case "ReclamationResourceError":
+                {
+                    var reason = subTaskDetails?["reason"]?.ToString();
+                    if (!LocalizationHelper.TryGetString($"Asst.Reclamation.Resource.{reason}", out var message))
+                    {
+                        message = LocalizationHelper.GetString("Asst.Reclamation.Resource.Recognition");
+                    }
+
+                    Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetStringFormat("Asst.Reclamation.Resource.Error", message), UiLogColor.Error);
+                    break;
+                }
+
             case "ReclamationReport":
                 Instances.TaskQueueViewModel.AddLog(
                     LocalizationHelper.GetString("Asst.Reclamation.AlgorithmFinish") + "\n" +

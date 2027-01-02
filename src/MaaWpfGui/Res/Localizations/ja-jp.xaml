@@ -486,6 +486,15 @@
     <system:String x:Key="Asst.Reclamation.AlgorithmFinish">演算終了</system:String>
     <system:String x:Key="Asst.Reclamation.PisModeError">現在のタスクモードでは、合成可能なアイテムを持っているセーブデータが必要です。モードを切り替えることを検討してください。</system:String>
     <system:String x:Key="Asst.Reclamation.PnsModeError">現在はセーブなしのタスクモードを使用しています。既存のセーブデータを手動で削除してから再試行してください。セーブデータを保持したい場合は、モードを切り替えることを検討してください。</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Day">日数を確認できないか、想定どおりに日数が進んでいません</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Error">物資周回を停止しました：{0}</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.EventList">イベント一覧または件数が想定と一致しません</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Ingredients">最初の食材ではエナジードリンク99本を作れないか、製作数を確認できません</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Operators">派遣可能なオペレーター3名を選択できません</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Purchase">清水または澄亮石の購入結果を確認できません。金塊と店舗の状態を確認してください</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Recognition">現在の画面を認識できません</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Smelting">各製法で7口の錬金を完了できません。清水、材料、口数と生産量を確認してください</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Supplies">エナジードリンクの数量または調理結果が想定と一致しません</system:String>
     <system:String x:Key="Asst.Recruit.Confirm">募集を行いました</system:String>
     <system:String x:Key="Asst.Recruit.ContinueRefresh">採用許可がないため、タグを更新しようとしています</system:String>
     <system:String x:Key="Asst.Recruit.IdentifyTheMistakes">認識エラー</system:String>
@@ -2607,6 +2616,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA1">RA-1</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA15">RA-15</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA4">RA-4</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.ResourceInSave">セーブあり：日数を進めて物資とポイントを周回</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.RelaunchAnchor.RA1" xml:space="preserve">報酬目安：1回あたり約159トークン＋統括ポイント、所要時間約2分10秒
 
 オペレーター要件：なし
@@ -2649,6 +2659,12 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
 2. ゲームとエミュレータのフレームレートを 60 FPS に保ってください。それ以外ではスワイプが正常に動作せず、タスクが失敗する可能性があります
 
 タスクの流れ：｢経営采配｣ で得た赤金を使ってエリアを解放し、ヴィシャデルでボス討伐を完了する</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.ResourceInSave.Tip" xml:space="preserve">注意事項：
+  1. 簡体字中国語版専用です。ホーム、端末、熱砂秘聞の入口またはマップから開始できます。自動移動時は休養モードを確認して既存のセーブを再開します。
+  2. 既存の拠点生産と派遣イベントを利用するモードです。実行前にすべてのメイン・サブ任務を完了し、拠点設備を完成させ、開始用の食材、金塊、水、鉄鉱石、石材、木材を用意してください。
+  3. 各周期に4回のイベント派遣を行うため、駐屯中のオペレーターとは別に、昇進2のオペレーターを最低12名用意してください。
+  4. 生息ポイントが上限に達しても物資周回を続けます。手動で停止してください。</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.ResourceInSave.UnsupportedClient">物資周回は簡体字中国語版のみに対応しています。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.TalesInSave.Tip" xml:space="preserve">セーブデータあり、支援道具組立でポイントを稼ぐ：
   1. 条件は、決算後初日と、その後3日間、敵襲がないこと。
   2. 大地図のインターフェースに入った後に開始する必要があります（駐屯地を見ることができるページ）

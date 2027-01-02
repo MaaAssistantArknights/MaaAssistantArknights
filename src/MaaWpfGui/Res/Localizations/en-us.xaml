@@ -486,6 +486,15 @@
     <system:String x:Key="Asst.Reclamation.AlgorithmFinish">Algorithm Finish</system:String>
     <system:String x:Key="Asst.Reclamation.PisModeError">Current task mode requires you to have a save with craftable items. Please consider switching modes.</system:String>
     <system:String x:Key="Asst.Reclamation.PnsModeError">Currently using no-save task mode. Please manually delete existing save and try again. If you wish to keep the save, please consider switching modes.</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Day">The day could not be read or did not advance as expected</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Error">Supply farming stopped: {0}</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.EventList">The event list or count does not match the expected state</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Ingredients">The first ingredient cannot produce 99 energy drinks, or the quantity could not be read</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Operators">Three available operators could not be selected</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Purchase">The 清水 or 澄亮石 purchase could not be confirmed; check gold bars and shop status</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Recognition">The current screen could not be recognized</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Smelting">Could not smelt seven batches of each recipe; check water, materials, batch count and output</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Supplies">The energy drink quantity or cooking result does not match the expected state</system:String>
     <system:String x:Key="Asst.Recruit.Confirm">Recruit confirm</system:String>
     <system:String x:Key="Asst.Recruit.ContinueRefresh">No recruitment permit, trying to refresh Tags</system:String>
     <system:String x:Key="Asst.Recruit.IdentifyTheMistakes">Recognition error</system:String>
@@ -2605,6 +2614,7 @@ Then delete the entries corresponding to the paths.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA1">RA-1</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA15">RA-15</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA4">RA-4</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.ResourceInSave">Existing save: farm supplies and points by advancing days</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.RelaunchAnchor.RA1" xml:space="preserve">Reward estimate: ~159 Mission Acceptance Slip + ~2 Points per run, ~2 min per round
 
 Operator requirement: None
@@ -2648,6 +2658,12 @@ Note:
 2. Keep both the game and the emulator at 60 FPS, otherwise swipes may misbehave and cause the task to fail.
 
 Task flow: Use the Gold from Strategy Business Management to unlock areas, and use Wis'adel to complete the boss elimination mission.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.ResourceInSave.Tip" xml:space="preserve">Notes:
+  1. Simplified Chinese client only. Start from Home, the Terminal, the Tales entrance or the map. Auto-navigation checks relaxed difficulty before resuming your save.
+  2. This mode relies on existing base production and expedition events. Before running it, complete all main and side quests, finish your base setup, and prepare some ingredients, gold bars, water, iron ore, stone and wood to get started.
+  3. Each cycle dispatches four expeditions. Have at least 12 Elite 2 operators available in addition to your stationed operators.
+  4. Supply farming continues after the Reclamation points cap. Stop the task manually.</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.ResourceInSave.UnsupportedClient">Supply farming requires the Simplified Chinese game client.</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.TalesInSave.Tip" xml:space="preserve">With save file: farm points through crafting:
   1. It must be the first day after settlement, and there should be no enemy attacks entering the stationed area for the next three days.
   2. It must start after entering the interface of the large map. (stationed location needs to be visible)

@@ -487,6 +487,15 @@
     <system:String x:Key="Asst.Reclamation.AlgorithmFinish">演算结束</system:String>
     <system:String x:Key="Asst.Reclamation.PisModeError">当前任务模式需要您拥有可合成道具的存档。请考虑切换模式。</system:String>
     <system:String x:Key="Asst.Reclamation.PnsModeError">当前使用无存档任务模式。请手动删除现有存档后再尝试。若您希望保留存档，请考虑切换模式。</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Day">无法确认天数，或天数未按预期增加</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Error">刷物资任务已停止：{0}</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.EventList">事件列表或事件数量与预期不符</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Ingredients">第一种食材不足以制作 99 瓶能量饮料，或无法确认制作数量</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Operators">无法选中三名可派遣干员</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Purchase">无法确认清水或澄亮石购买结果，请检查金条和商店状态</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Recognition">无法识别当前界面</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Smelting">无法完成每种配方七份炼金，请检查清水和炼金材料，或冶炼数量及产出</system:String>
+    <system:String x:Key="Asst.Reclamation.Resource.Supplies">能量饮料数量或烹饪结果与预期不符</system:String>
     <system:String x:Key="Asst.Recruit.Confirm">已确认招募</system:String>
     <system:String x:Key="Asst.Recruit.ContinueRefresh">无招聘许可，继续尝试刷新 Tags</system:String>
     <system:String x:Key="Asst.Recruit.IdentifyTheMistakes">识别错误</system:String>
@@ -2605,6 +2614,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA1">RA-1</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA15">RA-15</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.RA4">RA-4</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.Mode.ResourceInSave">有存档，通过推进天数刷物资和点数</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.RelaunchAnchor.RA1" xml:space="preserve">收益参考：每把约 159 代币 + 统筹点数，单轮耗时约 2 分 10 秒
 
 干员要求：无
@@ -2647,6 +2657,12 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settin
 2. 需要保证游戏和模拟器帧率为 60 帧，否则可能出现滑动异常导致任务出错
 
 任务流程：使用筹划经营策略给予的赤金解锁区域，使用维什戴尔完成击杀 boss 任务</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.ResourceInSave.Tip" xml:space="preserve">注意事项：
+  1. 仅支持简体中文客户端。可从游戏主界面、终端、沙洲遗闻入口或大地图启动，自动导航时会确认休养模式并继续已有存档。
+  2. 本模式基于已有的基建产出和派遣事件，在运行之前请务必确保已经完成所有主线和支线任务，已经完成毕业基建，且有一定的食材，赤金，清水，铁矿石，石材和木材用于启动
+  3. 由于每个生息周期会进行四次事件派遣，除驻扎干员外，请务必确保有至少12名精二干员
+  4. 本模式在生息点数到达上限后仍会继续刷取物资，需要手动停止</system:String>
+    <system:String x:Key="Toolbox.MiniGame.Reclamation.ResourceInSave.UnsupportedClient">刷物资模式仅支持简体中文游戏客户端。</system:String>
     <system:String x:Key="Toolbox.MiniGame.Reclamation.TalesInSave.Tip" xml:space="preserve">有存档通过制造刷点数：
   1. 要求是结算后的第一天，且后续三天没有敌袭进入驻扎地
   2. 必须在进入大地图后的界面开始（能看到驻扎地的界面）
