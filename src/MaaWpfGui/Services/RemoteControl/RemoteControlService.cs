@@ -396,6 +396,11 @@ public class RemoteControlService
                             break;
                         }
 
+                        if (SettingsViewModel.ConnectSettings.IsPCConnectConfig && !string.IsNullOrEmpty(errMsg))
+                        {
+                            Instances.TaskQueueViewModel.AddLog(errMsg, UiLogColor.Error);
+                        }
+
                         status = "FAILED";
                         break;
                     }
@@ -496,6 +501,11 @@ public class RemoteControlService
                             break;
                         }
 
+                        if (SettingsViewModel.ConnectSettings.IsPCConnectConfig && !string.IsNullOrEmpty(errMsg))
+                        {
+                            Instances.TaskQueueViewModel.AddLog(errMsg, UiLogColor.Error);
+                        }
+
                         status = "FAILED";
                         break;
                     }
@@ -565,7 +575,7 @@ public class RemoteControlService
 
             /*await Task.Run(() => Instances.SettingsViewModel.RunScript(GameSettingsUserControlModel.StartWithScriptKey));*/
 
-            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.Connecting"));
+            Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString(SettingsViewModel.ConnectSettings.ConnectingMessageKey));
 
             // 一般是点了“停止”按钮了
             if (_runningState.GetStopping())

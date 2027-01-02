@@ -3438,7 +3438,7 @@ public class AsstProxy
     }
 
     /// <summary>
-    /// 连接模拟器。
+    /// 连接设备。失败时由调用方在对应界面显示错误。
     /// </summary>
     /// <param name="error">具体的连接错误。</param>
     /// <returns>是否成功。</returns>
@@ -3605,6 +3605,7 @@ public class AsstProxy
     private bool AsstAttachWindowConnect(ref string error, out bool windowNotFound)
     {
         windowNotFound = false;
+        error = string.Empty;
         _lastConnectionError = string.Empty;
 
         if (!Bootstrapper.IsUserAdministrator())
@@ -3626,7 +3627,7 @@ public class AsstProxy
             return false;
         }
 
-        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.AttachWindow.Warning"), UiLogColor.Error);
+        Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.AttachWindow.Warning"), UiLogColor.Warning);
         Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Connection.AttachWindow.WarningRecommendation"), UiLogColor.Rainbow);
 
         string targetWindowName = SettingsViewModel.GameSettings.ClientType.ToGameWindowName();
@@ -3636,7 +3637,6 @@ public class AsstProxy
         {
             windowNotFound = true;
             error = LocalizationHelper.GetStringFormat("Asst.Connection.AttachWindow.NotFound", targetWindowName);
-            Instances.TaskQueueViewModel.AddLog(error, UiLogColor.Error);
             _logger.Warning("AttachWindow: No window found with name {WindowName}", targetWindowName);
             return false;
         }
@@ -3660,6 +3660,7 @@ public class AsstProxy
 
         if (SettingsViewModel.ConnectSettings.ExtraConfig is not Win32Extra win32Extra)
         {
+            error = LocalizationHelper.GetString("Asst.Connection.AttachWindow.Failed");
             return false;
         }
         var screencapMethod = (ulong)win32Extra.ScreencapMethod;
@@ -3685,8 +3686,6 @@ public class AsstProxy
             {
                 error = LocalizationHelper.GetString("Asst.Connection.AttachWindow.Failed");
             }
-
-            Instances.TaskQueueViewModel.AddLog(error, UiLogColor.Error);
         }
 
         return ret;

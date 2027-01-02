@@ -401,7 +401,7 @@ public class ToolboxViewModel : Screen
         }
 
         string errMsg = string.Empty;
-        RecruitInfo = LocalizationHelper.GetString("Connection.Connecting");
+        RecruitInfo = LocalizationHelper.GetString(SettingsViewModel.ConnectSettings.ConnectingMessageKey);
         _runningState.BeginRun(RunOwner.Toolbox);
         var recruitCaught = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         if (!recruitCaught)
@@ -1280,7 +1280,7 @@ public class ToolboxViewModel : Screen
 
         _runningState.BeginRun(RunOwner.Toolbox);
         string errMsg = string.Empty;
-        SetLocalizedDepotInfo("Connection.Connecting");
+        SetLocalizedDepotInfo(SettingsViewModel.ConnectSettings.ConnectingMessageKey);
         bool caught = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg));
         if (!caught)
         {
@@ -1360,7 +1360,7 @@ public class ToolboxViewModel : Screen
     {
         return kind switch {
             OperBoxInfoKind.Tip => LocalizationHelper.GetString("OperBox.Tip"),
-            OperBoxInfoKind.Connecting => LocalizationHelper.GetString("Connection.Connecting"),
+            OperBoxInfoKind.Connecting => LocalizationHelper.GetString(SettingsViewModel.ConnectSettings.ConnectingMessageKey),
             OperBoxInfoKind.Identifying => LocalizationHelper.GetString("Recognition.Identifying"),
             OperBoxInfoKind.FetchingFromYituliu => LocalizationHelper.GetString("OperBox.FetchingFromYituliu"),
             OperBoxInfoKind.Completed => $"{LocalizationHelper.GetString("Recognition.Completed")}  {LocalizationHelper.GetString("OperBox.Tip")}",
@@ -2593,7 +2593,7 @@ public class ToolboxViewModel : Screen
         _runningState.BeginRun(RunOwner.Toolbox);
 
         string errMsg = string.Empty;
-        GachaInfo = LocalizationHelper.GetString("Connection.Connecting");
+        GachaInfo = LocalizationHelper.GetString(SettingsViewModel.ConnectSettings.ConnectingMessageKey);
         bool caught = await Task.Run(() => Instances.AsstProxy.AsstConnect(ref errMsg) && Instances.AsstProxy.AsstStartGacha(once));
         if (!caught)
         {

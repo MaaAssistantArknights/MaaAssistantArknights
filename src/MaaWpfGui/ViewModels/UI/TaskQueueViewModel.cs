@@ -2381,7 +2381,7 @@ public class TaskQueueViewModel : Screen
             && windowNotFound
             && SettingsViewModel.ConnectSettings.RetryPcClientOnDisconnected)
         {
-            AddLog(LocalizationHelper.GetString("Connection.ConnectFailed") + "\n" + LocalizationHelper.GetString("Connection.TryToStartPcClient"));
+            AddLog(LocalizationHelper.GetString("Connection.TryToStartPcClient"));
 
             await Task.Run(() => SettingsViewModel.StartSettings.TryToStartPcClient());
 
@@ -2397,7 +2397,11 @@ public class TaskQueueViewModel : Screen
         // Window attachment does not use ADB recovery.
         if (!connected && SettingsViewModel.ConnectSettings.IsPCConnectConfig)
         {
-            AddLog(errMsg, UiLogColor.Error);
+            if (!string.IsNullOrEmpty(errMsg))
+            {
+                AddLog(errMsg, UiLogColor.Error);
+            }
+
             SetStopped();
             return false;
         }
@@ -2644,7 +2648,7 @@ public class TaskQueueViewModel : Screen
         // InfrastTask.InfrastOrderSelectionChanged();
         await Task.Run(() => SettingsViewModel.GameSettings.RunScript(GameSettingsUserControlModel.StartWithScriptKey));
 
-        AddLog(LocalizationHelper.GetString("Connection.Connecting"));
+        AddLog(LocalizationHelper.GetString(SettingsViewModel.ConnectSettings.ConnectingMessageKey));
 
         /*
         // 现在的主流模拟器都已经更新过自带的 adb 了，不再需要替换
