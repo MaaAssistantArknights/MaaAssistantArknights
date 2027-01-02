@@ -120,7 +120,7 @@
                                                 the gear spans the whole row underneath: clicking blank space anywhere opens
                                                 task settings; the name checkbox sits above it, hover action buttons on top
                                             -->
-                                            <hc:ButtonGroup Grid.ColumnSpan="2">
+                                            <controls:ButtonGroup Grid.ColumnSpan="2">
                                                 <RadioButton
                                                     x:Name="TaskSettingRadioButton"
                                                     Margin="0,0,4,0"
@@ -215,7 +215,7 @@
                                                         </ContextMenu>
                                                     </RadioButton.ContextMenu>
                                                 </RadioButton>
-                                            </hc:ButtonGroup>
+                                            </controls:ButtonGroup>
 
                                             <CheckBox
                                                 Grid.Column="0"
@@ -517,7 +517,7 @@
                             TextAlignment="Center"
                             TextWrapping="Wrap" />
                     </StackPanel>
-                    <hc:ButtonGroup HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <controls:ButtonGroup HorizontalAlignment="Right" VerticalAlignment="Center">
                         <RadioButton
                             hc:IconElement.Geometry="{StaticResource ConfigGeometry}"
                             hc:VisualElement.HighlightBackground="Transparent"
@@ -529,7 +529,7 @@
                             IsChecked="{Binding EnableAfterActionSetting}"
                             Style="{DynamicResource RadioGroupItemSingle}"
                             ToolTip="{DynamicResource TaskQueue.PostAction.Settings}" />
-                    </hc:ButtonGroup>
+                    </controls:ButtonGroup>
                 </StackPanel>
 
                 <Grid
@@ -700,7 +700,7 @@
                         </hc:SimpleStackPanel>
                     </controls:TransitioningContentControl>
                 </hc:ScrollViewer>
-                <hc:ButtonGroup
+                <controls:ButtonGroup
                     Grid.Row="1"
                     Width="220"
                     Margin="0,0,10,0"
@@ -720,7 +720,7 @@
                         Content="{DynamicResource TaskQueue.AdvancedSettings}"
                         IsChecked="{c:Binding TaskSettingVisibilities.EnableAdvancedSettings}"
                         IsEnabled="{c:Binding TaskSettingVisibilities.AdvancedSettingsVisibility}" />
-                </hc:ButtonGroup>
+                </controls:ButtonGroup>
 
                 <Grid Grid.Row="2" HorizontalAlignment="Center">
                     <Grid.RowDefinitions>

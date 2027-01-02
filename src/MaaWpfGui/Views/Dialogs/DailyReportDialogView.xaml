@@ -76,7 +76,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                <hc:ButtonGroup>
+                <controls:ButtonGroup>
                     <RadioButton
                         MinWidth="44"
                         Content="{DynamicResource TaskQueue.DailyReport.Dimension.Day}"
@@ -97,8 +97,8 @@
                         MinWidth="44"
                         Content="{DynamicResource TaskQueue.DailyReport.Dimension.All}"
                         IsChecked="{Binding IsAllDimension}" />
-                </hc:ButtonGroup>
-                <hc:ButtonGroup Margin="12,0,0,0">
+                </controls:ButtonGroup>
+                <controls:ButtonGroup Margin="12,0,0,0">
                     <RadioButton
                         MinWidth="60"
                         Content="{DynamicResource TaskQueue.DailyReport.View.Stage}"
@@ -107,7 +107,7 @@
                         MinWidth="60"
                         Content="{DynamicResource TaskQueue.DailyReport.View.Material}"
                         IsChecked="{Binding IsMaterialView}" />
-                </hc:ButtonGroup>
+                </controls:ButtonGroup>
             </StackPanel>
             <StackPanel
                 Grid.Column="2"
@@ -455,7 +455,7 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <hc:ButtonGroup>
+                            <controls:ButtonGroup>
                                 <RadioButton
                                     Padding="8,0"
                                     Content="{DynamicResource TaskQueue.DailyReport.Chart.Heatmap}"
@@ -464,7 +464,7 @@
                                     Padding="8,0"
                                     Content="{DynamicResource TaskQueue.DailyReport.Chart.Bars}"
                                     IsChecked="{Binding IsBarMode}" />
-                            </hc:ButtonGroup>
+                            </controls:ButtonGroup>
                         </Border>
                         <!--
                             显隐放外层 Border：给 ButtonGroup 自身设 Style 会替换 HandyControl 的默认样式，按钮失去分段外观。
@@ -488,10 +488,10 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <hc:ButtonGroup>
+                            <controls:ButtonGroup>
                                 <RadioButton Content="{DynamicResource TaskQueue.DailyReport.Chart.Trend}" IsChecked="{Binding IsTrendMode}" />
                                 <RadioButton Content="{DynamicResource TaskQueue.DailyReport.Chart.Rank}" IsChecked="{Binding IsRankMode}" />
-                            </hc:ButtonGroup>
+                            </controls:ButtonGroup>
                         </Border>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center" Orientation="Horizontal">

@@ -23,12 +23,12 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal">
-                <hc:ButtonGroup VerticalAlignment="Center">
-                    <hc:ButtonGroup.ItemsPanel>
+                <controls:ButtonGroup VerticalAlignment="Center">
+                    <controls:ButtonGroup.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
-                    </hc:ButtonGroup.ItemsPanel>
+                    </controls:ButtonGroup.ItemsPanel>
                     <RadioButton
                         MinWidth="44"
                         Content="{DynamicResource Toolbox.TutorialChallenge.Filter.All}"
@@ -41,13 +41,13 @@
                         MinWidth="44"
                         Content="{DynamicResource Toolbox.TutorialChallenge.Filter.Completed}"
                         IsChecked="{Binding IsStatusCompleted}" />
-                </hc:ButtonGroup>
-                <hc:ButtonGroup Margin="12,0,0,0" VerticalAlignment="Center">
-                    <hc:ButtonGroup.ItemsPanel>
+                </controls:ButtonGroup>
+                <controls:ButtonGroup Margin="12,0,0,0" VerticalAlignment="Center">
+                    <controls:ButtonGroup.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
-                    </hc:ButtonGroup.ItemsPanel>
+                    </controls:ButtonGroup.ItemsPanel>
                     <RadioButton
                         MinWidth="44"
                         Content="{DynamicResource Toolbox.TutorialChallenge.Filter.All}"
@@ -64,7 +64,7 @@
                         MinWidth="44"
                         Content="{DynamicResource Toolbox.TutorialChallenge.Difficulty.High}"
                         IsChecked="{Binding IsDifficultyHigh}" />
-                </hc:ButtonGroup>
+                </controls:ButtonGroup>
             </StackPanel>
             <StackPanel
                 Grid.Column="1"
