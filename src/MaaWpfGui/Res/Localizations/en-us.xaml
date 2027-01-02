@@ -806,6 +806,19 @@ Only supports Official(CN), Bilibili, Traditional Chinese and YostarKR servers. 
     <system:String x:Key="Connection.AdbPathFileSelectionErrorImSure">I'm sure I haven't selected the wrong one</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorPrompt">The selected file name does not contain ADB. Please check if you have chosen the wrong file or mistakenly selected the emulator itself.</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorSelectAgain">Okay, I will choose again</system:String>
+    <system:String x:Key="Connection.AdbPortReserved" xml:space="preserve">Connection Failed
+Port 5037, which ADB needs, is unavailable and may be reserved by Windows. See ｢Connection errors｣ in the FAQ for how to fix it.</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Fix">Fix</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixFailed">The port fix failed or was canceled. See ｢Connection errors｣ in the FAQ to fix it manually</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixSucceeded">Port fixed, please start the tasks again</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Tip" xml:space="preserve">Port 5037, which ADB needs, may be reserved by Windows, so MAA cannot connect to the emulator.
+
+If you click ｢{key=Connection.AdbPortReserved.Fix}｣, MAA will request administrator privileges and:
+1. Temporarily stop the Windows NAT service (winnat)
+2. Keep port 5037 available for ADB
+3. Start the Windows NAT service again
+
+Networking in WSL, Docker, etc. may be briefly interrupted. This setting persists after a restart and only affects this port.</system:String>
     <system:String x:Key="Connection.AdbProgram">ADB Program</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">Failed to replace ADB file</system:String>
     <system:String x:Key="Connection.AdbReplaced">Successfully replaced ADB File</system:String>

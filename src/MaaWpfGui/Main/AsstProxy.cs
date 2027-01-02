@@ -3463,7 +3463,17 @@ public class AsstProxy
             return AsstAttachWindowConnect(ref error, out windowNotFound);
         }
 
-        return AsstAdbConnect(ref error);
+        if (AsstAdbConnect(ref error))
+        {
+            return true;
+        }
+
+        if (AdbServerPort.IsReserved())
+        {
+            error = LocalizationHelper.GetString("Connection.AdbPortReserved");
+        }
+
+        return false;
     }
 
     /// <summary>

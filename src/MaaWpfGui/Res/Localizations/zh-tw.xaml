@@ -805,6 +805,19 @@
     <system:String x:Key="Connection.AdbPathFileSelectionErrorImSure">我確定沒選錯</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorPrompt">所選檔案名稱不包含 ADB，請檢查是否選擇了錯誤的檔案，或誤選成了模擬器本體。</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorSelectAgain">好的，我會重新選擇</system:String>
+    <system:String x:Key="Connection.AdbPortReserved" xml:space="preserve">連線失敗
+ADB 所需的 5037 通訊埠無法使用，可能已被 Windows 保留。解決方法請參閱常見問題中的 ｢連線錯誤｣。</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Fix">修復</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixFailed">通訊埠修復失敗或已取消，請參閱常見問題中的 ｢連線錯誤｣ 手動處理</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixSucceeded">通訊埠修復完成，請重新開始任務</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Tip" xml:space="preserve">ADB 所需的 5037 通訊埠可能已被 Windows 保留，導致 MAA 無法連線模擬器。
+
+點擊 ｢{key=Connection.AdbPortReserved.Fix}｣ 後，MAA 將要求系統管理員權限並：
+1. 暫時停止 Windows NAT 服務（winnat）
+2. 將 5037 通訊埠固定留給 ADB
+3. 重新啟動 Windows NAT 服務
+
+期間 WSL、Docker 等的網路可能會短暫中斷。此設定在重新啟動電腦後仍然有效，且只影響這一個通訊埠。</system:String>
     <system:String x:Key="Connection.AdbProgram">ADB 程式</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">替換 ADB 失敗</system:String>
     <system:String x:Key="Connection.AdbReplaced">成功替換 ADB 檔案</system:String>

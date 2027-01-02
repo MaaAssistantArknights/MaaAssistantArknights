@@ -806,6 +806,19 @@ USB 디버깅 연결을 권장합니다.</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorImSure">잘못 선택한 것이 확실히 아닙니다</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorPrompt">선택한 파일 이름에 ADB가 포함되어 있지 않습니다.\n잘못된 파일/에뮬레이터를 선택한 것은 아닌지 확인하세요.</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorSelectAgain">다시 선택하겠습니다</system:String>
+    <system:String x:Key="Connection.AdbPortReserved" xml:space="preserve">연결 실패
+ADB에 필요한 5037 포트를 사용할 수 없습니다. Windows가 예약했을 수 있습니다. 해결 방법은 FAQ의 ｢연결 오류｣를 참고하세요.</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Fix">복구</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixFailed">포트 복구에 실패했거나 취소되었습니다. FAQ의 ｢연결 오류｣를 참고하여 직접 해결하세요</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixSucceeded">포트 복구가 완료되었습니다. 작업을 다시 시작하세요</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Tip" xml:space="preserve">ADB에 필요한 5037 포트를 Windows가 예약하여 MAA가 에뮬레이터에 연결하지 못하는 것일 수 있습니다.
+
+｢{key=Connection.AdbPortReserved.Fix}｣를 클릭하면 MAA가 관리자 권한을 요청하고 다음 작업을 수행합니다.
+1. Windows NAT 서비스(winnat)를 일시적으로 중지
+2. 5037 포트를 ADB용으로 확보
+3. Windows NAT 서비스를 다시 시작
+
+실행 중 WSL, Docker 등의 네트워크가 잠시 끊길 수 있습니다. 이 설정은 재부팅 후에도 유지되며 이 포트에만 영향을 줍니다.</system:String>
     <system:String x:Key="Connection.AdbProgram">ADB 프로그램</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">ADB 파일 교체 실패</system:String>
     <system:String x:Key="Connection.AdbReplaced">ADB 파일 교체 성공</system:String>

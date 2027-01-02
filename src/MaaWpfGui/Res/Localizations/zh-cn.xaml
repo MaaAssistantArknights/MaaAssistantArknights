@@ -806,6 +806,19 @@
     <system:String x:Key="Connection.AdbPathFileSelectionErrorImSure">我确定没选错</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorPrompt">所选文件名不包含 ADB，请检查是否选择了错误的文件或错选成了模拟器本体。</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorSelectAgain">好的，我会重新选择</system:String>
+    <system:String x:Key="Connection.AdbPortReserved" xml:space="preserve">连接失败
+ADB 所需的 5037 端口不可用，可能已被 Windows 保留。解决方法请参阅常见问题中的 ｢连接错误｣。</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Fix">修复</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixFailed">端口修复失败或已取消，请参阅常见问题中的 ｢连接错误｣ 手动处理</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixSucceeded">端口修复完成，请重新开始任务</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Tip" xml:space="preserve">ADB 所需的 5037 端口可能已被 Windows 保留，导致 MAA 无法连接模拟器。
+
+点击 ｢{key=Connection.AdbPortReserved.Fix}｣ 后，MAA 将请求管理员权限并：
+1. 暂时停止 Windows NAT 服务（winnat）
+2. 将 5037 端口固定留给 ADB
+3. 重新启动 Windows NAT 服务
+
+期间 WSL、Docker 等的网络可能会短暂中断。该设置在重启后仍然有效，且只影响这一个端口。</system:String>
     <system:String x:Key="Connection.AdbProgram">ADB 程序</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">替换 ADB 失败</system:String>
     <system:String x:Key="Connection.AdbReplaced">成功替换 ADB 文件</system:String>
