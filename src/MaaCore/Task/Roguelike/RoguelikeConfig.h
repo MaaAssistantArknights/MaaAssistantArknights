@@ -77,8 +77,8 @@ public:
     std::vector<std::string> collections;                 // 已获得的藏品
 
     // ------------------ 招募 ------------------
-    bool team_full_without_rookie = false; // 编队内没有预备干员（晋升优先级<200
-    std::string pending_recruit_voucher;   // 商店购买或战后掉落获得后待使用的招募券名称
+    bool team_full_without_rookie = false;   // 编队内没有预备干员（晋升优先级<200
+    std::string pending_recruit_voucher;     // 商店购买或战后掉落获得后待使用的招募券名称
     std::optional<int> pending_recruit_hope; // 获得招募券时记录的希望值
 
     // ------------------ 商店 ------------------
@@ -158,6 +158,10 @@ public:
 
     const std::string& get_squad() const { return m_squad; }
 
+    void set_use_operbox_recruit(bool value) { m_use_operbox_recruit = value; }
+
+    bool get_use_operbox_recruit() const { return m_use_operbox_recruit; }
+
     // ------------------ 月度小队 ------------------
     // 任务由月度小队插件在每次开始探索时设置。任务是否完成以小队页的奖励标记为准，这里不记跨探索的进度。
     void set_monthly_squad_task(std::optional<MonthlySquadTask> task) { m_monthly_squad_task = std::move(task); }
@@ -212,6 +216,7 @@ private:
     int m_difficulty = 0;                        // 难度
     int m_actual_difficulty = -1;                // 实际难度
     std::string m_squad;                         // 分队
+    bool m_use_operbox_recruit = false;
     std::optional<MonthlySquadTask> m_monthly_squad_task;
 
     // ------------------ 开局 ------------------

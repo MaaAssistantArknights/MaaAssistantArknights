@@ -37,8 +37,6 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::load_params([[maybe_unused]] 
         }
     }
 
-    /*auto opt = params.find<int>("difficulty");
-    return opt && *opt != -1;*/
     return true;
 }
 
@@ -168,33 +166,28 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
         ProcessTask(*this, { theme + "@Roguelike@ChooseDifficultyEnter" }).run();
     }
 
-    auto update_current_difficulty = [&]() {
-        const int detected = detect_current_difficulty();
-        if (detected >= 0) {
-            m_config->set_actual_difficulty(detected);
-        }
-        return detected;
-    };
-
-    int current = m_config->get_actual_difficulty();
+    int current;
     if (difficulty == INT_MAX) {
+        m_config->set_actual_difficulty(-1);
         ProcessTask(*this, { "SwipeToTheDown" }).run();
         ProcessTask(*this, { "SwipeToTheDown" }).run();
-        current = update_current_difficulty();
+        current = detect_current_difficulty();
     }
     else if (difficulty == 0) {
+        m_config->set_actual_difficulty(-1);
         ProcessTask(*this, { "SwipeToTheUp" }).run();
         ProcessTask(*this, { "SwipeToTheUp" }).run();
-        current = update_current_difficulty();
+        current = detect_current_difficulty();
     }
     else if (difficulty == -1) {
-        current = update_current_difficulty();
+        current = detect_current_difficulty();
         LogInfo << __FUNCTION__ << "| keep current difficulty, detected:" << current;
     }
     else {
-        current = update_current_difficulty();
+        current = detect_current_difficulty();
         LogInfo << __FUNCTION__ << "| target difficulty:" << difficulty << "current:" << current;
         if (current != difficulty) {
+            m_config->set_actual_difficulty(-1);
             if (current < difficulty) {
                 ProcessTask(*this, { "SwipeToTheDown" }).run();
                 ProcessTask(*this, { "SwipeToTheDown" }).run();
@@ -205,7 +198,7 @@ bool asst::RoguelikeDifficultySelectionTaskPlugin::select_difficulty(const int d
             }
             Task.get<OcrTaskInfo>(theme + "@Roguelike@ChooseDifficulty_Specified")->text = difficulty_list;
             ProcessTask(*this, { theme + "@Roguelike@ChooseDifficulty_Specified", "Stop" }).run();
-            current = update_current_difficulty();
+            current = detect_current_difficulty();
         }
     }
 

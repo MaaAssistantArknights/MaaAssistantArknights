@@ -80,10 +80,10 @@ private:
     {
         std::string name;
         std::vector<battle::Role> roles; // 空表示任意职业
-        int max_rarity = 6;            // 可招募/进阶的最高星级
-        bool promotion_only = false;   // 只能用于进阶（物资配给券）
-        bool promotion_free = false;   // 进阶不消耗希望
-        bool random_temp = false;      // 随机临时招募，无需选择干员
+        int max_rarity = 6;              // 可招募/进阶的最高星级
+        bool promotion_only = false;     // 只能用于进阶（物资配给券）
+        bool promotion_free = false;     // 进阶不消耗希望
+        bool random_temp = false;        // 随机临时招募，无需选择干员
         bool valid = false;
     };
 
@@ -115,12 +115,10 @@ private:
 
     bool run_voucher_screen(VoucherScreenKind kind);
     bool run_voucher_pick(VoucherScreenKind kind, const cv::Mat& image);
-    // 按旧逻辑点击当前任务匹配到的位置
-    void click_like_click_self();
+    void click_like_click_self(const std::vector<VoucherOption>& options = {}, std::optional<int> hope = std::nullopt);
     // 识别屏幕上的招募券名称，按横坐标排序
-    std::vector<VoucherOption> detect_voucher_options(
-        const cv::Mat& image,
-        const std::string& ocr_task = "Roguelike@RecruitVoucherOcr") const;
+    std::vector<VoucherOption>
+        detect_voucher_options(const cv::Mat& image, const std::string& ocr_task = "Roguelike@RecruitVoucherOcr") const;
     // 通过 SubTaskExtraInfo 通知界面输出当前招募券、希望值与预选干员
     void notify_recruit_context(
         const std::vector<std::string>& vouchers,
@@ -138,10 +136,8 @@ private:
     static bool voucher_accepts_candidate(const VoucherInfo& voucher, const OperCandidate& candidate);
     static int voucher_candidate_cost(const VoucherInfo& voucher, const OperCandidate& candidate);
     // 为某张招募券选择要招募/进阶的干员，单职业券无合适候选时回退预备干员
-    VoucherPickPlan pick_plan_for_voucher(
-        const VoucherInfo& voucher,
-        const std::vector<OperCandidate>& candidates,
-        int hope) const;
+    VoucherPickPlan
+        pick_plan_for_voucher(const VoucherInfo& voucher, const std::vector<OperCandidate>& candidates, int hope) const;
     // 点击指定招募券对应的“招募”按钮
     bool click_voucher_button(const VoucherOption& option, const cv::Mat& image, int fallback_y_offset);
     // 刷新开局干员/阵容完备度状态
@@ -157,14 +153,8 @@ private:
         int rarity,
         battle::Role role,
         battle::SubRole sub_role);
-    int recruit_hope_cost(
-        int rarity,
-        battle::Role role,
-        battle::SubRole sub_role = battle::SubRole::Unknown) const;
-    int promote_hope_cost(
-        int rarity,
-        battle::Role role,
-        battle::SubRole sub_role = battle::SubRole::Unknown) const;
+    int recruit_hope_cost(int rarity, battle::Role role, battle::SubRole sub_role = battle::SubRole::Unknown) const;
+    int promote_hope_cost(int rarity, battle::Role role, battle::SubRole sub_role = battle::SubRole::Unknown) const;
     static battle::Role role_from_voucher_text(const std::string& text);
     static std::string reserve_name_for_role(battle::Role role);
 
@@ -178,7 +168,6 @@ private:
     std::string m_squad;
     std::string m_collectible_squad;
 
-    bool m_use_operbox_recruit = false;
     bool m_oper_list_scanned = false; // 本局是否已扫描过干员列表
     std::vector<OperBoxInfo> m_operbox_opers;
     mutable VoucherScreenKind m_voucher_screen_kind = VoucherScreenKind::None;

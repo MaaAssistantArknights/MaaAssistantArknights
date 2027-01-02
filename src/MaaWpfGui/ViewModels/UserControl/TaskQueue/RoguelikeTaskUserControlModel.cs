@@ -1400,10 +1400,9 @@ public class RoguelikeTaskUserControlModel : TaskSettingsViewModel, RoguelikeTas
 
             case "RoguelikeRecruit":
                 {
-                    var vouchers = subTaskDetails?["vouchers"]?.Values<string>().ToList() ?? new List<string?>();
-                    var voucherText = string.Join(" / ", vouchers.Where(v => !string.IsNullOrWhiteSpace(v)));
-                    var hopeText = subTaskDetails?["hope"]?.ToString()
-                        ?? LocalizationHelper.GetString("Asst.Roguelike.HopeUnknown");
+                    var unknownText = LocalizationHelper.GetString("Asst.Roguelike.HopeUnknown");
+                    var voucherText = subTaskDetails?["vouchers"]?.Values<string>().FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? unknownText;
+                    var hopeText = subTaskDetails?["hope"]?.ToString() ?? unknownText;
                     var target = subTaskDetails?["target"]?.ToString();
                     var targetText = string.IsNullOrWhiteSpace(target)
                         ? LocalizationHelper.GetString("Asst.Roguelike.TargetNone")

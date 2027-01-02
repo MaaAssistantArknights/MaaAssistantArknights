@@ -1,9 +1,11 @@
 #include "RoguelikeShoppingTaskPlugin.h"
 
+#include <algorithm>
 #include <array>
+#include <utility>
 
 #include "Config/Miscellaneous/BattleDataConfig.h"
-#include "Config/Roguelike/RoguelikeShoppingConfig.h"
+#include "Config/Roguelike/RoguelikeCollectionConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
 #include "Task/ProcessTask.h"
@@ -21,26 +23,21 @@ bool asst::RoguelikeShoppingTaskPlugin::verify(AsstMsg msg, const json::value& d
     }
 
     const std::string task = details.get("details", "task", "");
-    if (msg == AsstMsg::SubTaskStart &&
-        (task.ends_with("Roguelike@TraderRandomShoppingCancel") || task.ends_with("Roguelike@StageTraderLeave") ||
-         task.ends_with("Roguelike@StageTraderLeaveConfirm"))) {
-        m_config->status().pending_recruit_voucher.clear();
-        m_config->status().pending_recruit_hope.reset();
+    if (msg == AsstMsg::SubTaskCompleted && m_pending_purchase &&
+        task.ends_with("Roguelike@TraderRandomShoppingConfirm")) {
+        m_pending = PendingWork::PurchaseConfirmed;
+        return true;
     }
-    const bool strategy_shopping = RoguelikeShopping.strategy_shopping_enabled(m_config->get_theme());
-    if (strategy_shopping && m_pending_purchase && m_blackflow_session) {
-        if (msg == AsstMsg::SubTaskCompleted && task.ends_with("Roguelike@TraderRandomShoppingConfirm")) {
-            m_pending = PendingWork::PurchaseConfirmed;
-            return true;
-        }
-        if (msg == AsstMsg::SubTaskStart &&
-            (task.ends_with("Roguelike@TraderRandomShoppingCancel") || task.ends_with("Roguelike@StageTraderLeave") ||
-             task.ends_with("Roguelike@StageTraderLeaveConfirm"))) {
-            m_pending = PendingWork::ClearPurchase;
-            return true;
-        }
+    if (msg != AsstMsg::SubTaskStart) {
+        return false;
     }
-    if (msg != AsstMsg::SubTaskStart || !task.ends_with("Roguelike@TraderRandomShopping")) {
+    if (task.ends_with("Roguelike@TraderRandomShoppingCancel") || task.ends_with("Roguelike@StageTraderLeave") ||
+        task.ends_with("Roguelike@StageTraderLeaveConfirm") ||
+        task.ends_with("Roguelike@StageTraderLeaveConfirmCompleted")) {
+        m_pending = PendingWork::ClearPurchase;
+        return true;
+    }
+    if (!task.ends_with("Roguelike@TraderRandomShopping")) {
         return false;
     }
     if (m_config->get_mode() == RoguelikeMode::Investment && !m_config->get_invest_with_more_score()) {
@@ -49,9 +46,7 @@ bool asst::RoguelikeShoppingTaskPlugin::verify(AsstMsg msg, const json::value& d
     if (m_config->get_mode() == RoguelikeMode::Collectible && !m_config->get_collectible_mode_shopping()) {
         return false;
     }
-    if (strategy_shopping) {
-        m_pending = PendingWork::Buy;
-    }
+    m_pending = PendingWork::Buy;
     return true;
 }
 
@@ -65,34 +60,47 @@ bool asst::RoguelikeShoppingTaskPlugin::_run()
 {
     LogTraceFunction;
 
-    const bool strategy_shopping = RoguelikeShopping.strategy_shopping_enabled(m_config->get_theme());
-    if (strategy_shopping) {
-        const PendingWork work = std::exchange(m_pending, PendingWork::None);
-        if (work == PendingWork::PurchaseConfirmed) {
-            const auto purchase = std::exchange(m_pending_purchase, std::nullopt);
+    const auto& theme = m_config->get_theme();
+    const PendingWork work = std::exchange(m_pending, PendingWork::None);
+    const auto purchase = std::exchange(m_pending_purchase, std::nullopt);
+    auto& status = m_config->status();
+    if (work == PendingWork::ClearPurchase) {
+        status.pending_recruit_voucher.clear();
+        status.pending_recruit_hope.reset();
+        return true;
+    }
+    if (work == PendingWork::PurchaseConfirmed) {
+        if (!purchase) {
+            return true;
+        }
+        if (const auto collection = RoguelikeCollection.find_collection(theme, purchase->name)) {
+            record_collection(*collection);
+        }
+        if (theme == RoguelikeTheme::Sami) {
+            const auto& foldartals = Task.get<OcrTaskInfo>("Sami@Roguelike@FoldartalGainOcr")->text;
+            if (std::ranges::find(foldartals, purchase->name) != foldartals.end()) {
+                status.foldartal_list.emplace_back(purchase->name);
+            }
+        }
+        if (purchase->no_longer_buy) {
+            status.trader_no_longer_buy = true;
+        }
+        if (RoguelikeShopping.strategy_shopping_enabled(theme) && m_blackflow_session) {
             std::string error;
-            if (purchase && !m_blackflow_session->apply_shopping_purchase(*purchase, &error)) {
+            if (!m_blackflow_session->apply_shopping_purchase(purchase->name, &error)) {
                 LogError << __FUNCTION__ << "BlackFlow shopping purchase failed" << error;
                 return false;
             }
-            return true;
         }
-        if (work == PendingWork::ClearPurchase) {
-            m_pending_purchase.reset();
-            return true;
-        }
-        if (work != PendingWork::Buy) {
-            return true;
-        }
-        m_pending_purchase.reset();
+        return true;
+    }
+    if (work != PendingWork::Buy) {
+        return true;
     }
 
     buy_once();
-    const auto& theme = m_config->get_theme();
-    if ((theme == RoguelikeTheme::Sami || theme == RoguelikeTheme::Sarkaz) &&
-        // 界园可能没有免费刷新，先不进这里
+    if (!m_pending_purchase && (theme == RoguelikeTheme::Sami || theme == RoguelikeTheme::Sarkaz) &&
         m_config->get_mode() == RoguelikeMode::Exp) {
-        // 点击刷新
         sleep(500);
         bool ret = ProcessTask(*this, { theme + "@Roguelike@StageTraderRefresh" }).run();
         ret = ret && ProcessTask(*this, { theme + "@Roguelike@StageTraderRefreshConfirm" })
@@ -186,14 +194,10 @@ bool asst::RoguelikeShoppingTaskPlugin::buy_once()
         }
     }
 
-    // bool bought = false;
     const auto& all_goods = strategy_shopping
                                 ? RoguelikeShopping.get_goods(theme, m_config->status().shopping_buy_table)
                                 : RoguelikeShopping.get_goods(theme);
     const auto wallet = strategy_shopping ? read_wallet(image) : std::nullopt;
-    std::vector<std::string> all_foldartal = m_config->get_theme() == RoguelikeTheme::Sami
-                                                 ? Task.get<OcrTaskInfo>("Sami@Roguelike@FoldartalGainOcr")->text
-                                                 : std::vector<std::string>();
     for (const auto& goods : all_goods) {
         if (need_exit()) {
             return false;
@@ -277,46 +281,20 @@ bool asst::RoguelikeShoppingTaskPlugin::buy_once()
             }
         }
 
-        // 这里仅点一下收藏品，原本的 ProcessTask 还会再点一下，但它是由 rect_move
-        // 的，保证不会点出去 即 ProcessTask 多点的那一下会点到不影响的地方 然后继续走 next 里确认
-        // or 取消等等的逻辑
-        Log.info("Ready to buy", goods.name);
-        const bool is_recruit_voucher = goods.name.find("招募券") != std::string::npos ||
-                                        goods.name.find("调度函") != std::string::npos ||
-                                        goods.name.find("配给券") != std::string::npos;
-        if (is_recruit_voucher) {
-            m_config->status().pending_recruit_voucher = goods.name;
-            m_config->status().pending_recruit_hope.reset();
-        }
-        else {
-            m_config->status().pending_recruit_voucher.clear();
-            m_config->status().pending_recruit_hope.reset();
+        LogInfo << __FUNCTION__ << "Ready to buy" << goods.name;
+        m_pending_purchase = goods;
+        auto& status = m_config->status();
+        status.pending_recruit_hope.reset();
+        status.pending_recruit_voucher.clear();
+        // 招募券可能直接进入选人界面。
+        if (m_config->get_use_operbox_recruit() &&
+            (goods.name.find("招募券") != std::string::npos || goods.name.find("调度函") != std::string::npos ||
+             goods.name.find("配给券") != std::string::npos)) {
+            status.pending_recruit_voucher = goods.name;
         }
         ctrler()->click(find_it->rect);
-        if (strategy_shopping && m_blackflow_session) {
-            m_pending_purchase = goods.name;
-        }
-        // bought = true;
-        if (m_config->get_theme() == RoguelikeTheme::Sami) {
-            auto iter = std::find(all_foldartal.begin(), all_foldartal.end(), goods.name);
-            if (iter != all_foldartal.end()) {
-                // 把goods.name存到密文板overview里
-                m_config->status().foldartal_list.emplace_back(goods.name);
-            }
-        }
-        // 把goods.name存到已获得藏品里
-        m_config->status().collections.emplace_back(goods.name);
-        if (goods.no_longer_buy) {
-            m_config->status().trader_no_longer_buy = true;
-        }
         break;
     }
-    /*
-    if (!bought) {
-        // 如果什么都没买，即使有商品，说明也是不需要买的，这里强制离开商店，后面让 ProcessTask
-    继续跑 return ProcessTask(*this, { "RoguelikeTraderShoppingOver" }).run();
-    }
-    */
     return true;
 }
 

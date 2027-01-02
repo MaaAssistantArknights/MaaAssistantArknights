@@ -479,18 +479,7 @@ void asst::RoguelikeStageEncounterTaskPlugin::record_option_collection(
     if (it == event.option_collections.cend()) {
         return;
     }
-    const std::string collection =
-        RoguelikeCollection.find_collection(m_config->get_theme(), it->second).value_or(it->second);
-    auto& collections = m_config->status().collections;
-    if (std::ranges::find(collections, collection) != collections.end()) {
-        return;
-    }
-    collections.emplace_back(collection);
-    LogInfo << __FUNCTION__ << "| Recorded collection:" << collection;
-
-    json::value info = basic_info_with_what("RoguelikeDropCollection");
-    info["details"]["collection"] = collection;
-    callback(AsstMsg::SubTaskExtraInfo, info);
+    record_collection(RoguelikeCollection.find_collection(m_config->get_theme(), it->second).value_or(it->second));
 }
 
 std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_blackflow_option(

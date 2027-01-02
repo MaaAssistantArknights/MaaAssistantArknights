@@ -35,12 +35,6 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::verify(AsstMsg msg, const json::v
     return is_drop_card_task(task_view);
 }
 
-bool asst::RoguelikeDropRecognitionTaskPlugin::load_params(const json::value& params)
-{
-    m_use_operbox_recruit = params.get("use_operbox_recruit", false);
-    return true;
-}
-
 bool asst::RoguelikeDropRecognitionTaskPlugin::is_drop_card_task(std::string_view task_view)
 {
     return task_view.ends_with("Roguelike@GetDrop") || task_view.ends_with("Roguelike@GetDrop1") ||
@@ -48,8 +42,7 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::is_drop_card_task(std::string_vie
            task_view.ends_with("Roguelike@GetDrop4") || task_view.ends_with("Roguelike@GetDropRecruit") ||
            task_view.ends_with("Roguelike@GetDropSelectReward") || task_view.ends_with("Roguelike@InitialDrop") ||
            task_view.ends_with("Roguelike@StageEncounterSpecialClose") ||
-           task_view.ends_with("Roguelike@CloseCollection") ||
-           task_view.ends_with("Roguelike@CloseCollectionClose");
+           task_view.ends_with("Roguelike@CloseCollection") || task_view.ends_with("Roguelike@CloseCollectionClose");
 }
 
 bool asst::RoguelikeDropRecognitionTaskPlugin::looks_like_recruit_voucher(std::string_view text)
@@ -61,21 +54,6 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::looks_like_recruit_voucher(std::s
     return clean.find("招募券") != std::string::npos || clean.find("调度函") != std::string::npos ||
            clean.find("配给券") != std::string::npos || clean.find("随机直升") != std::string::npos ||
            clean.find("高级资深干员") != std::string::npos;
-}
-
-void asst::RoguelikeDropRecognitionTaskPlugin::record_collection(const std::string& name)
-{
-    auto& collections = m_config->status().collections;
-    if (std::ranges::find(collections, name) != collections.end()) {
-        LogTrace << __FUNCTION__ << "| Collection already recorded:" << name;
-        return;
-    }
-    collections.emplace_back(name);
-    LogInfo << __FUNCTION__ << "| Recorded collection:" << name;
-
-    json::value info = basic_info_with_what("RoguelikeDropCollection");
-    info["details"]["collection"] = name;
-    callback(AsstMsg::SubTaskExtraInfo, info);
 }
 
 void asst::RoguelikeDropRecognitionTaskPlugin::prioritize_recruit_next(
@@ -136,14 +114,12 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::_run()
 
     if (is_initial_drop || is_collection_popup) {
         OCRer analyzer(image);
-        analyzer.set_task_info(
-            is_initial_drop ? "Roguelike@InitialDropTitleOcr" : "Roguelike@CollectionPopupTitleOcr");
+        analyzer.set_task_info(is_initial_drop ? "Roguelike@InitialDropTitleOcr" : "Roguelike@CollectionPopupTitleOcr");
         if (const auto result_opt = analyzer.analyze()) {
             std::string joined;
             for (const auto& res : *result_opt) {
                 joined += res.text;
-                for (const auto& collection :
-                     RoguelikeCollection.find_collections(m_config->get_theme(), res.text)) {
+                for (const auto& collection : RoguelikeCollection.find_collections(m_config->get_theme(), res.text)) {
                     record_collection(collection);
                 }
             }
@@ -155,8 +131,7 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::_run()
     }
 
     const auto replace_ptr = Task.get<OcrTaskInfo>("RoguelikeCustom-HijackCoChar");
-    const std::array<std::string_view, 2> ocr_tasks = { "Roguelike@DropCardTitleOcr",
-                                                       "Roguelike@DropCardTitleOcrAlt" };
+    const std::array<std::string_view, 2> ocr_tasks = { "Roguelike@DropCardTitleOcr", "Roguelike@DropCardTitleOcrAlt" };
     for (const std::string_view ocr_task : ocr_tasks) {
         const std::string ocr_task_name(ocr_task);
         if (Task.get(ocr_task_name) == nullptr) {
@@ -179,7 +154,7 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::_run()
                 record_collection(*collection);
                 return true;
             }
-            if (!is_collection_select && m_use_operbox_recruit && looks_like_recruit_voucher(res.text)) {
+            if (!is_collection_select && m_config->get_use_operbox_recruit() && looks_like_recruit_voucher(res.text)) {
                 const auto hope_opt = RoguelikeRecruitTaskPlugin::detect_current_hope(image);
                 m_config->status().pending_recruit_voucher = res.text;
                 m_config->status().pending_recruit_hope = hope_opt;
