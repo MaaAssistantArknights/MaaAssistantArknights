@@ -818,7 +818,7 @@ ADB 所需的 5037 端口不可用，可能已被 Windows 保留。解决方法�
 2. 将 5037 端口固定留给 ADB
 3. 重新启动 Windows NAT 服务
 
-期间 WSL、Docker 等的网络可能会短暂中断。该设置在重启后仍然有效，且只影响这一个端口。</system:String>
+期间 WSL、Docker 等的网络可能会短暂中断。该设置在重启后仍然有效，且只影响这一个端口。如需撤销，请参阅常见问题中的 ｢连接错误｣。</system:String>
     <system:String x:Key="Connection.AdbProgram">ADB 程序</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">替换 ADB 失败</system:String>
     <system:String x:Key="Connection.AdbReplaced">成功替换 ADB 文件</system:String>

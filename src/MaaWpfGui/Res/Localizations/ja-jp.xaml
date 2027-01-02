@@ -818,7 +818,7 @@ ADB に必要なポート 5037 を使用できません。Windows に予約さ�
 2. ポート 5037 を ADB 用に確保する
 3. Windows NAT サービスを再開する
 
-実行中、WSL や Docker などのネットワークが一時的に切断されることがあります。この設定は再起動後も有効で、影響するのはこのポートのみです。</system:String>
+実行中、WSL や Docker などのネットワークが一時的に切断されることがあります。この設定は再起動後も有効で、影響するのはこのポートのみです。元に戻す方法は FAQ の ｢接続エラー｣ を参照してください。</system:String>
     <system:String x:Key="Connection.AdbProgram">ADBプログラム</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">ADBファイルの置換に失敗しました</system:String>
     <system:String x:Key="Connection.AdbReplaced">ADBファイルが正常に置き換えられました</system:String>

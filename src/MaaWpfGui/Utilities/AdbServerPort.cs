@@ -81,8 +81,9 @@ public static class AdbServerPort
         {
             var result = MessageBoxHelper.Show(
                 LocalizationHelper.GetString("Connection.AdbPortReserved.Tip"),
-                buttons: MessageBoxButton.YesNo,
-                icon: MessageBoxImage.Warning,
+                LocalizationHelper.GetString("Connection.ConnectFailed"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
                 yes: LocalizationHelper.GetString("Connection.AdbPortReserved.Fix"));
             if (result != MessageBoxResult.Yes)
             {

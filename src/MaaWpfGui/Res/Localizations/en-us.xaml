@@ -818,7 +818,7 @@ If you click ｢{key=Connection.AdbPortReserved.Fix}｣, MAA will request admini
 2. Keep port 5037 available for ADB
 3. Start the Windows NAT service again
 
-Networking in WSL, Docker, etc. may be briefly interrupted. This setting persists after a restart and only affects this port.</system:String>
+Networking in WSL, Docker, etc. may be briefly interrupted. This setting persists after a restart and only affects this port. To undo it, see ｢Connection errors｣ in the FAQ.</system:String>
     <system:String x:Key="Connection.AdbProgram">ADB Program</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">Failed to replace ADB file</system:String>
     <system:String x:Key="Connection.AdbReplaced">Successfully replaced ADB File</system:String>

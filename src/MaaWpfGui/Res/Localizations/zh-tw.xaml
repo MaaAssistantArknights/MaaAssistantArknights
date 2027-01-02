@@ -817,7 +817,7 @@ ADB 所需的 5037 通訊埠無法使用，可能已被 Windows 保留。解決�
 2. 將 5037 通訊埠固定留給 ADB
 3. 重新啟動 Windows NAT 服務
 
-期間 WSL、Docker 等的網路可能會短暫中斷。此設定在重新啟動電腦後仍然有效，且只影響這一個通訊埠。</system:String>
+期間 WSL、Docker 等的網路可能會短暫中斷。此設定在重新啟動電腦後仍然有效，且只影響這一個通訊埠。如需復原，請參閱常見問題中的 ｢連線錯誤｣。</system:String>
     <system:String x:Key="Connection.AdbProgram">ADB 程式</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">替換 ADB 失敗</system:String>
     <system:String x:Key="Connection.AdbReplaced">成功替換 ADB 檔案</system:String>

@@ -818,7 +818,7 @@ ADB에 필요한 5037 포트를 사용할 수 없습니다. Windows가 예약했
 2. 5037 포트를 ADB용으로 확보
 3. Windows NAT 서비스를 다시 시작
 
-실행 중 WSL, Docker 등의 네트워크가 잠시 끊길 수 있습니다. 이 설정은 재부팅 후에도 유지되며 이 포트에만 영향을 줍니다.</system:String>
+실행 중 WSL, Docker 등의 네트워크가 잠시 끊길 수 있습니다. 이 설정은 재부팅 후에도 유지되며 이 포트에만 영향을 줍니다. 되돌리는 방법은 FAQ의 ｢연결 오류｣를 참고하세요.</system:String>
     <system:String x:Key="Connection.AdbProgram">ADB 프로그램</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">ADB 파일 교체 실패</system:String>
     <system:String x:Key="Connection.AdbReplaced">ADB 파일 교체 성공</system:String>
