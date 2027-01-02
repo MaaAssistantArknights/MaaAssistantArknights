@@ -334,6 +334,17 @@ B 服：`張三`，可輸入 `張三`、`張`、`三`
 <br>
 當 Tag 等級為 3 時，會盡可能多選擇此處設定的 Tags（若有出現），且為強制選擇，會忽略所有 "讓 3 星 Tag 不被選擇" 的設定。  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+幹員箱快照，鍵為已擁有幹員 ID，值為整數潛能（1–6）。省略時使用一般選詞邏輯，空物件表示未擁有任何幹員。領取幹員後快照不會自動更新，請於下次執行時提供最新幹員箱；`use_latest_recruit_box` 使用的近期辨識結果也一樣不會因領取而更新。  
+:::  
+::: field use_latest_recruit_box  
+@type boolean  
+@default false  
+@optional  
+優先使用本次執行中最近一次成功的 OperBox 辨識結果；有結果時會覆蓋本次傳入的 `recruit_box`。否則以 `recruit_box` 作為備用，兩者都沒有時使用一般選詞邏輯。開始或結束執行（包含停止與異常中止），或執行切換帳號的任務時會清除辨識快照，即使切換失敗也一樣。切換失敗後若未重新辨識，下次仍可能使用呼叫端傳入的舊名單，呼叫端需自行確認名單仍為最新。辨識成功但名單為空時不會覆蓋既有快照；辨識失敗也不會更新快照。快照不會記錄來源帳號，請勿跨帳號重複使用。  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -434,6 +445,8 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "use_latest_recruit_box": true,
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,
@@ -1767,6 +1780,8 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 ```
 
 </details>
+
+**名單快照的適用範圍：** 只在同一次執行的 OperBox 辨識與後續招募之間保留。即使沒有呼叫 `AsstStart`，只要執行已結束或處於停止狀態，另行追加的 Recruit 任務就不能沿用上一輪的名單。需重新開始執行並在該輪辨識 OperBox，或明確傳入 `recruit_box`（將 `use_latest_recruit_box` 設為 `false` 可忽略保留中的快照；目前沒有快照時，兩者動作相同）。
 
 ### `AsstSetTaskParams`
 

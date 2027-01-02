@@ -7,6 +7,7 @@
 #include "Config/Miscellaneous/BattleDataConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
+#include "Status.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
 #include "Vision/Oper/OperBoxImageAnalyzer.h"
@@ -17,6 +18,17 @@ bool asst::OperBoxRecognitionTask::_run()
     LogTraceFunction;
 
     bool ret = swipe_and_analyze();
+    if (ret && !need_exit()) {
+        Status::RecruitBox box;
+        for (const auto& [name, oper] : m_own_opers) {
+            if (oper.own && !oper.id.empty() && oper.potential >= 1 && oper.potential <= 6) {
+                box.emplace(oper.id, oper.potential);
+            }
+        }
+        if (!box.empty()) {
+            status()->set_latest_recruit_box(std::move(box));
+        }
+    }
     callback_analyze_result(true);
     return ret;
 }

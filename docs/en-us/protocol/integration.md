@@ -333,6 +333,17 @@ Preferred Tags, valid only when selecting 3★ tags. Default is empty.
 <br>
 For 3★ recruits, MAA will try to include as many of the listed tags as possible. This is treated as a hard requirement and will override any "don't select 3★ Tags" settings.  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+Snapshot mapping owned operator IDs to integer potentials (1–6). Omit to use standard tag selection. An empty object treats all operators as unowned. Collection does not update this snapshot; the recent OperBox result used by `use_latest_recruit_box` does not update on collection either. Supply a fresh roster for the next run.  
+:::  
+::: field use_latest_recruit_box  
+@type boolean  
+@default false  
+@optional  
+Prefer the most recent successful OperBox scan in this run. When present, it overrides any `recruit_box` supplied with the task; otherwise `recruit_box` is the fallback, followed by standard tag selection. Starting or ending a run (including stopping or an abnormal termination), or executing an account-switch task, clears the scan, even if the switch fails. After a failed switch without a new scan, the next task may use the caller's stale `recruit_box`; callers are responsible for keeping that roster current. A successful scan with no owned operators does not overwrite an existing snapshot; a failed scan does not update it either. Snapshots are not bound to an account; do not reuse them across accounts.  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -433,6 +444,8 @@ Options: `CN` | `US` | `JP` | `KR`
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "use_latest_recruit_box": true,
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,
@@ -1767,6 +1780,8 @@ Video file path, supporting absolute/relative paths. Editing in run-time is not 
 ```
 
 </details>
+
+**Recruit roster scope:** The snapshot is retained only between OperBox recognition and later recruitment in the same run. Even without calling `AsstStart`, an appended Recruit task cannot reuse the previous run's scan after that run has ended or is stopped. Start a new run and scan OperBox in that run, or supply an explicit `recruit_box` (set `use_latest_recruit_box` to `false` to ignore a retained snapshot; this is equivalent when no snapshot exists).
 
 ### `AsstSetTaskParams`
 

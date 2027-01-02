@@ -323,12 +323,16 @@ bool asst::Assistant::ctrl_screencap()
 
 asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, const std::string& params)
 {
-    Log.info(__FUNCTION__, type, params);
+    Log.info(__FUNCTION__, type);
 
     auto ret = json::parse(params.empty() ? "{}" : params);
     if (!ret) {
         Log.error("json::parse failed");
         return 0;
+    }
+
+    if (!ret->contains("recruit_box")) {
+        Log.info(__FUNCTION__, params);
     }
 
     std::shared_ptr<InterfaceTask> ptr = nullptr;
@@ -376,7 +380,7 @@ asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, co
 
     bool params_ret = ptr->set_params(json);
     if (!params_ret) {
-        Log.error(__FUNCTION__, "| invalid params:", params);
+        Log.error(__FUNCTION__, "| invalid params for task", type);
         return 0;
     }
     ptr->set_enable(json.get("enable", true));
@@ -392,7 +396,7 @@ asst::Assistant::TaskId asst::Assistant::append_task(const std::string& type, co
 
 bool asst::Assistant::set_task_params(TaskId task_id, const std::string& params)
 {
-    Log.info(__FUNCTION__, task_id, params);
+    Log.info(__FUNCTION__, task_id);
 
     if (task_id <= 0) {
         return false;
@@ -403,6 +407,10 @@ bool asst::Assistant::set_task_params(TaskId task_id, const std::string& params)
         return false;
     }
     auto& json = ret.value();
+
+    if (!json.contains("recruit_box")) {
+        Log.info(__FUNCTION__, params);
+    }
 
     bool is_set = false;
     std::unique_lock<std::mutex> lock(m_mutex);
@@ -544,6 +552,7 @@ bool asst::Assistant::start(bool block)
     if (block) { // 外部调用
         lock = std::unique_lock<std::mutex>(m_mutex);
     }
+    m_status->set_latest_recruit_box(std::nullopt);
     m_thread_idle = false;
     m_running = true;
     m_condvar.notify_one();
@@ -731,15 +740,15 @@ void Assistant::working_proc()
                 continue;
             }
 
+            lock.lock();
             if (m_tasks_list.empty()) {
                 callback_json["finished_tasks"] = json::array(finished_tasks);
+                clear_cache();
                 append_callback(AsstMsg::AllTasksCompleted, callback_json);
                 finished_tasks.clear();
-                clear_cache();
             }
 
             const int delay = Config.get_options().task_delay;
-            lock.lock();
             m_condvar.wait_for(lock, std::chrono::milliseconds(delay), [&]() -> bool { return m_thread_idle; });
 
             if (m_thread_idle) {
@@ -752,6 +761,7 @@ void Assistant::working_proc()
             best_effort([&] {
                 std::unique_lock<std::mutex> recovery_lock(m_mutex);
                 m_tasks_list.clear();
+                clear_cache();
             });
             // 任务链可能在 TaskChainStart 后中断于此，补发停止消息，避免上层等待链终结回调悬挂
             best_effort([&] { append_callback(AsstMsg::TaskChainStopped, json::object {}); });
@@ -1042,6 +1052,7 @@ void asst::Assistant::append_callback_for_inst(AsstMsg msg, const json::value& d
 
 void Assistant::clear_cache()
 {
+    m_status->set_latest_recruit_box(std::nullopt);
     m_status->clear_number();
     m_status->clear_rect();
     m_status->clear_str();

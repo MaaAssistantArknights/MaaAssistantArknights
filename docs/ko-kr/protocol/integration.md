@@ -336,6 +336,17 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
 <br>
 태그 등급이 3일 때, 여기에 있는 태그(존재하는 경우)를 가능한 많이 선택하며, 강제 선택이므로 "3성 태그 선택 안 함" 설정을 무시함  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+보유한 오퍼레이터 ID를 키로, 잠재능력(1–6 사이의 정수)을 값으로 갖는 스냅샷입니다. 생략하면 기본 태그 선택을 사용하며, 빈 객체는 모든 오퍼레이터를 미보유로 처리합니다. 채용 후 자동으로 갱신되지 않으므로 다음 실행 시 최신 정보를 전달하세요. `use_latest_recruit_box`에 사용되는 최근 인식 결과도 채용 후에 갱신되지 않습니다.  
+:::  
+::: field use_latest_recruit_box  
+@type boolean  
+@default false  
+@optional  
+이번 실행에서 가장 최근에 성공한 OperBox 인식 결과를 우선합니다. 결과가 있으면 전달된 `recruit_box`보다 우선합니다. 없으면 `recruit_box`를 대체값으로 사용하고, 둘 다 없으면 기본 태그 선택을 사용합니다. 실행 시작 또는 종료(중지 및 비정상 종료 포함), 계정 전환 작업 실행 시에는 전환이 실패한 경우도 포함해 인식 결과를 지웁니다. 전환 실패 후 다시 인식하지 않고 진행하면 호출자가 전달한 오래된 `recruit_box`가 사용될 수 있으므로 호출자가 최신 정보를 유지해야 합니다. 성공적으로 인식된 빈 목록은 기존 스냅샷을 덮어쓰지 않으며, 인식 실패도 스냅샷을 갱신하지 않습니다. 스냅샷은 계정과 연결되지 않으므로 다른 계정에 재사용하지 마세요.  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -436,6 +447,8 @@ Yituliu 전송 ID, 기본값 비어 있음. `report_to_yituliu`가 true일 때�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "use_latest_recruit_box": true,
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,
@@ -1768,6 +1781,8 @@ Sarkaz 테마, Investment 모드, "연금술 분대" 또는 "지원 분대"일 �
 ```
 
 </details>
+
+**모집 명단 스냅샷의 수명:** 같은 실행의 OperBox 인식과 이후 모집 사이에만 유지됩니다. `AsstStart`를 호출하지 않더라도 실행이 종료되었거나 중지된 상태에서 별도로 추가한 Recruit 작업은 이전 실행의 결과를 재사용할 수 없습니다. 새 실행에서 OperBox를 인식하거나 `recruit_box`를 직접 전달하세요(`use_latest_recruit_box`를 `false`로 설정하면 보관 중인 스냅샷을 무시할 수 있으며, 스냅샷이 없을 때는 같은 동작입니다).
 
 ### `AsstSetTaskParams`
 

@@ -54,6 +54,30 @@ bool asst::RecruitTask::set_params(const json::value& params)
     [[maybe_unused]] int expedite_times = params.get("expedite_times", 0);
     std::vector<RecruitConfig::TagId> preserve_tags;
     std::vector<std::string> first_tags = params.get("first_tags", std::vector<std::string>(0));
+    std::optional<std::unordered_map<std::string, int>> recruit_box;
+
+    if (params.contains("use_latest_recruit_box") && !params.at("use_latest_recruit_box").is_boolean()) {
+        LogError << "Expected a boolean for use_latest_recruit_box";
+        return false;
+    }
+    const bool use_latest = params.get("use_latest_recruit_box", false);
+    if (params.contains("recruit_box")) {
+        const auto& roster = params.at("recruit_box");
+        if (!roster.is_object()) {
+            LogError << "Expected an object for recruit_box";
+            return false;
+        }
+        std::unordered_map<std::string, int> box;
+        for (const auto& [oper_id, potential] : roster.as_object()) {
+            const auto value = potential.to_string();
+            if (!potential.is_number() || value.size() != 1 || value.front() < '1' || value.front() > '6') {
+                LogError << "Expected an integer potential from 1 to 6 for recruit_box";
+                return false;
+            }
+            box.emplace(oper_id, potential.as_integer());
+        }
+        recruit_box = std::move(box);
+    }
 
     if (auto preserve_tags_opt = params.find<std::vector<RecruitConfig::TagId>>("preserve_tags")) {
         preserve_tags.swap(*preserve_tags_opt);
@@ -80,6 +104,7 @@ bool asst::RecruitTask::set_params(const json::value& params)
     std::string server = params.get("server", "CN");
 
     m_auto_recruit_task_ptr->set_enable(true);
+    m_auto_recruit_task_ptr->set_recruit_box(std::move(recruit_box), use_latest);
 
     m_auto_recruit_task_ptr->set_max_times(times)
         .set_need_refresh(refresh)

@@ -333,6 +333,17 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 <br>
 タグレベルが 3 の場合、ここのタグがあれば可能な限り多くを選択します（存在する場合）。強制選択であり、 ｢3 星タグを選択しない｣ 設定はすべて無視されます。  
 :::  
+::: field recruit_box  
+@type object  
+@optional  
+所持オペレーターの ID をキー、潜在能力（1～6 の整数）を値とするスナップショット。省略すると通常のタグ選択を使用し、空のオブジェクトは全員未所持として扱います。採用後に自動更新されないため、次回の実行時に最新の情報を渡してください。`use_latest_recruit_box` で使う直近の認識結果も採用後には自動更新されません。  
+:::  
+::: field use_latest_recruit_box  
+@type boolean  
+@default false  
+@optional  
+今回の実行で最後に成功した OperBox の結果を優先します。結果があればタスクで渡された `recruit_box` より優先し、なければ `recruit_box` を代替として使用し、どちらもなければ通常のタグ選択を使用します。実行の開始または終了（停止・異常終了を含む）、およびアカウント切り替えタスクの実行時には、切り替えに失敗した場合も含めて結果を消去します。切り替え失敗後に再認識しないまま次のタスクへ進むと、呼び出し元が渡した古い `recruit_box` が使われる可能性があります。呼び出し元が最新の情報を維持してください。認識成功時の空のリストは既存のスナップショットを上書きせず、認識失敗時も更新しません。スナップショットはアカウントに紐づかないため、別アカウントに使い回さないでください。  
+:::  
 ::: field extra_tags_mode  
 @type number  
 @default 0  
@@ -433,6 +444,8 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
    "confirm": [4, 3],
    "level3_recruitment_permit_reserve": 8,
    "first_tags": ["高级资深干员"],
+   "use_latest_recruit_box": true,
+   "recruit_box": { "char_285_medic2": 1 },
    "extra_tags_mode": 1,
    "times": 4,
    "set_time": true,
@@ -1766,6 +1779,8 @@ Sarkaz テーマ、Investment モード、 ｢破棘成金分隊｣ または �
 ```
 
 </details>
+
+**募集リストのスナップショットの適用範囲：** 同一実行内で OperBox の認識と後続の募集の間だけ保持されます。`AsstStart` を呼ばなくても、実行が終了または停止した後の別の Recruit タスクは前回の結果を引き継ぎません。新しい実行で OperBox を認識するか、`recruit_box` を明示的に渡してください（`use_latest_recruit_box` を `false` にすると保持中のスナップショットを無視できます。スナップショットがない場合は同じ動作です）。
 
 ### `AsstSetTaskParams`
 
