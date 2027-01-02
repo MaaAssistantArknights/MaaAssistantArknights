@@ -119,6 +119,22 @@ adb 버전이 다를 경우, 새로 시작된 프로세스가 이전 프로세�
 
 UU 가속기와 MuMu를 동시에 사용할 경우 [공식 문서](https://mumu.163.com/help/20240321/35047_1144608.html)를 참고하세요.
 
+### Windows가 ADB 포트를 예약했는지 확인하기
+
+Hyper-V, WSL, Docker 등의 구성 요소로 인해 Windows가 `5037`을 포함하는 포트 범위를 예약하면 ADB를 시작할 수 없습니다. 터미널에서 다음 명령을 실행하여 확인하세요.
+
+```bat
+netsh int ipv4 show excludedportrange protocol=tcp
+```
+
+`5037`이 `*` 표시가 없는 범위에 포함되어 있다면, 관리자 권한으로 터미널을 열고 다음 명령을 실행하여 해당 포트를 ADB용으로 확보한 후 다시 연결을 시도하세요. 실행 중 WSL, Docker 등의 네트워크가 잠시 끊길 수 있습니다.
+
+```bat
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=5037 numberofports=1
+net start winnat
+```
+
 ### 컴퓨터 다시 시작
 
 재부팅은 97%의 문제를 해결합니다. (확신합니다)

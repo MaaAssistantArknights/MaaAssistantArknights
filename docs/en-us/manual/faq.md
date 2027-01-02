@@ -114,6 +114,22 @@ Some accelerators require restarting MAA, ADB, and the emulator after enabling o
 
 For using UU Accelerator with MuMu, refer to the [official documentation](https://mumu.163.com/help/20240321/35047_1144608.html).
 
+### Check whether Windows has reserved the ADB port
+
+Components such as Hyper-V, WSL and Docker can cause Windows to reserve a port range that includes `5037`, which prevents ADB from starting. Run the following command in a terminal to check:
+
+```bat
+netsh int ipv4 show excludedportrange protocol=tcp
+```
+
+If `5037` falls within a range without a `*`, open a terminal as administrator and run the following commands to keep the port available for ADB, then retry connecting. Networking in WSL, Docker, etc. may be briefly interrupted.
+
+```bat
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=5037 numberofports=1
+net start winnat
+```
+
 ### Restart your computer
 
 Restarting solves 97% of problems. (Trust me)

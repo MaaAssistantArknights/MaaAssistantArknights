@@ -116,6 +116,22 @@ MAA 啟動時彈出悲報，或出現閃退、介面算繪異常，通常是 Nah
 
 MuMu 模擬器與 UU 加速器同時使用的設定可參閱 [官方說明文件](https://mumu.163.com/help/20240321/35047_1144608.html)。
 
+### 檢查 ADB 通訊埠是否被 Windows 保留
+
+Hyper-V、WSL、Docker 等元件可能使 Windows 保留一段包含 `5037` 的通訊埠，導致 ADB 無法啟動。請在終端機中執行以下指令查看：
+
+```bat
+netsh int ipv4 show excludedportrange protocol=tcp
+```
+
+若 `5037` 位於某個不帶 `*` 的範圍內，請以系統管理員身分開啟終端機並執行以下指令，將該通訊埠固定留給 ADB，然後重新嘗試連線。執行期間 WSL、Docker 等的網路可能會短暫中斷。
+
+```bat
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=5037 numberofports=1
+net start winnat
+```
+
 ### 重新啟動電腦
 
 重新啟動電腦能解決 97% 的問題。（確信
