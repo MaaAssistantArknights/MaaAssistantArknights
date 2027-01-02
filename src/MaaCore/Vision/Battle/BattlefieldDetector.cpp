@@ -41,6 +41,23 @@ std::vector<BattlefieldDetector::OperatorResult> BattlefieldDetector::operator_a
     cv::resize(m_image, image, cv::Size(), x_scale, y_scale, cv::INTER_AREA);
     std::vector<float> input = image_to_tensor(image);
 
+#ifdef __ANDROID__
+    auto ncnn_out = OnnxSessions::get_instance().run(
+        "operators_det",
+        {
+            .chw_data = input.data(),
+            .channels = image.channels(),
+            .width = image.cols,
+            .height = image.rows,
+        });
+    if (!ncnn_out || ncnn_out->shape.size() < 3 || ncnn_out->data.empty()) {
+        LogError << __FUNCTION__ << "operators_det ncnn inference failed";
+        return {};
+    }
+    const float* raw_output = ncnn_out->data.data();
+    // output_shape is { 1, 5, 8400 }
+    std::vector<int64_t> output_shape = std::move(ncnn_out->shape);
+#else
     auto memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
     constexpr int64_t batch_size = 1;
     std::array<int64_t, 4> input_shape { batch_size, image.channels(), image.cols, image.rows };
@@ -79,6 +96,7 @@ std::vector<BattlefieldDetector::OperatorResult> BattlefieldDetector::operator_a
     const float* raw_output = output_tensors[0].GetTensorData<float>();
     // output_shape is { 1, 5, 8400 }
     std::vector<int64_t> output_shape = output_tensors[0].GetTensorTypeAndShapeInfo().GetShape();
+#endif
 
     // yolov8 的 onnx 输出和前面的 v5, v7 等似乎不太一样，目前网上 yolov8 的 demo 较少，文档也没找到
     // 这里的输出解析是我跟着数据推测的：

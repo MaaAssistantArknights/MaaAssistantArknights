@@ -1,10 +1,10 @@
 file(GLOB_RECURSE maa_src *.h *.hpp *.cpp)
 
-# Exclude the platform-specific OCR implementation that is not needed on this target
+# Exclude the platform-specific inference implementations that are not needed on this target
 if(ANDROID)
-    list(FILTER maa_src EXCLUDE REGEX "OcrPack\\.cpp$")
+    list(FILTER maa_src EXCLUDE REGEX "(OcrPack|OnnxSessions|WebGpuDevice)\\.cpp$")
 else()
-    list(FILTER maa_src EXCLUDE REGEX "OcrPackNcnn\\.cpp$")
+    list(FILTER maa_src EXCLUDE REGEX "(OcrPackNcnn|OnnxSessionsNcnn)\\.cpp$")
 endif()
 
 set(ARPS_NATIVE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Controller/ArpsNative")
@@ -46,10 +46,13 @@ if(ANDROID)
         HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS}
         ncnn
         polyclipping::polyclipping
-        ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
+        ZLIB::ZLIB Boost::system)
     set_property(TARGET MaaCore PROPERTY NO_SYSTEM_FROM_IMPORTED TRUE)
     target_compile_options(MaaCore PRIVATE -Wno-c11-extensions)
-    set_source_files_properties(Config/Miscellaneous/OcrPackNcnn.cpp PROPERTIES COMPILE_OPTIONS -fopenmp)
+    set_source_files_properties(
+        Config/Miscellaneous/OcrPackNcnn.cpp
+        Vision/Roguelike/BlackFlow/EdgeDetector.cpp
+        PROPERTIES COMPILE_OPTIONS -fopenmp)
 else()
     target_link_libraries(MaaCore HeaderOnlyLibraries MaaUtils ${OpenCV_LIBS} fastdeploy_ppocr ONNXRuntime::ONNXRuntime ZLIB::ZLIB Boost::system)
 endif()
@@ -153,7 +156,16 @@ elseif(UNIX)
     set_target_properties(MaaCore PROPERTIES INSTALL_RPATH "$ORIGIN/")
 endif()
 
-maadeps_install(.)
+if(ANDROID)
+    install(
+        DIRECTORY "${MAADEPS_DIR}/runtime/${MAADEPS_TRIPLET}/"
+        DESTINATION .
+        USE_SOURCE_PERMISSIONS
+        PATTERN "libonnxruntime*" EXCLUDE
+        PATTERN "libfastdeploy*" EXCLUDE)
+else()
+    maadeps_install(.)
+endif()
 install(TARGETS MaaUtils ${MaaCore_install_flatten_args})
 install(TARGETS MaaCore ${MaaCore_install_flatten_args})
 

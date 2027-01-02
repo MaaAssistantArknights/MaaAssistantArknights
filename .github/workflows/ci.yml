@@ -17,6 +17,7 @@ on:
       - "src/**"
       - "tools/**"
       - "resource/**/inference.onnx"
+      - "resource/onnx/**/*.onnx"
       - "resource_android/**"
       - "!**/*.md"
   pull_request:
@@ -33,6 +34,7 @@ on:
       - "src/**"
       - "tools/**"
       - "resource/**/inference.onnx"
+      - "resource/onnx/**/*.onnx"
       - "resource_android/**"
       - "!**/*.md"
   workflow_dispatch:
@@ -399,7 +401,7 @@ jobs:
         run: |
           git submodule update --init --depth 1 src/MaaUtils
 
-      - name: Check Android OCR models
+      - name: Check Android ncnn models
         run: python3 tools/OcrNcnnConverter/convert_ocr_ncnn.py --check
 
       - name: Cache MaaDeps

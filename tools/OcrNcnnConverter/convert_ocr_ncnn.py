@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""将 resource/ 下 PP-OCR 的 det/rec inference.onnx 转换为 Android 专用的 ncnn 权重。
+"""将 resource/ 下的 PP-OCR (det/rec inference.onnx) 与 resource/onnx/*.onnx 转换为 Android 专用的 ncnn 权重。
 
 产物按相同相对路径写入 resource_android/，仅 Android 安装时叠加到 resource/。
-增删 OCR 语言或替换 inference.onnx 后，须在本地重新运行本脚本并提交 resource_android/。
+增删模型或替换 .onnx 后，须在本地重新运行本脚本并提交 resource_android/。
 
 用法：
-    python -m pip install pnnx==20260526
+    python -m pip install pnnx==20261020
     python tools/OcrNcnnConverter/convert_ocr_ncnn.py          # 转换并清理多余产物
     python tools/OcrNcnnConverter/convert_ocr_ncnn.py --check  # 仅检查，无需 pnnx
 """
@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 # 产出已验证转换结果的 pnnx 版本，升级须重新验证识别结果
-PNNX_VERSION = "20260526"
+PNNX_VERSION = "20261020"
 
 INPUTSHAPE = {"det": "[1,3,640,640]", "rec": "[1,3,48,320]"}
 # rec 需动态宽度：FastDeploy 按行宽高比把画布加宽到 48 * max(320 / 48, ratio)，
@@ -35,18 +35,21 @@ NCNN_SUFFIXES = ("param", "bin")
 
 def find_models(resource: Path) -> list[tuple[Path, str]]:
     models = []
-    for onnx in sorted(resource.rglob("inference.onnx")):
-        kind = onnx.parent.name
-        if kind in INPUTSHAPE:
-            models.append((onnx, kind))
+    for onnx in sorted(resource.rglob("*.onnx")):
+        parent = onnx.parent.name
+        if onnx.name == "inference.onnx" and parent in INPUTSHAPE:
+            models.append((onnx, parent))
+        elif parent == "onnx":
+            models.append((onnx, "onnx"))
     if not models:
-        raise SystemExit(f"no det/rec inference.onnx under {resource}")
+        raise SystemExit(f"no convertible onnx models under {resource}")
     return models
 
 
 def ncnn_targets(onnx: Path, kind: str, resource: Path, output: Path) -> list[Path]:
     rel_dir = onnx.parent.relative_to(resource)
-    return [output / rel_dir / f"{kind}.ncnn.{suffix}" for suffix in NCNN_SUFFIXES]
+    stem = onnx.stem if kind == "onnx" else kind
+    return [output / rel_dir / f"{stem}.ncnn.{suffix}" for suffix in NCNN_SUFFIXES]
 
 
 def existing_ncnn(output: Path) -> set[Path]:
@@ -104,10 +107,13 @@ def run_pnnx(
     pnnx: str, onnx: Path, kind: str, workdir: Path
 ) -> tuple[tuple[Path, Path], bool]:
     """返回 (param, bin) 与是否为动态形状转换。"""
-    work_onnx = workdir / f"{kind}.onnx"
+    stem = onnx.stem if kind == "onnx" else kind
+    work_onnx = workdir / f"{stem}.onnx"
     shutil.copy(onnx, work_onnx)
-    # det 用 fp16 会破坏 DBNet 概率图
-    cmd = [work_onnx.name, f"inputshape={INPUTSHAPE[kind]}", "fp16=0"]
+    # det 用 fp16 会破坏 DBNet 概率图；非 OCR 模型保持 fp32 对齐桌面 ORT
+    cmd = [work_onnx.name, "fp16=0"]
+    if kind in INPUTSHAPE:
+        cmd.insert(1, f"inputshape={INPUTSHAPE[kind]}")
     dynamic = kind in INPUTSHAPE2
     res = None
     if dynamic:
@@ -120,7 +126,7 @@ def run_pnnx(
     if res.returncode != 0:
         sys.stderr.write(res.stdout)
         raise SystemExit(f"pnnx failed (exit={res.returncode}): {' '.join(cmd)}")
-    outputs = (workdir / f"{kind}.ncnn.param", workdir / f"{kind}.ncnn.bin")
+    outputs = (workdir / f"{stem}.ncnn.param", workdir / f"{stem}.ncnn.bin")
     for p in outputs:
         if not p.is_file() or p.stat().st_size == 0:
             sys.stderr.write(res.stdout)
@@ -145,8 +151,8 @@ def convert(resource: Path, output: Path) -> None:
         converted: dict[str, tuple[Path, Path]] = {}
         staged: list[tuple[tuple[Path, Path], list[Path]]] = []
         for onnx, kind in models:
-            rel = onnx.parent.relative_to(resource).as_posix()
-            key = f"{kind}-{sha256(onnx)}"
+            rel = onnx.relative_to(resource).as_posix() if kind == "onnx" else onnx.parent.relative_to(resource).as_posix()
+            key = f"{kind}-{onnx.stem if kind == 'onnx' else ''}-{sha256(onnx)}"
             print(f"  [....] {rel}", end="", flush=True)
             if key in converted:
                 tag = "REUSE"
@@ -194,7 +200,7 @@ def check(resource: Path, output: Path) -> None:
         print(f"  [ORPHAN] {p.relative_to(output).as_posix()}")
     if missing or orphans:
         raise SystemExit(
-            "Android ncnn OCR models are out of sync with resource/, run: "
+            "Android ncnn models are out of sync with resource/, run: "
             "python tools/OcrNcnnConverter/convert_ocr_ncnn.py"
         )
     print(f"ok: {len(expected) // len(NCNN_SUFFIXES)} models")
@@ -202,7 +208,7 @@ def check(resource: Path, output: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(
-        description="Convert PP-OCR onnx under resource/ to Android ncnn models"
+        description="Convert PP-OCR and resource/onnx models under resource/ to Android ncnn models"
     )
     ap.add_argument(
         "--resource", type=Path, default=ROOT / "resource", help="source resource dir"
