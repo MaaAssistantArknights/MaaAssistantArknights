@@ -411,6 +411,7 @@
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">지원되지 않는 스테이지입니다. 스테이지 이름을 확인하거나 ｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ 로 이동하여 리소스 버전을 업데이트해 보세요!</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">미지원 스테이지 {0}. 신규 이벤트 스테이지인 경우 지도 리소스 업데이트 후 자동 전투를 사용할 수 있습니다</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">추가된 커스텀 {key=Game.Operator} 이름이 유효하지 않음: {0}, 철자를 확인하세요</system:String>
+    <system:String x:Key="Asst.Drop.CompactSummary">{0}종 (마우스를 올려 상세 보기)</system:String>
     <system:String x:Key="Asst.Drop.CurTimes">현재 횟수</system:String>
     <system:String x:Key="Asst.Drop.Furniture">가구</system:String>
     <system:String x:Key="Asst.Drop.GiveUpUploadingPenguins">펭귄 물류에 업로드 불가</system:String>
@@ -1468,6 +1469,7 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="Infrast.UsePinusSylvestris.Tip" xml:space="preserve">필수 오퍼레이터: 플레임테일(정예화 2), 비비아나(정예화 2), 와일드메인(정예화 2)/애쉬락(정예화 2)/파투스(정예화 2) 중 1명 이상&#10;계산에 참여하는 오퍼레이터: 그라벨</system:String>
     <system:String x:Key="Infrast.UseWorldlyPlight">속세의 번뇌 연계 사용</system:String>
     <system:String x:Key="Infrast.UseWorldlyPlight.Tip" xml:space="preserve">필수 오퍼레이터: 멀베리(정예화 2), 스테인리스(정예화 2)&#10;계산에 참여하는 오퍼레이터: 중전, 링, 시</system:String>
+    <system:String x:Key="Logging.CompactDropLog">드롭 통계 간략히 표시</system:String>
     <system:String x:Key="Logging.LogItemDateFormatString">시간 형식 문자열</system:String>
     <system:String x:Key="Logging.MaxNumberOfLogThumbnails">로그 썸네일 최대 개수</system:String>
     <system:String x:Key="Logging.Overlay.Tip" xml:space="preserve">왼쪽 클릭: 로그 플로팅 창 전환

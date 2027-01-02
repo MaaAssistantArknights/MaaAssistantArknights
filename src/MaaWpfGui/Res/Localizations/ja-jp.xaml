@@ -411,6 +411,7 @@
     <system:String x:Key="Asst.Copilot.UnsupportedLevel">サポートされていないステージです。ステージ名を確認するか、｢{key=Settings.Title} - {key=Settings.Update.Title} - {key=Settings.Update.ResourceUpdate}｣ に移動してリソースバージョンを更新してみてください！</system:String>
     <system:String x:Key="Asst.Copilot.UnsupportedStages">未サポートステージ {0}。新イベントのステージの場合は、マップリソースの更新を待ってから自動戦闘を使用してください</system:String>
     <system:String x:Key="Asst.Copilot.UserAdditionalNameInvalid">追加のカスタム{key=Game.Operator}名が無効です: {0}、スペルを確認してください</system:String>
+    <system:String x:Key="Asst.Drop.CompactSummary">{0}種類（マウスを重ねて詳細を表示）</system:String>
     <system:String x:Key="Asst.Drop.CurTimes">現在の回数</system:String>
     <system:String x:Key="Asst.Drop.Furniture">家具</system:String>
     <system:String x:Key="Asst.Drop.GiveUpUploadingPenguins">Penguin-Statsへのアップロードをあきらめました</system:String>
@@ -1470,6 +1471,7 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
     <system:String x:Key="Infrast.UsePinusSylvestris.Tip" xml:space="preserve">必須オペレーター：フレイムテイル（昇進2）、ヴィヴィアナ（昇進2）、ワイルドメイン（昇進2）/アッシュロック（昇進2）/ファートゥース（昇進2）のうち1名以上&#10;計算対象オペレーター：グラベル</system:String>
     <system:String x:Key="Infrast.UseWorldlyPlight">俗世の憂い連携を使用</system:String>
     <system:String x:Key="Infrast.UseWorldlyPlight.Tip" xml:space="preserve">必須オペレーター：マルベリー（昇進2）、ステンレス（昇進2）&#10;計算対象オペレーター：チョンユエ、リィン、シー</system:String>
+    <system:String x:Key="Logging.CompactDropLog">ドロップ統計を簡略表示</system:String>
     <system:String x:Key="Logging.LogItemDateFormatString">日付書式文字列</system:String>
     <system:String x:Key="Logging.MaxNumberOfLogThumbnails">ログサムネイルの最大数</system:String>
     <system:String x:Key="Logging.Overlay.Tip" xml:space="preserve">左クリック：ログフローティングウィンドウの切り替え
