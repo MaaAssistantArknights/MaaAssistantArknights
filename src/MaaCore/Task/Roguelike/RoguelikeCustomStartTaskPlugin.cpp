@@ -241,6 +241,7 @@ bool asst::RoguelikeCustomStartTaskPlugin::hijack_core_char()
     };
     // 开局免费招募的干员职业必定互异，每次招募前按当前顺位干员的职业重新选 tab；
     // 顺位已耗尽或局内招募时不会进入本函数（verify 的启用条件已排除）
+    m_config->set_start_recruit_handled(false);
     const RoguelikeStartOper* start_oper = m_config->get_current_start_oper();
     const std::string& char_name = start_oper->name;
     const auto& role = BattleData.get_first_role(char_name);
@@ -271,6 +272,7 @@ bool asst::RoguelikeCustomStartTaskPlugin::hijack_core_char()
         check.set_times_limit("Roguelike@ChooseOperFlag", 0);
         check.set_retry_times(0);
         if (check.run()) {
+            m_config->set_start_recruit_handled(true);
             return true; // 进入选择干员界面
         }
     }

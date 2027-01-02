@@ -41,13 +41,26 @@ bool asst::RoguelikeRecruitTaskPlugin::verify(AsstMsg msg, const json::value& de
     if (task_view.starts_with(roguelike_name)) {
         task_view.remove_prefix(roguelike_name.length());
     }
+    if (task_view.ends_with("Roguelike@NextLevel") || task_view.ends_with("Roguelike@CloseInterview") ||
+        task_view.starts_with("Roguelike@StrategyChange") || task_view.ends_with("Roguelike@MapPrepare-Ready") ||
+        task_view.starts_with("Roguelike@Stages")) {
+        m_initail_recruit = false;
+    }
 
     if (msg == AsstMsg::SubTaskStart) {
         if (task_view.ends_with("Roguelike@RecruitMain")) {
+            if (m_config->consume_start_recruit_handled()) {
+                LogInfo << __FUNCTION__ << "| Start recruit already handled by custom start";
+                return false;
+            }
             m_voucher_screen_kind = VoucherScreenKind::RecruitMain;
             return true;
         }
         if (task_view.ends_with("Roguelike@RecruitOther")) {
+            if (m_config->consume_start_recruit_handled()) {
+                LogInfo << __FUNCTION__ << "| Start recruit already handled by custom start";
+                return false;
+            }
             m_voucher_screen_kind = VoucherScreenKind::RecruitOther;
             return true;
         }

@@ -1,8 +1,8 @@
 #include "RoguelikeStageEncounterConfig.h"
 
 #include <charconv>
-#include <system_error>
 #include <meojson/json.hpp>
+#include <system_error>
 
 #include "Utils/Logger.hpp"
 
@@ -73,13 +73,14 @@ bool asst::RoguelikeStageEncounterConfig::parse(const json::value& json)
                 LogError << __FUNCTION__ << "| option_collections must be an object, event:" << event.name;
                 return false;
             }
-            for (const auto& [key, value] : collections_opt->as_object()) {
+            for (const auto& [option_key, value] : collections_opt->as_object()) {
                 int option_index = 0;
-                const auto [ptr, ec] = std::from_chars(key.data(), key.data() + key.size(), option_index);
-                if (ec != std::errc {} || ptr != key.data() + key.size() || option_index <= 0 || !value.is_string() ||
-                    value.as_string().empty()) {
+                const auto [ptr, ec] =
+                    std::from_chars(option_key.data(), option_key.data() + option_key.size(), option_index);
+                if (ec != std::errc {} || ptr != option_key.data() + option_key.size() || option_index <= 0 ||
+                    !value.is_string() || value.as_string().empty()) {
                     LogError << __FUNCTION__ << "| invalid option_collections entry, event:" << event.name
-                             << "key:" << key;
+                             << "key:" << option_key;
                     return false;
                 }
                 event.option_collections.emplace(static_cast<size_t>(option_index), value.as_string());

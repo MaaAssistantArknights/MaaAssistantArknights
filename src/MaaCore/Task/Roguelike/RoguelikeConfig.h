@@ -162,6 +162,15 @@ public:
 
     bool get_use_operbox_recruit() const { return m_use_operbox_recruit; }
 
+    void set_start_recruit_handled(bool handled) { m_start_recruit_handled = handled; }
+
+    bool consume_start_recruit_handled()
+    {
+        const bool handled = m_start_recruit_handled;
+        m_start_recruit_handled = false;
+        return handled;
+    }
+
     // ------------------ 月度小队 ------------------
     // 任务由月度小队插件在每次开始探索时设置。任务是否完成以小队页的奖励标记为准，这里不记跨探索的进度。
     void set_monthly_squad_task(std::optional<MonthlySquadTask> task) { m_monthly_squad_task = std::move(task); }
@@ -217,6 +226,7 @@ private:
     int m_actual_difficulty = -1;                // 实际难度
     std::string m_squad;                         // 分队
     bool m_use_operbox_recruit = false;
+    bool m_start_recruit_handled = false;
     std::optional<MonthlySquadTask> m_monthly_squad_task;
 
     // ------------------ 开局 ------------------

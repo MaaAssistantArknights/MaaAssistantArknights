@@ -294,6 +294,7 @@ void asst::RoguelikeConfig::clear()
 
     // ------------------ 通用参数 ------------------
     m_squad = std::string();
+    m_start_recruit_handled = false;
 }
 
 std::vector<asst::RoguelikeStartOper> asst::RoguelikeConfig::parse_start_opers(const json::value& params)

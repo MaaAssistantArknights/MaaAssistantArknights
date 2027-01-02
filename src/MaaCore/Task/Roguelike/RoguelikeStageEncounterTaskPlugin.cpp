@@ -213,7 +213,7 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         if (update_option_list()) {
             if (const auto selected = select_event_option(plan_from_event(event, choose_option), event.name)) {
                 report_selected_option(event, *selected, nullptr);
-                record_option_collection(event, selected->index + 1);
+                record_option_collection(event, *selected);
                 return next_event(event);
             }
         }
@@ -288,6 +288,9 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
             sleep(500);
             image = ctrler()->get_image();
             if (hp(image) < 0) {
+                if (max_time == event.option_num) {
+                    record_option_collection(event, i);
+                }
                 return std::nullopt;
             }
         }
@@ -482,6 +485,22 @@ void asst::RoguelikeStageEncounterTaskPlugin::record_option_collection(
     record_collection(RoguelikeCollection.find_collection(m_config->get_theme(), it->second).value_or(it->second));
 }
 
+void asst::RoguelikeStageEncounterTaskPlugin::record_option_collection(
+    const Config::RoguelikeEvent& event,
+    const SelectedOption& selected)
+{
+    if (event.option_collections.empty()) {
+        return;
+    }
+    if (event.option_num == 0 || m_option_list.size() != event.option_num) {
+        LogInfo << __FUNCTION__ << "| Visible option layout differs from config, skip fixed collection mapping"
+                << event.name << "visible:" << m_option_list.size() << "configured:" << event.option_num
+                << "selected:" << selected.index + 1;
+        return;
+    }
+    record_option_collection(event, selected.index + 1);
+}
+
 std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_blackflow_option(
     const Config::RoguelikeEvent& event,
     size_t choose_option)
@@ -542,7 +561,7 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_black
         return std::nullopt;
     }
     report_selected_option(event, *selected, rule);
-    record_option_collection(event, selected->index + 1);
+    record_option_collection(event, *selected);
 
     if (m_blackflow_session->terminated()) {
         set_blackflow_result(BlackFlowTerminatedTask);
