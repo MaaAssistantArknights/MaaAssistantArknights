@@ -1615,9 +1615,9 @@ bool asst::InfrastAbstractTask::click_confirm_button()
     return ret;
 }
 
-void asst::InfrastAbstractTask::swipe_of_operlist()
+bool asst::InfrastAbstractTask::swipe_of_operlist()
 {
-    ProcessTask(*this, { "InfrastOperListSlowlySwipeToTheRight" }).run();
+    return ProcessTask(*this, { "InfrastOperListSlowlySwipeToTheRight" }).run();
 }
 
 void asst::InfrastAbstractTask::swipe_to_the_left_of_operlist(int loop_times)

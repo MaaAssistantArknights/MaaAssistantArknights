@@ -1927,6 +1927,10 @@ public class AsstProxy
         AsstTaskId taskId = details["taskid"]?.ToObject<AsstTaskId>() ?? 0;
         switch (subTask)
         {
+            case "InfrastAssistantChangeTask":
+                Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Infrast.AssistantChangeFailed"), UiLogColor.Warning);
+                break;
+
             case "StartGameTask":
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.TaskQueue.FailedToOpenClient"), UiLogColor.Error);
                 break;
@@ -2589,6 +2593,25 @@ public class AsstProxy
             case "ProductChangeFail":
                 Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Asst.Infrast.ProductChangeFail"), UiLogColor.Error);
                 break;
+
+            case "InfrastAssistantPlan":
+                {
+                    if (subTaskDetails?["assistants"] is not JArray assistants)
+                    {
+                        break;
+                    }
+
+                    var entries = assistants.Select((item, index) =>
+                    {
+                        var position = item["slot"]?.Value<int>() ?? (index + 1);
+                        var slot = position == 1 ? LocalizationHelper.GetString("Infrast.Room.Control") : $"B{position - 1}";
+                        return $"{slot}  {item["name"]}  {item["rarity"]}★  {item["trust"]}%";
+                    });
+                    Instances.TaskQueueViewModel.AddLog(assistants.Count == 0
+                        ? LocalizationHelper.GetString("Asst.Infrast.AssistantPlan.Empty")
+                        : string.Join("\n", entries));
+                    break;
+                }
 
             case "InfrastConfirmButton":
                 Instances.TaskQueueViewModel.AddLog(string.Empty, updateCardImage: true, fetchLatestImage: true);

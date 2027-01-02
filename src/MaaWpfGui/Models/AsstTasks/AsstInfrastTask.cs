@@ -72,6 +72,11 @@ public class AsstInfrastTask : AsstBaseTask
     public bool DormTrustEnabled { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether to prioritize high-rarity base assistants.
+    /// </summary>
+    public bool AssistantPreferHighRarity { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether 制造站搓玉是否补货
     /// </summary>
     public bool OriginiumShardAutoReplenishment { get; set; }
@@ -134,6 +139,7 @@ public class AsstInfrastTask : AsstBaseTask
             ["continue_training"] = ContinueTraining,
             ["threshold"] = DormThreshold,
             ["dorm_notstationed_enabled"] = DormFilterNotStationedEnabled,
+            ["assistant_prefer_high_rarity"] = AssistantPreferHighRarity,
             ["dorm_trust_enabled"] = DormTrustEnabled,
             ["replenish"] = OriginiumShardAutoReplenishment,
             ["reception_message_board"] = ReceptionMessageBoard,

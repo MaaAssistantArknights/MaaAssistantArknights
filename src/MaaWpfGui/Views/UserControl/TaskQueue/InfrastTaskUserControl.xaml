@@ -390,6 +390,12 @@
                 <controls:TooltipBlock x:Name="InfrastUseAbyssalHunterTipsTooltipBlock" TooltipText="{DynamicResource Infrast.UseAbyssalHunter.Tip}" />
             </StackPanel>
             <StackPanel Margin="0,10" Orientation="Horizontal">
+                <CheckBox IsChecked="{Binding AssistantPreferHighRarity}">
+                    <controls:TextBlock Text="{DynamicResource Infrast.Assistant.PreferHighRarity}" TextWrapping="Wrap" />
+                </CheckBox>
+                <controls:TooltipBlock TooltipText="{DynamicResource Infrast.Assistant.PreferHighRarity.Tip}" />
+            </StackPanel>
+            <StackPanel Margin="0,10" Orientation="Horizontal">
                 <CheckBox Content="{DynamicResource TaskQueue.UseWeeklySchedule}" IsChecked="{Binding UseWeeklySchedule}" />
                 <controls:TooltipBlock TooltipText="{DynamicResource TaskQueue.UseWeeklySchedule.Tip}" />
             </StackPanel>

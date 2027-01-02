@@ -441,8 +441,10 @@
     <system:String x:Key="Asst.Fight.TheEx">無獎勵關卡，已停止</system:String>
     <system:String x:Key="Asst.Fight.TimesUnused">已完成 {0} 次戰鬥，下次將執行 {1} 倍率代理，進入後將完成 {2} 次戰鬥，超過 {3} 次限制，不進入戰鬥</system:String>
     <system:String x:Key="Asst.Fight.UnableToAgent">無法使用代理指揮</system:String>
+    <system:String x:Key="Asst.Infrast.AssistantChangeFailed">副手換人未完成，請檢查副手名單與空位。</system:String>
     <system:String x:Key="Asst.Infrast.AssistantLowMood">協助者候選心情低於閾值，已跳過，協助者保持原樣：{0}</system:String>
     <system:String x:Key="Asst.Infrast.AssistantNotFound">協助者候選均未命中，協助者保持原樣：{0}</system:String>
+    <system:String x:Key="Asst.Infrast.AssistantPlan.Empty">沒有可選的未滿信賴幹員，保留現任副手。</system:String>
     <system:String x:Key="Asst.Infrast.AssistantWorkingExcluded">協助者候選正在其他設施工作中，已跳過，協助者保持原樣：{0}</system:String>
     <system:String x:Key="Asst.Infrast.CandidatesLowMood">候選幹員心情不滿足要求，保持原樣，未換班</system:String>
     <system:String x:Key="Asst.Infrast.CandidatesUnavailable">候選幹員均不可用，保持原樣，未換班</system:String>
@@ -1367,6 +1369,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="InferenceBackendDirectML">DirectML</system:String>
     <system:String x:Key="InferenceBackendTip" xml:space="preserve">選擇模型推論計算後端。&#10;自動模式會選擇最成熟穩定的後端（DirectML）；WebGPU 仍處於實驗階段。</system:String>
     <system:String x:Key="InferenceBackendWebGpu">WebGPU (實驗性)</system:String>
+    <system:String x:Key="Infrast.Assistant.PreferHighRarity">副手換人優先高星幹員</system:String>
+    <system:String x:Key="Infrast.Assistant.PreferHighRarity.Tip" xml:space="preserve">優先選擇信賴未滿的高星幹員，同星級優先選擇信賴最接近 200% 的幹員。&#10;開啟後可能增加基建換班耗時。</system:String>
     <system:String x:Key="Infrast.ContinueTraining">訓練完成後繼續嘗試專精目前技能</system:String>
     <system:String x:Key="Infrast.Custom.File">自訂基建排班檔案</system:String>
     <system:String x:Key="Infrast.Custom.FileHasPlanNoPeriod">自訂基建排班僅有部分計畫設定了時段，可能會產生預期外的行為。若需設定換班時段請確保所有計畫均有設定時段，否則請全部留白。</system:String>
