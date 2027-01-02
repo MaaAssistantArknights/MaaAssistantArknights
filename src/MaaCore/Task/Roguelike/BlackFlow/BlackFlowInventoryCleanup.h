@@ -65,7 +65,9 @@ private:
 
     const InventoryCleanupPolicy* resolve_policy(std::string* error) const;
 
-    bool full_flag_visible(BlackFlowInventoryContext& context) const;
+    std::optional<bool> probe_full_flag(BlackFlowInventoryContext& context) const;
+    // 返回 true 表示仍超载，false 表示确认已解除，nullopt 表示截图异常或状态未决。
+    std::optional<bool> check_overload_state(BlackFlowInventoryContext& context) const;
     std::vector<VisibleScrap> recognize(BlackFlowInventoryContext& context, const InventoryCleanupPolicy& policy) const;
     [[nodiscard]] bool same_view(const std::vector<VisibleScrap>& lhs, const std::vector<VisibleScrap>& rhs) const;
     std::optional<Shift>
@@ -88,7 +90,7 @@ private:
     bool discard(BlackFlowInventoryContext& context, const VisibleScrap& scrap, std::string* error);
 
     bool finish(BlackFlowInventoryContext& context, bool report, std::string* error);
-    bool abandon(BlackFlowInventoryContext& context, std::string* error) const;
+    bool abandon(BlackFlowInventoryContext& context, std::string* error, bool close_panel = true) const;
 
     InventoryModel m_model;
     std::set<InventorySlot> m_failed;
