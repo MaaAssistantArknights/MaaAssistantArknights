@@ -1,6 +1,6 @@
 name: 雷电截图增强反馈（使用中文）
 description: 有关雷电 9 截图增强功能的集中反馈
-labels: ["LD9 API"]
+labels: ["bug", "LD9 API"]
 body:
   - type: checkboxes
     id: checks
@@ -20,6 +20,8 @@ body:
         - label: 我已参考文档确定安装路径、实例编号填写正确，并确认在关闭截图增强模式后问题消失
           required: false
         - label: 我未开启高帧率，且模拟器帧数设置为 60
+          required: false
+        - label: 我确认此 issue 中的大部分内容是由人类编写，不包含由 AI 生成的所谓「根因分析」以及「解决方案」
           required: false
   - type: textarea
     id: describe
