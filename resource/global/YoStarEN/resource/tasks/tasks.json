@@ -231,6 +231,30 @@
     "InfrastPresetRoomTitle@Office": {
         "text": ["Office"]
     },
+    "InfrastPresetRoomTitle@Recycle": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["PLACEHOLDER回收站"]
+    },
+    "InfrastPresetRoomProduct@PureGold": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["Precious Metals"]
+    },
+    "InfrastPresetRoomProduct@BattleRecord": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["Battle Records"]
+    },
+    "InfrastPresetRoomProduct@OriginiumShard": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["Originium Shard"]
+    },
+    "InfrastPresetRoomProduct@LMD": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["Business Strategy"]
+    },
+    "InfrastPresetRoomProduct@Orundum": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["Mining Strategy"]
+    },
     "InfrastPresetAddQueue": {
         "text": ["Add Preset"]
     },
