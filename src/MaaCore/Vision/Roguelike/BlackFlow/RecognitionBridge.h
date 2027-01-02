@@ -100,7 +100,8 @@ public:
         double threshold,
         int suppression_radius) const;
 
-    std::vector<OcrHit> recognize_row(const cv::Mat& image, const cv::Rect& roi) const;
+    // without_det 为 true 时不做文本检测，roi 须只包含一个节点名称
+    std::vector<OcrHit> recognize_row(const cv::Mat& image, const cv::Rect& roi, bool without_det = false) const;
     OcrHit match_ocr_hit(OcrHit hit, double minimum_similarity, double minimum_margin, int short_exact_length) const;
 
     cv::Size visual_size_for(const std::string& node_type) const;
