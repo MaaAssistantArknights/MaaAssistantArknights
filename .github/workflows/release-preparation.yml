@@ -130,7 +130,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Assign reviewers to release PR
-        uses: kentaro-m/auto-assign-action@v2.0.2
+        uses: kentaro-m/auto-assign-action@v2.0.4
         with:
           configuration-path: ".github/release_reviewers.yaml"
 
