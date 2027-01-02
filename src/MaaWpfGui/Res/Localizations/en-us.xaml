@@ -1086,6 +1086,15 @@ Right-click: select this job and exit multi-job mode</system:String>
     <system:String x:Key="Copilot.Title">Copilot</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">Total {0} {key=Game.Operator}(s)</system:String>
     <system:String x:Key="Copilot.UnsupportedSkill">{0} does not support Skill {1}, so the Skill will no longer be selected.</system:String>
+    <system:String x:Key="AutoRestart">Auto Restart</system:String>
+    <system:String x:Key="AutoRestartTimes">Max</system:String>
+    <system:String x:Key="AutoRestartTip" xml:space="preserve">Some event stages may rely on deliberate leaking.&#10;A leaked battle is abandoned before settlement to avoid a non-3-star result.&#10;Max restarts can be set from 1 to 999 per run.</system:String>
+    <system:String x:Key="CopilotAutoRestartEnabledLog">Auto Restart enabled for {0} run(s), with up to {1} restarts per run.</system:String>
+    <system:String x:Key="CopilotAutoRestartReasonEnemyLeak">an enemy leak</system:String>
+    <system:String x:Key="CopilotAutoRestartReasonBattleFailed">a battle failure</system:String>
+    <system:String x:Key="CopilotAutoRestartLog">Run {0}/{1}: detected {2}. Restarting the current stage ({3}/{4}).</system:String>
+    <system:String x:Key="CopilotAutoRestartRecoveredLog">Run {0}/{1}: Auto Restart succeeded and execution resumed.</system:String>
+    <system:String x:Key="CopilotAutoRestartLimitLog">Run {0}/{1}: stopped because repeated {2} reached the Auto Restart limit ({3}/{4}).</system:String>
     <system:String x:Key="Copilot.Usage.Tip">
         Tips: \n\n
         1. Before using, please confirm the job file matches your selected stage type.\n\n

@@ -61,6 +61,16 @@ public:
 
     void set_repeat_times(int times) noexcept { m_repeat_times = times; }
 
+    // _run() 会在作业开始前推进游标；重试同一作业时仅回退一次。
+    bool retry_current_config() noexcept
+    {
+        if (m_index_current == 0) {
+            return false;
+        }
+        --m_index_current;
+        return true;
+    }
+
 private:
     virtual bool _run() override;
     bool process_copilot_job(const CopilotJob& config);

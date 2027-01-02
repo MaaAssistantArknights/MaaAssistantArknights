@@ -1086,6 +1086,15 @@ C:\Program Files\Netease\MuMuPlayer。
     <system:String x:Key="Copilot.Title">自动战斗</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">共 {0} 名{key=Game.Operator}</system:String>
     <system:String x:Key="Copilot.UnsupportedSkill">{0} 不支持技能 {1}, 不再选择技能</system:String>
+    <system:String x:Key="AutoRestart">自动重开</system:String>
+    <system:String x:Key="AutoRestartTimes">最大次数</system:String>
+    <system:String x:Key="AutoRestartTip" xml:space="preserve">部分活动作业可能依赖放生。&#10;漏怪后会在结算前退出，避免以非三星结果结算。&#10;每次执行最多可重开 1 至 999 次。</system:String>
+    <system:String x:Key="CopilotAutoRestartEnabledLog">自动重开已启用：共 {0} 轮执行，每轮最多重开 {1} 次</system:String>
+    <system:String x:Key="CopilotAutoRestartReasonEnemyLeak">漏怪</system:String>
+    <system:String x:Key="CopilotAutoRestartReasonBattleFailed">战斗失败</system:String>
+    <system:String x:Key="CopilotAutoRestartLog">执行 {0}/{1}：检测到{2}，正在自动重开当前关卡（{3}/{4}）</system:String>
+    <system:String x:Key="CopilotAutoRestartRecoveredLog">执行 {0}/{1}：自动重开成功，已恢复运行</system:String>
+    <system:String x:Key="CopilotAutoRestartLimitLog">执行 {0}/{1}：因持续{2}达到自动重开上限（{3}/{4}），已停止当前任务</system:String>
     <system:String x:Key="Copilot.Usage.Tip">
         小提示:\n\n
         1. 使用前请确认作业与所选的关卡类型一致。\n\n

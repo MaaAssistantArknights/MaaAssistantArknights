@@ -1089,6 +1089,15 @@ PC 版と同様の AnchoredTouch 合成タッチ注入（Win10 1809+、カーソ
     <system:String x:Key="Copilot.Title">自動戦闘</system:String>
     <system:String x:Key="Copilot.TotalOperatorsCount">合計 {0} 名の{key=Game.Operator}</system:String>
     <system:String x:Key="Copilot.UnsupportedSkill">{0} のスキル {1} はサポートされないので、スキルを選択されなくなります。</system:String>
+    <system:String x:Key="AutoRestart">自動再開</system:String>
+    <system:String x:Key="AutoRestartTimes">最大回数</system:String>
+    <system:String x:Key="AutoRestartTip" xml:space="preserve">一部のイベントステージは敵を通すことを前提としている場合があります。&#10;敵を通した場合は、非★3の結果を避けるためリザルト前に戦闘を中止します。&#10;1 回の実行につき最大再開回数は1～999回に設定できます。</system:String>
+    <system:String x:Key="CopilotAutoRestartEnabledLog">自動再開を有効にしました。全 {0} 回の実行で、それぞれ最大 {1} 回再開します。</system:String>
+    <system:String x:Key="CopilotAutoRestartReasonEnemyLeak">敵の通過</system:String>
+    <system:String x:Key="CopilotAutoRestartReasonBattleFailed">戦闘失敗</system:String>
+    <system:String x:Key="CopilotAutoRestartLog">実行 {0}/{1}：{2}を検出しました。現在のステージを自動再開します（{3}/{4}）。</system:String>
+    <system:String x:Key="CopilotAutoRestartRecoveredLog">実行 {0}/{1}：自動再開に成功し、実行を続行します。</system:String>
+    <system:String x:Key="CopilotAutoRestartLimitLog">実行 {0}/{1}：{2}が続き、自動再開の上限（{3}/{4}）に達したため停止しました。</system:String>
     <system:String x:Key="Copilot.Usage.Tip">
         ヒント: \n\n
         1. この機能を使用前に、攻略ファイルと選択したステージタイプが一致していることを確認してください。\n\n
