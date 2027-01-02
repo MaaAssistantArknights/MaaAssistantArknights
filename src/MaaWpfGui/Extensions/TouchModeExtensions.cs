@@ -27,6 +27,7 @@ public static class TouchModeExtensions
             TouchMode.MumuExtras => "MumuExtras",
             TouchMode.ModAvdExtras => "ModAvdExtras",
             TouchMode.WsaExtras => "WsaExtras",
+            TouchMode.MaaFw => "MaaFw",
             _ => throw new ArgumentOutOfRangeException(nameof(touchMode), touchMode, null),
         };
     }

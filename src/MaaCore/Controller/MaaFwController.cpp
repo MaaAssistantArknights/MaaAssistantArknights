@@ -84,13 +84,16 @@ bool MaaFwController::connect_with_extras(
         };
     };
 
-    std::optional<ControlUnitType> control_unit_type;
-    if (const auto* val = extras.find_value("control_unit"); val && val->is_string() && val->is<ControlUnitType>()) {
-        control_unit_type = val->as<ControlUnitType>();
+    std::string library_name;
+    if (const auto* val = extras.find_value("control_unit"); val && val->is_string()) {
+        library_name = val->as_string();
     }
-    if (!control_unit_type) {
-        LogError
-            << "MaaFw connection extras.control_unit must be a supported library name such as \"MaaLinuxControlUnit\"";
+    const auto valid_lib_char = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+    };
+    if (library_name.empty() || library_name.size() > 128 ||
+        !std::all_of(library_name.begin(), library_name.end(), valid_lib_char)) {
+        LogError << "MaaFw connection extras.control_unit must be a library name consisting of letters, digits or '_'";
         callback(
             AsstMsg::ConnectionInfo,
             json::object {
@@ -100,7 +103,7 @@ bool MaaFwController::connect_with_extras(
         return false;
     }
 
-    if (!init_library(*control_unit_type)) {
+    if (!init_library(library_name)) {
         callback(
             AsstMsg::ConnectionInfo,
             json::object {
@@ -120,26 +123,17 @@ bool MaaFwController::connect_with_extras(
         unit_handle = nullptr;
     };
 
-    switch (*control_unit_type) {
-    case ControlUnitType::MaaAndroidNativeControlUnit: {
-        auto create_func = get_function<MaaFwControlUnitAPI*(const char*)>("MaaAndroidNativeControlUnitCreate");
-        if (!create_func) {
-            LogError << "MaaAndroidNativeControlUnitCreate function not found?!";
-            break;
-        }
-        unit_handle = create_func(extras.dumps().c_str());
-    } break;
-    case ControlUnitType::MaaLinuxControlUnit: {
-        auto create_func = get_function<MaaFwControlUnitAPI*(const char*)>("MaaLinuxControlUnitCreate");
-        if (!create_func) {
-            LogError << "MaaLinuxControlUnitCreate function not found?!";
-            break;
-        }
+    const auto create_func = get_function<MaaFwControlUnitAPI*(const char*)>(library_name + "Create");
+    if (create_func) {
         json::object config_json = extras;
-        config_json["use_win32_vk_code"] = false;
-        m_esc_keycode = 1; // KEY_ESC defined in <linux/input-event-codes.h>
+        if (library_name == "MaaLinuxControlUnit") {
+            config_json["use_win32_vk_code"] = false;
+            m_esc_keycode = 1; // KEY_ESC defined in <linux/input-event-codes.h>
+        }
         unit_handle = create_func(config_json.dumps().c_str());
-    } break;
+    }
+    else {
+        LogError << (library_name + "Create function not found?!");
     }
 
     if (!unit_handle) {
@@ -152,6 +146,8 @@ bool MaaFwController::connect_with_extras(
             } | get_info_json());
         return false;
     }
+
+    m_esc_keycode = extras.get("esc_keycode", m_esc_keycode);
 
     if (!unit_handle->connect()) {
         LogError << "MaaFw control unit failed to connect" << VAR(m_library_name);
@@ -250,17 +246,14 @@ bool MaaFwController::connect_with_extras(
     return true;
 }
 
-bool MaaFwController::init_library(ControlUnitType control_unit_type)
+bool MaaFwController::init_library(const std::string& library_name)
 {
-    const std::string library_name = json::value(control_unit_type).as_string();
-
-    if (m_control_unit_type.has_value() && *m_control_unit_type == control_unit_type && m_get_version_func &&
-        m_destroy_func) {
+    if (m_library_name == library_name && m_get_version_func && m_destroy_func) {
         LogInfo << "MaaFw control unit library already loaded" << VAR(library_name);
         return true;
     }
 
-    if (m_control_unit_type.has_value() && *m_control_unit_type != control_unit_type) {
+    if (!m_library_name.empty() && m_library_name != library_name) {
         LogError << "Cannot change MaaFw control unit library on the same controller object" << VAR(m_library_name)
                  << VAR(library_name);
         return false;
@@ -280,7 +273,6 @@ bool MaaFwController::init_library(ControlUnitType control_unit_type)
         return false;
     }
 
-    m_control_unit_type = control_unit_type;
     m_library_name = library_name;
     m_get_version_func = std::move(get_version_func);
     m_destroy_func = std::move(destroy_func);

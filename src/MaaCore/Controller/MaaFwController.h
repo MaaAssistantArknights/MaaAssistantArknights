@@ -72,14 +72,7 @@ protected:
         const json::object& extras);
 
 private:
-    enum class ControlUnitType
-    {
-        MaaAndroidNativeControlUnit,
-        MaaLinuxControlUnit,
-        MEOJSON_ENUM_RANGE(MaaAndroidNativeControlUnit, MaaLinuxControlUnit)
-    };
-
-    bool init_library(ControlUnitType control_unit_type);
+    bool init_library(const std::string& library_name);
     void destroy_unit();
     void callback(AsstMsg msg, const json::value& details) const;
     bool screencap_impl(cv::Mat& image_payload, bool move_cursor);
@@ -94,7 +87,6 @@ private:
     std::function<DestroyFunc> m_destroy_func;
 
     bool m_inited = false;
-    std::optional<ControlUnitType> m_control_unit_type;
     std::string m_library_name;
     int m_esc_keycode = 0;
     bool m_target_is_pc = false;

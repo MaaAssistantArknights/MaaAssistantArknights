@@ -13,11 +13,14 @@
 
 #nullable enable
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection.PortableExecutable;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -64,6 +67,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     private ConnectSettingsUserControlModel()
     {
         PropertyDependsOnUtility.InitializePropertyDependencies(this);
+        _customControlUnit = ConfigFactory.CurrentConfig.Gui.ConnectSettings.CustomControlUnit ?? string.Empty;
 
         // 刷新截图方式选项的可用状态
         _extras.Win32.UpdateScreencapMethodAvailability();
@@ -75,6 +79,8 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 NotifyOfPropertyChange(nameof(ShowWindowMinimizeButton));
             }
         };
+
+        LoadCustomControlUnits();
 
         // 从配置恢复时，若 MuMu 截图增强已启用，需将 MuMu 触控加入下拉列表
         if (ExtraConfig is MuMu12Extra { Enable: true })
@@ -891,7 +897,157 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (TouchMode.MaaTouch, "Connection.TouchMode.MaaTouch"),
         (TouchMode.Adb, "Connection.TouchMode.AdbInput"),
         (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"),
-        (TouchMode.WsaExtras, "Connection.TouchMode.WsaExtras"));
+        (TouchMode.WsaExtras, "Connection.TouchMode.WsaExtras"),
+        (TouchMode.MaaFw, "Connection.TouchMode.MaaFw"));
+
+    public sealed record CustomControlUnitItem(string Display, string Value);
+
+    public ObservableCollection<CustomControlUnitItem> CustomControlUnits { get; } = [];
+
+    private string _customControlUnit = string.Empty;
+
+    public string CustomControlUnit
+    {
+        get => _customControlUnit;
+        set {
+            if (_customControlUnit == value)
+            {
+                return;
+            }
+
+            SetAndNotify(ref _customControlUnit, value);
+            ConfigFactory.CurrentConfig.Gui.ConnectSettings.CustomControlUnit = value;
+            Instances.AsstProxy.Connected = false;
+        }
+    }
+
+    // Check export names by reading PE bytes only, without loading the DLL or running its code.
+    private static bool HasControlUnitExports(string dllPath, string stem)
+    {
+        try
+        {
+            using var stream = new BufferedStream(File.OpenRead(dllPath));
+            using var pe = new PEReader(stream);
+            var exportDir = pe.PEHeaders.PEHeader?.ExportTableDirectory ?? default;
+            if (exportDir.RelativeVirtualAddress == 0)
+            {
+                return false;
+            }
+
+            var sections = pe.PEHeaders.SectionHeaders;
+            var dirOffset = RvaToOffset(exportDir.RelativeVirtualAddress);
+            if (dirOffset < 0)
+            {
+                return false;
+            }
+
+            stream.Position = dirOffset;
+            Span<byte> dirFields = stackalloc byte[40];
+            stream.ReadExactly(dirFields);
+            var nameCount = BinaryPrimitives.ReadUInt32LittleEndian(dirFields.Slice(24, 4));
+            if (nameCount == 0 || nameCount > 65536)
+            {
+                return false;
+            }
+
+            var namesOffset = RvaToOffset((int)BinaryPrimitives.ReadUInt32LittleEndian(dirFields.Slice(32, 4)));
+            if (namesOffset < 0)
+            {
+                return false;
+            }
+
+            var createName = stem + "Create";
+            var versionName = stem + "GetVersion";
+            var destroyName = stem + "Destroy";
+            var foundCreate = false;
+            var foundVersion = false;
+            var foundDestroy = false;
+            Span<byte> ptrBuf = stackalloc byte[4];
+            for (uint i = 0; i < nameCount; i++)
+            {
+                stream.Position = namesOffset + (i * 4L);
+                stream.ReadExactly(ptrBuf);
+                var nameOffset = RvaToOffset((int)BinaryPrimitives.ReadUInt32LittleEndian(ptrBuf));
+                if (nameOffset < 0)
+                {
+                    continue;
+                }
+
+                var name = ReadAsciiZ(nameOffset);
+                if (name == createName)
+                {
+                    foundCreate = true;
+                }
+                else if (name == versionName)
+                {
+                    foundVersion = true;
+                }
+                else if (name == destroyName)
+                {
+                    foundDestroy = true;
+                }
+
+                if (foundCreate && foundVersion && foundDestroy)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+
+            int RvaToOffset(int rva)
+            {
+                foreach (var s in sections)
+                {
+                    var size = Math.Max(s.VirtualSize, s.SizeOfRawData);
+                    if (rva >= s.VirtualAddress && rva - s.VirtualAddress < size)
+                    {
+                        return (int)(rva - s.VirtualAddress + s.PointerToRawData);
+                    }
+                }
+
+                return -1;
+            }
+
+            string ReadAsciiZ(long offset)
+            {
+                stream.Position = offset;
+                Span<byte> buf = stackalloc byte[256];
+                var read = stream.Read(buf);
+                var nul = buf.Slice(0, read).IndexOf((byte)0);
+                return nul < 0 ? string.Empty : Encoding.ASCII.GetString(buf.Slice(0, nul));
+            }
+        }
+        catch (Exception e)
+        {
+            _logger.Debug(e, "Failed to read PE exports of {Dll}", dllPath);
+            return false;
+        }
+    }
+
+    private void LoadCustomControlUnits()
+    {
+        CustomControlUnits.Clear();
+        var noneText = LocalizationHelper.GetString("Connection.CustomControlUnit.None");
+        CustomControlUnits.Add(new CustomControlUnitItem(string.IsNullOrEmpty(noneText) ? "(None)" : noneText, string.Empty));
+
+        // Keep the stem rule identical to MaaFwController's validation, and skip the built-in units.
+        var dir = AppDomain.CurrentDomain.BaseDirectory;
+        foreach (var dll in Directory.EnumerateFiles(dir, "*.dll"))
+        {
+            var stem = Path.GetFileNameWithoutExtension(dll);
+            if (string.IsNullOrEmpty(stem) || stem.Length > 128 ||
+                stem is "MaaWin32ControlUnit" or "MaaLinuxControlUnit" or "MaaAndroidNativeControlUnit" ||
+                !stem.All(c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') ||
+                !HasControlUnitExports(dll, stem))
+            {
+                continue;
+            }
+
+            CustomControlUnits.Add(new CustomControlUnitItem(stem, stem));
+            _logger.Information("Discovered custom control unit {Stem} from {Dll}", stem, dll);
+        }
+    }
 
     public bool IsAdbTouchMode() => TouchMode == TouchMode.Adb;
 

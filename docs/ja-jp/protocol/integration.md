@@ -2002,13 +2002,18 @@ JSON 値
   ::: field control_unit  
   @type string  
   @required  
-  制御ユニット動的ライブラリ名。可能な値：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  制御ユニット動的ライブラリ名。組み込み値：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。カスタムのサードパーティ製ライブラリ名（拡張子なし、英数字とアンダースコアのみ、最大 128 文字）も指定できます。  
   :::  
   ::: field target_is_pc  
   @type boolean  
   @default false  
   @optional  
   PC 向け最適化を有効化（スクリーンショット前に認識に影響しない位置へマウスを移動）。  
+  :::  
+  ::: field esc_keycode  
+  @type integer  
+  @optional  
+  ESC キー送信時に制御ユニットへ渡すキーコード。デフォルトは 111（Android KEYCODE_ESCAPE）、`MaaLinuxControlUnit` は 1（Linux KEY_ESC）。カスタム制御ユニットはプラグインのキーコード規約に合わせて上書き指定できます。  
   :::  
   ::::
 
@@ -2031,6 +2036,12 @@ JSON 値
     Linux コントローラ設定 JSON。[MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) を参照  
     :::  
     ::::
+
+- カスタムのサードパーティ製コントロールユニットの命名規則：
+
+  - ライブラリは動的ローダーの検索パスに置く必要があります。Windows では `<ライブラリ名>.dll` を読み込み（MAA 実行ファイルのあるディレクトリに置けば見つかります）、Linux では `dlopen` は既定で実行ファイルのディレクトリを検索しないため、ローダーの検索パスに置くか `LD_LIBRARY_PATH` を設定してください。Linux のファイル名は `.so` 拡張子を付け、`lib` プレフィックスはライブラリ名が `lib` で始まらない場合のみ付加されます（既に `lib` で始まる場合は追加しません）。
+  - エクスポート関数名は公式ユニットと同様に `<ライブラリ名>Create`、`<ライブラリ名>GetVersion`、`<ライブラリ名>Destroy` です。`Create` のシグネチャは `void* (*)(const char* extras_json)` で、MaaFramework の `ControlUnitAPI` インターフェースを実装するインスタンスポインタを返します。
+  - サードパーティ製ライブラリには `extras` JSON がそのまま `Create` に渡されるため、パラメータの解析とプラットフォーム固有のキーコードの適用はプラグイン側で行います。
 
 ::: info MaaFw タッチモードと `AsstConnect`  
 MaaFw タッチモードのすべての制御ユニットは、`AsstConnect` に渡されたパラメータを無視します。  
