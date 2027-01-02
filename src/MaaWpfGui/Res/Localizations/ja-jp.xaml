@@ -806,6 +806,19 @@ USB デバッグでの接続を推奨します。</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorImSure">確かに間違って選択していないと思います</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorPrompt">選択されたファイル名にADBが含まれていません。誤ったファイルを選択していないか、エミュレータ自体を選択していないか確認してください。</system:String>
     <system:String x:Key="Connection.AdbPathFileSelectionErrorSelectAgain">はい、もう一度選択します</system:String>
+    <system:String x:Key="Connection.AdbPortReserved" xml:space="preserve">接続失敗
+ADB に必要なポート 5037 を使用できません。Windows に予約されている可能性があります。解決方法は FAQ の ｢接続エラー｣ を参照してください。</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Fix">修復</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixFailed">ポートの修復に失敗したか、キャンセルされました。FAQ の ｢接続エラー｣ を参照して手動で対処してください</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.FixSucceeded">ポートの修復が完了しました。タスクを再度開始してください</system:String>
+    <system:String x:Key="Connection.AdbPortReserved.Tip" xml:space="preserve">ADB に必要なポート 5037 が Windows に予約されている可能性があり、MAA がエミュレータに接続できません。
+
+｢{key=Connection.AdbPortReserved.Fix}｣ をクリックすると、MAA は管理者権限を要求し、次の操作を行います：
+1. Windows NAT サービス（winnat）を一時的に停止する
+2. ポート 5037 を ADB 用に確保する
+3. Windows NAT サービスを再開する
+
+実行中、WSL や Docker などのネットワークが一時的に切断されることがあります。この設定は再起動後も有効で、影響するのはこのポートのみです。元に戻す方法は FAQ の ｢接続エラー｣ を参照してください。</system:String>
     <system:String x:Key="Connection.AdbProgram">ADBプログラム</system:String>
     <system:String x:Key="Connection.AdbReplaceFailed">ADBファイルの置換に失敗しました</system:String>
     <system:String x:Key="Connection.AdbReplaced">ADBファイルが正常に置き換えられました</system:String>

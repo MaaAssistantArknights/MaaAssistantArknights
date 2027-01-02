@@ -2472,6 +2472,11 @@ public class TaskQueueViewModel : Screen
         }
 
         AddLog(errMsg, UiLogColor.Error);
+        if (AdbServerPort.IsReserved())
+        {
+            _ = Task.Run(AdbServerPort.PromptReserve);
+        }
+
         SetStopped();
         return false;
     }
