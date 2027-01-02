@@ -777,10 +777,23 @@
                 <ItemsControl ItemsSource="{Binding LogItemViewModels}">
                     <ItemsControl.Resources>
                         <DataTemplate DataType="{x:Type item_vms:LogItemViewModel}">
-                            <controls:TextBlock
-                                ForegroundKey="{Binding Color}"
-                                Text="{Binding Content}"
-                                TextWrapping="Wrap" />
+                            <Grid ToolTip="{Binding ToolTip}" ToolTipService.InitialShowDelay="200">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <controls:TextBlock
+                                    ForegroundKey="{Binding Color}"
+                                    Text="{Binding Content}"
+                                    TextWrapping="Wrap" />
+                                <controls:TooltipBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    PathDate="{StaticResource LogToolTip}"
+                                    PathStrokeThickness="1.5"
+                                    TextBlockText=""
+                                    Visibility="{c:Binding ShowToolTip}" />
+                            </Grid>
                         </DataTemplate>
                         <DataTemplate DataType="{x:Type item_vms:OperPreviewLogItemViewModel}">
                             <controls:TextBlock

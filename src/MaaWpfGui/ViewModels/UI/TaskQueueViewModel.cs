@@ -2924,16 +2924,22 @@ public class TaskQueueViewModel : Screen
     /// 按 Interlocked 标志去重地执行一次结束脚本（EndsWithScript）。手动停止各入口与自然完成
     /// 回调共享发射权，手动停止与自然完成赛跑时只执行一次。
     /// </summary>
-    /// <param name="showLog">是否在任务日志记录脚本执行。</param>
+    /// <param name="owner">按本轮运行归属选择记录脚本结果的页面。</param>
     /// <returns>Task</returns>
-    public async Task RunStopScriptOnceAsync(bool showLog = true)
+    public async Task RunStopScriptOnceAsync(RunOwner owner = RunOwner.TaskQueue)
     {
         if (Interlocked.CompareExchange(ref _stopScriptLaunched, 1, 0) is not 0)
         {
             return;
         }
 
-        await Task.Run(() => SettingsViewModel.GameSettings.RunScript(GameSettingsUserControlModel.EndWithScriptKey, showLog));
+        if (owner == RunOwner.Copilot)
+        {
+            await Instances.CopilotViewModel.RunScriptAsync(GameSettingsUserControlModel.EndWithScriptKey);
+            return;
+        }
+
+        await Task.Run(() => SettingsViewModel.GameSettings.RunScript(GameSettingsUserControlModel.EndWithScriptKey));
     }
 
     /// <summary>
@@ -2981,7 +2987,7 @@ public class TaskQueueViewModel : Screen
             RunningState.Instance.LockInterrupt();
             try
             {
-                await RunStopScriptOnceAsync();
+                await RunStopScriptOnceAsync(owner);
             }
             finally
             {
