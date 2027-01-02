@@ -74,7 +74,9 @@ public:
     int formation_upper_limit = 6;                        // 当前编队上限
 
     std::unordered_map<std::string, RoguelikeOper> opers; // 干员精英&等级
-    std::vector<std::string> collections;                 // 已获得的藏品
+    // 已获得的藏品；目前只会记录在资源里配置了 get 或在商店内购买的藏品
+    // TODO: 实现战斗后获得藏品识别
+    std::vector<std::string> collections;
 
     // ------------------ 招募 ------------------
     bool team_full_without_rookie = false; // 编队内没有预备干员（晋升优先级<200

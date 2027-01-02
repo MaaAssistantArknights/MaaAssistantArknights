@@ -29,18 +29,6 @@
             "choose": 3,
             "choices": [
                 {
-                    "name": "挑个小的",
-                    "option_num": 3,
-                    "choose": 1,
-                    "requirements": [
-                        {
-                            "name": "OriginiumIngot",
-                            "type": ">=",
-                            "value": "4"
-                        }
-                    ]
-                },
-                {
                     "name": "挑个大的",
                     "option_num": 3,
                     "choose": 2,
@@ -49,6 +37,18 @@
                             "name": "OriginiumIngot",
                             "type": ">=",
                             "value": "15"
+                        }
+                    ]
+                },
+                {
+                    "name": "挑个小的",
+                    "option_num": 3,
+                    "choose": 1,
+                    "requirements": [
+                        {
+                            "name": "OriginiumIngot",
+                            "type": ">=",
+                            "value": "4"
                         }
                     ]
                 }
