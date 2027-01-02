@@ -11,9 +11,16 @@
 // but WITHOUT ANY WARRANTY
 // </copyright>
 
+using System.Windows;
+
 namespace MaaWpfGui.Views.UserControl.TaskQueue;
 
 public partial class OperProgressTaskUserControl : System.Windows.Controls.UserControl
 {
     public OperProgressTaskUserControl() => InitializeComponent();
+
+    private void OpenImportMenu(object sender, RoutedEventArgs e)
+    {
+        ReadFromSplitButton.IsDropDownOpen = true;
+    }
 }
