@@ -127,6 +127,28 @@ adbのバージョンが異なる場合、新しく起動されたプロセス�
 
 UUアクセラレータと MuMu を同時に使用する場合は、[公式ドキュメント](https://mumu.163.com/help/20240321/35047_1144608.html)を参照してください。
 
+### ADB のポートが Windows に予約されていないか確認する
+
+Hyper-V、WSL、Docker などのコンポーネントにより、Windows が `5037` を含むポート範囲を予約し、ADB を起動できなくなることがあります。ターミナルで次のコマンドを実行して確認してください：
+
+```bat
+netsh int ipv4 show excludedportrange protocol=tcp
+```
+
+`5037` が `*` の付いていない範囲に含まれている場合は、管理者としてターミナルを開き、次のコマンドを実行してこのポートを ADB 用に確保してから、接続を再試行してください。実行中、WSL や Docker などのネットワークが一時的に切断されることがあります。
+
+```bat
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=5037 numberofports=1
+net start winnat
+```
+
+この設定は再起動後も有効で、影響するのは `5037` ポートのみです。不要になった場合は、管理者ターミナルで次のコマンドを実行すると元に戻せます：
+
+```bat
+netsh int ipv4 delete excludedportrange protocol=tcp startport=5037 numberofports=1
+```
+
 ### コンピューターを再起動して試す
 
 再起動すると、問題の97%が解決します（確信

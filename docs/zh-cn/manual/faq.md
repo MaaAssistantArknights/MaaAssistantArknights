@@ -114,6 +114,28 @@ MAA 启动时弹出悲报，或出现闪退、界面渲染异常，通常是 Nah
 
 同时使用 UU 加速器 和 MuMu 可以参考[官方文档](https://mumu.163.com/help/20240321/35047_1144608.html)。
 
+### 检查 ADB 端口是否被 Windows 保留
+
+Hyper-V、WSL、Docker 等组件可能使 Windows 保留一段包含 `5037` 的端口，导致 ADB 无法启动。在终端中执行以下命令查看：
+
+```bat
+netsh int ipv4 show excludedportrange protocol=tcp
+```
+
+若 `5037` 处于某个不带 `*` 的范围内，请以管理员身份打开终端并执行以下命令，将该端口固定留给 ADB，然后重试连接。执行期间 WSL、Docker 等的网络可能会短暂中断。
+
+```bat
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=5037 numberofports=1
+net start winnat
+```
+
+该设置在重启后仍然有效，只影响 `5037` 这一个端口。如不再需要，可在管理员终端中执行以下命令撤销：
+
+```bat
+netsh int ipv4 delete excludedportrange protocol=tcp startport=5037 numberofports=1
+```
+
 ### 重启电脑
 
 重启能解决 97% 的问题。（确信
