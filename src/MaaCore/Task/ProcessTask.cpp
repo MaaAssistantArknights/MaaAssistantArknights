@@ -235,6 +235,7 @@ bool ProcessTask::run()
             // 成功匹配但执行次数达到上限，下一个匹配列表是 exceeded_next
             to_be_recognized = next_task_ptr->exceeded_next;
             break;
+        case NodeStatus::NavigationConfirmed:
         case NodeStatus::Success:
             // 成功匹配且执行成功，下一个匹配列表是 next
             if (auto it = m_next_override.find(next_task_ptr->name); it != m_next_override.end()) {
@@ -243,6 +244,10 @@ bool ProcessTask::run()
             }
             else {
                 to_be_recognized = next_task_ptr->next;
+                if (status == NodeStatus::NavigationConfirmed) {
+                    // 导航已确认，旧帧可能再次命中入口。只移除这一次 next 中的自身，避免重置补点次数。
+                    std::erase(to_be_recognized, next_task_ptr->name);
+                }
             }
             break;
         case NodeStatus::Interrupted:
@@ -639,10 +644,10 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
         return NodeStatus::Runout;
     }
 
-    return NodeStatus::Success;
+    return navigation ? NodeStatus::NavigationConfirmed : NodeStatus::Success;
 }
 
-// 保证 first 为 Success 或 Runout 时 second 不为 nullptr
+// 保证 first 为 Success、NavigationConfirmed 或 Runout 时 second 不为 nullptr
 std::pair<ProcessTask::NodeStatus, TaskConstPtr> ProcessTask::find_and_run_task(const TaskList& list)
 {
     if (need_exit()) {

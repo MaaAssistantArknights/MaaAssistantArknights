@@ -59,6 +59,7 @@ protected:
         Runout,      // 执行次数达到上限，对应 exceeded_next
         Interrupted,
         InternalError,
+        NavigationConfirmed, // 已确认目的页或菜单展开，不再匹配本次导航自身
     };
 
     struct HitDetail
