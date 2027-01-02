@@ -59,6 +59,7 @@ protected:
         Runout,      // 执行次数达到上限，对应 exceeded_next
         Interrupted,
         InternalError,
+        NavigationConfirmed, // 已确认目的页或菜单展开，不再匹配本次导航自身
     };
 
     struct HitDetail
@@ -75,6 +76,9 @@ protected:
     HitDetail find_first(const TaskList& list);
     NodeStatus run_action(const HitDetail& hits) const;
     NodeStatus run_task(const HitDetail& hits);
+#ifdef _WIN32
+    NodeStatus click_pc_navigation(const HitDetail& hits, bool home);
+#endif
     std::pair<NodeStatus, TaskConstPtr> find_and_run_task(const TaskList& list);
     // for fast init only, not for runtime use
     ProcessTask& set_override_next(std::unordered_map<std::string, TaskList> next_override);

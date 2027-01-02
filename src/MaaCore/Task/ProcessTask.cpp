@@ -2,8 +2,10 @@
 
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <random>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 
 #include <meojson/json.hpp>
@@ -12,6 +14,7 @@
 #include "Config/ResourceLoader.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
+#include "MaaUtils/NoWarningCV.hpp"
 #include "Status.h"
 #include "Utils/Logger.hpp"
 #include "Vision/Miscellaneous/PipelineAnalyzer.h"
@@ -63,6 +66,40 @@ bool is_main_screen_recognition(const TaskList& list)
         return is_main_screen_recognition(name);
     });
 }
+
+#ifdef _WIN32
+// 鼠标视差还会轻微缩小主界面上的招募字样。只在原图匹配失败后尝试局部缩放，保留原阈值。
+static Matcher::ResultOpt match_pc_recruit_entry(const cv::Mat& image, const MatchTaskInfo& task)
+{
+    const auto& roi = task.roi;
+    if (image.empty() || roi.x < 0 || roi.y < 0 || roi.width <= 0 || roi.height <= 0 ||
+        roi.x > image.cols - roi.width || roi.y > image.rows - roi.height) {
+        return std::nullopt;
+    }
+    Matcher home(image);
+    home.set_task_info("Home");
+    if (!home.analyze()) {
+        return std::nullopt;
+    }
+
+    constexpr double Scale = 1.03;
+    cv::Mat enlarged;
+    cv::resize(make_roi(image, roi), enlarged, {}, Scale, Scale, cv::INTER_LINEAR);
+    auto local = std::make_shared<MatchTaskInfo>(task);
+    local->roi = { 0, 0, enlarged.cols, enlarged.rows };
+    Matcher matcher(enlarged);
+    matcher.set_task_info(local);
+    auto match = matcher.analyze();
+    if (match) {
+        auto& rect = match->rect;
+        rect.x = roi.x + static_cast<int>(std::lround(rect.x / Scale));
+        rect.y = roi.y + static_cast<int>(std::lround(rect.y / Scale));
+        rect.width = static_cast<int>(std::lround(rect.width / Scale));
+        rect.height = static_cast<int>(std::lround(rect.height / Scale));
+    }
+    return match;
+}
+#endif
 } // namespace
 
 ProcessTask::ProcessTask(const AbstractTask& abs, std::vector<std::string> tasks_name) :
@@ -198,6 +235,7 @@ bool ProcessTask::run()
             // 成功匹配但执行次数达到上限，下一个匹配列表是 exceeded_next
             to_be_recognized = next_task_ptr->exceeded_next;
             break;
+        case NodeStatus::NavigationConfirmed:
         case NodeStatus::Success:
             // 成功匹配且执行成功，下一个匹配列表是 next
             if (auto it = m_next_override.find(next_task_ptr->name); it != m_next_override.end()) {
@@ -206,6 +244,10 @@ bool ProcessTask::run()
             }
             else {
                 to_be_recognized = next_task_ptr->next;
+                if (status == NodeStatus::NavigationConfirmed) {
+                    // 导航已确认，旧帧可能再次命中入口。只移除这一次 next 中的自身，避免重置补点次数。
+                    std::erase(to_be_recognized, next_task_ptr->name);
+                }
             }
             break;
         case NodeStatus::Interrupted:
@@ -275,6 +317,22 @@ ProcessTask::HitDetail ProcessTask::find_first(const TaskList& list) /* const, e
     analyzer.set_tasks(list);
 
     auto res_opt = analyzer.analyze();
+#ifdef _WIN32
+    if (!res_opt && list.size() == 1 && list.front() == "RecruitDefault" && task_ptr &&
+        task_ptr->action == ProcessTaskAction::ClickSelf && task_ptr->rect_move.empty() && !task_ptr->cache &&
+        task_ptr->sub.empty() && !m_next_override.contains(task_ptr->name) &&
+        task_ptr->next == TaskList { task_ptr->name, "Stop" } && calc_time_limit(task_ptr).times == INT_MAX &&
+        ctrler()->get_controller_type() == ControllerType::Win32) {
+        if (auto task = std::dynamic_pointer_cast<const MatchTaskInfo>(task_ptr)) {
+            if (auto match = match_pc_recruit_entry(image, *task)) {
+                return { .image = std::make_shared<cv::Mat>(std::move(image)),
+                         .rect = match->rect,
+                         .reco_detail = std::make_shared<Matcher::Result>(std::move(*match)),
+                         .task_ptr = task_ptr };
+            }
+        }
+    }
+#endif
     if (!res_opt) {
         return { .image = std::make_shared<cv::Mat>(std::move(image)), .task_ptr = nullptr };
     }
@@ -352,6 +410,115 @@ ProcessTask::NodeStatus ProcessTask::run_action(const HitDetail& hits) const
     }
 };
 
+#ifdef _WIN32
+static const std::unordered_map<std::string, TaskList>& pc_home_destinations()
+{
+    // 沿用各业务已有的目的页识别项。这里只看新截图，不执行匹配到的任务。
+    static const std::unordered_map<std::string, TaskList> targets = {
+        { "TerminalDefault", { "GoTerminalStopflag", "GoLastBattle" } },
+        { "InfrastDefault", { "InfrastEnteredFlag", "InfrastNotification" } },
+        { "TaskDefault", { "ReceiveAward", "DailyTask", "WeeklyTask" } },
+        { "FriendsDefault", { "FriendsList" } },
+        { "RecruitDefault", { "RecruitFlag" } },
+        { "MallDefault", { "CreditStoreOcr" } },
+    };
+    return targets;
+}
+
+ProcessTask::NodeStatus ProcessTask::click_pc_navigation(const HitDetail& hits, bool home)
+{
+    const auto& task = hits.task_ptr;
+    // 主界面入口的 next 是 #self 和无条件 Stop，入口消失不能说明跳转成功。
+    // 小房子按原 next 的顺序先检查目标入口，避免把已经展开的菜单关掉。
+    const TaskList candidates = home ? TaskList { task->name } : task->next;
+    const auto& targets = home ? pc_home_destinations().at(task->name) : task->next;
+    Rect previous = hits.rect;
+    int clicks = 0;
+    bool waiting = false;
+    // 慢加载时可能连续收到旧画面。保留任务后置延时，再给目的页一段时间出现。
+    constexpr int StableSamples = 5;
+    constexpr int ConfirmationSamples = 12;
+    constexpr auto RetryDelay = std::chrono::seconds(5);
+    auto retry_after = std::chrono::steady_clock::time_point::min();
+    int remaining = StableSamples;
+    while (remaining-- > 0) {
+        const bool first = !clicks && remaining == StableSamples - 1;
+        if (need_exit() || !m_enable || (!first && !sleep(clicks ? 500 : 150))) {
+            return NodeStatus::Interrupted;
+        }
+
+        // 过渡期间只取新图确认目的页，避免反复把光标移回主界面中心。
+        const auto fresh = home && waiting ? HitDetail { .image = std::make_shared<cv::Mat>(ctrler()->get_image()) }
+                                           : find_first(candidates);
+        if (need_exit() || !m_enable) {
+            return NodeStatus::Interrupted;
+        }
+        bool source = fresh.task_ptr && fresh.task_ptr->name == task->name;
+        if (!fresh.image || fresh.image->empty()) {
+            source = false;
+        }
+        else if (home) {
+            Matcher anchor(*fresh.image);
+            anchor.set_task_info("Home");
+            if (!anchor.analyze()) {
+                if (clicks && !source) {
+                    PipelineAnalyzer destination(*fresh.image, Rect(), m_inst);
+                    destination.set_tasks(targets);
+                    if (auto hit = destination.analyze();
+                        hit && hit->task_ptr->algorithm != AlgorithmType::JustReturn) {
+                        return NodeStatus::Success;
+                    }
+                }
+                source = false;
+            }
+        }
+        else if (
+            fresh.task_ptr && fresh.task_ptr->name == targets.front() &&
+            fresh.task_ptr->algorithm == AlgorithmType::MatchTemplate) {
+            return NodeStatus::Success;
+        }
+
+        // 一旦看到过渡帧、遮挡或截图失败，只等待结果，不再补点。
+        if (!source || fresh.rect.empty() || waiting) {
+            previous = {};
+            waiting = clicks > 0;
+            continue;
+        }
+
+        // 视差会让按钮在两帧间移动。只在位置稳定时点两帧中重合区域的中心。
+        const auto& rect = fresh.rect;
+        const bool stable = rect.width == previous.width && rect.height == previous.height &&
+                            std::abs(rect.x - previous.x) <= rect.width / 12 &&
+                            std::abs(rect.y - previous.y) <= rect.height / 12;
+        if (!stable || std::chrono::steady_clock::now() < retry_after) {
+            previous = rect;
+            continue;
+        }
+
+        const Point point((rect.x + previous.x + rect.width) / 2, (rect.y + previous.y + rect.height) / 2);
+        if (need_exit() || !m_enable) {
+            return NodeStatus::Interrupted;
+        }
+        if (!ctrler()->click(point)) {
+            LogWarn << "PC navigation input failed" << task->name;
+            return NodeStatus::InternalError;
+        }
+        ++clicks;
+        waiting = clicks == 2;
+        LogTrace << "PC navigation input" << task->name << VAR(clicks) << VAR(point);
+        previous = {};
+        if (!sleep(calc_post_delay(task))) {
+            return NodeStatus::Interrupted;
+        }
+        retry_after = std::chrono::steady_clock::now() + RetryDelay;
+        remaining = ConfirmationSamples;
+    }
+
+    LogWarn << "PC navigation not confirmed" << task->name << VAR(clicks);
+    return NodeStatus::InternalError;
+}
+#endif
+
 ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
 {
     const auto& task = hits.task_ptr;
@@ -399,9 +566,33 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
         return NodeStatus::Interrupted;
     }
 
-    // 根据任务的 action 执行任务
-    if (auto result = run_action(hits); result != NodeStatus::Success) {
-        return result;
+    // 仅对 PC 端日常导航做复核，避免对购买、招募确认、消耗理智等操作补点。
+    bool navigation = false;
+#ifdef _WIN32
+    bool home = false;
+    if (task->action == ProcessTaskAction::ClickSelf && task->algorithm == AlgorithmType::MatchTemplate &&
+        task->rect_move.empty() && task->sub.empty() && !task->cache && max_times == INT_MAX &&
+        !m_next_override.contains(task_name) && ctrler()->get_controller_type() == ControllerType::Win32) {
+        home = pc_home_destinations().contains(task_name) && task->next == TaskList { task_name, "Stop" };
+        const bool menu =
+            task_name.ends_with("@Open") &&
+            (task_name.starts_with("QuickSwitch@To") || task_name.find("@QuickSwitch@To") != std::string::npos) &&
+            task->next.size() == 2 && task->next.back() == task_name &&
+            task->next.front() == task_name.substr(0, task_name.size() - 4) + "Entry";
+        // 自定义 Entry 可能是 JustReturn，find_first 会直接返回，不会截图。只复核有图标的菜单。
+        const auto entry = menu ? Task.get(task->next.front()) : nullptr;
+        navigation = home || (entry && entry->algorithm == AlgorithmType::MatchTemplate);
+    }
+    if (navigation) {
+        if (auto result = click_pc_navigation(hits, home); result != NodeStatus::Success) {
+            return result;
+        }
+    }
+#endif
+    if (!navigation) {
+        if (auto result = run_action(hits); result != NodeStatus::Success) {
+            return result;
+        }
     }
 
     status()->set_number(Status::ProcessTaskLastTimePrefix + task_name, time(nullptr));
@@ -416,8 +607,8 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
         }
     }
 
-    // 后置固定延时
-    if (!sleep(calc_post_delay(task))) {
+    // 导航点击已在检查结果前等待过后置延时。
+    if (!navigation && !sleep(calc_post_delay(task))) {
         return NodeStatus::Interrupted;
     }
 
@@ -453,10 +644,10 @@ ProcessTask::NodeStatus ProcessTask::run_task(const HitDetail& hits)
         return NodeStatus::Runout;
     }
 
-    return NodeStatus::Success;
+    return navigation ? NodeStatus::NavigationConfirmed : NodeStatus::Success;
 }
 
-// 保证 first 为 Success 或 Runout 时 second 不为 nullptr
+// 保证 first 为 Success、NavigationConfirmed 或 Runout 时 second 不为 nullptr
 std::pair<ProcessTask::NodeStatus, TaskConstPtr> ProcessTask::find_and_run_task(const TaskList& list)
 {
     if (need_exit()) {
