@@ -27,6 +27,21 @@ asst::StartUpTask::StartUpTask(const AsstCallback& callback, Assistant* inst) :
     m_account_switch_task_ptr->set_retry_times(0);
 }
 
+asst::AbstractTask& asst::StartUpTask::set_task_id(int task_id) noexcept
+{
+    InterfaceTask::set_task_id(task_id);
+    if (m_start_game_task_ptr) {
+        m_start_game_task_ptr->set_task_id(task_id);
+    }
+    if (m_start_up_task_ptr) {
+        m_start_up_task_ptr->set_task_id(task_id);
+    }
+    if (m_account_switch_task_ptr) {
+        m_account_switch_task_ptr->set_task_id(task_id);
+    }
+    return *this;
+}
+
 bool asst::StartUpTask::run()
 {
     LogTraceFunction;
@@ -35,6 +50,8 @@ bool asst::StartUpTask::run()
         Log.info("task disabled, pass", basic_info().to_string());
         return true;
     }
+
+    set_task_id(m_task_id);
 
     if (!m_start_game_task_ptr->run()) {
         return false;
