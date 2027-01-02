@@ -14,6 +14,9 @@
     "InfrastOfficeMini": {
         "templThreshold": 0.9
     },
+    "InfrastRecycleMini": {
+        "templThreshold": 0.9
+    },
     "InfrastSmiley": {
         "templThreshold": 0.7
     },
