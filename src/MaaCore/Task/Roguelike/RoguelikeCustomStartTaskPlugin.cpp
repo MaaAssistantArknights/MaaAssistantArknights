@@ -164,6 +164,17 @@ bool asst::RoguelikeCustomStartTaskPlugin::hijack_squad()
             continue;
         }
         const auto& rect = analyzer.get_result().front().rect;
+        // 卡片滑到屏幕右缘、只露出半张时（OCR 框贴着 1280 右边界被截断），
+        // 点它会进入「分队详情」确认面板（「你确定要这么做吗？」+圆形✓），
+        // 与常规的确认框样式不同，SquadConfirm 认不出会一直重试到任务报错；
+        // 再滑一次让卡片完整露出后再点
+        constexpr int ImageWidth = 1280;
+        if (rect.x + rect.width >= ImageWidth - 5) {
+            Log.info(__FUNCTION__, "| Squad card is clipped at right edge, swipe again", rect);
+            ProcessTask(*this, { "Roguelike@SquadSlowlySwipeToTheRight" }).run();
+            sleep(Task.get("RoguelikeCustom-HijackSquad")->post_delay);
+            continue;
+        }
         ctrler()->click(rect);
 
         m_config->set_squad(std::move(squad));
