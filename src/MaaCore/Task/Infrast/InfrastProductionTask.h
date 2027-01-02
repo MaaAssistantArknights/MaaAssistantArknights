@@ -35,6 +35,12 @@ public:
 
 protected:
     bool shift_facility_list();
+    bool is_replenish_originium_shard_enabled() const;
+    std::optional<infrast::RoomProduct> recognized_preset_product(size_t room_index) const;
+    // 判断单个启用 preset_queue 的房间在设施内是否无产物切换、无人机或补货需求，可直接跳过
+    bool can_skip_preset_room(size_t room_index) const;
+    // 已配房间均可由 preset_queue 或 skip 跳过且无设施级无人机需求时免进房直接返回
+    bool try_skip_preset_only_facility();
     bool facility_list_detect();
     bool opers_detect_with_swipe();
     // 返回当前页面的干员数 (可用?

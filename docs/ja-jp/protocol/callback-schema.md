@@ -598,6 +598,45 @@ Todo
 - `CustomInfrastRoomsNotConfigured`  
   カスタム設定の rooms 配列がカバーしない施設は、現状維持されます。`details` はデフォルトの `facility`（施設名）と `index`（施設 ID）のみを含みます。
 
+- `CustomInfrastPresetQueue`  
+  カスタム基建のシフトで `preset_queue` により部屋のプリセットシフトを切り替えた結果です。`details` は常に `facility`（施設名）と `index`（施設 ID）を含み、さらに：
+
+  ```json
+  // 対応する詳細フィールドの例
+  {
+      "preset_queue": 1, // 対象のプリセットシフト番号（1-3）
+      "status": "switched" // 切り替え結果、下記参照
+  }
+  ```
+
+  `status` の値：
+
+  - `switched`：対象のプリセットシフトに切り替え完了。
+  - `already_active`：現在の配置がすでに対象プリセットシフトのため切り替え不要。
+  - `queue_not_found`：この部屋に対象番号のプリセットシフトが未作成のため現状維持。
+  - `queue_empty`：対象のプリセットシフトにオペレーターが未設定のため現状維持。
+  - `queue_unavailable`：対象のプリセットシフトが現在切替不可（ボタン無効かつ現在配置と不一致）のため現状維持。
+  - `room_not_found`：配属一覧で対象の部屋が見つからず現状維持。
+  - `switch_failed`：切り替え操作が反映されない、またはダイアログ認識に失敗したため現状維持。
+
+- `CustomInfrastPresetQueueSync`  
+  カスタム基建の `sync_preset_queues = true` モードで部屋のプリセットシフトを書き込んだ結果です。`details` は常に `facility`（施設名）と `index`（施設 ID）を含み、さらに：
+
+  ```json
+  // 対応する詳細フィールドの例
+  {
+      "preset_queue": 1, // 対象のプリセットシフト番号（1-3）
+      "status": "written" // 書き込み結果、下記参照
+  }
+  ```
+
+  `status` の値：
+
+  - `written`：対象のプリセットシフトに書き込み、オペレーターと順序を確認済み。
+  - `already_matched`：ゲーム内のプリセットシフトがすでにシフト表の名簿と順序に一致しているためスキップ。
+  - `room_not_found`：配属一覧で対象の部屋が見つからなかった。
+  - `write_failed`：作成・画面遷移・選択確認・保存のいずれかに失敗し、変更を破棄。
+
 - `CustomInfrastTraineeNotFound`  
   カスタム基建のシフトで、訓練枠の候補オペレーターが誰も一致しませんでした。`details` は常に `facility`（施設名）と `index`（施設 ID）を含み、さらに：
 

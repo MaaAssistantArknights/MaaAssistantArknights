@@ -2,12 +2,14 @@
 
 #include <algorithm>
 #include <boost/regex.hpp>
+#include <cctype>
 #include <utility>
 
 #include "Common/AsstMsg.h"
 #include "Config/Miscellaneous/BattleDataConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
+#include "MaaUtils/NoWarningCV.hpp"
 #include "Status.h"
 #include "Task/ProcessTask.h"
 #include "Utils/Logger.hpp"
@@ -340,16 +342,17 @@ bool asst::InfrastAbstractTask::is_room_config_specified() const
 
 bool asst::InfrastAbstractTask::is_room_config_without_intent() const
 {
-    // trainee_names / assistant_names 仅由训练室解析（见 InfrastTask 的配置解析），
-    // 任一非空即视为有换人意图；其余设施这两个字段恒空，不影响判定
-    return is_room_config_specified() && !current_room_config().skip && current_room_config().names.empty() &&
-           current_room_config().candidates.empty() && current_room_config().trainee_names.empty() &&
-           current_room_config().assistant_names.empty() && !current_room_config().autofill;
+    // trainee_names / assistant_names 仅由训练室解析，preset_queue 仅由支持预设的工作区设施解析；
+    // 任一有效即视为有换人意图
+    return is_room_config_specified() && !current_room_config().skip && current_room_config().preset_queue <= 0 &&
+           current_room_config().names.empty() && current_room_config().candidates.empty() &&
+           current_room_config().trainee_names.empty() && current_room_config().assistant_names.empty() &&
+           !current_room_config().autofill;
 }
 
 asst::RoomShiftIntent asst::InfrastAbstractTask::check_room_shift_intent()
 {
-    // 判定顺序固定为 空数组 → skip → 空意图；GUI 按回调 reason 自带设施名与序号自行分卡
+    // 判定顺序固定为 空数组 → skip → preset_queue → 空意图；GUI 按回调 reason 自带设施名与序号自行分卡
     if (is_facility_config_empty()) {
         LogInfo << "custom room array is empty, keep facility unchanged";
         notify_room_kept_unchanged("facility_empty");
@@ -357,6 +360,11 @@ asst::RoomShiftIntent asst::InfrastAbstractTask::check_room_shift_intent()
     }
     if (m_is_custom && current_room_config().skip) {
         LogInfo << "skip this room";
+        return RoomShiftIntent::Skip;
+    }
+    if (m_is_custom && current_room_config().preset_queue > 0) {
+        LogInfo << "room uses preset_queue, skip facility operator selection" << facility_name()
+                << m_cur_facility_index;
         return RoomShiftIntent::Skip;
     }
     if (is_room_config_without_intent()) {
@@ -396,7 +404,8 @@ bool asst::InfrastAbstractTask::is_facility_config_empty() const
 bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     bool is_dorm_order,
     bool is_assistant_select,
-    bool* room_kept_unchanged)
+    bool* room_kept_unchanged,
+    bool strict_order_badge)
 {
     LogTraceFunction;
 
@@ -428,6 +437,19 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     }
     else {
         ProcessTask(*this, { "InfrastOperListTabMoodDoubleClickWhenUnclicked" }).run();
+    }
+
+    // 非宿舍、非协助者且为纯固定名单时，若当前已选干员（及要求排序时的顺序）已完全一致，
+    // 直接跳过清空与重新翻页选人，避免无谓重选（宿舍涉及菲亚梅塔先下后上触发机制，不跳过）；
+    // 技能排序下游戏同样将当前设施已选干员置顶在第一页最左，复用上方排序避免无谓来回切标签
+    if (!is_dorm_order && !is_assistant_select && room_config.candidates.empty() && !room_config.autofill &&
+        !room_config.names.empty()) {
+        if (verify_selected_operators(room_config.names, room_config.sort, false)) {
+            LogInfo << __FUNCTION__ << "custom operators already matched, skip reselection:" << facility_name()
+                    << m_cur_facility_index;
+            reset_current_room_opers();
+            return true;
+        }
     }
 
     // 候补模式在清空前采样一次本设施现任干员名，重试轮复用已采结果不重采；
@@ -513,9 +535,9 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     }
 
     // 如果只选了一个人没必要排序
+    std::vector<std::string> selected_opers_order;
     if (room_config.sort && room_config.selected > 1) {
         // 仅按配置顺序重排本轮实际选中的干员并去重，避免清空后把本轮跳过或在班的候补重新点上
-        std::vector<std::string> selected_opers_order;
         selected_opers_order.reserve(m_selected_custom_opers.size());
         std::unordered_set<std::string> seen;
         for (const auto& name : opers_order) {
@@ -526,6 +548,9 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
         if (selected_opers_order.size() > 1) {
             click_clear_button();
             order_opers_selection(selected_opers_order);
+        }
+        else {
+            selected_opers_order.clear();
         }
     }
 
@@ -563,7 +588,9 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     // 单人设施不执行清空也不重排，把已选人数传给复核，防止现任选中态漏检被误点反选或空房点击失效后静默确认成空房
     const bool skip_review = is_dorm_order || (is_assistant_select && room_config.selected == 0);
     const size_t num_of_opers_expect = max_num_of_opers() == 1 ? static_cast<size_t>(room_config.selected) : 0;
-    if (!room_config.names.empty() || (!skip_review && !select_opers_review(origin_room_config, num_of_opers_expect))) {
+    if (!room_config.names.empty() ||
+        (!skip_review &&
+         !select_opers_review(origin_room_config, num_of_opers_expect, selected_opers_order, strict_order_badge))) {
         // 复核失败，说明current_room_config与OCR识别是不符的，current_room_config是无效信息，还原到用户原来的配置，重选
         current_room_config() = std::move(origin_room_config);
         return false;
@@ -573,14 +600,204 @@ bool asst::InfrastAbstractTask::swipe_and_select_custom_opers(
     return true;
 }
 
+std::optional<size_t>
+    asst::InfrastAbstractTask::recognize_selection_order_badge(const cv::Mat& image, const Rect& oper_rect)
+{
+    if (image.empty()) {
+        return std::nullopt;
+    }
+
+    // 避开卡片顶部设施编号栏（如 1F01），仅裁取右上角 1-5 顺序徽章区域
+    const Rect raw_roi = oper_rect.move(Rect(68, 16, 52, 58));
+    const int x1 = std::clamp(raw_roi.x, 0, image.cols);
+    const int y1 = std::clamp(raw_roi.y, 0, image.rows);
+    const int x2 = std::clamp(raw_roi.x + raw_roi.width, x1, image.cols);
+    const int y2 = std::clamp(raw_roi.y + raw_roi.height, y1, image.rows);
+    const Rect badge_roi(x1, y1, x2 - x1, y2 - y1);
+    if (badge_roi.width <= 0 || badge_roi.height <= 0) {
+        return std::nullopt;
+    }
+
+    auto parse_digit = [](const OCRer::ResultsVecOpt& results) -> std::optional<size_t> {
+        if (!results || results->empty() || results->front().score < 0.80) {
+            return std::nullopt;
+        }
+        std::string text = results->front().text;
+        std::erase_if(text, [](unsigned char ch) { return std::isspace(ch) != 0; });
+        if (text.size() == 1 && text[0] >= '1' && text[0] <= '5') {
+            return static_cast<size_t>(text[0] - '1');
+        }
+        return std::nullopt;
+    };
+
+    // 优先前处理：HSV 低饱和高亮度提取纯白数字，连通域过滤滤除立绘白色高光噪点并补黑边，降低背景干扰
+    const cv::Mat patch = make_roi(image, badge_roi);
+    cv::Mat hsv, mask;
+    cv::cvtColor(patch, hsv, cv::COLOR_BGR2HSV);
+    cv::inRange(hsv, cv::Scalar(0, 0, 240), cv::Scalar(180, 20, 255), mask);
+
+    cv::Mat labels, stats, centroids;
+    const int num_labels = cv::connectedComponentsWithStats(mask, labels, stats, centroids);
+    int best_label = -1;
+    int best_area = 0;
+    for (int k = 1; k < num_labels; ++k) {
+        const int area = stats.at<int>(k, cv::CC_STAT_AREA);
+        const int w = stats.at<int>(k, cv::CC_STAT_WIDTH);
+        const int h = stats.at<int>(k, cv::CC_STAT_HEIGHT);
+        // 1280x720 下 1-5 字形高约 48 px、宽约 22-40 px、面积约 600-1000 px
+        if (h >= 32 && h <= 56 && w >= 12 && w <= 46 && area >= 300 && area > best_area) {
+            best_label = k;
+            best_area = area;
+        }
+    }
+
+    if (best_label > 0) {
+        const int cx = stats.at<int>(best_label, cv::CC_STAT_LEFT);
+        const int cy = stats.at<int>(best_label, cv::CC_STAT_TOP);
+        const int cw = stats.at<int>(best_label, cv::CC_STAT_WIDTH);
+        const int ch = stats.at<int>(best_label, cv::CC_STAT_HEIGHT);
+        constexpr int Pad = 8;
+
+        cv::Mat canvas(ch + Pad * 2, cw + Pad * 2, CV_8UC3, cv::Scalar(0, 0, 0));
+        cv::Mat comp_roi = labels(cv::Rect(cx, cy, cw, ch));
+        cv::Mat comp_mask = (comp_roi == best_label);
+        canvas(cv::Rect(Pad, Pad, cw, ch)).setTo(cv::Scalar(255, 255, 255), comp_mask);
+
+        OCRer clean_ocr(canvas, Rect(0, 0, canvas.cols, canvas.rows));
+        clean_ocr.set_use_char_model(true);
+        clean_ocr.set_without_det(true);
+        if (auto idx = parse_digit(clean_ocr.analyze())) {
+            return idx;
+        }
+    }
+
+    // 前处理未命中时回退原图无检测字符模型
+    OCRer raw_ocr(image, badge_roi);
+    raw_ocr.set_use_char_model(true);
+    raw_ocr.set_without_det(true);
+    return parse_digit(raw_ocr.analyze());
+}
+
+bool asst::InfrastAbstractTask::verify_selected_operators(
+    const std::vector<std::string>& expected_opers,
+    bool check_order,
+    bool ensure_work_status_sort)
+{
+    LogTraceFunction;
+
+    if (need_exit() || expected_opers.empty()) {
+        return false;
+    }
+
+    if (ensure_work_status_sort) {
+        // 按工作状态排序会把所有已选干员置顶到第一页且不改变当前选中状态
+        ProcessTask sort_task(*this, { "InfrastOperListTabWorkStatusUnClicked", "Stop" });
+        if (!sort_task.run()) {
+            return false;
+        }
+        if (sort_task.get_last_task_name() != "Stop") {
+            sleep(500);
+        }
+    }
+
+    const cv::Mat image = ctrler()->get_image();
+    if (image.empty()) {
+        return false;
+    }
+
+    InfrastOperImageAnalyzer analyzer(image);
+    analyzer.set_to_be_calced(InfrastOperImageAnalyzer::ToBeCalced::Selected);
+    if (!analyzer.analyze()) {
+        LogWarn << __FUNCTION__ << "no operator detected on first page";
+        return false;
+    }
+
+    const auto ocr_replace = Task.get<OcrTaskInfo>("CharsNameOcrReplace");
+    if (!ocr_replace) {
+        LogError << __FUNCTION__ << "missing CharsNameOcrReplace task";
+        return false;
+    }
+
+    const bool enforce_order = check_order && expected_opers.size() > 1 && max_num_of_opers() > 1;
+    std::vector<std::string> ordered(expected_opers.size());
+    std::vector<std::string> unordered;
+    unordered.reserve(expected_opers.size());
+    size_t selected_count = 0;
+
+    for (const auto& oper : analyzer.get_result()) {
+        if (!oper.selected) {
+            continue;
+        }
+        ++selected_count;
+        if (selected_count > expected_opers.size()) {
+            LogInfo << __FUNCTION__ << "selected count exceeds expected:" << selected_count << ">"
+                    << expected_opers.size();
+            return false;
+        }
+
+        RegionOCRer name_ocr;
+        name_ocr.set_replace(ocr_replace->replace_map, ocr_replace->replace_full);
+        name_ocr.set_image(oper.name_img);
+        name_ocr.set_bin_expansion(0);
+        if (!name_ocr.analyze()) {
+            LogWarn << __FUNCTION__ << "failed to recognize selected operator name";
+            return false;
+        }
+        const std::string& name = name_ocr.get_result().text;
+
+        if (enforce_order) {
+            const auto badge_idx = recognize_selection_order_badge(image, oper.rect);
+            if (!badge_idx) {
+                LogWarn << __FUNCTION__ << "failed to recognize selection order badge for" << name;
+                return false;
+            }
+            if (*badge_idx >= ordered.size() || !ordered[*badge_idx].empty()) {
+                LogWarn << __FUNCTION__ << "duplicate or out-of-range selection order:" << (*badge_idx + 1);
+                return false;
+            }
+            ordered[*badge_idx] = name;
+        }
+        else {
+            unordered.emplace_back(name);
+        }
+    }
+
+    if (selected_count != expected_opers.size()) {
+        LogInfo << __FUNCTION__ << "selection count mismatch, expected:" << expected_opers.size()
+                << "actual:" << selected_count;
+        return false;
+    }
+
+    if (enforce_order) {
+        const bool matched = ordered == expected_opers;
+        if (!matched) {
+            LogInfo << __FUNCTION__ << "selection mismatch, expected:" << expected_opers << "actual:" << ordered;
+        }
+        return matched;
+    }
+
+    std::vector<std::string> sorted_expected = expected_opers;
+    std::ranges::sort(sorted_expected);
+    std::ranges::sort(unordered);
+    const bool matched = unordered == sorted_expected;
+    if (!matched) {
+        LogInfo << __FUNCTION__ << "selection set mismatch, expected:" << expected_opers << "actual:" << unordered;
+    }
+    return matched;
+}
+
 /// @brief 复核干员选择是否符合期望。如果是自定义的，会检查自定义的人选全了没。
 /// @brief 调用该函数前，需保证停留在干员选择页面第一页，且已选干员排在最前面。
 /// @param origin_room_config 期望的配置
 /// @param num_of_opers_expect 期望选中的人数，空置则按names.size()判断
+/// @param expected_order 需校验的 1-5 顺序名单（人数 > 1 且房间容量 > 1 时校验顺序）
+/// @param strict_order_badge 为 false 时，徽章识别失败仅记警告并核对已识别槽位不冲突；为 true 时任何徽章未识别均打回
 /// @return 是否符合期望
 bool asst::InfrastAbstractTask::select_opers_review(
     infrast::CustomRoomConfig const& origin_room_config,
-    size_t num_of_opers_expect)
+    size_t num_of_opers_expect,
+    const std::vector<std::string>& expected_order,
+    bool strict_order_badge)
 {
     LogTraceFunction;
     // save_img("debug/");
@@ -619,17 +836,38 @@ bool asst::InfrastAbstractTask::select_opers_review(
         return false;
     }
 
+    const bool check_order = expected_order.size() > 1 && max_num_of_opers() > 1;
+    if (check_order && strict_order_badge && selected_count != expected_order.size()) {
+        LogWarn << __FUNCTION__ << "select opers review fail: selected count mismatch in strict mode, expected:"
+                << expected_order.size() << "actual:" << selected_count;
+        return false;
+    }
+    std::vector<std::string> actual_order(check_order ? expected_order.size() : 0);
+    std::vector<bool> badge_conflicted(check_order ? expected_order.size() : 0, false);
+    size_t badged_count = 0;
+    bool order_incomplete = false;
+
     const auto& ocr_replace = Task.get<OcrTaskInfo>("CharsNameOcrReplace");
     for (const auto& oper : oper_analyzer_res) {
+        if (!oper.selected) {
+            if (!check_order) {
+                break;
+            }
+            continue;
+        }
         RegionOCRer name_analyzer;
         name_analyzer.set_replace(ocr_replace->replace_map, ocr_replace->replace_full);
         name_analyzer.set_image(oper.name_img);
         name_analyzer.set_bin_expansion(0);
         if (!name_analyzer.analyze()) {
+            if (check_order) {
+                if (strict_order_badge) {
+                    LogWarn << __FUNCTION__ << "failed to recognize selected operator name for order review";
+                    return false;
+                }
+                order_incomplete = true;
+            }
             continue;
-        }
-        if (!oper.selected) {
-            break;
         }
 
         const std::string& name = name_analyzer.get_result().text;
@@ -644,11 +882,64 @@ bool asst::InfrastAbstractTask::select_opers_review(
                 return false;
             }
         }
+
+        if (check_order) {
+            const auto badge_idx = recognize_selection_order_badge(image, oper.rect);
+            if (!badge_idx) {
+                if (strict_order_badge) {
+                    LogWarn << __FUNCTION__ << "select opers review fail: order badge unrecognized for" << name;
+                    return false;
+                }
+                LogWarn << __FUNCTION__ << "order badge unrecognized for" << name << ", skip strict order check";
+                order_incomplete = true;
+            }
+            else if (*badge_idx >= actual_order.size()) {
+                if (strict_order_badge) {
+                    LogWarn << __FUNCTION__ << "select opers review fail: order badge out of range for" << name;
+                    return false;
+                }
+                LogWarn << __FUNCTION__ << "order badge out of range for" << name << ", skip strict order check";
+                order_incomplete = true;
+            }
+            else if (!actual_order[*badge_idx].empty() || badge_conflicted[*badge_idx]) {
+                if (strict_order_badge) {
+                    LogWarn << __FUNCTION__ << "select opers review fail: duplicate order badge for" << name;
+                    return false;
+                }
+                LogWarn << __FUNCTION__ << "duplicate order badge for" << name << ", skip conflicted slot check";
+                actual_order[*badge_idx].clear();
+                badge_conflicted[*badge_idx] = true;
+                order_incomplete = true;
+            }
+            else {
+                actual_order[*badge_idx] = name;
+                ++badged_count;
+            }
+        }
     }
 
     if (room_config.names.size()) {
         Log.warn("select opers review fail: part of custom operators unselected.");
         return false;
+    }
+
+    if (check_order) {
+        if (order_incomplete) {
+            // 非严格模式下仍有部分卡片识别出徽章，校验已识别槽位与期望顺序不冲突即可放行
+            for (size_t i = 0; i < actual_order.size(); ++i) {
+                if (!actual_order[i].empty() && actual_order[i] != expected_order[i]) {
+                    LogWarn << __FUNCTION__
+                            << "select opers review fail: partial selection order mismatch, expected:" << expected_order
+                            << "actual:" << actual_order;
+                    return false;
+                }
+            }
+        }
+        else if (badged_count != expected_order.size() || actual_order != expected_order) {
+            LogWarn << __FUNCTION__ << "select opers review fail: selection order mismatch, expected:" << expected_order
+                    << "actual:" << actual_order;
+            return false;
+        }
     }
 
     Log.info("select opers review passed");

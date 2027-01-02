@@ -586,7 +586,15 @@ Custom config path. Editing in run-time is not supported.
 ::: field plan_index  
 @type number  
 @required  
-Plan index number in the configuration. Editing in run-time is not supported.
+Plan index number in the configuration. Editing in run-time is not supported. Ignored when `sync_preset_queues` is `true`.
+<br>
+<Badge type="warning" text="Only effective when mode = 10000" />  
+:::  
+::: field sync_preset_queues  
+@type boolean  
+@default false  
+@optional  
+Write rooms that configure both `preset_queue` and a fixed `operators` list into in-game preset queues without performing normal shift rotation. Editing in run-time is not supported. Applies only to working-area facilities enabled in `facility`; rooms with `use_operator_groups`, `autofill`, or non-empty `candidates` are skipped; fails before starting if plans define conflicting rosters for the same room and queue, exceed facility capacity, or contain duplicate operators within a queue.
 <br>
 <Badge type="warning" text="Only effective when mode = 10000" />  
 :::  

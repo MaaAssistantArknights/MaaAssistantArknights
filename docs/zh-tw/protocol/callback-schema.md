@@ -638,6 +638,53 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `CustomInfrastRoomsNotConfigured`  
   自訂基建排班的 rooms 陣列未涵蓋到該設施，該設施保持原樣。`details` 欄位僅包含預設的 `facility`（設施名稱）與 `index`（設施序號）。
 
+- `CustomInfrastPresetQueue`  
+  自訂基建排班依 `preset_queue` 切換單一房間預設隊列後的結果。`details` 欄位預設附帶 `facility`（設施名稱）與 `index`（設施序號），其餘內容如下：
+
+  :::: field-group  
+  ::: field preset_queue  
+  @type number  
+  @required  
+  目標預設隊列編號（1-3）。  
+  :::  
+  ::: field status  
+  @type string  
+  @required  
+  切換結果狀態，取值如下：
+
+  - `switched`: 已成功切換至目標預設隊列。
+  - `already_active`: 目前進駐的已是目標預設隊列，無需切換。
+  - `queue_not_found`: 該房間未建立對應編號的預設隊列，保持原樣。
+  - `queue_empty`: 目標預設隊列未設定幹員，保持原樣。
+  - `queue_unavailable`: 目標預設隊列目前無法切換（按鈕反灰且與目前進駐不一致），保持原樣。
+  - `room_not_found`: 進駐總覽中找不到對應房間，保持原樣。
+  - `switch_failed`: 點擊切換後未生效，或彈窗辨識失敗，保持原樣。
+
+  :::  
+  ::::
+
+- `CustomInfrastPresetQueueSync`  
+  自訂基建排班在 `sync_preset_queues = true` 模式下寫入單一房間預設隊列後的結果。`details` 欄位預設附帶 `facility`（設施名稱）與 `index`（設施序號），其餘內容如下：
+
+  :::: field-group  
+  ::: field preset_queue  
+  @type number  
+  @required  
+  目標預設隊列編號（1-3）。  
+  :::  
+  ::: field status  
+  @type string  
+  @required  
+  寫入結果狀態，取值如下：
+
+  - `written`: 已寫入目標預設隊列並核對幹員與順序無誤。
+  - `already_matched`: 遊戲內該預設隊列的幹員與順序已與排班一致，跳過寫入。
+  - `room_not_found`: 進駐總覽中找不到對應房間。
+  - `write_failed`: 建立、開啟、選人核對或儲存失敗，已放棄儲存變更。
+
+  :::  
+  ::::
+
 - `CustomInfrastTraineeNotFound`  
   自訂基建排班中，訓練位的候補幹員均未命中。`details` 欄位預設附帶 `facility`（設施名稱）與 `index`（設施序號），其餘內容如下：
 

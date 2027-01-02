@@ -501,18 +501,27 @@ public class TaskQueueViewModel : Screen
     }
 
     /// <summary>
+    /// 快照当前运行轮次的代次令牌与跳过标志，须在置空闲或任何异步等待之前调用。
+    /// </summary>
+    /// <returns>包含当前轮次代次与是否跳过完成后动作的快照。</returns>
+    public (long Generation, bool SkipPostActions) CapturePostActionToken() =>
+        (Volatile.Read(ref _runGeneration), _skipPostActions);
+
+    /// <summary>
     /// 自然完成后的收尾：执行结束脚本后执行完成后动作。仅由 <see cref="AsstProxy"/> 的
     /// <c>AllTasksCompleted</c> 回调调用，结束脚本恒执行。
     /// </summary>
     /// <param name="hasErrorTask">存在出错的任务</param>
+    /// <param name="postActionToken">置空闲前捕获的本轮代次与跳过标志快照</param>
     /// <returns>Task</returns>
-    public async Task CheckAfterCompleted(bool hasErrorTask = false)
+    public async Task CheckAfterCompleted(bool hasErrorTask = false, (long Generation, bool SkipPostActions)? postActionToken = null)
     {
+        var token = postActionToken ?? CapturePostActionToken();
         RunningState.Instance.LockInterrupt();
         try
         {
             await RunStopScriptOnceAsync();
-            await RunPostActionsCoreAsync(hasErrorTask);
+            await RunPostActionsCoreAsync(hasErrorTask, token);
         }
         finally
         {
@@ -523,13 +532,14 @@ public class TaskQueueViewModel : Screen
     /// <summary>
     /// 手动停止路径（时长上限到点）的完成后动作；结束脚本已由 <see cref="StopManuallyAsync"/> 按开关发射。
     /// </summary>
+    /// <param name="postActionToken">停止等待前捕获的本轮代次与跳过标志快照</param>
     /// <returns>Task</returns>
-    private async Task RunPostActionsAfterManualStopAsync()
+    private async Task RunPostActionsAfterManualStopAsync((long Generation, bool SkipPostActions) postActionToken)
     {
         RunningState.Instance.LockInterrupt();
         try
         {
-            await RunPostActionsCoreAsync();
+            await RunPostActionsCoreAsync(postActionToken: postActionToken);
         }
         finally
         {
@@ -537,8 +547,25 @@ public class TaskQueueViewModel : Screen
         }
     }
 
-    private async Task RunPostActionsCoreAsync(bool hasErrorTask = false)
+    private async Task RunPostActionsCoreAsync(bool hasErrorTask = false, (long Generation, bool SkipPostActions)? postActionToken = null)
     {
+        var (generation, skipPostActions) = postActionToken ?? CapturePostActionToken();
+
+        // 写入预设队列等一次性配置任务跳过完成后动作，同时保留用户的 ｢仅当次｣ 勾选供后续主任务队列使用；
+        // 先于 _postActionsLaunched 置位返回，避免结束脚本期间启动的新任务发射权被污染
+        if (skipPostActions)
+        {
+            _logger.Information("Post actions skipped for current run");
+            return;
+        }
+
+        // 若等待停止或结束脚本期间已启动新一轮任务，放弃旧轮次的完成后动作，防止误伤正在运行的新任务
+        if (generation != Volatile.Read(ref _runGeneration))
+        {
+            _logger.Information("New run started, skip stale post actions");
+            return;
+        }
+
         // per-run 幂等：时长上限到点停止与 AllTasksCompleted 自然完成赛跑时只执行一次
         if (Interlocked.CompareExchange(ref _postActionsLaunched, 1, 0) is not 0)
         {
@@ -764,11 +791,13 @@ public class TaskQueueViewModel : Screen
                 Instances.Data.ClearCache();
             }
 
-            // 每轮运行开始（离开空闲）时重置结束脚本与完成后动作的发射权；停止中不重置，避免把已合法发射的标志清零导致二次发射
+            // 每轮运行开始（离开空闲）时递增轮次代次并重置结束脚本与完成后动作发射权；停止中不重置，避免把已合法发射的标志清零导致二次发射
             if (e.OldState.Idle && !e.NewState.Idle)
             {
+                Interlocked.Increment(ref _runGeneration);
                 Interlocked.Exchange(ref _stopScriptLaunched, 0);
                 Interlocked.Exchange(ref _postActionsLaunched, 0);
+                _skipPostActions = false;
             }
 
             if (e.NewState.Idle && _runDurationLimitOnce)
@@ -959,6 +988,7 @@ public class TaskQueueViewModel : Screen
 
             // 用于识别等待期间本轮是否已结束，并由定时执行开始了新一轮
             var startTaskTime = Instances.AsstProxy.StartTaskTime;
+            var postActionToken = CapturePostActionToken();
 
             _logger.Information("Run duration limit reached: {LimitMinutes} min, stopping", limitMinutes);
             var message = LocalizationHelper.GetStringFormat("TaskQueue.RunDurationLimit.Reached", limitMinutes);
@@ -1001,7 +1031,7 @@ public class TaskQueueViewModel : Screen
                 return;
             }
 
-            await RunPostActionsAfterManualStopAsync();
+            await RunPostActionsAfterManualStopAsync(postActionToken);
         }
         catch (Exception ex)
         {
@@ -2548,7 +2578,7 @@ public class TaskQueueViewModel : Screen
     }
 #endif
 
-    public async Task LinkStartWithTasks(IEnumerable<BaseTask> tasks)
+    public async Task LinkStartWithTasks(IEnumerable<BaseTask> tasks, bool skipPostActions = false)
     {
         if (!_runningState.Idle)
         {
@@ -2607,6 +2637,7 @@ public class TaskQueueViewModel : Screen
 
         // 所有提前 return 都要放在进入运行态之前，否则会导致无法再次点击开始
         _runningState.BeginRun(RunOwner.TaskQueue);
+        _skipPostActions = skipPostActions;
 
         // 虽然更改时已经保存过了，不过保险起见在点击开始之后再次保存任务和基建列表
         // TaskItemSelectionChanged();
@@ -2742,7 +2773,10 @@ public class TaskQueueViewModel : Screen
         {
             AddLog(LocalizationHelper.GetString("TaskQueue.Running"));
             Instances.AsstProxy.StartTaskTime = DateTimeOffset.Now;
-            SetRunDeadlineFromSettings();
+            if (!skipPostActions)
+            {
+                SetRunDeadlineFromSettings();
+            }
         }
         else
         {
@@ -2877,8 +2911,14 @@ public class TaskQueueViewModel : Screen
     // 手动停止的结束脚本发射权，每轮运行开始（离开空闲）时重置；多个手动入口并发时保证只发射一次
     private int _stopScriptLaunched;
 
+    // 每轮运行开始（离开空闲）时递增，用于校验完成后动作是否仍归属当前轮次
+    private long _runGeneration;
+
     // 完成后动作发射权，每轮运行开始（离开空闲）时重置；时长上限停止与自然完成赛跑时保证只执行一次
     private int _postActionsLaunched;
+
+    // 本轮运行是否跳过完成后动作（每轮离开空闲时在 StateChanged 同步复位，再由 LinkStartWithTasks 按需置位）
+    private volatile bool _skipPostActions;
 
     /// <summary>
     /// 按 Interlocked 标志去重地执行一次结束脚本（EndsWithScript）。手动停止各入口与自然完成

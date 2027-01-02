@@ -586,7 +586,15 @@ v6.8.0 で非推奨になりました。代わりに `medicine_expire_days` を�
 ::: field plan_index  
 @type number  
 @required  
-構成で使用する計画シーケンス番号。実行中の設定はサポートされていません。
+構成で使用する計画シーケンス番号。実行中の設定はサポートされていません。`sync_preset_queues` が `true` の場合は無視されます。
+<br>
+<Badge type="warning" text="mode = 10000 の場合のみ有効" />  
+:::  
+::: field sync_preset_queues  
+@type boolean  
+@default false  
+@optional  
+`preset_queue` と固定の `operators` 名簿を設定した部屋のみをゲーム内のプリセットシフトへ書き込み、通常の交代を行わないかどうか。実行中の設定はサポートされていません。`facility` で有効な作業エリア施設のみ対象となり、`use_operator_groups`・`autofill`・空でない `candidates` を含む部屋はスキップされます。異なる計画間で同一部屋・同一シフト番号の名簿が競合する場合、定員超過または同一シフト内の重複オペレーターがある場合は開始前に失敗します。
 <br>
 <Badge type="warning" text="mode = 10000 の場合のみ有効" />  
 :::  

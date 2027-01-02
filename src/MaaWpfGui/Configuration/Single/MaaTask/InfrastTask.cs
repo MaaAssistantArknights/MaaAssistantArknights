@@ -140,6 +140,12 @@ public class InfrastTask : BaseTask, IJsonOnDeserialized
     /// </summary>
     public int PlanSelect { get; set; } = -1;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 仅将自定义排班中的固定名单写入游戏内预设队列，不执行常规换班。
+    /// </summary>
+    [JsonIgnore]
+    public bool SyncPresetQueues { get; set; }
+
     public List<RoomInfo> RoomList { get; set; } =
        [.. typeof(InfrastRoomType).GetEnumValues().OfType<InfrastRoomType>().Select<InfrastRoomType, RoomInfo>(i => new(i, true))];
 

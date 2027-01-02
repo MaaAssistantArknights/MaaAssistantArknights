@@ -236,6 +236,97 @@ bool asst::InfrastProductionTask::change_product()
     return true;
 }
 
+bool asst::InfrastProductionTask::is_replenish_originium_shard_enabled() const
+{
+    if (facility_name() != "Mfg") {
+        return false;
+    }
+    for (const auto& plugin : get_plugins()) {
+        if (auto replenish = std::dynamic_pointer_cast<ReplenishOriginiumShardTaskPlugin>(plugin);
+            replenish && replenish->get_enable()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::optional<asst::infrast::RoomProduct>
+    asst::InfrastProductionTask::recognized_preset_product(size_t room_index) const
+{
+    if (!m_task_data) {
+        return std::nullopt;
+    }
+    const auto iter = m_task_data->preset_recognized_products.find({ facility_name(), static_cast<int>(room_index) });
+    if (iter == m_task_data->preset_recognized_products.cend() || iter->second == infrast::RoomProduct::Unknown) {
+        return std::nullopt;
+    }
+    return iter->second;
+}
+
+bool asst::InfrastProductionTask::can_skip_preset_room(size_t room_index) const
+{
+    if (!m_is_custom || m_inspect_only || room_index >= m_custom_config.size()) {
+        return false;
+    }
+
+    const auto& room = m_custom_config.at(room_index);
+    if (room.skip || room.preset_queue <= 0) {
+        return false;
+    }
+
+    if (m_is_use_drones_from_custom && m_custom_drones_config.index == static_cast<int>(room_index)) {
+        return false;
+    }
+
+    const auto recognized = recognized_preset_product(room_index);
+    if (room.product != infrast::CustomRoomConfig::Product::Unknown) {
+        if (!recognized || *recognized != room.product) {
+            return false;
+        }
+    }
+
+    // 开启源石碎片补货时，配置为源石碎片、弹窗识别为源石材料或未识别出产物的制造站均须进房以便触发补货插件
+    if (is_replenish_originium_shard_enabled()) {
+        if (room.product == infrast::CustomRoomConfig::Product::OriginiumShard || !recognized ||
+            *recognized == infrast::RoomProduct::OriginiumShard) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool asst::InfrastProductionTask::try_skip_preset_only_facility()
+{
+    if (!m_is_custom || m_custom_config.empty() || m_inspect_only || m_is_use_drones_from_custom) {
+        return false;
+    }
+
+    bool has_preset_room = false;
+    for (size_t i = 0; i < m_custom_config.size(); ++i) {
+        if (m_custom_config.at(i).skip) {
+            continue;
+        }
+        if (can_skip_preset_room(i)) {
+            has_preset_room = true;
+            continue;
+        }
+        return false;
+    }
+    if (!has_preset_room) {
+        return false;
+    }
+
+    const auto recognized_count = status()->get_number("NumOf" + facility_name());
+    if (recognized_count && static_cast<size_t>(*recognized_count) > m_custom_config.size()) {
+        m_cur_facility_index = static_cast<int>(m_custom_config.size());
+        notify_rooms_not_configured();
+    }
+    LogInfo << __FUNCTION__ << "all rooms handled by preset_queue or skip with no in-room work, skip entering"
+            << facility_name();
+    return true;
+}
+
 bool asst::InfrastProductionTask::shift_facility_list()
 {
     LogTraceFunction;
@@ -253,6 +344,11 @@ bool asst::InfrastProductionTask::shift_facility_list()
         if (m_is_custom && static_cast<size_t>(m_cur_facility_index) >= m_custom_config.size()) {
             notify_rooms_not_configured();
             break;
+        }
+        if (can_skip_preset_room(static_cast<size_t>(m_cur_facility_index))) {
+            LogInfo << __FUNCTION__ << "preset room has no in-room work, skip tab:" << facility_name()
+                    << m_cur_facility_index;
+            continue;
         }
         if (m_cur_facility_index != 0) {
             callback(AsstMsg::SubTaskExtraInfo, basic_info_with_what("EnterFacility"));
@@ -413,9 +509,8 @@ bool asst::InfrastProductionTask::shift_facility_list()
 
         /* 进入干员选择页面 */
         if (!m_skip_shift) {
-            // 产物等其他字段的处理已在上方完成，空意图拦截不影响它们；
-            // 空数组与 skip 已在先前位置消费，此处结果只可能 Shift 或 KeepUnchanged（空意图）
-            if (check_room_shift_intent() == RoomShiftIntent::KeepUnchanged) {
+            // 产物与补货已在上方完成，空意图与 preset_queue 房间在此拦截选人并照常执行 Post 无人机
+            if (check_room_shift_intent() != RoomShiftIntent::Shift) {
                 try_use_custom_post_drone();
                 continue;
             }

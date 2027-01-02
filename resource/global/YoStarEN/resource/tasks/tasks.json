@@ -213,6 +213,30 @@
         "ocrReplace": [["^[Vv]?[Oo]rder?s\\s+[Aa]+c+quired$", "Orders Acquired"]],
         "text": ["Collectable", "Orders Acquired", "Trust"]
     },
+    "InfrastPresetRoomTitle@Control": {
+        "text": ["Control Center"]
+    },
+    "InfrastPresetRoomTitle@Reception": {
+        "text": ["Reception Room"]
+    },
+    "InfrastPresetRoomTitle@Mfg": {
+        "text": ["Factory"]
+    },
+    "InfrastPresetRoomTitle@Trade": {
+        "text": ["Trading Post"]
+    },
+    "InfrastPresetRoomTitle@Power": {
+        "text": ["Power Plant"]
+    },
+    "InfrastPresetRoomTitle@Office": {
+        "text": ["Office"]
+    },
+    "InfrastPresetAddQueue": {
+        "text": ["Add Preset"]
+    },
+    "InfrastPresetEditorConfirmFlag": {
+        "text": ["Confirm"]
+    },
     "ShamareThumbnail1": {
         "maskRange": [1, 255]
     },

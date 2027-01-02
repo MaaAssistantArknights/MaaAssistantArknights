@@ -638,6 +638,53 @@ typedef void(ASST_CALL* AsstApiCallback)(AsstMsgId msg, const char* details_json
 - `CustomInfrastRoomsNotConfigured`  
   自定义基建排班的 rooms 数组未覆盖到该设施，该设施保持原样。`details` 字段仅包含默认的 `facility`（设施名）与 `index`（设施序号）。
 
+- `CustomInfrastPresetQueue`  
+  自定义基建排班按 `preset_queue` 切换单个房间预设队列后的结果。`details` 字段默认附带 `facility`（设施名）与 `index`（设施序号），其余内容如下：
+
+  :::: field-group  
+  ::: field preset_queue  
+  @type number  
+  @required  
+  目标预设队列号（1-3）。  
+  :::  
+  ::: field status  
+  @type string  
+  @required  
+  切换结果状态，取值如下：
+
+  - `switched`: 已成功切换至目标预设队列。
+  - `already_active`: 当前进驻已是目标预设队列，无需切换。
+  - `queue_not_found`: 该房间未创建对应编号的预设队列，保持原样。
+  - `queue_empty`: 目标预设队列未配置干员，保持原样。
+  - `queue_unavailable`: 目标预设队列当前不可切换（按钮置灰且与当前进驻不一致），保持原样。
+  - `room_not_found`: 进驻总览中未找到对应房间，保持原样。
+  - `switch_failed`: 点击切换未生效或弹窗识别失败，保持原样。
+
+  :::  
+  ::::
+
+- `CustomInfrastPresetQueueSync`  
+  自定义基建排班在 `sync_preset_queues = true` 模式下写入单个房间预设队列后的结果。`details` 字段默认附带 `facility`（设施名）与 `index`（设施序号），其余内容如下：
+
+  :::: field-group  
+  ::: field preset_queue  
+  @type number  
+  @required  
+  目标预设队列号（1-3）。  
+  :::  
+  ::: field status  
+  @type string  
+  @required  
+  写入结果状态，取值如下：
+
+  - `written`: 已写入目标预设队列并核对干员与顺序无误。
+  - `already_matched`: 游戏内该预设队列的干员与顺序已和排班一致，跳过写入。
+  - `room_not_found`: 进驻总览中未找到对应房间。
+  - `write_failed`: 创建、打开、选人核对或保存失败，已放弃保存修改。
+
+  :::  
+  ::::
+
 - `CustomInfrastTraineeNotFound`  
   自定义基建排班中，训练位的候选干员均未命中。`details` 字段默认附带 `facility`（设施名）与 `index`（设施序号），其余内容如下：
 

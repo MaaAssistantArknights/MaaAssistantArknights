@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <set>
 #include <unordered_set>
 
@@ -20,7 +21,7 @@ enum class GroupMatchResult
 enum class RoomShiftIntent
 {
     Shift,         // 照常换班
-    Skip,          // 该房间 skip，跳过全部处理，不发通知
+    Skip,          // 跳过选人（skip 或 preset_queue 已交独立任务处理），不发通知
     KeepUnchanged, // 空数组或空意图，保持原样；函数内部已完成通知
 };
 
@@ -101,7 +102,7 @@ protected:
     bool is_facility_config_empty() const;
     infrast::CustomRoomConfig& current_room_config();
     const infrast::CustomRoomConfig& current_room_config() const;
-    // 统一判定当前房间的换班意图，顺序固定为 空数组 → skip → 空意图；
+    // 统一判定当前房间的换班意图，顺序固定为 空数组 → skip → preset_queue → 空意图；
     // KeepUnchanged（空数组或空意图）的通知在函数内部完成，Skip 只记日志不发通知。
     // GUI 按回调的 reason 字段自带设施名与序号自行分卡，核心侧不补发 EnterFacility。
     // 循环型设施（mfg/trade/power/dorm）调用时注意：同一房间只应调用一次，
@@ -122,10 +123,12 @@ protected:
     /// 工作而被跳过时置 true；属计划内不可用，函数内已还原房间配置、退出选人界面（不确认）并发出
     /// CustomInfrastRoomKeptUnchanged 回调，调用方应跳过确认与选人重试，保持房间原样继续下一间；
     /// 此时返回值为 false。无需区分该信号的场景可不传，行为与普通选人失败一致
+    /// @param strict_order_badge 为 true 时，sort 复核中任何顺序徽章未识别均打回；为 false 时仅拦截明确顺序不符
     bool swipe_and_select_custom_opers(
         bool is_dorm_order = false,
         bool is_assistant_select = false,
-        bool* room_kept_unchanged = nullptr);
+        bool* room_kept_unchanged = nullptr,
+        bool strict_order_badge = false);
     bool select_custom_opers(std::vector<std::string>& partial_result, bool is_dorm_order = false);
     // 在清空与改动选择之前，扫描列表页已选中的本设施现任干员名存入 m_current_room_opers；
     // 列表页尚未渲染出任何干员卡时返回 false 且不锁定采样状态，避免未采样先清空丢失现任名单
@@ -139,8 +142,20 @@ protected:
     bool select_custom_opers_by_role(bool is_dorm_order);
     // 扫描当前页满足心情条件的所有干员名
     bool get_opers(std::vector<std::string>& result, double mood = 1);
-    // 复核干员选择是否符合期望
-    bool select_opers_review(infrast::CustomRoomConfig const& origin_room_config, size_t num_of_opers_expect = 0);
+    // 识别干员卡片右上角的 1-5 选择顺序徽章（返回 0-based 序号；优先 HSV 纯白前景 + 连通域过滤，失败回退原图）
+    static std::optional<size_t> recognize_selection_order_badge(const cv::Mat& image, const Rect& oper_rect);
+    // 核对第一页已选干员名单是否与期望完全一致；check_order 为真、名单人数 > 1 且房间容量 > 1 时同时核对 1-5 顺序徽章
+    bool verify_selected_operators(
+        const std::vector<std::string>& expected_opers,
+        bool check_order,
+        bool ensure_work_status_sort);
+    // 复核干员选择是否符合期望；expected_order 人数 > 1 且容量 > 1 时同步复核 1-5 顺序徽章
+    // strict_order_badge 为 false 时，徽章识别失败仅记警告并核对已识别槽位不冲突；为 true 时任何徽章未识别均打回
+    bool select_opers_review(
+        infrast::CustomRoomConfig const& origin_room_config,
+        size_t num_of_opers_expect = 0,
+        const std::vector<std::string>& expected_order = {},
+        bool strict_order_badge = false);
     void order_opers_selection(const std::vector<std::string>& names);
     // 关闭按职业筛选
     void close_quick_formation_expand_role() const;

@@ -18,10 +18,12 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
+using System.Windows;
 using JetBrains.Annotations;
 using MaaWpfGui.Configuration.Single.MaaTask;
 using MaaWpfGui.Constants;
 using MaaWpfGui.Constants.Enums;
+using MaaWpfGui.Extensions;
 using MaaWpfGui.Helper;
 using MaaWpfGui.Models;
 using MaaWpfGui.Models.AsstTasks;
@@ -415,6 +417,17 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
     public bool IsCustomInfrastFileReadOnly => DefaultInfrast != UserDefined;
 
     /// <summary>
+    /// Gets a value indicating whether 当前自定义排班表存在可写入预设队列的候选配置（用于提示文案与按钮可用态切换）。
+    /// </summary>
+    public bool HasSyncablePresetQueues { get; private set => SetAndNotify(ref field, value); }
+
+    /// <summary>
+    /// Gets a value indicating whether ｢写入游戏预设队列｣ 按钮当前可点击。
+    /// </summary>
+    [PropertyDependsOn(nameof(HasSyncablePresetQueues), nameof(IsQueueIdle))]
+    public bool CanSyncPresetQueues => HasSyncablePresetQueues && IsQueueIdle;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the not stationed filter in dorm is enabled.
     /// </summary>
     public bool DormFilterNotStationedEnabled
@@ -526,6 +539,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         if (InfrastMode != Mode.Custom || !File.Exists(CustomInfrastFile))
         {
             CustomInfrastPlanList = [];
+            HasSyncablePresetQueues = false;
             return;
         }
 
@@ -577,6 +591,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
             Instances.TaskQueueViewModel.AddLog(string.Empty, splitMode: UI.TaskQueueViewModel.LogCardSplitMode.After);
 
             CustomInfrastPlanList = [.. list];
+            UpdateHasSyncablePresetQueues();
             if (DefaultInfrast == UserDefined && list.Count > 0)
             {
                 AchievementTrackerHelper.Instance.Unlock(AchievementIds.PrivateDormManager);
@@ -586,8 +601,187 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         {
             _logger.Warning(ex, "Failed to parse custom infrast file");
             CustomInfrastPlanList = [];
+            HasSyncablePresetQueues = false;
             Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("Infrast.Custom.FileParseFailed"), UiLogColor.Error);
         }
+    }
+
+    private void UpdateHasSyncablePresetQueues()
+    {
+        if (InfrastMode != Mode.Custom || string.IsNullOrWhiteSpace(CustomInfrastFile) || !File.Exists(CustomInfrastFile))
+        {
+            HasSyncablePresetQueues = false;
+            return;
+        }
+
+        try
+        {
+            HasSyncablePresetQueues = CustomInfrastPresetSyncPlan.ReadFile(CustomInfrastFile).HasAnyCandidate;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to inspect custom infrast preset queues: {File}", CustomInfrastFile);
+            HasSyncablePresetQueues = false;
+        }
+    }
+
+    /// <summary>
+    /// 将当前自定义排班中的固定预设队列名单写入游戏内预设队列。
+    /// UI 绑定的方法。
+    /// </summary>
+    [UsedImplicitly]
+    public async void SyncCustomInfrastPresetQueues()
+    {
+        if (!IsQueueIdle)
+        {
+            return;
+        }
+
+        if (GetCurrentTaskConfigOrNull<InfrastTask>() is not { } currentInfrast || currentInfrast.Mode != Mode.Custom)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(currentInfrast.Filename) || !File.Exists(currentInfrast.Filename))
+        {
+            GrowlHelper.Error(LocalizationHelper.GetString("Infrast.Custom.FileParseFailed"));
+            return;
+        }
+
+        var enabledFacilities = currentInfrast.RoomList
+            .Where(r => r.IsEnabled)
+            .Select(r => r.Room)
+            .ToHashSet();
+
+        CustomInfrastPresetSyncPlan plan;
+        try
+        {
+            plan = CustomInfrastPresetSyncPlan.ReadFile(currentInfrast.Filename, enabledFacilities);
+        }
+        catch (JsonException ex)
+        {
+            _logger.Warning(ex, "Failed to parse custom infrast preset queues: {File}", currentInfrast.Filename);
+            GrowlHelper.Error(LocalizationHelper.GetString("Infrast.Custom.FileParseFailed"));
+            return;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.Warning(ex, "Failed to read custom infrast file: {File}", currentInfrast.Filename);
+            GrowlHelper.Error(LocalizationHelper.GetString("Infrast.Custom.SyncPresetQueues.IoError"));
+            return;
+        }
+
+        var caption = LocalizationHelper.GetString("Infrast.Custom.SyncPresetQueues");
+        if (plan.Issues.Count > 0)
+        {
+            MessageBoxHelper.Show(
+                FormatPresetSyncIssue(plan.Issues[0]),
+                caption,
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        if (plan.Entries.Count == 0)
+        {
+            GrowlHelper.Warning(LocalizationHelper.GetString("Infrast.Custom.SyncPresetQueues.NoEnabledTarget"));
+            return;
+        }
+
+        var roomGroups = plan.Entries
+            .GroupBy(e => (e.Facility, e.RoomIndex))
+            .ToList();
+        const int maxListedRooms = 10;
+        var summaryLines = roomGroups
+            .Take(maxListedRooms)
+            .Select(g => LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.ConfirmQueueFormat",
+                FormatRoomLabel(g.Key.Facility, g.Key.RoomIndex),
+                string.Join(", ", g.Select(e => e.PresetQueue))))
+            .ToList();
+        if (roomGroups.Count > maxListedRooms)
+        {
+            summaryLines.Add(LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.ConfirmMoreRooms",
+                roomGroups.Count - maxListedRooms));
+        }
+
+        var confirmText = LocalizationHelper.GetStringFormat(
+            "Infrast.Custom.SyncPresetQueues.Confirm",
+            plan.DistinctRoomCount,
+            plan.Entries.Count,
+            string.Join("\n", summaryLines));
+        if (plan.SkippedDynamicCount > 0)
+        {
+            confirmText += "\n\n" + LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.ConfirmSkippedDynamic",
+                plan.SkippedDynamicCount);
+        }
+
+        if (MessageBoxHelper.Show(
+                confirmText,
+                caption,
+                MessageBoxButton.OKCancel,
+                MessageBoxImage.Information) != MessageBoxResult.OK || !IsQueueIdle)
+        {
+            return;
+        }
+
+        var syncTask = new InfrastTask {
+            Mode = Mode.Custom,
+            Filename = currentInfrast.Filename,
+            RoomList = [.. currentInfrast.RoomList],
+            PlanSelect = -1,
+            SyncPresetQueues = true,
+        };
+        await Instances.TaskQueueViewModel.LinkStartWithTasks([syncTask], skipPostActions: true);
+    }
+
+    private static string FormatRoomLabel(InfrastRoomType facility, int roomIndex)
+    {
+        var facilityName = LocalizationHelper.GetString(facility.LocalizationKey());
+        if (roomIndex < 0 || CustomInfrastPresetSyncPlan.IsSingleRoomFacility(facility))
+        {
+            return facilityName;
+        }
+
+        return $"{facilityName} {roomIndex + 1:D2}";
+    }
+
+    private static string FormatPresetSyncIssue(CustomInfrastPresetSyncPlan.ValidationIssue issue)
+    {
+        var roomLabel = issue.Facility is { } facility
+            ? FormatRoomLabel(facility, issue.RoomIndex)
+            : issue.Detail;
+
+        return issue.Kind switch {
+            CustomInfrastPresetSyncPlan.IssueKind.InvalidPresetQueue => LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.Error.InvalidPresetQueue",
+                roomLabel,
+                issue.Detail),
+            CustomInfrastPresetSyncPlan.IssueKind.CapacityExceeded => LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.Error.CapacityExceeded",
+                roomLabel,
+                issue.PresetQueue,
+                issue.ActualCount,
+                issue.Capacity),
+            CustomInfrastPresetSyncPlan.IssueKind.DuplicateOperator => LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.Error.DuplicateOperator",
+                roomLabel,
+                issue.PresetQueue,
+                DataHelper.GetLocalizedCharacterName(issue.Detail) ?? issue.Detail),
+            CustomInfrastPresetSyncPlan.IssueKind.EmptyOperator => LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.Error.EmptyOperator",
+                roomLabel,
+                issue.PresetQueue),
+            CustomInfrastPresetSyncPlan.IssueKind.RosterConflict => LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.Error.RosterConflict",
+                roomLabel,
+                issue.PresetQueue),
+            _ => LocalizationHelper.GetStringFormat(
+                "Infrast.Custom.SyncPresetQueues.Error.InvalidStructure",
+                issue.Detail),
+        };
     }
 
     private void RefreshCustomInfrastPlanList()
@@ -644,7 +838,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
     /// <param name="infrast">基建任务</param>
     public static void IncreaseCustomInfrastPlanIndex(InfrastTask? infrast)
     {
-        if (infrast is null || infrast.Mode != Mode.Custom || infrast.PlanSelect == -1 || infrast.PlanSelect >= infrast.InfrastPlan.Count)
+        if (infrast is null || infrast.SyncPresetQueues || infrast.Mode != Mode.Custom || infrast.PlanSelect == -1 || infrast.PlanSelect >= infrast.InfrastPlan.Count)
         {
             return;
         }
@@ -699,6 +893,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
             RefreshWeeklySchedule();
             RefreshInfrastRoomList();
             RefreshCustomInfrastPlanList();
+            UpdateHasSyncablePresetQueues();
             Refresh();
         }
     }
@@ -760,9 +955,10 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
                 UseWorldlyPlight = infrast.UseWorldlyPlight,
                 UseAbyssalHunter = infrast.UseAbyssalHunter,
                 Filename = infrast.Filename,
+                SyncPresetQueues = infrast.SyncPresetQueues,
             };
 
-            if (infrast.Mode != Mode.Custom)
+            if (infrast.Mode != Mode.Custom || infrast.SyncPresetQueues)
             {
             }
             else if (infrast.PlanSelect != -1 && infrast.InfrastPlan.Count <= infrast.PlanSelect)

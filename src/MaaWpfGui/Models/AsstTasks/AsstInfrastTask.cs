@@ -116,6 +116,11 @@ public class AsstInfrastTask : AsstBaseTask
     /// </summary>
     public int PlanIndex { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether 仅将自定义排班中的固定名单写入游戏内预设队列。
+    /// </summary>
+    public bool SyncPresetQueues { get; set; }
+
     public override (AsstTaskType TaskType, JObject Params) Serialize()
     {
         var fiammettaTargets = FiammettaTargets
@@ -146,7 +151,14 @@ public class AsstInfrastTask : AsstBaseTask
         if (Mode == InfrastMode.Custom)
         {
             taskParams["filename"] = Filename;
-            taskParams["plan_index"] = PlanIndex;
+            if (SyncPresetQueues)
+            {
+                taskParams["sync_preset_queues"] = true;
+            }
+            else
+            {
+                taskParams["plan_index"] = PlanIndex;
+            }
         }
 
         return (TaskType, taskParams);

@@ -232,6 +232,30 @@
     "InfrastReward": {
         "text": ["可收穫", "訂單交付", "幹員信賴"]
     },
+    "InfrastPresetRoomTitle@Control": {
+        "text": ["控制中樞"]
+    },
+    "InfrastPresetRoomTitle@Reception": {
+        "text": ["會客室"]
+    },
+    "InfrastPresetRoomTitle@Mfg": {
+        "text": ["製造站"]
+    },
+    "InfrastPresetRoomTitle@Trade": {
+        "text": ["貿易站"]
+    },
+    "InfrastPresetRoomTitle@Power": {
+        "text": ["發電站"]
+    },
+    "InfrastPresetRoomTitle@Office": {
+        "text": ["辦公室"]
+    },
+    "InfrastPresetAddQueue": {
+        "text": ["新增預設工作隊列"]
+    },
+    "InfrastPresetEditorConfirmFlag": {
+        "text": ["確認"]
+    },
     "InfrastAssistantButtonWait": {
         "text": ["正在提交", "反饋至神經"]
     },

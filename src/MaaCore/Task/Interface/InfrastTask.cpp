@@ -1,5 +1,11 @@
 #include "InfrastTask.h"
 
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <optional>
+#include <set>
+
 #include "Utils/Logger.hpp"
 
 #include "Status.h"
@@ -11,6 +17,8 @@
 #include "Task/Infrast/InfrastMfgTask.h"
 #include "Task/Infrast/InfrastOfficeTask.h"
 #include "Task/Infrast/InfrastPowerTask.h"
+#include "Task/Infrast/InfrastPresetQueueTask.h"
+#include "Task/Infrast/InfrastPresetSyncTask.h"
 #include "Task/Infrast/InfrastProcessingTask.h"
 #include "Task/Infrast/InfrastReceptionTask.h"
 #include "Task/Infrast/InfrastRecycleTask.h"
@@ -21,11 +29,39 @@
 #include "Task/Miscellaneous/ScreenshotTaskPlugin.h"
 #include "Task/ProcessTask.h"
 
+namespace asst
+{
+// 仅工作区 7 类支持游戏内编辑队列的设施解析 preset_queue；其余设施误写时记警告忽略
+static const std::unordered_map<std::string, std::string>& preset_facility_map()
+{
+    static const std::unordered_map<std::string, std::string> Map = {
+        { "control", "Control" }, { "meeting", "Reception" }, { "manufacture", "Mfg" }, { "trading", "Trade" },
+        { "power", "Power" },     { "hire", "Office" },       { "recycle", "Recycle" },
+    };
+    return Map;
+}
+
+// 统一用 is<double>() + double 校验整数值与范围，避免 as_integer() / as_double() 对小数或溢出数值抛异常
+static std::optional<int> parse_preset_queue_value(const json::value& pq_val)
+{
+    if (!pq_val.is<double>()) {
+        return std::nullopt;
+    }
+    const double val = pq_val.as_double();
+    if (!std::isfinite(val) || std::trunc(val) != val || val < 1.0 || val > 3.0) {
+        return std::nullopt;
+    }
+    return static_cast<int>(val);
+}
+} // namespace asst
+
 asst::InfrastTask::InfrastTask(const AsstCallback& callback, Assistant* inst) :
     InterfaceTask(callback, inst, TaskType),
     m_infrast_begin_task_ptr(std::make_shared<ProcessTask>(callback, inst, TaskType)),
     m_queue_rotation_task(std::make_shared<ProcessTask>(callback, inst, TaskType)),
     m_info_task_ptr(std::make_shared<InfrastInfoTask>(callback, inst, TaskType)),
+    m_preset_queue_task_ptr(std::make_shared<InfrastPresetQueueTask>(callback, inst, TaskType)),
+    m_preset_sync_task_ptr(std::make_shared<InfrastPresetSyncTask>(callback, inst, TaskType)),
     m_mfg_task_ptr(std::make_shared<InfrastMfgTask>(callback, inst, TaskType)),
     m_mfg_info_task_ptr(std::make_shared<InfrastMfgTask>(callback, inst, TaskType)),
     m_trade_task_ptr(std::make_shared<InfrastTradeTask>(callback, inst, TaskType)),
@@ -50,6 +86,8 @@ asst::InfrastTask::InfrastTask(const AsstCallback& callback, Assistant* inst) :
     m_info_task_ptr->set_ignore_error(true);
     // InfrastInfoTask 内部按布局完整性最多尝试三轮，避免框架重试再次放大次数。
     m_info_task_ptr->set_retry_times(0);
+    m_preset_queue_task_ptr->set_ignore_error(true);
+    // sync_preset_queues 作为独立写入任务须保留失败上报，不设 ignore_error
     m_mfg_task_ptr->set_ignore_error(true);
     m_mfg_info_task_ptr->set_ignore_error(true);
     m_mfg_info_task_ptr->set_inspect_only(true);
@@ -113,17 +151,16 @@ bool asst::InfrastTask::set_params(const json::value& params)
 
         m_task_data = std::make_shared<infrast::TaskData>();
         const std::initializer_list<std::shared_ptr<InfrastAbstractTask>> data_tasks = {
-            m_info_task_ptr,       m_mfg_task_ptr,
-            m_mfg_info_task_ptr,   m_trade_task_ptr,
-            m_power_task_ptr,      m_control_task_ptr,
-            m_reception_task_ptr,  m_office_task_ptr,
-            m_processing_task_ptr, m_training_task_ptr,
-            m_recycle_task_ptr,    m_dorm_task_ptr,
-            m_dorm_task_ptr_post,  m_assistant_change_task_ptr,
+            m_info_task_ptr,       m_preset_sync_task_ptr, m_mfg_task_ptr,
+            m_mfg_info_task_ptr,   m_trade_task_ptr,       m_power_task_ptr,
+            m_control_task_ptr,    m_reception_task_ptr,   m_office_task_ptr,
+            m_processing_task_ptr, m_training_task_ptr,    m_recycle_task_ptr,
+            m_dorm_task_ptr,       m_dorm_task_ptr_post,   m_assistant_change_task_ptr,
         };
         for (const auto& task : data_tasks) {
             task->set_task_data(m_task_data);
         }
+        m_preset_queue_task_ptr->set_task_data(m_task_data);
 
         auto append_infrast_begin = [&]() {
             m_subtasks.emplace_back(m_infrast_begin_task_ptr);
@@ -196,6 +233,9 @@ bool asst::InfrastTask::set_params(const json::value& params)
             append_infrast_begin();
             return false;
         }
+        m_enabled_facilities = std::unordered_set<std::string>(facilities.begin(), facilities.end());
+        m_preset_queue_task_ptr->set_targets({});
+        m_preset_sync_task_ptr->set_targets({});
         for (const auto step : *plan) {
             if (step == infrast::FacilityStep::DormPrepare && mode == Mode::Default && !fiammetta_recovery_enabled) {
                 continue;
@@ -277,9 +317,13 @@ bool asst::InfrastTask::set_params(const json::value& params)
             return false;
         }
         std::string filename = filename_opt.value();
-        int index = params.get("plan_index", 0);
+        const bool sync_preset_queues = params.get("sync_preset_queues", false);
 
         try {
+            if (sync_preset_queues) {
+                return parse_and_set_preset_sync_config(utils::path(filename));
+            }
+            int index = params.get("plan_index", 0);
             return parse_and_set_custom_config(utils::path(filename), index);
         }
         catch (const json::exception& e) {
@@ -331,8 +375,13 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
         }
     }
 
+    const auto& preset_facilities = preset_facility_map();
+    std::vector<infrast::CustomPresetQueueTarget> preset_targets;
+
     for (const auto& [facility, facility_info] : cur_plan.at("rooms").as_object()) {
         infrast::CustomFacilityConfig facility_config;
+        const auto preset_facility_iter = preset_facilities.find(facility);
+        int room_idx = 0;
 
         for (const auto& room_info : facility_info.as_array()) {
             infrast::CustomRoomConfig room_config;
@@ -340,6 +389,31 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
             room_config.autofill = room_info.get("autofill", false);
             room_config.sort = room_info.get("sort", false);
             room_config.use_operator_groups = room_info.get("use_operator_groups", false);
+
+            if (room_info.contains("preset_queue")) {
+                if (preset_facility_iter == preset_facilities.cend()) {
+                    LogWarn << __FUNCTION__ << "preset_queue is not supported for facility, ignore:" << facility;
+                }
+                else {
+                    const auto& pq_val = room_info.at("preset_queue");
+                    const auto pq_opt = parse_preset_queue_value(pq_val);
+                    if (!pq_opt) {
+                        LogWarn << __FUNCTION__ << "invalid preset_queue value, ignore:" << facility << room_idx
+                                << pq_val.to_string();
+                    }
+                    else {
+                        room_config.preset_queue = *pq_opt;
+                        if (!room_config.skip && m_enabled_facilities.contains(preset_facility_iter->second)) {
+                            preset_targets.emplace_back(
+                                infrast::CustomPresetQueueTarget {
+                                    .facility = preset_facility_iter->second,
+                                    .index = room_idx,
+                                    .preset_queue = room_config.preset_queue,
+                                });
+                        }
+                    }
+                }
+            }
 
             static std::unordered_map<std::string, infrast::CustomRoomConfig::Product> ProductNames = {
                 { "Battle Record", infrast::CustomRoomConfig::Product::BattleRecord },
@@ -435,6 +509,7 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
                 }
             }
             facility_config.emplace_back(std::move(room_config));
+            ++room_idx;
         }
 
         // 不同类型建筑配置
@@ -525,6 +600,17 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
         }
     } while (false);
 
+    if (!preset_targets.empty()) {
+        m_preset_queue_task_ptr->set_targets(preset_targets);
+        auto info_iter = std::ranges::find(m_subtasks, std::static_pointer_cast<AbstractTask>(m_info_task_ptr));
+        if (info_iter != m_subtasks.end()) {
+            m_subtasks.insert(std::next(info_iter), { m_preset_queue_task_ptr, m_infrast_begin_task_ptr });
+        }
+        else {
+            m_subtasks.insert(m_subtasks.begin(), { m_infrast_begin_task_ptr, m_preset_queue_task_ptr });
+        }
+    }
+
     // 无人机
     do {
         auto drones_opt = cur_plan.find<json::object>("drones");
@@ -540,7 +626,6 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
         drones_config.index = drones_json.get("index", 1) - 1;
         drones_config.order = drones_json.get("order", "pre") == "post" ? infrast::CustomDronesConfig::Order::Post
                                                                         : infrast::CustomDronesConfig::Order::Pre;
-        bool additional_advance_drones = Fia_is_pre && drones_config.order == infrast::CustomDronesConfig::Order::Pre;
         std::string room = drones_json.get("room", std::string());
         if (room.empty()) {
             LogWarn << "drones room is unsetted or empty";
@@ -550,6 +635,14 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
             LogError << "error drones config, unknown room" << room;
             return false;
         }
+
+        const std::string drone_facility = room == "trading" ? "Trade" : "Mfg";
+        const bool drone_target_uses_preset = std::ranges::any_of(preset_targets, [&](const auto& target) {
+            return target.facility == drone_facility && target.index == drones_config.index;
+        });
+        // Pre 无人机遇前置菲亚梅塔或目标房走前置预设切换时须先于两者执行，保住换班前加速语义
+        const bool additional_advance_drones =
+            drones_config.order == infrast::CustomDronesConfig::Order::Pre && (Fia_is_pre || drone_target_uses_preset);
 
         // 无人机和肥鸭同时为true时，优先使用无人机
         if (additional_advance_drones) {
@@ -561,6 +654,8 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
                 drones_only_task_ptr = std::make_shared<InfrastMfgTask>(m_callback, m_inst, TaskType);
             }
 
+            // 无人机失败不阻断后续预设切换与设施换班
+            drones_only_task_ptr->set_ignore_error(true);
             drones_only_task_ptr->set_custom_config(
                 infrast::CustomFacilityConfig(drones_config.index + 1, infrast::CustomRoomConfig { .skip = true }));
             drones_only_task_ptr->set_custom_drones_config(std::move(drones_config));
@@ -578,5 +673,154 @@ bool asst::InfrastTask::parse_and_set_custom_config(const std::filesystem::path&
         }
     } while (false);
 
+    return true;
+}
+
+bool asst::InfrastTask::parse_and_set_preset_sync_config(const std::filesystem::path& path)
+{
+    LogTraceFunction;
+
+    if (!std::filesystem::exists(path) || !std::filesystem::is_regular_file(path)) {
+        LogError << __FUNCTION__ << "custom infrast file does not exist:" << path;
+        return false;
+    }
+
+    auto custom_json_opt = json::open(path, true, true);
+    if (!custom_json_opt) {
+        LogError << __FUNCTION__ << "failed to open json file:" << path;
+        return false;
+    }
+    const auto& custom_json = custom_json_opt.value();
+    const auto& all_plans = custom_json.at("plans").as_array();
+
+    const auto& preset_facilities = preset_facility_map();
+
+    // key: (facility, room_index, preset_queue) -> operators，跨班次同房间同队列须名单一致
+    std::map<std::tuple<std::string, int, int>, std::vector<std::string>> merged_targets;
+
+    for (size_t plan_idx = 0; plan_idx < all_plans.size(); ++plan_idx) {
+        const auto& plan = all_plans.at(plan_idx);
+        const auto rooms_opt = plan.find<json::object>("rooms");
+        if (!rooms_opt) {
+            continue;
+        }
+
+        for (const auto& [facility_key, facility_info] : *rooms_opt) {
+            const auto facility_iter = preset_facilities.find(facility_key);
+            if (facility_iter == preset_facilities.cend()) {
+                continue;
+            }
+            const std::string& facility_name = facility_iter->second;
+            if (!m_enabled_facilities.contains(facility_name)) {
+                continue;
+            }
+
+            if (!facility_info.is_array()) {
+                LogError << __FUNCTION__ << "invalid facility rooms structure (expected array):" << facility_name;
+                return false;
+            }
+            const size_t capacity = static_cast<size_t>(infrast_preset::facility_slot_capacity(facility_name));
+            const auto& room_array = facility_info.as_array();
+            for (size_t room_idx = 0; room_idx < room_array.size(); ++room_idx) {
+                const auto& room_info = room_array.at(room_idx);
+                if (!room_info.is_object()) {
+                    LogError << __FUNCTION__ << "invalid room entry (expected object):" << facility_name << room_idx;
+                    return false;
+                }
+                if (room_info.get("skip", false) || !room_info.contains("preset_queue")) {
+                    continue;
+                }
+
+                const auto& pq_val = room_info.at("preset_queue");
+                const auto pq_opt = parse_preset_queue_value(pq_val);
+                if (!pq_opt) {
+                    LogError << __FUNCTION__ << "invalid preset_queue value:" << facility_name << room_idx
+                             << pq_val.to_string();
+                    return false;
+                }
+                const int preset_queue = *pq_opt;
+
+                // 仅写入严格固定名单；含编组、自动补人或候补干员的动态配置跳过，不写入游戏预设
+                const bool use_groups = room_info.get("use_operator_groups", false);
+                const bool autofill = room_info.get("autofill", false);
+                const auto candidates_opt = room_info.find<json::array>("candidates");
+                if (use_groups || autofill || (candidates_opt && !candidates_opt->empty())) {
+                    LogInfo << __FUNCTION__ << "skip dynamic room config for preset sync:" << facility_name << room_idx
+                            << "queue" << preset_queue;
+                    continue;
+                }
+
+                if (!room_info.contains("operators") || room_info.at("operators").is_null()) {
+                    continue;
+                }
+                if (!room_info.at("operators").is_array()) {
+                    LogError << __FUNCTION__ << "invalid operators field (expected array):" << facility_name << room_idx
+                             << "queue" << preset_queue;
+                    return false;
+                }
+                const auto& opers = room_info.at("operators").as_array();
+                if (opers.empty()) {
+                    continue;
+                }
+                if (opers.size() > capacity) {
+                    LogError << __FUNCTION__ << "operators count exceeds facility capacity:" << facility_name
+                             << room_idx << "queue" << preset_queue << opers.size() << ">" << capacity;
+                    return false;
+                }
+
+                std::vector<std::string> operators;
+                operators.reserve(opers.size());
+                std::set<std::string> unique_opers;
+                for (const auto& oper_val : opers) {
+                    if (!oper_val.is_string() || oper_val.as_string().empty()) {
+                        LogError << __FUNCTION__ << "invalid empty operator name:" << facility_name << room_idx
+                                 << "queue" << preset_queue;
+                        return false;
+                    }
+                    const std::string& name = oper_val.as_string();
+                    if (!unique_opers.emplace(name).second) {
+                        LogError << __FUNCTION__ << "duplicate operator in preset queue:" << facility_name << room_idx
+                                 << "queue" << preset_queue << name;
+                        return false;
+                    }
+                    operators.emplace_back(name);
+                }
+
+                const auto key = std::make_tuple(facility_name, static_cast<int>(room_idx), preset_queue);
+                if (auto iter = merged_targets.find(key); iter != merged_targets.end()) {
+                    if (iter->second != operators) {
+                        LogError << __FUNCTION__ << "conflicting operator rosters across plans:" << facility_name
+                                 << room_idx << "queue" << preset_queue << "plan" << plan_idx;
+                        return false;
+                    }
+                }
+                else {
+                    merged_targets.emplace(key, std::move(operators));
+                }
+            }
+        }
+    }
+
+    if (merged_targets.empty()) {
+        LogWarn << __FUNCTION__ << "no valid preset queue targets found to sync";
+        return false;
+    }
+
+    std::vector<infrast::CustomPresetQueueSyncTarget> targets;
+    targets.reserve(merged_targets.size());
+    for (auto& [key, operators] : merged_targets) {
+        targets.emplace_back(
+            infrast::CustomPresetQueueSyncTarget {
+                .facility = std::get<0>(key),
+                .index = std::get<1>(key),
+                .preset_queue = std::get<2>(key),
+                .operators = std::move(operators),
+            });
+    }
+
+    m_preset_sync_task_ptr->set_targets(std::move(targets));
+    m_subtasks.clear();
+    m_subtasks.emplace_back(m_infrast_begin_task_ptr);
+    m_subtasks.emplace_back(m_preset_sync_task_ptr);
     return true;
 }

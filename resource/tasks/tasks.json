@@ -3026,6 +3026,211 @@
         "action": "ClickSelf",
         "next": ["Stop"]
     },
+    "InfrastPresetEnterOverview": {
+        "baseTask": "InfrastEnterRotation",
+        "template": "InfrastOverviewEnter.png",
+        "next": ["InfrastPresetOpenEditFirst", "InfrastPresetOpenEdit", "InfrastPresetOverviewFlag"]
+    },
+    "InfrastPresetOverviewFlag": {
+        "baseTask": "InfrastRotationClick",
+        "template": "InfrastQueueRotation.png",
+        "action": "DoNothing",
+        "next": ["Stop"]
+    },
+    "InfrastPresetOpenEditFirst": {
+        "baseTask": "InfrastPresetOpenEdit",
+        "template": "InfrastPresetEditQueue.png",
+        "roi": [430, 195, 160, 115]
+    },
+    "InfrastPresetOpenEdit": {
+        "template": "InfrastPresetEditQueue.png",
+        "roi": [430, 195, 160, 460],
+        "templThreshold": 0.8,
+        "postDelay": 800,
+        "action": "ClickSelf",
+        "next": ["InfrastPresetDialogFlag"]
+    },
+    "InfrastPresetOverviewScrollDown": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 580, 40, 40],
+        "rectMove": [700, 260, 40, 40],
+        "specialParams": [400, 3, 10, 10],
+        "postDelay": 700,
+        "next": ["Stop"]
+    },
+    "InfrastPresetOverviewScrollUp": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 260, 40, 40],
+        "rectMove": [700, 580, 40, 40],
+        "specialParams": [400, 3, 10, 10],
+        "postDelay": 700,
+        "next": ["Stop"]
+    },
+    "InfrastPresetSyncAddFirst": {
+        "baseTask": "InfrastPresetOpenEdit",
+        "template": "InfrastPresetAddQueue.png",
+        "roi": [430, 195, 160, 115]
+    },
+    "InfrastPresetSyncAdd": {
+        "baseTask": "InfrastPresetOpenEdit",
+        "template": "InfrastPresetAddQueue.png",
+        "roi": [430, 195, 160, 460]
+    },
+    "InfrastPresetDialogFlag": {
+        "template": "InfrastPresetNextRoom.png",
+        "method": "RGBCount",
+        "pureColor": true,
+        "colorScales": [[245, 255]],
+        "templThreshold": 0.75,
+        "roi": [1100, 275, 115, 125],
+        "action": "DoNothing",
+        "next": ["Stop"]
+    },
+    "InfrastPresetNextRoom": {
+        "baseTask": "InfrastPresetDialogFlag",
+        "template": "InfrastPresetNextRoom.png",
+        "postDelay": 600,
+        "action": "ClickSelf",
+        "next": ["Stop"]
+    },
+    "InfrastPresetCloseDialog": {
+        "algorithm": "JustReturn",
+        "action": "ClickRect",
+        "specificRect": [40, 320, 60, 80],
+        "postDelay": 600,
+        "next": ["InfrastRotationReturn"]
+    },
+    "InfrastPresetRoomTitle": {
+        "Doc": "base_task",
+        "algorithm": "OcrDetect",
+        "roi": [240, 35, 500, 60],
+        "text": []
+    },
+    "InfrastPresetRoomTitle@Control": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["控制中枢"]
+    },
+    "InfrastPresetRoomTitle@Reception": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["会客室"]
+    },
+    "InfrastPresetRoomTitle@Mfg": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["制造站"]
+    },
+    "InfrastPresetRoomTitle@Trade": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["贸易站"]
+    },
+    "InfrastPresetRoomTitle@Power": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["发电站"]
+    },
+    "InfrastPresetRoomTitle@Office": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["办公室"]
+    },
+    "InfrastPresetRoomTitle@Recycle": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["回收站"]
+    },
+    "InfrastPresetRoomProduct@PureGold": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["贵金属"]
+    },
+    "InfrastPresetRoomProduct@BattleRecord": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["作战记录"]
+    },
+    "InfrastPresetRoomProduct@OriginiumShard": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["源石材料"]
+    },
+    "InfrastPresetRoomProduct@LMD": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["龙门商法"]
+    },
+    "InfrastPresetRoomProduct@Orundum": {
+        "baseTask": "InfrastPresetRoomTitle",
+        "text": ["开采协力"]
+    },
+    "InfrastPresetRoomProgress": {
+        "algorithm": "OcrDetect",
+        "roi": [900, 35, 200, 60],
+        "text": []
+    },
+    "InfrastPresetQueueCount": {
+        "algorithm": "OcrDetect",
+        "roi": [240, 295, 360, 48],
+        "text": []
+    },
+    "InfrastPresetSwitchButton": {
+        "template": "InfrastPresetSwitchButton.png",
+        "roi": [1015, 340, 58, 330],
+        "templThreshold": 0.85
+    },
+    "InfrastPresetEmptySlot": {
+        "template": "InfrastPresetEmptySlot.png",
+        "roi": [460, 350, 550, 300],
+        "templThreshold": 0.85
+    },
+    "InfrastPresetScrollDown": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 580, 40, 40],
+        "rectMove": [700, 340, 40, 40],
+        "specialParams": [400],
+        "postDelay": 700,
+        "next": ["Stop"]
+    },
+    "InfrastPresetScrollUp": {
+        "algorithm": "JustReturn",
+        "action": "Swipe",
+        "specificRect": [700, 360, 40, 40],
+        "rectMove": [700, 600, 40, 40],
+        "specialParams": [400],
+        "postDelay": 700,
+        "next": ["Stop"]
+    },
+    "InfrastPresetAddQueue": {
+        "algorithm": "OcrDetect",
+        "text": ["新增预设工作队列"],
+        "roi": [460, 350, 430, 300],
+        "action": "ClickSelf",
+        "postDelay": 800,
+        "next": ["Stop"]
+    },
+    "InfrastPresetEditorConfirmFlag": {
+        "algorithm": "OcrDetect",
+        "text": ["确认"],
+        "fullMatch": true,
+        "roi": [930, 630, 330, 90],
+        "action": "DoNothing",
+        "next": ["Stop"]
+    },
+    "InfrastPresetEditorConfirm": {
+        "baseTask": "InfrastPresetEditorConfirmFlag",
+        "action": "ClickSelf",
+        "maxTimes": 5,
+        "postDelay": 800,
+        "next": ["InfrastPresetEditorConfirm@LoadingText", "InfrastPresetDialogFlag"]
+    },
+    "InfrastPresetEditorBack": {
+        "baseTask": "InfrastRotationReturn",
+        "template": "Return.png",
+        "templThreshold": 0.7,
+        "postDelay": 800,
+        "next": ["InfrastPresetDialogFlag"]
+    },
+    "InfrastPresetConflictConfirm": {
+        "baseTask": "InfrastDormDoubleConfirmButton",
+        "template": "InfrastOperConflictConfirm.png",
+        "maxTimes": 5,
+        "postDelay": 1000,
+        "next": ["InfrastPresetConflictConfirm@LoadingText", "InfrastPresetDialogFlag", "InfrastPresetConflictConfirm"]
+    },
     "DroneAssistMfg": {
         "action": "ClickSelf",
         "roi": [1180, 500, 100, 100],
