@@ -94,6 +94,16 @@ bool ::AsstExtAPI::set_static_option(StaticOptionKey key, const std::string& val
         return true;
     } break;
     case StaticOptionKey::GpuOCR: {
+        if (value.starts_with("npu:")) {
+            if (!OnnxSessions::get_instance().use_npu(value)) {
+                return false;
+            }
+            // OCR 使用动态尺寸。NPU 选择器仅作用于支持的 ONNX 模型。
+            WordOcr::get_instance().use_cpu();
+            CharOcr::get_instance().use_cpu();
+            return true;
+        }
+
         const auto selector = GpuDeviceSelector::parse(value);
         if (!selector) {
             Log.error(__FUNCTION__, "| invalid GPU selector:", value);
