@@ -60,6 +60,7 @@ public:
         std::string next_event;
         bool continue_single_option = false;
         std::unordered_map<std::string, std::string> option_tasks;
+        std::unordered_map<size_t, std::string> option_collections;
 
         std::vector<std::pair<size_t, size_t>>
             fallback_choices; // 备用选项，格式为 (选项数量，选择的选项)，有些事件的选项数量可变

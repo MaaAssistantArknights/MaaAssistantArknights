@@ -19,7 +19,7 @@ icon: ri:game-fill
       - `default.json`：刷等級模式。
       - `deposit.json`：刷源石錠模式。
     - `recruitment.json`：幹員招募邏輯。
-    - `collections.json`：戰後掉落卡片識別用的藏品名稱列表。
+    - `collections.json`：開局、事件與戰後掉落卡片識別用的藏品名稱列表。
     - `shopping.json`：商店購買收藏品邏輯。
     - `monthly_squad.json`：月度小隊任務邏輯。
 
@@ -674,6 +674,7 @@ icon: ri:game-fill
 - `option_text`：字串陣列，事件各選項的文字，用於輔助辨識匹配
 - `next_event`：字串，該事件處理完後要跳轉到的下一個事件名稱
 - `fallback_choices`：形如 `[[實際選項數, 優先選擇], ...]` 的陣列，當實際辨識到的選項數與 `option_num` 不一致時，按實際選項數匹配並選擇對應的選項
+- `option_collections`：物件，鍵為從 1 開始的選項序號，值為該選項會獲得的藏品名稱；選擇該選項後記錄到已持有藏品
 
 ### 黑流樹海事件策略與選擇結果
 

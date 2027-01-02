@@ -9,6 +9,7 @@
 #include "Controller/Controller.h"
 #include "MaaUtils/NoWarningCV.hpp"
 #include "Task/ProcessTask.h"
+#include "Task/Roguelike/RoguelikeRecruitTaskPlugin.h"
 #include "Utils/Logger.hpp"
 #include "Vision/OCRer.h"
 
@@ -45,7 +46,10 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::is_drop_card_task(std::string_vie
     return task_view.ends_with("Roguelike@GetDrop") || task_view.ends_with("Roguelike@GetDrop1") ||
            task_view.ends_with("Roguelike@GetDrop2") || task_view.ends_with("Roguelike@GetDrop3") ||
            task_view.ends_with("Roguelike@GetDrop4") || task_view.ends_with("Roguelike@GetDropRecruit") ||
-           task_view.ends_with("Roguelike@GetDropSelectReward");
+           task_view.ends_with("Roguelike@GetDropSelectReward") || task_view.ends_with("Roguelike@InitialDrop") ||
+           task_view.ends_with("Roguelike@StageEncounterSpecialClose") ||
+           task_view.ends_with("Roguelike@CloseCollection") ||
+           task_view.ends_with("Roguelike@CloseCollectionClose");
 }
 
 bool asst::RoguelikeDropRecognitionTaskPlugin::looks_like_recruit_voucher(std::string_view text)
@@ -67,7 +71,7 @@ void asst::RoguelikeDropRecognitionTaskPlugin::record_collection(const std::stri
         return;
     }
     collections.emplace_back(name);
-    LogInfo << __FUNCTION__ << "| Recorded post-battle collection:" << name;
+    LogInfo << __FUNCTION__ << "| Recorded collection:" << name;
 
     json::value info = basic_info_with_what("RoguelikeDropCollection");
     info["details"]["collection"] = name;
@@ -119,10 +123,34 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::_run()
         return true;
     }
     const std::string task_name = process->get_last_task_name();
+    const bool is_initial_drop = task_name.ends_with("Roguelike@InitialDrop");
+    const bool is_collection_popup = task_name.ends_with("Roguelike@StageEncounterSpecialClose") ||
+                                     task_name.ends_with("Roguelike@CloseCollection") ||
+                                     task_name.ends_with("Roguelike@CloseCollectionClose");
     const bool is_collection_select = task_name.ends_with("Roguelike@GetDropSelectReward");
     const auto image_ptr = get_hit_image();
     const cv::Mat image = (image_ptr != nullptr && !image_ptr->empty()) ? *image_ptr : ctrler()->get_image();
     if (image.empty()) {
+        return true;
+    }
+
+    if (is_initial_drop || is_collection_popup) {
+        OCRer analyzer(image);
+        analyzer.set_task_info(
+            is_initial_drop ? "Roguelike@InitialDropTitleOcr" : "Roguelike@CollectionPopupTitleOcr");
+        if (const auto result_opt = analyzer.analyze()) {
+            std::string joined;
+            for (const auto& res : *result_opt) {
+                joined += res.text;
+                for (const auto& collection :
+                     RoguelikeCollection.find_collections(m_config->get_theme(), res.text)) {
+                    record_collection(collection);
+                }
+            }
+            for (const auto& collection : RoguelikeCollection.find_collections(m_config->get_theme(), joined)) {
+                record_collection(collection);
+            }
+        }
         return true;
     }
 
@@ -152,8 +180,12 @@ bool asst::RoguelikeDropRecognitionTaskPlugin::_run()
                 return true;
             }
             if (!is_collection_select && m_use_operbox_recruit && looks_like_recruit_voucher(res.text)) {
+                const auto hope_opt = RoguelikeRecruitTaskPlugin::detect_current_hope(image);
                 m_config->status().pending_recruit_voucher = res.text;
-                LogInfo << __FUNCTION__ << "| Pending recruit voucher:" << res.text << "task:" << task_name;
+                m_config->status().pending_recruit_hope = hope_opt;
+                LogInfo << __FUNCTION__ << "| Pending recruit voucher:" << res.text
+                        << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown")
+                        << "task:" << task_name;
                 prioritize_recruit_next(*process, task_name);
                 return true;
             }

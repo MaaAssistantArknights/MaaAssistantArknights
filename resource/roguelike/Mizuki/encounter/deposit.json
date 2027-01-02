@@ -19,6 +19,10 @@
         },
         {
             "name": "变卖身家",
+            "option_collections": {
+                "1": "“海洋的脉搏”",
+                "2": "“海洋的脉搏”"
+            },
             "option_num": 3,
             "choose": 3
         },
@@ -57,6 +61,9 @@
         },
         {
             "name": "狂徒妄念",
+            "option_collections": {
+                "1": "海潮的气息"
+            },
             "option_num": 3,
             "choose": 3
         },

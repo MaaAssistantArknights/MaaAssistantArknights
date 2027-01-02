@@ -77,6 +77,43 @@ std::optional<std::string> asst::RoguelikeCollectionConfig::find_collection(
     return std::nullopt;
 }
 
+std::vector<std::string> asst::RoguelikeCollectionConfig::find_collections(
+    std::string_view theme,
+    std::string_view text) const
+{
+    std::vector<std::string> result;
+    const std::string normalized = normalize(text);
+    if (normalized.empty()) {
+        return result;
+    }
+    const auto theme_it = m_collections.find(std::string(theme));
+    if (theme_it == m_collections.end()) {
+        return result;
+    }
+
+    std::size_t pos = 0;
+    while (pos < normalized.size()) {
+        const std::string* best_key = nullptr;
+        for (const auto& [key, canonical] : theme_it->second) {
+            if (key.size() < 4 || key.size() > normalized.size() - pos) {
+                continue;
+            }
+            if (normalized.compare(pos, key.size(), key) == 0 &&
+                (best_key == nullptr || key.size() > best_key->size())) {
+                best_key = &key;
+            }
+        }
+        if (best_key != nullptr) {
+            result.emplace_back(theme_it->second.at(*best_key));
+            pos += best_key->size();
+        }
+        else {
+            ++pos;
+        }
+    }
+    return result;
+}
+
 bool asst::RoguelikeCollectionConfig::is_collection(std::string_view theme, std::string_view text) const
 {
     return find_collection(theme, text).has_value();

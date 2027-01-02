@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 
+#include "Config/Roguelike/RoguelikeCollectionConfig.h"
 #include "Config/Roguelike/RoguelikeStageEncounterConfig.h"
 #include "Config/TaskData.h"
 #include "Controller/Controller.h"
@@ -212,12 +213,16 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         if (update_option_list()) {
             if (const auto selected = select_event_option(plan_from_event(event, choose_option), event.name)) {
                 report_selected_option(event, *selected, nullptr);
+                record_option_collection(event, selected->index + 1);
                 return next_event(event);
             }
         }
         return std::nullopt;
     }
 
+    const auto normalize_option = [](size_t item, size_t total) {
+        return item > total ? total : item;
+    };
     const auto click_option_task_name = [&](size_t item, size_t total) {
         if (item > total) {
             Log.warn("Event:", event.name, "Total:", total, "Choice", item, "out of range, switch to choice", total);
@@ -226,6 +231,7 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
         return m_config->get_theme() + "@Roguelike@OptionChoose" + std::to_string(total) + "-" + std::to_string(item);
     };
 
+    size_t selected_option = normalize_option(choose_option, event.option_num);
     for (int j = 0; j < 2; ++j) {
         ProcessTask(*this, { click_option_task_name(choose_option, event.option_num) }).run();
         sleep(300);
@@ -249,12 +255,14 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::handle_singl
             if (hp(image) < 0) {
                 Log.info("Fallback choice success");
                 hp_disappeared = true;
+                selected_option = normalize_option(item, total);
                 break;
             }
         }
     }
 
     if (hp_disappeared) {
+        record_option_collection(event, selected_option);
         return next_event(event);
     }
 
@@ -463,6 +471,28 @@ void asst::RoguelikeStageEncounterTaskPlugin::report_selected_option(
     callback(AsstMsg::SubTaskExtraInfo, info);
 }
 
+void asst::RoguelikeStageEncounterTaskPlugin::record_option_collection(
+    const Config::RoguelikeEvent& event,
+    size_t option_index)
+{
+    const auto it = event.option_collections.find(option_index);
+    if (it == event.option_collections.cend()) {
+        return;
+    }
+    const std::string collection =
+        RoguelikeCollection.find_collection(m_config->get_theme(), it->second).value_or(it->second);
+    auto& collections = m_config->status().collections;
+    if (std::ranges::find(collections, collection) != collections.end()) {
+        return;
+    }
+    collections.emplace_back(collection);
+    LogInfo << __FUNCTION__ << "| Recorded collection:" << collection;
+
+    json::value info = basic_info_with_what("RoguelikeDropCollection");
+    info["details"]["collection"] = collection;
+    callback(AsstMsg::SubTaskExtraInfo, info);
+}
+
 std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_blackflow_option(
     const Config::RoguelikeEvent& event,
     size_t choose_option)
@@ -523,6 +553,7 @@ std::optional<std::string> asst::RoguelikeStageEncounterTaskPlugin::select_black
         return std::nullopt;
     }
     report_selected_option(event, *selected, rule);
+    record_option_collection(event, selected->index + 1);
 
     if (m_blackflow_session->terminated()) {
         set_blackflow_result(BlackFlowTerminatedTask);

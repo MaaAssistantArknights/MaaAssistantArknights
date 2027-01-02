@@ -30,6 +30,8 @@ public:
     virtual bool verify(AsstMsg msg, const json::value& details) const override;
     virtual bool load_params(const json::value& params) override;
 
+    static std::optional<int> detect_current_hope(const cv::Mat& image);
+
 protected:
     virtual bool _run() override;
     virtual void reset_in_run_variables() override;
@@ -119,8 +121,6 @@ private:
     std::vector<VoucherOption> detect_voucher_options(
         const cv::Mat& image,
         const std::string& ocr_task = "Roguelike@RecruitVoucherOcr") const;
-    // 识别右上角黄色当前希望值
-    std::optional<int> detect_current_hope(const cv::Mat& image) const;
     // 通过 SubTaskExtraInfo 通知界面输出当前招募券、希望值与预选干员
     void notify_recruit_context(
         const std::vector<std::string>& vouchers,

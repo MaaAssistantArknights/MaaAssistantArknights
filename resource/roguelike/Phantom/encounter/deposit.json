@@ -24,11 +24,18 @@
         },
         {
             "name": "音乐挑战",
+            "option_collections": {
+                "5": "“华美容貌”"
+            },
             "option_num": 2,
             "choose": 2
         },
         {
             "name": "石中剑",
+            "option_collections": {
+                "1": "“断剑”",
+                "2": "“剑锤”"
+            },
             "option_num": 3,
             "choose": 3
         },
@@ -64,6 +71,9 @@
         },
         {
             "name": "邪恶之棺",
+            "option_collections": {
+                "1": "友谊之证"
+            },
             "option_num": 2,
             "choose": 2
         },
@@ -74,6 +84,9 @@
         },
         {
             "name": "鉴赏家",
+            "option_collections": {
+                "1": "《世间的美与丑》"
+            },
             "option_num": 4,
             "choose": 3
         },
@@ -99,6 +112,9 @@
         },
         {
             "name": "赴宴",
+            "option_collections": {
+                "1": "替罪领巾"
+            },
             "option_num": 2,
             "choose": 2
         }

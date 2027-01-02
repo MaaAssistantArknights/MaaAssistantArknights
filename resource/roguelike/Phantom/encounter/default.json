@@ -68,16 +68,26 @@
         },
         {
             "name": "音乐挑战",
+            "option_collections": {
+                "5": "“华美容貌”"
+            },
             "option_num": 2,
             "choose": 1
         },
         {
             "name": "石中剑",
+            "option_collections": {
+                "1": "“断剑”",
+                "2": "“剑锤”"
+            },
             "option_num": 3,
             "choose": 1
         },
         {
             "name": "被困的人",
+            "option_collections": {
+                "1": "眼熟的雕像"
+            },
             "option_num": 2,
             "choose": 2
         },
@@ -134,6 +144,9 @@
         },
         {
             "name": "邪恶之棺",
+            "option_collections": {
+                "1": "友谊之证"
+            },
             "option_num": 2,
             "choose": 1
         },
@@ -144,11 +157,17 @@
         },
         {
             "name": "暗门",
+            "option_collections": {
+                "1": "《坎德之花》"
+            },
             "option_num": 2,
             "choose": 1
         },
         {
             "name": "密室",
+            "option_collections": {
+                "2": "《麻木与庸俗》"
+            },
             "option_num": 2,
             "choose": 2
         },
@@ -159,6 +178,9 @@
         },
         {
             "name": "鉴赏家",
+            "option_collections": {
+                "1": "《世间的美与丑》"
+            },
             "option_num": 4,
             "choose": 1
         },
@@ -174,17 +196,26 @@
         },
         {
             "name": "解脱",
+            "option_collections": {
+                "1": "空白遗书"
+            },
             "option_num": 2,
             "choose": 2,
             "fallback_choices": [[1, 1]]
         },
         {
             "name": "赴宴",
+            "option_collections": {
+                "1": "替罪领巾"
+            },
             "option_num": 2,
             "choose": 2
         },
         {
             "name": "追随者集会",
+            "option_collections": {
+                "1": "恍悟"
+            },
             "option_num": 2,
             "choose": 2
         },

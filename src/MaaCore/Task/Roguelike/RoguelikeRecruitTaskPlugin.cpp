@@ -244,8 +244,11 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
         else {
             const std::string applied_voucher =
                 std::exchange(m_config->status().pending_recruit_voucher, std::string());
+            const std::optional<int> pending_hope =
+                std::exchange(m_config->status().pending_recruit_hope, std::nullopt);
             if (!applied_voucher.empty()) {
-                const auto hope_opt = detect_current_hope(ctrler()->get_image());
+                const auto hope_opt =
+                    pending_hope.has_value() ? pending_hope : detect_current_hope(ctrler()->get_image());
                 LogInfo << __FUNCTION__ << "| Pending voucher recruitment, voucher:" << applied_voucher
                         << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");
                 const VoucherInfo voucher = parse_voucher_info(applied_voucher);
@@ -282,6 +285,7 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     }
     else {
         m_config->status().pending_recruit_voucher.clear();
+        m_config->status().pending_recruit_hope.reset();
     }
 
     bool team_full_without_rookie = m_config->status().team_full_without_rookie;
@@ -1423,7 +1427,7 @@ std::vector<asst::RoguelikeRecruitTaskPlugin::VoucherOption>
     return options;
 }
 
-std::optional<int> asst::RoguelikeRecruitTaskPlugin::detect_current_hope(const cv::Mat& image) const
+std::optional<int> asst::RoguelikeRecruitTaskPlugin::detect_current_hope(const cv::Mat& image)
 {
     const auto task_ptr = Task.get("Roguelike@RecruitHopeOcr");
     if (!task_ptr) {
@@ -1499,7 +1503,7 @@ std::optional<int> asst::RoguelikeRecruitTaskPlugin::detect_current_hope(const c
         const int w = stats.at<int>(label, cv::CC_STAT_WIDTH);
         const int h = stats.at<int>(label, cv::CC_STAT_HEIGHT);
         const int area = stats.at<int>(label, cv::CC_STAT_AREA);
-        if (x < bar_right + 13 || h < 12 || h > 40 || w > 35 || area < 12) {
+        if (x < bar_right + 5 || h < 12 || h > 40 || w > 35 || area < 12) {
             continue;
         }
         digit_labels.emplace_back(label);
@@ -1851,6 +1855,7 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_screen(VoucherScreenKind kind
     }
 
     m_config->status().pending_recruit_voucher.clear();
+    m_config->status().pending_recruit_hope.reset();
 
     return run_voucher_pick(kind, image);
 }
@@ -1868,13 +1873,11 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
 
     const auto hope_opt = detect_current_hope(image);
     std::string voucher_names;
-    std::vector<std::string> voucher_list;
     for (const auto& option : options) {
         if (!voucher_names.empty()) {
             voucher_names += ", ";
         }
         voucher_names += option.voucher.name;
-        voucher_list.emplace_back(option.voucher.name);
     }
     LogInfo << __FUNCTION__ << "| Voucher choice, vouchers:" << voucher_names
             << "hope:" << (hope_opt.has_value() ? std::to_string(*hope_opt) : "unknown");
@@ -1902,7 +1905,7 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
         }
         if (it != options.end()) {
             Log.info(__FUNCTION__, "| Prefer voucher for role:", static_cast<int>(*preferred_role));
-            notify_recruit_context(voucher_list, hope_opt, preferred_name);
+            notify_recruit_context({ it->voucher.name }, hope_opt, preferred_name);
             m_pending_plan.reset();
             click_voucher_button(*it, image, fallback_y_offset);
             return true;
@@ -1911,7 +1914,7 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
 
     if (!hope_opt) {
         Log.warn(__FUNCTION__, "| Failed to detect hope, use legacy click");
-        notify_recruit_context(voucher_list, hope_opt, {});
+        notify_recruit_context({}, hope_opt, {});
         m_pending_plan.reset();
         click_like_click_self();
         return true;
@@ -1930,13 +1933,13 @@ bool asst::RoguelikeRecruitTaskPlugin::run_voucher_pick(VoucherScreenKind kind, 
         }
     }
     if (!best_plan.has_value() || !best_option.has_value()) {
-        notify_recruit_context(voucher_list, hope_opt, {});
+        notify_recruit_context({}, hope_opt, {});
         m_pending_plan.reset();
         click_like_click_self();
         return true;
     }
 
-    notify_recruit_context(voucher_list, hope_opt, best_plan->target_name);
+    notify_recruit_context({ best_option->voucher.name }, hope_opt, best_plan->target_name);
     LogInfo << __FUNCTION__ << "| Voucher plan, voucher:" << best_option->voucher.name
             << "target:" << best_plan->target_name << "promotion:" << best_plan->is_promotion
             << "reserve:" << best_plan->fallback_reserve << "priority:" << best_plan->priority

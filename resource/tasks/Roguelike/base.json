@@ -1166,11 +1166,23 @@
         "text": [],
         "roi": [80, 317, 1200, 27]
     },
-    "Roguelike@RecruitHopeOcr": {
-        "Doc": "识别右上角当前希望值",
+    "Roguelike@InitialDropTitleOcr": {
+        "Doc": "识别初始收藏品界面卡片标题",
         "algorithm": "OcrDetect",
         "text": [],
-        "roi": [760, 0, 420, 64]
+        "roi": [80, 344, 1120, 58]
+    },
+    "Roguelike@CollectionPopupTitleOcr": {
+        "Doc": "识别事件获得藏品弹窗的藏品名称",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [520, 230, 620, 80]
+    },
+    "Roguelike@RecruitHopeOcr": {
+        "Doc": "识别顶部当前希望值",
+        "algorithm": "OcrDetect",
+        "text": [],
+        "roi": [0, 0, 1280, 64]
     },
     "Roguelike@RecruitSkip": {
         "template": "RecruitSkip.png",

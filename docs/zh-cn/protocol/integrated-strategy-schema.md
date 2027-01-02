@@ -19,7 +19,7 @@ icon: ri:game-fill
       - `default.json` 刷等级模式
       - `deposit.json` 刷源石锭模式
     - `recruitment.json` 干员招募逻辑
-    - `collections.json` 战后掉落卡片识别用的藏品名称列表
+    - `collections.json` 开局、事件与战后掉落卡片识别用的藏品名称列表
     - `shopping.json` 商店购买藏品逻辑
     - `monthly_squad.json` 月度小队任务逻辑
 
@@ -674,6 +674,7 @@ OCR 识别不期而遇事件名称，但是选项是操作固定的位置
 - `option_text`：字符串数组，事件各选项的文本，用于辅助识别匹配
 - `next_event`：字符串，该事件处理完后要跳转到的下一个事件名
 - `fallback_choices`：形如 `[[实际选项数, 优先选择], ...]` 的数组，当实际识别到的选项数与 `option_num` 不一致时，按实际选项数匹配并选择对应的选项
+- `option_collections`：对象，键为从 1 开始的选项序号，值为该选项会获得的藏品名称；选择该选项后记录到已持有藏品
 
 ### 黑流树海事件策略与选择结果
 

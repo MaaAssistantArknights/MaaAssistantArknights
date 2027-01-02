@@ -25,6 +25,7 @@ bool asst::RoguelikeShoppingTaskPlugin::verify(AsstMsg msg, const json::value& d
         (task.ends_with("Roguelike@TraderRandomShoppingCancel") || task.ends_with("Roguelike@StageTraderLeave") ||
          task.ends_with("Roguelike@StageTraderLeaveConfirm"))) {
         m_config->status().pending_recruit_voucher.clear();
+        m_config->status().pending_recruit_hope.reset();
     }
     const bool strategy_shopping = RoguelikeShopping.strategy_shopping_enabled(m_config->get_theme());
     if (strategy_shopping && m_pending_purchase && m_blackflow_session) {
@@ -285,9 +286,11 @@ bool asst::RoguelikeShoppingTaskPlugin::buy_once()
                                         goods.name.find("配给券") != std::string::npos;
         if (is_recruit_voucher) {
             m_config->status().pending_recruit_voucher = goods.name;
+            m_config->status().pending_recruit_hope.reset();
         }
         else {
             m_config->status().pending_recruit_voucher.clear();
+            m_config->status().pending_recruit_hope.reset();
         }
         ctrler()->click(find_it->rect);
         if (strategy_shopping && m_blackflow_session) {

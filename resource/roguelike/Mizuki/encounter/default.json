@@ -48,6 +48,10 @@
         },
         {
             "name": "传统技术",
+            "option_collections": {
+                "1": "“基岩”",
+                "2": "“分浪”"
+            },
             "option_num": 3,
             "choose": 3
         },
@@ -58,6 +62,10 @@
         },
         {
             "name": "变卖身家",
+            "option_collections": {
+                "1": "“海洋的脉搏”",
+                "2": "“海洋的脉搏”"
+            },
             "option_num": 3,
             "choose": 1
         },
@@ -68,6 +76,9 @@
         },
         {
             "name": "点滴星火",
+            "option_collections": {
+                "1": "达里奥的提灯"
+            },
             "option_num": 2,
             "choose": 2
         },
@@ -156,6 +167,9 @@
         },
         {
             "name": "医者之志",
+            "option_collections": {
+                "2": "夜阳草"
+            },
             "option_num": 2,
             "choose": 1
         },
@@ -206,16 +220,27 @@
         },
         {
             "name": "狂徒妄念",
+            "option_collections": {
+                "1": "海潮的气息"
+            },
             "option_num": 3,
             "choose": 2
         },
         {
             "name": "骑士仍在",
+            "option_collections": {
+                "1": "“荒诞命运”",
+                "2": "骑士骨血"
+            },
             "option_num": 3,
             "choose": 2
         },
         {
             "name": "开端",
+            "option_collections": {
+                "1": "主教的研究",
+                "2": "深蓝回忆"
+            },
             "option_num": 3,
             "choose": 3
         },
@@ -226,16 +251,27 @@
         },
         {
             "name": "赞歌",
+            "option_collections": {
+                "1": "“绝唱”"
+            },
             "option_num": 1,
             "choose": 1
         },
         {
             "name": "深蓝仪式",
+            "option_collections": {
+                "2": "深蓝之树"
+            },
             "option_num": 2,
             "choose": 2
         },
         {
             "name": "升华",
+            "option_collections": {
+                "2": "“决心”",
+                "3": "“观望”",
+                "4": "“犹疑”"
+            },
             "option_num": 3,
             "choose": 1
         },

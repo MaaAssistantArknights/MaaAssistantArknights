@@ -25,7 +25,7 @@ Please note that JSON files do not support comments. Comments are for demonstrat
       - `default.json` levelling mode
       - `deposit.json` investing mode
     - `recruitment.json` operators recruitment logic
-    - `collections.json` collectible name list used for post-battle drop card recognition
+    - `collections.json` collectible name list used for initial, event, and post-battle drop card recognition
     - `shopping.json` trade store purchasing logic
     - `monthly_squad.json` Monthly Squad task logic
 
@@ -693,6 +693,7 @@ Events also support the following optional fields:
 - `option_text`: string array, the text of each option of the event, used to assist recognition matching
 - `next_event`: string, the name of the next event to jump to after this event is handled
 - `fallback_choices`: an array in the form `[[actual option count, preferred choice], ...]`; when the number of options actually recognized differs from `option_num`, the entry matching the actual option count is used to select the corresponding option
+- `option_collections`: an object mapping the 1-based option index to the collectible name granted by that option; the collectible is recorded as owned after selecting that option
 
 ### BlackFlow encounter strategy and selection results
 

@@ -71,6 +71,7 @@ private:
         const Config::RoguelikeEvent& event,
         const SelectedOption& selected,
         const blackflow::EncounterRule* rule);
+    void record_option_collection(const Config::RoguelikeEvent& event, size_t option_index);
     void set_blackflow_result(std::string_view base_task);
     void reset_option_list_and_view_data();
     void report_analyzed_options();

@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace asst
 {
@@ -22,6 +23,7 @@ public:
 
     // 若 text 匹配指定主题的藏品名称，返回配置中的规范名称
     std::optional<std::string> find_collection(std::string_view theme, std::string_view text) const;
+    std::vector<std::string> find_collections(std::string_view theme, std::string_view text) const;
 
     bool is_collection(std::string_view theme, std::string_view text) const;
 
