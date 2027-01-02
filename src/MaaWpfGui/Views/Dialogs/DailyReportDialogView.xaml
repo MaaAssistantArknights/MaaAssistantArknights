@@ -496,6 +496,27 @@
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                         <controls:TextBlock FontWeight="Bold" Text="{Binding ChartTitle}" />
+                        <StackPanel
+                            Margin="12,0,0,0"
+                            Orientation="Horizontal"
+                            Visibility="{c:Binding ShowDailyAverage}">
+                            <Path
+                                VerticalAlignment="Center"
+                                Data="M0,1 H16"
+                                Stroke="{DynamicResource DangerBrush}"
+                                StrokeDashArray="3 2"
+                                StrokeThickness="1.5" />
+                            <controls:TextBlock
+                                Margin="4,0,0,0"
+                                FontSize="11"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Text="{DynamicResource TaskQueue.DailyReport.Chart.DailyAverage}" />
+                            <controls:TextBlock
+                                Margin="4,0,0,0"
+                                FontSize="11"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Text="{Binding DailyAverageText}" />
+                        </StackPanel>
                         <controls:TextBlock
                             Margin="12,0,0,0"
                             VerticalAlignment="Center"
@@ -586,17 +607,27 @@
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="14" />
                                             <RowDefinition Height="{Binding EmptyHeight}" />
-                                            <RowDefinition Height="Auto" />
                                             <RowDefinition Height="{Binding FilledHeight}" />
                                         </Grid.RowDefinitions>
                                         <TextBlock
-                                            Grid.Row="2"
                                             Margin="0,0,0,1"
                                             HorizontalAlignment="Center"
+                                            VerticalAlignment="Bottom"
                                             FontSize="10"
                                             FontWeight="Bold"
                                             Foreground="{DynamicResource PrimaryBrush}"
                                             Text="{Binding ValueText}">
+                                            <!--  日均线可能穿过柱顶数字，显示时把数值统一放在首行  -->
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Grid.RowSpan" Value="2" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DataContext.ShowDailyAverage, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                                            <Setter Property="Grid.RowSpan" Value="1" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
                                             <TextBlock.Visibility>
                                                 <MultiBinding Converter="{x:Static converters:FitsWidthToVisibilityConverter.Instance}">
                                                     <Binding Path="DesiredSize.Width" RelativeSource="{RelativeSource Self}" />
@@ -605,7 +636,7 @@
                                             </TextBlock.Visibility>
                                         </TextBlock>
                                         <Border
-                                            Grid.Row="3"
+                                            Grid.Row="2"
                                             MinHeight="1"
                                             Background="{DynamicResource PrimaryBrush}"
                                             CornerRadius="2,2,0,0" />
@@ -651,9 +682,15 @@
                         </ItemsControl>
                         <!--
                             折线叠加：几何坐标归一化到 0 ~ 1 后按区域拉伸，上方让出柱顶数字所占的一行；
-                            折线按右轴刻度绘制，与柱子的左侧量纲无关，点不与柱顶对齐
+                            日均线沿用柱子的刻度，药剂和源石折线按右轴刻度绘制
                         -->
                         <Grid Margin="0,14,0,0" IsHitTestVisible="False">
+                            <Path
+                                Data="{Binding DailyAverageLine}"
+                                Stretch="Fill"
+                                Stroke="{DynamicResource DangerBrush}"
+                                StrokeDashArray="3 2"
+                                StrokeThickness="1.5" />
                             <Path
                                 Data="{Binding MedicineLine.Geometry}"
                                 Stretch="Fill"

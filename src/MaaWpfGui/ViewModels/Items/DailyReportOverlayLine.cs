@@ -49,16 +49,32 @@ public class DailyReportOverlayLine
             }
         }
 
+        Geometry = CreateGeometry(figure);
+
+        // 只有一个点时连不成线（如本周周一、本月 1 号），不画也不显示图例
+        IsVisible = pointCount >= 2 && values.Take(pointCount).Any(v => v > 0);
+    }
+
+    /// <summary>
+    /// 按柱高比例绘制水平参考线。
+    /// </summary>
+    /// <param name="ratio">参考值占最高柱的比例。</param>
+    /// <returns>横跨绘图区的水平线。</returns>
+    public static Geometry CreateHorizontalLine(double ratio)
+    {
+        var y = 1 - ratio;
+        return CreateGeometry(new PathFigure(new Point(0, y), [new LineSegment(new Point(1, y), true)], false) { IsFilled = false });
+    }
+
+    private static Geometry CreateGeometry(PathFigure figure)
+    {
         // Stretch="Fill" 按几何的包围盒拉伸，补上两个不可见的角点，把坐标范围固定为整个 0 ~ 1 区域
         var frame = new PathGeometry();
         frame.Figures.Add(figure);
         frame.Figures.Add(new PathFigure(new Point(0, 0), [], false) { IsFilled = false });
         frame.Figures.Add(new PathFigure(new Point(1, 1), [], false) { IsFilled = false });
-        Geometry = frame;
-        Geometry.Freeze();
-
-        // 只有一个点时连不成线（如本周周一、本月 1 号），不画也不显示图例
-        IsVisible = pointCount >= 2 && values.Take(pointCount).Any(v => v > 0);
+        frame.Freeze();
+        return frame;
     }
 
     /// <summary>

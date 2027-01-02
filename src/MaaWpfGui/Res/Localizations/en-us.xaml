@@ -2148,6 +2148,7 @@ At the end of the stage, enter ｢Normal/Hard｣ to switch difficulty: Chapters 
 Enter ｢SSReopen-XX｣ once to clear all normal stages with Auto-Deploy in SS rerun events</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Bars">Bars</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Collapse.Tip">Collapse or expand the chart</system:String>
+    <system:String x:Key="TaskQueue.DailyReport.Chart.DailyAverage">Daily average</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.Heatmap">Heatmap</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.NoBattle">No battles</system:String>
     <system:String x:Key="TaskQueue.DailyReport.Chart.OverlayTipFormat">Sanity Potions {0} · Originite Prime {1}</system:String>
