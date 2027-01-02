@@ -850,7 +850,7 @@ If you do need to use it, please ensure:
 2. It is recommended to add a Link start/stop hotkey in Settings → Hotkey Settings, in case the Stop button cannot be clicked
 3. For some screencap methods, the game window cannot be minimized
 4. Arknights Settings → Game → UI Scaling is set to 100%
-5. Lower the mouse pointer scale in Arknights settings to reduce obstruction of recognition areas
+5. Lower the mouse pointer scale and turn off shortcut key display under ｢Keys｣ in Arknights settings to reduce obstruction of recognition areas
 6. Game resolution must be 16:9; resolution should be 1920x1080 for YoStarEN</system:String>
     <system:String x:Key="Connection.AttachWindow.WarningRecommendation" xml:space="preserve">7. We recommend using PostMsg-WindowPos as the mouse input method; it can greatly reduce recognition errors and freezing issues on the PC client</system:String>
     <system:String x:Key="Connection.AutoDetectConnection">Auto detect connection</system:String>
