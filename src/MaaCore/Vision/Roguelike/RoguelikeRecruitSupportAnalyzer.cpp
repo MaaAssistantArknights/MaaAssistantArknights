@@ -1,224 +1,194 @@
 #include "RoguelikeRecruitSupportAnalyzer.h"
 
-#include <algorithm>
 #include <boost/regex.hpp>
 
 #include "Config/Miscellaneous/BattleDataConfig.h"
+#include "Config/Miscellaneous/OcrConfig.h"
 #include "Config/TaskData.h"
-#include "Controller/Controller.h"
-#include "MaaUtils/NoWarningCV.hpp"
 #include "Utils/Logger.hpp"
-#include "Vision/Matcher.h"
 #include "Vision/OCRer.h"
-#include "Vision/RegionOCRer.h"
-#include "Vision/TemplDetOCRer.h"
+#include "Vision/Roguelike/RoguelikeRecruitImageAnalyzer.h"
+#include "Vision/SupportUnitAnalyzer.h"
 
 bool asst::RoguelikeRecruitSupportAnalyzer::analyze()
 {
     LogTraceFunction;
 
     if (m_mode == battle::roguelike::SupportAnalyzeMode::ChooseSupportBtn) {
-        // 识别“选择助战”
-        OCRer analyzer(m_image);
-        const auto& task = Task.get<OcrTaskInfo>("RoguelikeChooseSupportBtnOcr");
-        analyzer.set_roi(task->roi);
-        analyzer.set_required(task->text);
-        if (!analyzer.analyze()) {
+        if (!match_choose_support_btn(&m_choose_support_result)) {
             return false;
         }
-        m_choose_support_result = analyzer.get_result().front().rect;
         Log.info(__FUNCTION__, "| ChooseSupportBtn");
         return true;
     }
     else if (m_mode == battle::roguelike::SupportAnalyzeMode::AnalyzeChars) {
-        // 识别干员
-        OCRer analyzer(m_image);
-        analyzer.set_roi(Task.get("RoguelikeRecruitSupportOcr")->roi);
-        analyzer.set_required(m_required);
-        analyzer.set_replace(
-            Task.get<OcrTaskInfo>("CharsNameOcrReplace")->replace_map,
-            Task.get<OcrTaskInfo>("CharsNameOcrReplace")->replace_full);
-        if (!analyzer.analyze()) {
-            return false;
-        }
+        const auto cards = SupportUnitAnalyzer::analyze_cards(m_image);
 
-        const auto& char_name_rects = analyzer.get_result();
-        const auto& task_off1 = Task.get("RoguelikeRecruitSupportOff1");
-        const auto& task_off_elite = Task.get("RoguelikeRecruitSupportEliteOff");
-        const auto& task_off_level = Task.get("RoguelikeRecruitSupportLevelOff");
         m_char_result.clear();
-        for (const auto& char_rect : char_name_rects) {
-            Rect name_rect = char_rect.rect;
-            name_rect.x = name_rect.x + name_rect.width / 2;
-
-            // 识别等级区域
-            Rect level_roi = name_rect.move(task_off_level->rect_move);
-            int char_level = match_level(level_roi);
-            if (char_level <= 0) {
-                // 等级识别失败，可能希望不足，舍弃结果
-                Log.info(__FUNCTION__, "| match_level failed ", char_rect.text, char_level);
+        for (const auto& card : cards) {
+            if (card.level <= 0) {
+                LogDebug << __FUNCTION__ << "skip unread level" << card.name << card.level;
                 continue;
             }
 
-            // 判断是否为好友助战
-            Rect color_roi = name_rect.move(task_off1->rect_move);
-            bool is_friend = judge_is_friend(color_roi, task_off1->special_params.front());
-
-            // 匹配精英化状态
-            Rect elite_roi = name_rect.move(task_off_elite->rect_move);
-            int char_elite = match_elite(elite_roi, task_off_elite->special_params.front());
+            std::string name = card.name;
+            if (!m_required.empty()) {
+                const auto matched = match_required_name(name);
+                if (!matched) {
+                    continue;
+                }
+                name = *matched;
+            }
 
             battle::roguelike::RecruitSupportCharInfo char_info {
-                { char_rect.text, char_rect.rect, char_elite, char_level },
-                is_friend,
-                char_elite,
-                char_level
+                { name, card.flag_rect, card.elite, card.level },
+                card.is_friend,
+                card.elite,
+                card.level,
             };
 
             // 助战招募最多精一
-            int rarity = BattleData.get_rarity(battle::Role::Unknown, char_rect.text);
+            const int rarity = BattleData.get_rarity(battle::Role::Unknown, name);
             if (rarity == 0) {
                 // 非干员名，可能是屏幕边角，舍弃结果
-                Log.info(__FUNCTION__, "| can't get rarity of `", char_rect.text, "`");
+                LogInfo << __FUNCTION__ << "can't get rarity of" << name;
                 continue;
             }
-            else if (rarity <= 3) {
-                // 无需处理
-            }
-            else {
-                if (char_elite == 2) {
-                    char_info.oper_info.elite = 1;
-                    char_info.oper_info.level = 60 + 10 * (rarity - 4);
-                }
+            else if (rarity > 3 && card.elite == 2) {
+                char_info.oper_info.elite = 1;
+                char_info.oper_info.level = 60 + 10 * (rarity - 4);
             }
 
-            Log.info(
-                __FUNCTION__,
-                "| AnalyzeChars append ",
-                char_info.oper_info.name,
-                char_info.oper_info.rect,
-                char_info.oper_info.elite,
-                char_info.oper_info.level,
-                is_friend,
-                char_info.max_elite,
-                char_info.max_level);
+            LogDebug << __FUNCTION__ << "AnalyzeChars append" << char_info.oper_info.name << char_info.oper_info.rect
+                     << "name_rect" << card.name_rect << char_info.oper_info.elite << char_info.oper_info.level
+                     << card.is_friend << char_info.max_elite << char_info.max_level;
             m_char_result.push_back(char_info);
         }
         return !m_char_result.empty();
     }
     else if (m_mode == battle::roguelike::SupportAnalyzeMode::RefreshSupportBtn) {
-        // 识别“更新助战列表”
-        OCRer analyzer(m_image);
-
-        // 未处在冷却时间
-        analyzer.set_task_info("RoguelikeRefreshSupportBtnOcr");
-        if (analyzer.analyze()) {
-            Log.info(__FUNCTION__, "| RefreshSupportBtn no cooldown");
-            m_refresh_result = { analyzer.get_result().front().rect, false, 0 };
-            return true;
-        }
-
-        // 刷新冷却中
-        analyzer.set_required({});
-        analyzer.set_replace({ { "：", ":" } });
-        if (!analyzer.analyze()) {
-            Log.info(__FUNCTION__, "| RefreshSupportBtn analyze failed");
+        const auto refresh = analyze_refresh_btn();
+        if (!refresh) {
+            LogInfo << __FUNCTION__ << "RefreshSupportBtn analyze failed";
             return false;
         }
-        const auto& results = analyzer.get_result();
-        for (const auto& result : results) {
-            Log.info(__FUNCTION__, "| RefreshSupportBtn parse `", result.text, "`", result.score);
-            boost::smatch match_results;
-            if (boost::regex_search(result.text, match_results, boost::regex("[0-9]{2}:[0-9]{2}:[0-9]{2}"))) {
-                const auto& match_str = match_results[0].str();
-                const auto& hour = std::atoi(match_str.substr(0, 2).c_str());
-                const auto& min = std::atoi(match_str.substr(3, 2).c_str());
-                const auto& sec = std::atoi(match_str.substr(6, 2).c_str());
-                m_refresh_result = { result.rect, true, 3600 * hour + 60 * min + sec };
-                return true;
-            }
+        if (!refresh->in_cooldown) {
+            LogInfo << __FUNCTION__ << "RefreshSupportBtn no cooldown";
         }
-        Log.info(__FUNCTION__, "| RefreshSupportBtn failed: no matched results");
-        return false;
+        else {
+            LogInfo << __FUNCTION__ << "RefreshSupportBtn cooldown" << refresh->remain_secs;
+        }
+        m_refresh_result = *refresh;
+        return true;
     }
 
     return false;
 }
 
-int asst::RoguelikeRecruitSupportAnalyzer::match_elite(const Rect& roi, const int threshold)
+asst::battle::roguelike::SupportPageState asst::RoguelikeRecruitSupportAnalyzer::detect_page() const
 {
     LogTraceFunction;
 
-    static const std::unordered_map<std::string, int> EliteTaskName = {
-        { "RoguelikeRecruitSupportElite0", 0 },
-        { "RoguelikeRecruitSupportElite1", 1 },
-        { "RoguelikeRecruitSupportElite2", 2 },
-    };
-
-    int elite_result = 0;
-    double max_score = 0;
-
-    // 二值化，避免干员立绘影响识别，精英化标识主体颜色是纯白色
-    cv::Mat bin_img;
-    cv::threshold(m_image, bin_img, threshold, 255, cv::THRESH_BINARY);
-
-    for (const auto& [task_name, elite] : EliteTaskName) {
-        Matcher analyzer(bin_img);
-        auto task_ptr = Task.get(task_name);
-        analyzer.set_task_info(task_ptr);
-        analyzer.set_roi(roi);
-        analyzer.set_threshold(Task.get<MatchTaskInfo>(task_name)->templ_thresholds.front());
-
-        if (!analyzer.analyze()) {
-            continue;
-        }
-
-        double score = analyzer.get_result().score;
-        if (score > max_score) {
-            max_score = score;
-            elite_result = elite;
-        }
+    if (match_choose_support_btn() || match_own_recruit_list()) {
+        LogDebug << __FUNCTION__ << "OwnRecruit";
+        return battle::roguelike::SupportPageState::OwnRecruit;
     }
 
-    Log.info(__FUNCTION__, "| ", roi, elite_result, max_score);
-    return elite_result;
+    // 助战页面已加载不代表存在可招募干员。
+    // 肉鸽希望不足时整页可能灰化，此时正常 Flag 可能全部失配。
+    // 后续调整页面判定时，别又把这两件事绑在一起。
+    if (SupportUnitAnalyzer::match_flags(m_image).has_value()) {
+        LogDebug << __FUNCTION__ << "SupportWithCards";
+        return battle::roguelike::SupportPageState::SupportWithCards;
+    }
+    if (analyze_refresh_btn()) {
+        LogDebug << __FUNCTION__ << "SupportLoadedNoFlags";
+        return battle::roguelike::SupportPageState::SupportLoadedNoFlags;
+    }
+
+    LogDebug << __FUNCTION__ << "Unknown";
+    return battle::roguelike::SupportPageState::Unknown;
 }
 
-int asst::RoguelikeRecruitSupportAnalyzer::judge_is_friend(const Rect& roi, const double threshold)
+bool asst::RoguelikeRecruitSupportAnalyzer::match_choose_support_btn(Rect* out_rect) const
 {
-    LogTraceFunction;
-
-    const auto& color_img = m_image(make_rect<cv::Rect>(roi)); // 截取颜色部分
-
-    // 用red通道判断是橙色还是蓝色，橙色为好友助战
-    std::vector<cv::Mat> channels;
-    split(color_img, channels);
-    const auto& red_channel = channels.at(2);
-    auto r_mean = cv::mean(red_channel)[0];
-    bool is_friend = (r_mean > threshold);
-
-    Log.info(__FUNCTION__, "| ", roi, r_mean, threshold);
-
-    return is_friend;
-}
-
-int asst::RoguelikeRecruitSupportAnalyzer::match_level(const Rect& roi)
-{
-    LogTraceFunction;
-
-    RegionOCRer analyzer(m_image);
-    analyzer.set_task_info("NumberOcrReplace");
-    analyzer.set_roi(roi);
-    analyzer.set_bin_expansion(1);
-
+    OCRer analyzer(m_image);
+    const auto& task = Task.get<OcrTaskInfo>("RoguelikeChooseSupportBtnOcr");
+    analyzer.set_roi(task->roi);
+    analyzer.set_required(task->text);
     if (!analyzer.analyze()) {
-        return -1;
+        return false;
+    }
+    if (out_rect) {
+        *out_rect = analyzer.get_result().front().rect;
+    }
+    return true;
+}
+
+std::optional<asst::battle::roguelike::RefreshSupportInfo>
+    asst::RoguelikeRecruitSupportAnalyzer::analyze_refresh_btn() const
+{
+    OCRer analyzer(m_image);
+
+    analyzer.set_task_info("RoguelikeRefreshSupportBtnOcr");
+    if (analyzer.analyze()) {
+        return battle::roguelike::RefreshSupportInfo { analyzer.get_result().front().rect, false, 0 };
     }
 
-    Log.info(__FUNCTION__, "| ", roi, "`", analyzer.get_result().text, "`");
-    const std::string& level = analyzer.get_result().text;
-    if (level.empty() || !std::ranges::all_of(level, [](char c) -> bool { return std::isdigit(c); })) {
-        return 0;
+    analyzer.set_required({});
+    analyzer.set_replace({ { "：", ":" } });
+    if (!analyzer.analyze()) {
+        return std::nullopt;
     }
-    return std::stoi(level);
+    for (const auto& result : analyzer.get_result()) {
+        LogDebug << __FUNCTION__ << "refresh ocr" << result.text << result.score;
+        boost::smatch match_results;
+        if (boost::regex_search(result.text, match_results, boost::regex("[0-9]{2}:[0-9]{2}:[0-9]{2}"))) {
+            const auto& match_str = match_results[0].str();
+            const auto& hour = std::atoi(match_str.substr(0, 2).c_str());
+            const auto& min = std::atoi(match_str.substr(3, 2).c_str());
+            const auto& sec = std::atoi(match_str.substr(6, 2).c_str());
+            return battle::roguelike::RefreshSupportInfo { result.rect, true, 3600 * hour + 60 * min + sec };
+        }
+    }
+    return std::nullopt;
+}
+
+bool asst::RoguelikeRecruitSupportAnalyzer::match_own_recruit_list() const
+{
+    RoguelikeRecruitImageAnalyzer recruit(m_image);
+    return recruit.analyze();
+}
+
+std::optional<std::string> asst::RoguelikeRecruitSupportAnalyzer::match_required_name(const std::string& ocr_text) const
+{
+    auto& ocr_config = OcrConfig::get_instance();
+    const std::string equ_text = ocr_config.process_equivalence_class(ocr_text);
+    const bool ocr_is_known_oper = BattleData.get_rarity(battle::Role::Unknown, ocr_text) != 0;
+
+    const std::string* exact = nullptr;
+    const std::string* best_sub = nullptr;
+    size_t best_len = 0;
+    for (const auto& required : m_required) {
+        const std::string equ_required = ocr_config.process_equivalence_class(required);
+        if (equ_text == equ_required) {
+            exact = &required;
+            break;
+        }
+        if (equ_text.find(equ_required) != std::string::npos && equ_required.size() > best_len) {
+            best_sub = &required;
+            best_len = equ_required.size();
+        }
+    }
+    if (exact) {
+        return *exact;
+    }
+    if (!best_sub) {
+        return std::nullopt;
+    }
+    // 逐卡结果若本身已是另一干员名（如异格包含原名），不得按子串收成 required
+    if (ocr_is_known_oper) {
+        return std::nullopt;
+    }
+    return *best_sub;
 }

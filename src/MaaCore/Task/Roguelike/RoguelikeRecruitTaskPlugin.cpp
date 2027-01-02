@@ -129,16 +129,35 @@ bool asst::RoguelikeRecruitTaskPlugin::_run()
     }
 
     if (m_initail_recruit) {
-        // 开局指定招募：顺位无论成败都消耗，本次没招到则落入下方默认优先级遍历
+        // 开局指定招募：PageLost 时不消耗顺位，也不增加招募次数（框架会重试同一顺位）。
+        // Recruited 与已回到普通招募的 FallbackToOwn 按既定逻辑消耗顺位；自有招募无论成败都消耗。
         const RoguelikeStartOper* start_oper = m_config->get_current_start_oper();
         if (start_oper != nullptr) {
             const int max_refresh = Task.get("RoguelikeRefreshSupportBtnOcr")->special_params.front();
-            const bool recruited = start_oper->use_support ? recruit_support_char(start_oper->name, max_refresh)
-                                                           : recruit_own_char(start_oper->name);
-            m_config->advance_start_oper_index();
-            if (recruited) {
-                m_starts_complete = true;
-                return true;
+            if (start_oper->use_support) {
+                const auto support_ret = recruit_support_char(start_oper->name, max_refresh);
+                if (support_ret == SupportRecruitResult::Recruited) {
+                    m_config->advance_start_oper_index();
+                    m_starts_complete = true;
+                    return true;
+                }
+                if (support_ret == SupportRecruitResult::PageLost || need_exit()) {
+                    // 页面未恢复时不消耗顺位：AbstractTask::run 会按 retry_times 重入 _run()，
+                    // 且 plugin->run() 返回值会被忽略。此处返回 false 只触发本插件重试同一顺位。
+                    if (support_ret == SupportRecruitResult::PageLost && m_recruit_count > 0) {
+                        --m_recruit_count;
+                    }
+                    return false;
+                }
+                m_config->advance_start_oper_index();
+            }
+            else {
+                const bool recruited = recruit_own_char(start_oper->name);
+                m_config->advance_start_oper_index();
+                if (recruited) {
+                    m_starts_complete = true;
+                    return true;
+                }
             }
         }
     }
@@ -617,21 +636,65 @@ bool asst::RoguelikeRecruitTaskPlugin::recruit_appointed_char(const std::string&
     return false;
 }
 
-bool asst::RoguelikeRecruitTaskPlugin::recruit_support_char(const std::string& name, const int max_refresh)
+asst::RoguelikeRecruitTaskPlugin::SupportRecruitResult
+    asst::RoguelikeRecruitTaskPlugin::recruit_support_char(const std::string& name, const int max_refresh)
 {
     LogTraceFunction;
+
+    auto abort_or_fallback = [this]() {
+        if (need_exit()) {
+            return SupportRecruitResult::PageLost;
+        }
+        return leave_support_panel() ? SupportRecruitResult::FallbackToOwn : SupportRecruitResult::PageLost;
+    };
 
     // 判断是否存在“选择助战”按钮，存在则点击
     auto screen_choose = ctrler()->get_image();
     RoguelikeRecruitSupportAnalyzer analyzer_choose(screen_choose);
     analyzer_choose.set_mode(SupportAnalyzeMode::ChooseSupportBtn);
-    if (!analyzer_choose.analyze()) { // 非开局招募，无助战按钮
-        return false;
+    bool found_entry = analyzer_choose.analyze();
+    if (!found_entry) {
+        auto page = analyzer_choose.detect_page();
+        if (page == SupportPageState::OwnRecruit) {
+            constexpr int kEntryRetries = 2;
+            for (int i = 0; i < kEntryRetries && !need_exit(); ++i) {
+                LogDebug << __FUNCTION__ << "retry choose support btn" << i;
+                sleep(300);
+                analyzer_choose.set_image(ctrler()->get_image());
+                found_entry = analyzer_choose.analyze();
+                if (found_entry) {
+                    break;
+                }
+                page = analyzer_choose.detect_page();
+                if (page != SupportPageState::OwnRecruit) {
+                    break;
+                }
+            }
+        }
+        if (!found_entry) {
+            if (need_exit()) {
+                return SupportRecruitResult::PageLost;
+            }
+            if (page == SupportPageState::OwnRecruit) {
+                return SupportRecruitResult::FallbackToOwn;
+            }
+            // 重入时可能仍停在助战列表（含全灰无助战 Flag），不能当成已在普通招募
+            if (page == SupportPageState::SupportWithCards || page == SupportPageState::SupportLoadedNoFlags) {
+                return abort_or_fallback();
+            }
+            LogWarn << __FUNCTION__ << "support entry page unknown";
+            return SupportRecruitResult::PageLost;
+        }
+    }
+    if (need_exit()) {
+        return SupportRecruitResult::PageLost;
     }
     const auto& choose_btn_rect = analyzer_choose.get_result_choose_support();
-    Log.info(__FUNCTION__, "| check choose support btn ", choose_btn_rect);
+    LogInfo << __FUNCTION__ << "check choose support btn" << choose_btn_rect;
     ctrler()->click(choose_btn_rect);
-    ProcessTask(*this, { "RoguelikeRecruitSupportEnterFlag" }).run(); // 等待页面加载
+    if (!wait_support_panel_ready()) {
+        return abort_or_fallback();
+    }
 
     // 识别所有干员，应该最多两页
     const int MaxPageCnt = 2;
@@ -659,9 +722,24 @@ bool asst::RoguelikeRecruitTaskPlugin::recruit_support_char(const std::string& n
                 if (satisfied_chars.size()) {
                     break;
                 }
+                LogDebug << __FUNCTION__ << "page has cards but no required oper" << "target" << name << "retry"
+                         << retry << "page" << page;
+            }
+            else {
+                LogDebug << __FUNCTION__ << "page scan found no required oper" << "target" << name << "retry" << retry
+                         << "page" << page;
             }
             if (page != MaxPageCnt - 1) {
-                ProcessTask(*this, { "RoguelikeSupportSwipeRight" }).run();
+                if (!ProcessTask(*this, { "RoguelikeSupportSwipeRight" }).run()) {
+                    LogWarn << __FUNCTION__ << "swipe right failed" << "target" << name << "retry" << retry << "page"
+                            << page;
+                    return abort_or_fallback();
+                }
+                if (!wait_support_panel_ready()) {
+                    LogWarn << __FUNCTION__ << "page not ready after swipe right" << "target" << name << "retry"
+                            << retry << "page" << page;
+                    return abort_or_fallback();
+                }
             }
         }
         if (satisfied_chars.size()) {
@@ -676,33 +754,136 @@ bool asst::RoguelikeRecruitTaskPlugin::recruit_support_char(const std::string& n
         RoguelikeRecruitSupportAnalyzer analyzer_refresh(screen_refresh);
         analyzer_refresh.set_mode(SupportAnalyzeMode::RefreshSupportBtn);
         if (!analyzer_refresh.analyze()) {
-            click_return_button();
-            return false;
+            LogWarn << __FUNCTION__ << "refresh button not found" << "target" << name << "retry" << retry;
+            return abort_or_fallback();
         }
         auto& refresh_info = analyzer_refresh.get_result_refresh();
         if (refresh_info.in_cooldown) {
+            LogInfo << __FUNCTION__ << "refresh cooldown" << refresh_info.remain_secs << "target" << name;
             sleep(refresh_info.remain_secs * 1000);
         }
+        LogInfo << __FUNCTION__ << "click refresh" << refresh_info.rect << "target" << name << "retry" << retry;
         ctrler()->click(refresh_info.rect);
         sleep(Task.get("RoguelikeRefreshSupportBtnOcr")->post_delay);
-        ProcessTask(*this, { "RoguelikeSupportSwipeLeft" }).run();
+        if (!wait_support_refresh_ready()) {
+            LogWarn << __FUNCTION__ << "page not ready after refresh" << "target" << name << "retry" << retry;
+            return abort_or_fallback();
+        }
+        if (!ProcessTask(*this, { "RoguelikeSupportSwipeLeft" }).run()) {
+            LogWarn << __FUNCTION__ << "swipe left failed" << "target" << name << "retry" << retry;
+            return abort_or_fallback();
+        }
+        if (!wait_support_panel_ready()) {
+            LogWarn << __FUNCTION__ << "page not ready after swipe left" << "target" << name << "retry" << retry;
+            return abort_or_fallback();
+        }
     }
     if (satisfied_chars.empty()) {
-        // 找不到需要的助战干员，返回正常招募逻辑
-        Log.info(__FUNCTION__, "| can't find support char `", name, "`");
-        click_return_button();
+        LogInfo << __FUNCTION__ << "can't find support char" << name;
+        return abort_or_fallback();
+    }
+
+    const auto& satisfied_char = satisfied_chars.front();
+    LogInfo << __FUNCTION__ << "click support oper" << satisfied_char.oper_info.name << satisfied_char.oper_info.rect;
+    ctrler()->click(satisfied_char.oper_info.rect);
+    sleep(500);
+
+    if (!ProcessTask(*this, { "Roguelike@RecruitSupportConfirm" }).set_retry_times(20).run()) {
+        LogWarn << __FUNCTION__ << "RecruitSupportConfirm failed" << name;
+        return abort_or_fallback();
+    }
+
+    m_config->status().opers[satisfied_char.oper_info.name] = {
+        .elite = satisfied_char.oper_info.elite,
+        .level = satisfied_char.oper_info.level,
+    };
+    return SupportRecruitResult::Recruited;
+}
+
+bool asst::RoguelikeRecruitTaskPlugin::wait_support_panel_ready()
+{
+    LogTraceFunction;
+
+    // 入口点击已在调用方完成。点击后允许短暂停留在普通招募页，有界轮询等待切到助战页。
+    // 刷新按钮/冷却或卡片 Flag 任一出现即视为助战列表已加载（含全灰）。
+    constexpr int kMaxAttempts = 15;
+    for (int i = 0; i < kMaxAttempts && !need_exit(); ++i) {
+        RoguelikeRecruitSupportAnalyzer page(ctrler()->get_image());
+        const auto state = page.detect_page();
+        if (state == SupportPageState::SupportWithCards || state == SupportPageState::SupportLoadedNoFlags) {
+            LogInfo << __FUNCTION__ << "support panel ready at attempt" << i << static_cast<int>(state);
+            return true;
+        }
+        if (state == SupportPageState::OwnRecruit) {
+            LogDebug << __FUNCTION__ << "still on own recruit page at attempt" << i;
+        }
+        sleep(300);
+    }
+
+    LogWarn << __FUNCTION__ << "support panel not ready";
+    return false;
+}
+
+bool asst::RoguelikeRecruitTaskPlugin::wait_support_refresh_ready()
+{
+    LogTraceFunction;
+
+    // 刷新动画中旧列表 Flag 仍可能命中，不能只凭 Flag 判断刷新完成。
+    // 加载中顶栏 OCR 读不到刷新按钮/冷却；二者之一重新可读且仍在助战页，才继续扫。
+    constexpr int kMaxAttempts = 15;
+    for (int i = 0; i < kMaxAttempts && !need_exit(); ++i) {
+        RoguelikeRecruitSupportAnalyzer page(ctrler()->get_image());
+        const auto state = page.detect_page();
+        page.set_mode(SupportAnalyzeMode::RefreshSupportBtn);
+        const bool refresh_readable = page.analyze();
+        if (state == SupportPageState::OwnRecruit) {
+            LogWarn << __FUNCTION__ << "left support page during refresh at attempt" << i;
+            return false;
+        }
+        if (refresh_readable &&
+            (state == SupportPageState::SupportWithCards || state == SupportPageState::SupportLoadedNoFlags)) {
+            LogInfo << __FUNCTION__ << "refresh settled at attempt" << i << static_cast<int>(state);
+            return true;
+        }
+        LogDebug << __FUNCTION__ << "waiting refresh settle" << "attempt" << i << "state" << static_cast<int>(state)
+                 << "refresh_readable" << refresh_readable;
+        sleep(300);
+    }
+
+    LogWarn << __FUNCTION__ << "refresh not settled";
+    return false;
+}
+
+bool asst::RoguelikeRecruitTaskPlugin::leave_support_panel()
+{
+    LogTraceFunction;
+
+    bool clicked_return = false;
+    constexpr int kMaxAttempts = 10;
+    for (int i = 0; i < kMaxAttempts && !need_exit(); ++i) {
+        RoguelikeRecruitSupportAnalyzer page(ctrler()->get_image());
+        const auto state = page.detect_page();
+        if (state == SupportPageState::OwnRecruit) {
+            LogInfo << __FUNCTION__ << "already on recruit page";
+            return true;
+        }
+        if (state == SupportPageState::SupportWithCards || state == SupportPageState::SupportLoadedNoFlags) {
+            if (!clicked_return) {
+                click_return_button();
+                clicked_return = true;
+            }
+            sleep(200);
+            continue;
+        }
+        sleep(200);
+    }
+
+    if (need_exit()) {
         return false;
     }
 
-    // 点击干员并记录信息
-    auto& satisfied_char = satisfied_chars.front();
-    select_oper(satisfied_char.oper_info);
-
-    sleep(500);
-
-    // 确认选择
-    ProcessTask(*this, { "Roguelike@RecruitSupportConfirm" }).set_retry_times(20).run();
-    return true;
+    LogError << __FUNCTION__ << "failed to return to recruit page";
+    return false;
 }
 
 bool asst::RoguelikeRecruitTaskPlugin::recruit_own_char(const std::string& name)

@@ -661,6 +661,15 @@ enum class SupportAnalyzeMode
     RefreshSupportBtn
 };
 
+// 助战相关页面状态。全灰（无助战 Flag 但仍有刷新按钮）视为已加载，不能当成未进入。
+enum class SupportPageState
+{
+    Unknown,              // 无法判断：可能仍在加载，也可能不是助战相关页
+    OwnRecruit,           // 普通招募页（选择助战按钮或自有干员列表）
+    SupportWithCards,     // 助战页，且匹配到可招募卡片 Flag
+    SupportLoadedNoFlags, // 助战页特征（刷新/冷却）在，但没有有效 Flag
+};
+
 struct RecruitSupportCharInfo
 {
     Recruitment oper_info;

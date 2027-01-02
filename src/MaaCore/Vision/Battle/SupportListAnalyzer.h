@@ -59,15 +59,6 @@ public:
 
 private:
     /// <summary>
-    /// 识别 <c>image</c> 中的所有助战栏位。
-    /// </summary>
-    /// <param name="image">要识别的图像。</param>
-    /// <returns>
-    /// 识别结果，按照 x 坐标顺序排列；若没有识别到任何助战栏位，则返回 <c>std::nullopt</c>。
-    /// </returns>
-    [[nodiscard]] static MultiMatcher::ResultsVecOpt analyze_support_units(const cv::Mat& image);
-
-    /// <summary>
     /// 获取 <c>image</c> 中最右方助战栏位的 x 坐标。
     /// </summary>
     /// <param name="image">要识别的图像。</param>
@@ -81,21 +72,6 @@ private:
     /// </summary>
     /// <param name="last_support_unit_x">要设置到 <c>m_last_support_unit_x</c> 的值。</param>
     void set_last_support_unit_x(int last_support_unit_x);
-
-    /// <summary>
-    /// 获取模版名 <c>s</c> 的后缀数字。
-    /// </summary>
-    /// <param name="s">模版名。</param>
-    /// <param name="delimiter">模版名后缀数字前的分隔符。</param>
-    /// <returns>
-    /// 若成功识别到后缀数字，则返回识别结果，否则返回 <c>std::nullopt</c>。
-    /// </returns>
-    /// <example>
-    /// <code>
-    /// get_suffix_num("SupportListAnalyzer-Elite-2.png", '-') == 2
-    /// </code>
-    /// </example>
-    [[nodiscard]] static std::optional<int> get_suffix_num(const std::string& s, char delimiter = '-');
 
     /// <summary>
     /// 将 <c>image</c> 保存于 debug/supportListAnalyzer 目录下，并在输出 "Save {description} to {文件路径}" 的日志。
