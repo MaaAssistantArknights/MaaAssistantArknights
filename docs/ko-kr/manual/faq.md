@@ -135,6 +135,12 @@ netsh int ipv4 add excludedportrange protocol=tcp startport=5037 numberofports=1
 net start winnat
 ```
 
+이 설정은 재부팅 후에도 유지되며 `5037` 포트에만 영향을 줍니다. 더 이상 필요하지 않다면 관리자 터미널에서 다음 명령을 실행하여 되돌릴 수 있습니다.
+
+```bat
+netsh int ipv4 delete excludedportrange protocol=tcp startport=5037 numberofports=1
+```
+
 ### 컴퓨터 다시 시작
 
 재부팅은 97%의 문제를 해결합니다. (확신합니다)

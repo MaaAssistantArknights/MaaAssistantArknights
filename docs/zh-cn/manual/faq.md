@@ -130,6 +130,12 @@ netsh int ipv4 add excludedportrange protocol=tcp startport=5037 numberofports=1
 net start winnat
 ```
 
+该设置在重启后仍然有效，只影响 `5037` 这一个端口。如不再需要，可在管理员终端中执行以下命令撤销：
+
+```bat
+netsh int ipv4 delete excludedportrange protocol=tcp startport=5037 numberofports=1
+```
+
 ### 重启电脑
 
 重启能解决 97% 的问题。（确信
