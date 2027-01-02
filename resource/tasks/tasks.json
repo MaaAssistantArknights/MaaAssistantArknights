@@ -3259,7 +3259,21 @@
         "action": "ClickSelf",
         "postDelay": 3500,
         "roi": [778, 501, 377, 165],
-        "next": ["DroneConfirm@LoadingText", "DeliverableOrder", "DroneAssist-Trade-Stop", "DroneAssistMfg"]
+        "next": [
+            "DroneConfirm@LoadingText",
+            "DeliverableOrder",
+            "DroneAssist-Trade-Stop",
+            "DroneAssistMfg",
+            "DroneConfirmRetry",
+            "DroneCancel"
+        ]
+    },
+    "DroneConfirmRetry": {
+        "Doc": "确认后弹窗仍在时最多补点两次。次数用尽后先检查是否已完成加速，弹窗仍在则取消。",
+        "baseTask": "DroneConfirm",
+        "template": "DroneConfirm.png",
+        "maxTimes": 2,
+        "exceededNext": ["DroneConfirm#next ^ DroneConfirmRetry"]
     },
     "DroneCancel": {
         "action": "ClickSelf",
@@ -3268,6 +3282,7 @@
     "DeliverableOrder": {
         "action": "ClickSelf",
         "roi": [250, 300, 230, 250],
+        "reduceOtherTimes": ["DroneConfirmRetry*2"],
         "next": ["DeliverableOrder", "DroneAssistTrade"],
         "postDelay": 2000
     },
