@@ -201,6 +201,8 @@ Requires official or international LDPlayer 9 V9.1.32 or newer. <!-- Official V9
 
 ### ModAVD Screenshot Enhanced Mode
 
+ModAVD has deprecated its legacy engine. MAA only detects instances running the new `engine-next` engine automatically.
+
 For the [ModAVD](https://github.com/ModAVD/ModAVD) emulator. MAA reads the emulator screen directly through the `modavd_extras` library that ModAVD provides, without going through ADB. For touch, choose `ModAVD Touch`, which uses the same library to touch from the emulator side, or MaaTouch.
 
 1. In `Settings` - `Connection` - `Connection Preset`, select `ModAVD`, or use `Auto detect connection` to detect a running ModAVD instance.
@@ -212,6 +214,12 @@ For the [ModAVD](https://github.com/ModAVD/ModAVD) emulator. MAA reads the emula
 4. For `Touch Mode`, select `ModAVD Touch` or `MaaTouch`. ModAVD runs SELinux in `Enforcing` mode, so the default Minitouch does not work.
 
 If `ModAVD root` is left empty, MAA takes screenshots through ADB only.
+
+#### Launch ModAVD and Arknights together
+
+Set the ModAVD root, connection address and game client. In `Startup`, leave `Emulator path` and `Additional command arguments` blank. MAA fills in `tools\modavd.exe` under the root and generates a command such as `start 1 --window --launch com.YoStarEN.Arknights` for instance 1 and the English client. Select `Test` to launch immediately.
+
+Select `Start headless` to run without a window. MAA uses the connection address to identify which instance to start or stop. With no address, MAA only selects an instance automatically if there is just one. For multiple instances, select `Set instance index manually`. Custom arguments take precedence. Clear them to restore automatic generation.
 
 ### WSA Window Screenshot Enhanced Mode
 

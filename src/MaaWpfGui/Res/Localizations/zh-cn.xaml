@@ -1965,6 +1965,12 @@ DEBUG 目录下保存的图片有数量限制，超出后会自动清理旧图�
 由于 MAA 是非安装型软件，不会自动清理注册表项。
 如介意注册表残留，请在删除程序前取消启用此选项。</system:String>
     <system:String x:Key="Settings.Startup.MinimizeAfterLaunch">启动 MAA 后直接最小化</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Headless">无头模式启动</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Headless.Tip" xml:space="preserve">不显示模拟器窗口，启动后自动打开明日方舟。&#10;清空附加命令可恢复按连接地址和客户端自动生成命令。</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Index">实例编号</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.LaunchFailed">ModAVD 启动模拟器或游戏失败，退出码</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.ManualSetIndex">手动填写 ｢{key=Settings.Startup.ModAVD.Index}｣</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.ResolveFailed">无法生成 ModAVD 启动命令，请检查连接地址和客户端。多开时可手动填写实例编号。</system:String>
     <system:String x:Key="Settings.Startup.OpenEmulatorAfterLaunch">启动 MAA 后自动开启模拟器</system:String>
     <system:String x:Key="Settings.Startup.OpenEmulatorAfterLaunch.Tip">仅在启动 MAA 时开启一次模拟器，点击 ｢{key=TaskQueue.LinkStart}｣ 时不会自动开启；\n如有此需求，请勾选 ｢{key=Connection.RetryOnDisconnected}｣</system:String>
     <system:String x:Key="Settings.Startup.OpenPcClientAfterLaunch">启动 MAA 后自动开启 PC 客户端</system:String>

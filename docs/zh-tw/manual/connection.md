@@ -203,6 +203,8 @@ MAA 可以透過目前**正在執行中的單一模擬器**，自動偵測並填
 
 ### ModAVD 截圖增強模式
 
+ModAVD 已棄用舊引擎。MAA 的自動偵測連線僅支援新引擎 `engine-next`。
+
 適用於 [ModAVD](https://github.com/ModAVD/ModAVD) 模擬器。MAA 透過 ModAVD 提供的 `modavd_extras` 函式庫直接讀取模擬器畫面，不經過 ADB；觸控可以選 `ModAVD 觸控`，同樣由這個函式庫從模擬器這邊直接點擊，也可以用 MaaTouch。
 
 1. `設定` - `連線設定` - `連線類型` 選擇 `ModAVD`，也可透過 `自動偵測連線` 識別正在執行的 ModAVD 執行個體。
@@ -214,6 +216,12 @@ MAA 可以透過目前**正在執行中的單一模擬器**，自動偵測並填
 4. `觸控模式` 選擇 `ModAVD 觸控`，或者 `MaaTouch`。ModAVD 的 SELinux 為 `Enforcing`（強制）模式，預設的 Minitouch 無法運作。
 
 `ModAVD 根目錄` 留空時，MAA 只使用 ADB 截圖。
+
+#### 啟動 ModAVD 並開啟明日方舟
+
+設定 ModAVD 根目錄、連線位址與用戶端後，在 `啟動設定` 中將 `模擬器路徑` 和 `附加命令` 留空，MAA 會自動顯示根目錄下的 `tools\modavd.exe` 和對應的啟動命令。以台服 1 號執行個體為例，命令為 `start 1 --window --launch tw.txwy.and.arknights`。點選 `測試` 即可啟動。
+
+勾選 `以無頭模式啟動` 可隱藏模擬器視窗。MAA 依連線位址比對要啟動或關閉的執行個體。位址空白時，只有一個執行個體才會自動選取，多開時可勾選 `手動填寫 ｢執行個體編號｣` 指定。手動輸入的附加命令優先，清空後恢復自動產生。
 
 ### WSA 視窗截圖增強模式
 

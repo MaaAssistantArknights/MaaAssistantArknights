@@ -38,6 +38,12 @@ public partial class StartUpSettings : NotifyPropertyChangedWithValue
 
     public string EmulatorAddCommand { get; set; } = string.Empty;
 
+    public bool ModAvdHeadless { get; set; }
+
+    public bool ModAvdManualSetIndex { get; set; }
+
+    public int ModAvdInstanceIndex { get; set; }
+
     public int EmulatorWaitSeconds { get; set; } = 60;
 
     public bool StartPcClient { get; set; }

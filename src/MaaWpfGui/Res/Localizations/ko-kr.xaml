@@ -1966,6 +1966,12 @@ OF-1 스테이지가 개방되지 않은 경우에는 선택하지 마세요.</s
 MAA는 비설치형 응용 프로그램으로, 삭제 시 레지스트리 항목을 자동으로 정리하지 않습니다.
 레지스트리 잔여 항목이 걱정된다면 프로그램 삭제 전에 이 옵션을 비활성화하세요.</system:String>
     <system:String x:Key="Settings.Startup.MinimizeAfterLaunch">MAA 실행 후 최소화</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Headless">헤드리스 모드로 시작</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Headless.Tip" xml:space="preserve">에뮬레이터 창을 표시하지 않고 명일방주를 실행합니다.&#10;추가 명령을 비우면 연결 주소와 클라이언트에 따라 명령이 다시 자동 생성됩니다.</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Index">인스턴스 번호</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.LaunchFailed">ModAVD에서 에뮬레이터 또는 게임을 시작하지 못했습니다. 종료 코드</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.ManualSetIndex">인스턴스 번호 직접 입력</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.ResolveFailed">ModAVD 실행 명령을 생성할 수 없습니다. 연결 주소와 클라이언트를 확인하거나 인스턴스 번호를 지정하세요.</system:String>
     <system:String x:Key="Settings.Startup.OpenEmulatorAfterLaunch">MAA 실행 후 에뮬레이터 실행</system:String>
     <system:String x:Key="Settings.Startup.OpenEmulatorAfterLaunch.Tip">에뮬레이터는 MAA 시작 시 한 번만 실행되며, ｢{key=TaskQueue.LinkStart}｣를 클릭할 때마다 자동으로 실행되지 않습니다.\n이 동작이 필요하다면 ｢{key=Connection.RetryOnDisconnected}｣를 선택하세요</system:String>
     <system:String x:Key="Settings.Startup.OpenPcClientAfterLaunch">MAA 실행 후 PC 클라이언트 실행</system:String>

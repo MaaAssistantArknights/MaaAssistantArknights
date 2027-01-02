@@ -290,6 +290,9 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         _ => null,
     };
 
+    // 启动设置需持续订阅根目录变化，切换连接配置时 ExtraConfig 会指向其他模拟器。
+    internal ModAvdExtra ModAvd => _extras.ModAvd;
+
     private readonly ExtraConfigs _extras = new();
 
     private class ExtraConfigs

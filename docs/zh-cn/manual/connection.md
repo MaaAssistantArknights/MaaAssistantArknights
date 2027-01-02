@@ -203,6 +203,8 @@ MAA 可以通过当前**正在运行的单个模拟器**自动检测并填充 AD
 
 ### ModAVD 截图增强模式
 
+ModAVD 已弃用旧引擎。MAA 的自动检测连接仅支持新引擎 `engine-next`。
+
 适用于 [ModAVD](https://github.com/ModAVD/ModAVD) 模拟器。MAA 通过 ModAVD 提供的 `modavd_extras` 库直接读取模拟器画面，不经过 ADB；触控可以选 `ModAVD 触控`，同样由这个库从模拟器这边直接点击，也可以用 MaaTouch。
 
 1. `设置` - `连接设置` - `连接配置` 选择 `ModAVD`，也可通过 `自动检测连接` 识别正在运行的 ModAVD 实例。
@@ -214,6 +216,12 @@ MAA 可以通过当前**正在运行的单个模拟器**自动检测并填充 AD
 4. `触控模式` 选择 `ModAVD 触控`，或者 `MaaTouch`。ModAVD 的 SELinux 为 `Enforcing` 模式，默认的 Minitouch 无法使用。
 
 `ModAVD 根目录` 留空时，MAA 只用 ADB 截图。
+
+#### 启动 ModAVD 并打开明日方舟
+
+配置好 ModAVD 根目录、连接地址和客户端后，在 `启动设置` 中将 `模拟器路径` 和 `附加命令` 留空，MAA 会自动显示根目录下的 `tools\modavd.exe` 和对应的启动命令。以 1 号实例、官服为例，命令为 `start 1 --window --launch com.hypergryph.arknights`。点击 `测试` 可立即启动。
+
+勾选 `无头模式启动` 可不显示模拟器窗口。MAA 按连接地址匹配要启动或关闭的实例。地址为空时，只有一个实例才会自动选中，多开时可勾选 `手动填写 ｢实例编号｣` 指定。手填的附加命令优先，清空后恢复自动生成。
 
 ### WSA 窗口截图增强模式
 

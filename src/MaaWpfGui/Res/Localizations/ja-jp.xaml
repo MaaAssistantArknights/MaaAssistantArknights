@@ -1968,6 +1968,12 @@ DEBUGディレクトリに保存される画像には数量制限があり、超
 MAA は非インストール型のアプリケーションであり、レジストリを自動で削除しません。
 レジストリの残留が気になる場合は、削除前にこのオプションを無効にしてください。</system:String>
     <system:String x:Key="Settings.Startup.MinimizeAfterLaunch">アプリの起動時に自動的に最小化</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Headless">ヘッドレスで起動</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Headless.Tip" xml:space="preserve">エミュレーターのウィンドウを表示せずにアークナイツを起動します。&#10;追加コマンドを空にすると、接続アドレスとクライアントから再び自動生成します。</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.Index">インスタンス番号</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.LaunchFailed">ModAVD でエミュレーターまたはゲームを起動できませんでした。終了コード</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.ManualSetIndex">インスタンス番号を手動で指定</system:String>
+    <system:String x:Key="Settings.Startup.ModAVD.ResolveFailed">ModAVD の起動コマンドを生成できません。接続アドレスとクライアントを確認するか、インスタンス番号を指定してください。</system:String>
     <system:String x:Key="Settings.Startup.OpenEmulatorAfterLaunch">起動時にエミュレータ自動起動</system:String>
     <system:String x:Key="Settings.Startup.OpenEmulatorAfterLaunch.Tip">エミュレータは MAA 起動時に一度だけ起動され、｢{key=TaskQueue.LinkStart}｣ をクリックするたびに起動されるわけではありません。\nそのような動作が必要な場合は ｢{key=Connection.RetryOnDisconnected}｣ を有効にしてください</system:String>
     <system:String x:Key="Settings.Startup.OpenPcClientAfterLaunch">MAA 起動後に PC クライアントを起動</system:String>

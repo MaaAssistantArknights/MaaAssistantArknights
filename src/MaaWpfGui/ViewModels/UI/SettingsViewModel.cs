@@ -154,6 +154,7 @@ public class SettingsViewModel : Screen
         DisplayName = LocalizationHelper.GetString("Settings.Title");
 
         Init();
+        StartSettings.InitializeModAvd();
 
         GuideDemoTasks.CollectionChanged += (_, _) =>
         {
