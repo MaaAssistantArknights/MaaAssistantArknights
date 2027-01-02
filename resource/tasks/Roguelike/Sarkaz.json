@@ -270,6 +270,19 @@
     "Sarkaz@Roguelike@DeepExplorationEnd": {
         "template": "Sarkaz@Roguelike@Confirm.png"
     },
+    "Sarkaz@Roguelike@DeepExplorationIncomplete": {
+        "algorithm": "OcrDetect",
+        "roi": [742, 210, 180, 38],
+        "withoutDet": true,
+        "fullMatch": true,
+        "text": ["探索目标未完成"],
+        "next": ["Sarkaz@Roguelike@DeepExplorationIncompleteConfirm"]
+    },
+    "Sarkaz@Roguelike@DeepExplorationIncompleteConfirm": {
+        "baseTask": "Sarkaz@Roguelike@DeepExplorationEnd",
+        "template": "Sarkaz@RoguelikeSettlementConfirm.png",
+        "templThreshold": 0.9
+    },
     "Sarkaz@Roguelike@DeepExplorationNotUnlockedComplain": {
         "template": "Roguelike@DeepExplorationNotUnlocked.png"
     },
@@ -325,7 +338,9 @@
         "template": "Roguelike@ExitThenAbandon.png",
         "next": ["Sarkaz@Roguelike@ExitThenAbandon_ToHardest", "Sarkaz@Roguelike@Abandon"]
     },
-    "Sarkaz@Roguelike@GamePass": {},
+    "Sarkaz@Roguelike@GamePass": {
+        "next": ["Sarkaz@Roguelike@DeepExplorationIncomplete", "Sarkaz@Roguelike@ClickToStartPoint"]
+    },
     "Sarkaz@Roguelike@GamePassSkip1": {},
     "Sarkaz@Roguelike@GamePassSkip1Confirm": {},
     "Sarkaz@Roguelike@GamePassSkip2": {},
