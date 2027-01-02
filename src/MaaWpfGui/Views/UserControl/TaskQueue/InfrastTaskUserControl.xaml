@@ -111,6 +111,15 @@
                 ItemsSource="{Binding UsesOfDronesList}"
                 SelectedValue="{Binding UsesOfDrones}"
                 SelectedValuePath="Value" />
+            <StackPanel
+                Margin="0,5"
+                Orientation="Horizontal"
+                Visibility="{c:Binding CanSaveTradingDrones}">
+                <CheckBox MaxWidth="{c:Binding '220 - ActualWidth', ElementName=SaveTradingDronesTooltipBlock}" IsChecked="{Binding SaveTradingDrones}">
+                    <controls:TextBlock Text="{DynamicResource Infrast.Drones.SaveTradingDrones}" TextWrapping="Wrap" />
+                </CheckBox>
+                <controls:TooltipBlock x:Name="SaveTradingDronesTooltipBlock" TooltipText="{DynamicResource Infrast.Drones.SaveTradingDrones.Tip}" />
+            </StackPanel>
             <controls:TextBlock
                 Width="220"
                 Margin="0,4"

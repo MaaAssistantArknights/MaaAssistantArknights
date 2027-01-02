@@ -1383,6 +1383,8 @@ DEBUG 디렉토리에 저장된 이미지는 수량 제한이 있으며 초과 �
     <system:String x:Key="Infrast.Drones.NotUse">드론 미사용</system:String>
     <system:String x:Key="Infrast.Drones.OriginStone">제조소-오리지늄 조각</system:String>
     <system:String x:Key="Infrast.Drones.PureGold">제조소-순금</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones">무역소 드론 절약</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones.Tip" xml:space="preserve">가속 시간이 주문의 남은 시간보다 길면 드론을 한 대 덜 사용하고, 주문이 완료될 때까지 기다렸다가 납품한 후 다음 주문을 가속합니다.&#10;교대 시간이 길어질 수 있습니다.</system:String>
     <system:String x:Key="Infrast.Drones.SyntheticJade">무역소-합성옥</system:String>
     <system:String x:Key="Infrast.FacilitySelection">교대 시설</system:String>
     <system:String x:Key="Infrast.FacilitySelection.Tip" xml:space="preserve">｢{key=Infrast.Mode.Normal}｣에서는 교대 순서를 알고리즘이 자동으로 결정하며, 여기서는 처리할 시설 종류만 선택합니다. 순서는 적용되지 않습니다.&#10;교대 순서를 직접 설정하려면 ｢{key=Infrast.Mode.Custom}｣을 사용하세요.</system:String>

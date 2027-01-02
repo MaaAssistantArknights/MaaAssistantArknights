@@ -16,6 +16,9 @@ public:
     // 来自params的无人机使用参数，自定义基建配置启用时不触发
     InfrastProductionTask& set_drones_usage_from_params(std::string usage) noexcept;
     std::string get_drones_usage_from_params() const noexcept;
+
+    virtual std::string drone_task_name() const { return "DroneAssist" + facility_name(); }
+
     void set_custom_drones_config(infrast::CustomDronesConfig drones_config);
     void clear_custom_drones_config();
 

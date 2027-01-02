@@ -492,6 +492,16 @@ Tag 等级（大于等于 3）和对应的希望招募时限，单位为分钟�
 <br>
 选项：`_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
 :::  
+::: field save_trading_drones  
+@type boolean  
+@default false  
+@optional  
+启用后，若贸易站的加速时间会超过当前订单的剩余时间，MAA 会少用一架无人机，等订单完成并交付后再加速下一单。
+<br>
+每笔订单的等待时间有上限，换班可能耗时更长。若用完无人机也无法完成当前订单，则不等待。
+<br>
+自定义排班（`mode = 10000`）指定在贸易站使用无人机时，此选项也生效。制造站不受影响。  
+:::  
 ::: field threshold  
 @type number  
 @default 0.3  

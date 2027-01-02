@@ -1382,6 +1382,8 @@ DEBUG 目錄下儲存的圖片有數量限制，超出後會自動清理舊圖�
     <system:String x:Key="Infrast.Drones.NotUse">不使用無人機</system:String>
     <system:String x:Key="Infrast.Drones.OriginStone">製造站-源石碎片</system:String>
     <system:String x:Key="Infrast.Drones.PureGold">製造站-赤金</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones">貿易站節省無人機</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones.Tip" xml:space="preserve">若加速時間超過訂單剩餘時間，會少用一架無人機，等訂單完成並交付後再加速下一筆。&#10;等待可能會延長換班時間。</system:String>
     <system:String x:Key="Infrast.Drones.SyntheticJade">貿易站-合成玉</system:String>
     <system:String x:Key="Infrast.FacilitySelection">換班設施</system:String>
     <system:String x:Key="Infrast.FacilitySelection.Tip" xml:space="preserve">｢{key=Infrast.Mode.Normal}｣ 下換班順序由演算法統一安排，此處僅選擇需要換班的設施類別，列表順序不生效。&#10;若需自訂換班順序，請使用 ｢{key=Infrast.Mode.Custom}｣。</system:String>

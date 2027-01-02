@@ -492,6 +492,16 @@ Usage of drones. This field is ignored when `mode = 10000`.
 <br>
 Options: `_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
 :::  
+::: field save_trading_drones  
+@type boolean  
+@default false  
+@optional  
+When enabled, MAA uses one fewer drone if the total speedup would exceed the time left on a Trading Post order. It waits for the order to finish, delivers it, then speeds up the next order.
+<br>
+The wait is limited per order and may extend the shift change. MAA skips the wait if all available drones combined cannot finish the order.
+<br>
+This also applies when a custom plan (`mode = 10000`) uses drones at a Trading Post. Factories are unaffected.  
+:::  
 ::: field threshold  
 @type number  
 @default 0.3  

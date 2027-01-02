@@ -1207,9 +1207,7 @@ bool asst::InfrastProductionTask::opers_choose()
 
 bool asst::InfrastProductionTask::use_drone()
 {
-    std::string task_name = "DroneAssist" + facility_name();
-    ProcessTask task_temp(*this, { task_name });
-    return task_temp.run();
+    return ProcessTask(*this, { drone_task_name() }).run();
 }
 
 bool asst::InfrastProductionTask::try_use_custom_post_drone()

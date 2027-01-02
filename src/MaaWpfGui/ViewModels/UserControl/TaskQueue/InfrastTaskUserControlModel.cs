@@ -278,6 +278,16 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
         set => SetTaskConfig<InfrastTask>(t => t.UsesOfDrones == value, t => t.UsesOfDrones = value);
     }
 
+    // 自定义模式由排班方案指定无人机用途，不受下拉框选项影响。
+    [PropertyDependsOn(nameof(InfrastMode), nameof(UsesOfDrones))]
+    public bool CanSaveTradingDrones => InfrastMode == Mode.Custom || UsesOfDrones is "Money" or "SyntheticJade";
+
+    public bool SaveTradingDrones
+    {
+        get => GetTaskConfig<InfrastTask>().SaveTradingDrones;
+        set => SetTaskConfig<InfrastTask>(t => t.SaveTradingDrones == value, t => t.SaveTradingDrones = value);
+    }
+
     public bool ReceptionMessageBoardReceive
     {
         get => GetTaskConfig<InfrastTask>().ReceptionMessageBoard;
@@ -745,6 +755,7 @@ public class InfrastTaskUserControlModel : TaskSettingsViewModel, InfrastTaskUse
                 Mode = infrast.Mode,
                 Facilitys = [.. rooms.Where(i => i.IsEnabled).Select(i => i.Room.ToString())],
                 UsesOfDrones = infrast.UsesOfDrones,
+                SaveTradingDrones = infrast.SaveTradingDrones,
                 ContinueTraining = infrast.ContinueTraining,
                 DormThreshold = infrast.DormThreshold / 100.0,
                 DormFilterNotStationedEnabled = infrast.DormFilterNotStationed,

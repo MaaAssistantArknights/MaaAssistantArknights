@@ -1382,6 +1382,8 @@ Cache files (such as maps, operator avatars, etc.) need to be regenerated after 
     <system:String x:Key="Infrast.Drones.NotUse">Do not use Drones</system:String>
     <system:String x:Key="Infrast.Drones.OriginStone">Originium Shards</system:String>
     <system:String x:Key="Infrast.Drones.PureGold">Pure Gold</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones">Save drones at Trading Posts</system:String>
+    <system:String x:Key="Infrast.Drones.SaveTradingDrones.Tip" xml:space="preserve">If the speedup would exceed the time left on an order, MAA uses one fewer drone and waits to deliver the order before speeding up the next one.&#10;This may make shift changes take longer.</system:String>
     <system:String x:Key="Infrast.Drones.SyntheticJade">Orundums</system:String>
     <system:String x:Key="Infrast.FacilitySelection">Facilities</system:String>
     <system:String x:Key="Infrast.FacilitySelection.Tip" xml:space="preserve">In ｢{key=Infrast.Mode.Normal}｣, the shift order is planned automatically by the algorithm. This list only selects which facility types to process; the order here does not matter.&#10;To customize the shift order, please use ｢{key=Infrast.Mode.Custom}｣.</system:String>

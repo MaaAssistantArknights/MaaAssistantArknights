@@ -493,6 +493,16 @@ Tag 等級（大於等於 3）對應的期望招募時限（單位：分鐘）�
 <br>
 選項：`_NotUse` | `Money` | `SyntheticJade` | `CombatRecord` | `PureGold` | `OriginStone` | `Chip`  
 :::  
+::: field save_trading_drones  
+@type boolean  
+@default false  
+@optional  
+啟用後，若貿易站的加速時間會超過目前訂單的剩餘時間，MAA 會少用一架無人機，等訂單完成並交付後再加速下一筆。
+<br>
+每筆訂單的等待時間有上限，換班可能需要更久。若用完無人機也無法完成目前的訂單，則不等待。
+<br>
+自訂排班（`mode = 10000`）指定在貿易站使用無人機時，此選項也會生效。製造站不受影響。  
+:::  
 ::: field threshold  
 @type number  
 @default 0.3  
