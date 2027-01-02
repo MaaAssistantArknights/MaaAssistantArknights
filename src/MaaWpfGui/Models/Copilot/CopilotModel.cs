@@ -209,6 +209,7 @@ public class CopilotModel : CopilotBase
         /// <item>"SpeedUp" - 二倍速</item>
         /// <item>"BulletTime" - 子弹时间</item>
         /// <item>"SkillUsage" - 技能用法</item>
+        /// <item>"DeployMode" - 部署模式</item>
         /// <item>"Output" - 打印</item>
         /// <item>"SkillDaemon" - 摆完挂机</item>
         /// <item>"ResetStopwatch" - 重置全局计时器</item>
@@ -272,7 +273,7 @@ public class CopilotModel : CopilotBase
         public List<int>? Rect { get; set; }
 
         /// <summary>
-        /// Gets or sets 部署干员的干员朝向。 type 为 "部署" 时必选。
+        /// Gets or sets 部署干员的干员朝向。 type 为 "部署" 时必选；type 为 "部署模式" 且为非手动模式（1/2）时必选。
         /// <list type="bullet">
         /// <item>"Left" - 左</item>
         /// <item>"Right" - 右</item>
@@ -296,6 +297,24 @@ public class CopilotModel : CopilotBase
         [DefaultValue(1)]
         [JsonProperty("skill_times")]
         public int SkillTimes { get; set; } = 1;
+
+        /// <summary>
+        /// Gets or sets 修改部署模式。当 type 为 "部署模式" 时必填。
+        /// <list type="bullet">
+        /// <item>0 - 手动部署（默认）</item>
+        /// <item>1 - 满足条件即自动部署，不限次数</item>
+        /// <item>2 - 自动部署 X 次（通过 "deploy_times" 字段设置）</item>
+        /// </list>
+        /// </summary>
+        [JsonProperty("deploy_mode")]
+        public int DeployMode { get; set; }
+
+        /// <summary>
+        /// Gets or sets 自动部署次数。可选，默认为 1。
+        /// </summary>
+        [DefaultValue(1)]
+        [JsonProperty("deploy_times")]
+        public int DeployTimes { get; set; } = 1;
 
         /// <summary>
         /// Gets or sets 前置延时。可选，默认为 0, 单位毫秒。

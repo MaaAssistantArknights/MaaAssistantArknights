@@ -63,8 +63,8 @@ Please note that JSON files do not support comments. The comments in this docume
         // Combat operations. Ordered, executes the next one only after completing the previous one. Required
         {
             "type": "部署", // Operation type, optional, default is "Deploy" ("部署" = "Deploy")
-            // "Deploy" | "Skill" | "Retreat" | "SpeedUp" | "BulletTime" | "SkillUsage" | "Output" | "SkillDaemon" | "MoveCamera" | "ResetStopwatch" | "Click" | "Swipe" | "SetUnitLocation"
-            // "部署"   |  "技能"  |  "撤退"   | "二倍速"   |  "子弹时间"  |  "技能用法"   | "打印"  |  "摆完挂机" | "移动镜头" | "重置全局计时器" | "点击" | "滑动" | "设置单位坐标"
+            // "Deploy" | "Skill" | "Retreat" | "SpeedUp" | "BulletTime" | "SkillUsage" | "DeployMode" | "Output" | "SkillDaemon" | "MoveCamera" | "ResetStopwatch" | "Click" | "Swipe" | "SetUnitLocation"
+            // "部署"   |  "技能"  |  "撤退"   | "二倍速"   |  "子弹时间"  |  "技能用法"   |  "部署模式"  |  "打印"  |  "摆完挂机" | "移动镜头" | "重置全局计时器" | "点击" | "滑动" | "设置单位坐标"
             // Both English and Chinese are supported (e.g., "部署" for "Deploy")
             // For "Deploy", waits until enough DP is available (unless timeout)
             // For "Skill", waits until skill is ready (unless timeout)
@@ -85,6 +85,11 @@ Please note that JSON files do not support comments. The comments in this docume
             //      Used to correct an operator's position after it moves, so that subsequent "Skill" / "Retreat" / "SkillUsage" actions by "name" target the new tile;
             //      also used to register on-field devices and facilities, combined with "SkillUsage" and "SkillDaemon" to auto-cast device skills;
             //      if the "name" is already on the field its position is updated; otherwise it is registered as a new unit ("role" is optional, default is role-agnostic)
+            // "DeployMode" switches an operator's deployment mode: "name" is required; non-manual modes require the target "location" and "direction"
+            //      0 - Manual deployment (default), relies on "Deploy" actions in "actions"
+            //      1 - Auto deploy whenever conditions are met (enough DP, not on cooldown, target tile free); redeploys after retreat or cooldown until switched back to manual
+            //      2 - Auto deploy X times (set via "deploy_times"); stops auto deploying once used up
+            //      Auto deployment runs in the background strategy loop without blocking subsequent actions; the operator's "Deploy" action is skipped while active
             // Currently the five conditions below use AND relationship
             "kills": 0, // Kill count condition, waits until reached. Optional, default is 0, executes immediately
             "costs": 50, // DP condition, waits until reached. Optional, default is 0, executes immediately
@@ -102,7 +107,7 @@ Please note that JSON files do not support comments. The comments in this docume
             // TODO: Other conditions
             // TODO: "condition_type": 0,    // Relationship between execution conditions, optional, default is 0
             //                        // 0 - AND; 1 - OR
-            "name": "棘刺", // Operator name or group name, required when type is "Deploy", optional for "Skill"|"Retreat", required for "SetUnitLocation" ("棘刺" = "Thorns")
+            "name": "棘刺", // Operator name or group name, required when type is "Deploy", optional for "Skill"|"Retreat", required for "SetUnitLocation"|"DeployMode" ("棘刺" = "Thorns")
             "role": "guard", // Operator role. Optional, used to distinguish operators with the same name; English role names should be used, case-insensitive
             "location": [
                 5,
@@ -115,6 +120,7 @@ Please note that JSON files do not support comments. The comments in this docume
             // When type is "Skill"|"Retreat"|"SkillUsage" and both name and location are set, location takes priority
             // When type is "SetUnitLocation", this is required; sets the position of the "name" unit to this tile; any valid tile coordinate is accepted, including [0, 0]
             // When type is "Click", at least one of this and "rect" must be set; directly clicks this tile; any valid tile coordinate is accepted, including [0, 0]
+            // When type is "DeployMode", required for non-manual modes (1/2) as the auto deployment target tile
             "rect": [
                 100,
                 100,
@@ -122,7 +128,7 @@ Please note that JSON files do not support comments. The comments in this docume
                 50
             ], // At least one of this and "location" must be set when type is "Click"; "rect" takes priority if both are set; pixel rect based on 720p [x, y, w, h]
             // The click point is randomly picked within the rect and automatically scaled to the current resolution
-            "direction": "左", // Operator facing direction. Required when type is "Deploy" ("左" = "Left")
+            "direction": "左", // Operator facing direction. Required when type is "Deploy"; required for "DeployMode" with non-manual modes, used as auto deployment direction ("左" = "Left")
             // "Left" | "Right" | "Up" | "Down" | "None"
             // "左"   |  "右"   | "上"  | "下"   |  "无"
             // Both English and Chinese are supported (e.g., "左" for "Left")
@@ -131,6 +137,12 @@ Please note that JSON files do not support comments. The comments in this docume
             // Example: Initially need Myrtle to help attack without using skill, later need auto skill activation
             // Can set to 1 at the appropriate time
             "skill_times": 5, // Number of skill activations. Optional, default is 1
+            "deploy_mode": 1, // Change deployment mode. Required when type is "DeployMode"
+            // 0 - Manual deployment (default), relies on "Deploy" actions in "actions"
+            // 1 - Auto deploy whenever conditions are met, unlimited times
+            // 2 - Auto deploy X times, set via "deploy_times"
+            // Example: deploy Myrtle manually at the start to time DP, switch to auto mode later so MAA also redeploys her after retreat
+            "deploy_times": 3, // Number of auto deployments. Optional, default is 1; effective when "deploy_mode" is 2
             "pre_delay": 0, // Pre-delay. Optional, default is 0, unit is milliseconds
             // After all conditions for the current action are met, starts timing, executes the corresponding action when timing ends
             "post_delay": 0, // Post-delay. Optional, default is 0, unit is milliseconds

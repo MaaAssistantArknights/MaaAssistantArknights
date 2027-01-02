@@ -10,6 +10,28 @@
 using namespace asst::battle;
 using namespace asst::battle::copilot;
 
+static const std::unordered_map<std::string, asst::battle::DeployDirection>& direction_mapping()
+{
+    // clang-format off
+    static const std::unordered_map<std::string, asst::battle::DeployDirection> mapping = {
+        { "Right", asst::battle::DeployDirection::Right }, { "RIGHT", asst::battle::DeployDirection::Right },
+        { "right", asst::battle::DeployDirection::Right }, { "右", asst::battle::DeployDirection::Right },
+
+        { "Left", asst::battle::DeployDirection::Left },   { "LEFT", asst::battle::DeployDirection::Left },
+        { "left", asst::battle::DeployDirection::Left },   { "左", asst::battle::DeployDirection::Left },
+
+        { "Up", asst::battle::DeployDirection::Up },       { "UP", asst::battle::DeployDirection::Up },
+        { "up", asst::battle::DeployDirection::Up },       { "上", asst::battle::DeployDirection::Up },
+
+        { "Down", asst::battle::DeployDirection::Down },   { "DOWN", asst::battle::DeployDirection::Down },
+        { "down", asst::battle::DeployDirection::Down },   { "下", asst::battle::DeployDirection::Down },
+
+        { "None", asst::battle::DeployDirection::None },   { "NONE", asst::battle::DeployDirection::None },
+        { "none", asst::battle::DeployDirection::None },   { "无", asst::battle::DeployDirection::None },
+    }; // clang-format on
+    return mapping;
+}
+
 void asst::CopilotConfig::clear()
 {
     m_data = decltype(m_data)();
@@ -235,6 +257,12 @@ std::optional<std::vector<asst::battle::copilot::Action>> asst::CopilotConfig::p
             { "skillusage", ActionType::SkillUsage },
             { "技能用法", ActionType::SkillUsage },
 
+            { "DeployMode", ActionType::DeployMode },
+            { "DEPLOYMODE", ActionType::DeployMode },
+            { "Deploymode", ActionType::DeployMode },
+            { "deploymode", ActionType::DeployMode },
+            { "部署模式", ActionType::DeployMode },
+
             { "Output", ActionType::Output },
             { "OUTPUT", ActionType::Output },
             { "output", ActionType::Output },
@@ -345,6 +373,35 @@ std::optional<std::vector<asst::battle::copilot::Action>> asst::CopilotConfig::p
                 return std::nullopt;
             }
         }
+        else if (action.type == ActionType::DeployMode) {
+            if (!action_info.contains("name") || !action_info.at("name").is_string() ||
+                action_info.at("name").as_string().empty()) {
+                LogError << __FUNCTION__ << "| DeployMode action requires a non-empty 'name'";
+                return std::nullopt;
+            }
+            const int mode = action_info.get("deploy_mode", 0);
+            if (mode < static_cast<int>(battle::DeployMode::Manual) ||
+                mode > static_cast<int>(battle::DeployMode::Times)) {
+                LogError << __FUNCTION__ << "| DeployMode action 'deploy_mode' must be 0, 1 or 2, got:" << mode;
+                return std::nullopt;
+            }
+            if (mode != static_cast<int>(battle::DeployMode::Manual)) {
+                if (!action_info.contains("location")) {
+                    LogError << __FUNCTION__
+                             << "| DeployMode action with auto deploy requires 'location' as the target tile";
+                    return std::nullopt;
+                }
+                if (!action_info.contains("direction") || !action_info.at("direction").is_string() ||
+                    !direction_mapping().contains(action_info.at("direction").as_string())) {
+                    LogError << __FUNCTION__ << "| DeployMode action with auto deploy requires a valid 'direction'";
+                    return std::nullopt;
+                }
+                if (mode == static_cast<int>(battle::DeployMode::Times) && action_info.get("deploy_times", 1) < 1) {
+                    LogError << __FUNCTION__ << "| DeployMode action 'deploy_times' must be >= 1";
+                    return std::nullopt;
+                }
+            }
+        }
         else if (
             (action.type == ActionType::Retreat || action.type == ActionType::UseSkill ||
              action.type == ActionType::SkillUsage) &&
@@ -378,6 +435,8 @@ std::optional<std::vector<asst::battle::copilot::Action>> asst::CopilotConfig::p
 
         action.modify_usage = static_cast<battle::SkillUsage>(action_info.get("skill_usage", 0));
         action.modify_times = action_info.get("skill_times", 1);
+        action.deploy_mode = static_cast<battle::DeployMode>(action_info.get("deploy_mode", 0));
+        action.deploy_times = action_info.get("deploy_times", 1);
         action.pre_delay = action_info.get("pre_delay", 0);
         auto post_delay_opt = action_info.find<int>("post_delay");
         // 历史遗留字段，兼容一下
@@ -467,25 +526,7 @@ asst::battle::RoleCounts asst::CopilotConfig::parse_role_counts(const json::valu
 
 asst::battle::DeployDirection asst::CopilotConfig::string_to_direction(const std::string& str)
 {
-    // clang-format off
-    static const std::unordered_map<std::string, DeployDirection> DeployDirectionMapping = {
-        { "Right", DeployDirection::Right }, { "RIGHT", DeployDirection::Right },
-        { "right", DeployDirection::Right }, { "右", DeployDirection::Right },
-
-        { "Left", DeployDirection::Left },   { "LEFT", DeployDirection::Left },
-        { "left", DeployDirection::Left },   { "左", DeployDirection::Left },
-
-        { "Up", DeployDirection::Up },       { "UP", DeployDirection::Up },
-        { "up", DeployDirection::Up },       { "上", DeployDirection::Up },
-
-        { "Down", DeployDirection::Down },   { "DOWN", DeployDirection::Down },
-        { "down", DeployDirection::Down },   { "下", DeployDirection::Down },
-
-        { "None", DeployDirection::None },   { "NONE", DeployDirection::None },
-        { "none", DeployDirection::None },   { "无", DeployDirection::None },
-    }; // clang-format on
-
-    if (auto iter = DeployDirectionMapping.find(str); iter != DeployDirectionMapping.end()) {
+    if (auto iter = direction_mapping().find(str); iter != direction_mapping().end()) {
         return iter->second;
     }
     else {

@@ -1001,6 +1001,7 @@ PC 版と同様の AnchoredTouch 合成タッチ注入（Win10 1809+、カーソ
     <system:String x:Key="Copilot.Action.CheckIfStartOver">再開確認</system:String>
     <system:String x:Key="Copilot.Action.Click">クリック</system:String>
     <system:String x:Key="Copilot.Action.Deploy">配置</system:String>
+    <system:String x:Key="Copilot.Action.DeployMode">配置モード切替</system:String>
     <system:String x:Key="Copilot.Action.DrawCard">オペレーター配分</system:String>
     <system:String x:Key="Copilot.Action.MoveCamera">カメラ移動</system:String>
     <system:String x:Key="Copilot.Action.Output">説明内容出力</system:String>

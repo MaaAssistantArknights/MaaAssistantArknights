@@ -125,6 +125,14 @@ enum class SkillUsage // 技能用法
     TimesUsed         // 已经使用了 X 次
 };
 
+enum class DeployMode // 部署模式
+{
+    Manual = 0,       // 手动部署，依赖 "actions" 字段
+    Auto = 1,         // 满足条件就自动部署，不限次数
+    Times = 2,        // 自动部署 X 次，由 "deploy_times" 字段控制
+    TimesUsed         // 已经自动部署了 X 次
+};
+
 // 干员练度需求
 struct OperatorRequirements
 {
@@ -496,6 +504,7 @@ enum class ActionType
     UseSkill,        // 开技能
     Retreat,         // 撤退干员
     SkillUsage,      // 技能用法
+    DeployMode,      // 部署模式
     SwitchSpeed,     // 切换二倍速
     BulletTime,      // 使用 1/5 的速度
     Output,          // 仅输出，什么都不操作，界面上也不显示
@@ -526,7 +535,9 @@ struct Action
     Rect rect;                                 // Click 的点击区域，720p 基准像素矩形，与 location 二选一
     DeployDirection direction = DeployDirection::Right;
     SkillUsage modify_usage = SkillUsage::NotUse;
-    int modify_times = 1; // 更改使用技能的次数，默认为 1，兼容曾经的作业
+    int modify_times = 1;                        // 更改使用技能的次数，默认为 1，兼容曾经的作业
+    DeployMode deploy_mode = DeployMode::Manual; // 修改部署模式，DeployMode 专用
+    int deploy_times = 1;                        // 自动部署的次数，默认为 1，DeployMode 专用
     int pre_delay = 0;
     int post_delay = 0;
     int timeout_ms = -1; // 动作超时时间, 单位ms

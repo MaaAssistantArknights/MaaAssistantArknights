@@ -998,6 +998,7 @@ C:\Program Files\Netease\MuMuPlayer
     <system:String x:Key="Copilot.Action.CheckIfStartOver">檢查是否重開</system:String>
     <system:String x:Key="Copilot.Action.Click">點擊</system:String>
     <system:String x:Key="Copilot.Action.Deploy">部署</system:String>
+    <system:String x:Key="Copilot.Action.DeployMode">切換部署模式</system:String>
     <system:String x:Key="Copilot.Action.DrawCard">調配幹員</system:String>
     <system:String x:Key="Copilot.Action.MoveCamera">移動相機</system:String>
     <system:String x:Key="Copilot.Action.Output">輸出描述內容</system:String>

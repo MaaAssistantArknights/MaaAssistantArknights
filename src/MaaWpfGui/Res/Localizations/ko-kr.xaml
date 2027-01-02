@@ -999,6 +999,7 @@ PC 버전과 동일한 AnchoredTouch 합성 터치 주입(Win10 1809+, 커서 �
     <system:String x:Key="Copilot.Action.CheckIfStartOver">재시작 여부 확인</system:String>
     <system:String x:Key="Copilot.Action.Click">클릭</system:String>
     <system:String x:Key="Copilot.Action.Deploy">배치</system:String>
+    <system:String x:Key="Copilot.Action.DeployMode">배치 모드 전환</system:String>
     <system:String x:Key="Copilot.Action.DrawCard">오퍼레이터 배치</system:String>
     <system:String x:Key="Copilot.Action.MoveCamera">카메라 이동</system:String>
     <system:String x:Key="Copilot.Action.Output">설명 출력</system:String>

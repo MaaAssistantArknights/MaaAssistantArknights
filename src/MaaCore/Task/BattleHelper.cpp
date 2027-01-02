@@ -23,6 +23,13 @@
 #include "Arknights-Tile-Pos/TileCalc2.hpp"
 
 using namespace asst::battle;
+using asst::battle::OperNameTag;
+using asst::battle::Role;
+
+static bool oper_name_matches(const OperNameTag& lhs, const OperNameTag& rhs)
+{
+    return (lhs.role == Role::Unknown || rhs.role == Role::Unknown || lhs.role == rhs.role) && lhs.name == rhs.name;
+}
 
 asst::BattleHelper::BattleHelper(Assistant* inst) :
     m_inst_helper(inst)
@@ -48,6 +55,11 @@ void asst::BattleHelper::clear()
     m_skill_times.clear();
     m_skill_error_count.clear();
     m_last_use_skill_time.clear();
+    m_deploy_mode.clear();
+    m_deploy_times.clear();
+    m_deploy_target.clear();
+    m_last_auto_deploy_check = {};
+    m_auto_deploy_retry_after.clear();
     m_camera_count = 0;
     m_camera_shift = { 0., 0. };
 
@@ -787,7 +799,145 @@ bool asst::BattleHelper::wait_until_end(bool weak, bool do_strategy)
 bool asst::BattleHelper::do_strategic_action(const cv::Mat& reusable)
 {
     cv::Mat image = reusable.empty() ? m_inst_helper.ctrler()->get_image() : reusable;
-    return use_all_ready_skill(image);
+    bool deployed = auto_deploy_opers(image);
+    bool used_skill = use_all_ready_skill(image);
+    return deployed || used_skill;
+}
+
+asst::battle::DeployMode asst::BattleHelper::get_deploy_mode(const battle::OperNameTag& tag) const
+{
+    auto iter =
+        std::ranges::find_if(m_deploy_mode, [&](const auto& pair) { return oper_name_matches(pair.first, tag); });
+    return iter == m_deploy_mode.cend() ? battle::DeployMode::Manual : iter->second;
+}
+
+bool asst::BattleHelper::auto_deploy_opers(const cv::Mat& reusable)
+{
+    if (m_deploy_mode.empty()) {
+        return false;
+    }
+
+    const bool has_auto = std::ranges::any_of(m_deploy_mode, [](const auto& pair) {
+        return pair.second == battle::DeployMode::Auto || pair.second == battle::DeployMode::Times;
+    });
+    if (!has_auto) {
+        return false;
+    }
+
+    // 部署栏识别开销较大，限频检查
+    const auto now = std::chrono::steady_clock::now();
+    static constexpr auto check_interval = std::chrono::milliseconds(1000);
+    if (now - m_last_auto_deploy_check < check_interval) {
+        return false;
+    }
+    m_last_auto_deploy_check = now;
+
+    cv::Mat image = reusable.empty() ? m_inst_helper.ctrler()->get_image() : reusable;
+    if (!update_deployment(false, image)) {
+        return false;
+    }
+
+    bool deployed = false;
+    for (auto& [tag, mode] : m_deploy_mode) {
+        if (mode != battle::DeployMode::Auto && mode != battle::DeployMode::Times) {
+            continue;
+        }
+        // 上一次部署验证失败后在退避期内，暂不重试，避免持续无效拖拽
+        if (auto retry_iter = m_auto_deploy_retry_after.find(tag);
+            retry_iter != m_auto_deploy_retry_after.end() && now < retry_iter->second) {
+            continue;
+        }
+        auto target_iter = m_deploy_target.find(tag);
+        if (target_iter == m_deploy_target.end()) {
+            Log.error(__FUNCTION__, "| no deploy target for oper", tag.name);
+            continue;
+        }
+        const auto& [loc, direction] = target_iter->second;
+
+        // 已经在场上时跳过，撤退或进入冷却后离场了再继续自动部署
+        if (std::ranges::find_if(m_battlefield_opers, [&](const auto& pair) {
+                return oper_name_matches(pair.first, tag);
+            }) != m_battlefield_opers.cend()) {
+            continue;
+        }
+        if (!m_side_tile_info.contains(loc)) {
+            Log.error(__FUNCTION__, "| no tile", loc, "for oper", tag.name);
+            continue;
+        }
+
+        // 正常干员离场会进入冷却，update_deployment 会清理其占用记录；
+        // 召唤物/装置被击杀不会进入冷却，占用记录可能过期，不能作为硬性阻挡，部署后再验证是否真的落下
+        std::optional<battle::OperNameTag> previous_occupant;
+        if (auto used_iter = m_used_tiles.find(loc); used_iter != m_used_tiles.end()) {
+            if (oper_name_matches(used_iter->second, tag)) {
+                // 场上表已无该干员而占用表仍有记录，属于残留记录，直接清理
+                LogInfo << "Remove stale tile record of" << tag.name << "at" << loc;
+                m_used_tiles.erase(used_iter);
+            }
+            else if (used_iter->second.role == battle::Role::Drone || used_iter->second.role == battle::Role::Unknown) {
+                previous_occupant = used_iter->second;
+            }
+            else {
+                Log.trace(__FUNCTION__, "| target tile is occupied", loc, "for oper", tag.name);
+                continue;
+            }
+        }
+
+        const auto oper_iter = std::ranges::find_if(m_cur_deployment_opers, [&](const auto& oper) {
+            return (tag.role == battle::Role::Unknown || oper.role == tag.role) && oper.name == tag.name;
+        });
+        if (oper_iter == m_cur_deployment_opers.cend() || !oper_iter->available) {
+            continue;
+        }
+        // update_deployment 会重建 m_cur_deployment_opers，先拷出目标干员信息
+        const battle::Role deploy_role = oper_iter->role;
+        const std::string deploy_name = oper_iter->name;
+
+        if (!deploy_oper(deploy_role, deploy_name, loc, direction)) {
+            Log.error(__FUNCTION__, "| deploy oper failed", tag.name, loc);
+            continue;
+        }
+
+        // 验证是否真正部署成功：目标格被存活单位占用时游戏不会放下干员，此时部署栏中该干员仍可用
+        if (deploy_role != battle::Role::Drone) {
+            m_inst_helper.sleep(300);
+            cv::Mat after_image = m_inst_helper.ctrler()->get_image();
+            if (update_deployment(false, after_image)) {
+                const bool deploy_failed = std::ranges::any_of(m_cur_deployment_opers, [&](const auto& oper) {
+                    return oper.role == deploy_role && oper.name == deploy_name && oper.available;
+                });
+                if (deploy_failed) {
+                    static constexpr auto retry_interval = std::chrono::milliseconds(3000);
+                    Log.warn(
+                        __FUNCTION__,
+                        "| target tile may be occupied, auto deploy failed, retry after 3000ms",
+                        deploy_name,
+                        loc);
+                    m_battlefield_opers.erase(battle::OperNameTag { deploy_role, deploy_name });
+                    m_used_tiles.erase(loc);
+                    if (previous_occupant) {
+                        m_used_tiles.emplace(loc, *previous_occupant);
+                        m_battlefield_opers.emplace(*previous_occupant, loc);
+                    }
+                    m_auto_deploy_retry_after[tag] = std::chrono::steady_clock::now() + retry_interval;
+                    continue;
+                }
+            }
+        }
+        deployed = true;
+        m_auto_deploy_retry_after.erase(tag);
+        LogInfo << "Auto deployed oper" << tag.name << "to" << loc;
+
+        if (mode == battle::DeployMode::Times) {
+            auto times_iter = m_deploy_times.find(tag);
+            if (times_iter != m_deploy_times.end() && --times_iter->second <= 0) {
+                LogInfo << "Oper" << tag.name << "auto deploy times used up";
+                mode = battle::DeployMode::TimesUsed;
+            }
+        }
+    }
+
+    return deployed;
 }
 
 bool asst::BattleHelper::use_all_ready_skill(const cv::Mat& reusable)
