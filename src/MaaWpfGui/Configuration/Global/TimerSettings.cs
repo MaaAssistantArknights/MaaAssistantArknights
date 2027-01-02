@@ -56,6 +56,12 @@ public partial class TimerSettings : NotifyPropertyChangedWithValue
 
     public bool ScheduledWakeUp { get; set; }
 
+    public bool CheckComputerUsageBeforeScheduledStart { get; set; } = true;
+
+    public bool CheckComputerUsageBeforePostActions { get; set; } = true;
+
+    public int IdleThresholdMinutes { get; set; } = 5;
+
     [JsonInclude]
     public ObservableCollection<Timer> List { get; private set; } = [];
 }

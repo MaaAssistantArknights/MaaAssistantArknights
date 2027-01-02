@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- Keep every artifact of this standalone test project inside the gitignored build directory. -->
+  <PropertyGroup>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)..\..\build\computer-usage-test-output\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\..\build\computer-usage-test-output\obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+</Project>

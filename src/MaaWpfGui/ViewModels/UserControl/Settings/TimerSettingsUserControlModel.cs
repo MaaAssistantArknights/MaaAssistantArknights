@@ -158,6 +158,46 @@ public class TimerSettingsUserControlModel : PropertyChangedBase
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether to check whether the computer is in use before scheduled starts.
+    /// </summary>
+    public bool CheckComputerUsageBeforeScheduledStart
+    {
+        get => TimerSettingsSource.CheckComputerUsageBeforeScheduledStart;
+        set
+        {
+            TimerSettingsSource.CheckComputerUsageBeforeScheduledStart = value;
+            NotifyOfPropertyChange();
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to check whether the computer is in use before post actions.
+    /// </summary>
+    public bool CheckComputerUsageBeforePostActions
+    {
+        get => TimerSettingsSource.CheckComputerUsageBeforePostActions;
+        set
+        {
+            TimerSettingsSource.CheckComputerUsageBeforePostActions = value;
+            NotifyOfPropertyChange();
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the idle threshold in minutes shared by computer usage checks.
+    /// </summary>
+    public int IdleThresholdMinutes
+    {
+        get => Math.Clamp(TimerSettingsSource.IdleThresholdMinutes, 1, 60);
+        set
+        {
+            value = Math.Clamp(value, 1, 60);
+            TimerSettingsSource.IdleThresholdMinutes = value;
+            NotifyOfPropertyChange();
+        }
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating whether to wake the computer before scheduled timers.
     /// </summary>
     public bool ScheduledWakeUp
