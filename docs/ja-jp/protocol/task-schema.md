@@ -169,16 +169,29 @@ JSONファイルはコメントをサポートしていません。テキスト�
                                             //      - Vertical:     列優先（列内で上から下）
                                             //      - Score:        スコアの高い順
 
+        "colorFilter": {                    // 任意項目。色範囲から OCR マスクを生成します（いずれかの範囲に入る画素が有効領域、それ以外が背景）。
+            "colorSpace": "HSV",            // 色空間は RGB、HSV、Gray。RGB と HSV は 3 チャンネルの上下限、Gray は [lower, upper] を指定します。
+            "colorScales": [                // 上下限は端点を含む整数です。HSV の H は 0–179、他のチャンネルは 0–255。範囲は 1 組以上必要です。
+                [[0, 120, 180], [10, 255, 255]],
+                [[170, 120, 180], [179, 255, 255]]
+            ]
+        },                                  // 省略時は基底タスクから継承し、基底タスクがなければ無効です。オブジェクト全体を上書きし、{} で無効化します。
+                                            // colorFilter が有効な場合、このタスクでは binThreshold を指定できず（基底タスクの binThreshold も適用されません）、
+                                            // 継承したフィルターは {} で無効にしてから binThreshold を指定できます。
+                                            // withoutDet が false の場合：useRaw が true（既定）は有効領域の元画像を残し非有効領域を黒塗り、false は二値画像で認識します。
+                                            // withoutDet が true の場合：同じマスクで文字領域を特定し、useRaw に応じて元画像またはマスク適用後の元画像を使用します。
+
         "withoutDet": false,                // オプション、検出モデルを使用しない場合
                                             // 指定されていない場合、デフォルトは false
 
+        "useRaw": true,                     // オプション、元画像の画素を残すかどうか（withoutDet が true または colorFilter 有効時に適用、デフォルト true）
+                                            // withoutDet が true の場合：true はマスクで切り出した元画像、false は非有効領域を黒塗りした元画像を使用
+                                            // withoutDet が false かつ colorFilter 有効時：true は有効領域の元画像を残し非有効領域を黒塗り、false は純粋な二値画像を使用
+
         /* 以下のフィールドは、algorithm が OcrDetect かつ withoutDet が true の場合にのみ有効です */
 
-        "useRaw": true,                     // オプション、原画像でマッチングを行うかどうか
-                                            // 指定されていない場合、デフォルトは true、false の場合はグレースケールでマッチング
-
-        "binThreshold": [140, 255],         // オプション項目。グレースケールの二値化上限（デフォルトは[140, 255]）
-                                            // この値より高い画素は背景とみなされ、文字領域から除外されます
+        // "binThreshold": [140, 255],      // オプション項目。グレースケールの二値化閾値（デフォルトは [140, 255]）。単一範囲の Gray colorFilter と等価で、colorFilter と同一タスクで併用不可
+                                            // 範囲外の画素は背景とみなされ、文字領域から除外されます
                                             // [lower, upper] 範囲内の画素のみが文字の前景として残ります
 
         /* 以下のフィールドは、algorithm が JustReturn かつ action が Input の場合にのみ有効です */
