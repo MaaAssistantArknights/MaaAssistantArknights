@@ -1,0 +1,21 @@
+{
+    "DepotSlowlySwipeToTheRight": {
+        "next": ["DepotMaterialTabClicked", "DepotCloseItemDetails", "Stop"]
+    },
+    "DepotCloseItemDetails": {
+        "algorithm": "OcrDetect",
+        "text": ["库存"],
+        "fullMatch": true,
+        "roi": [852, 70, 95, 245],
+        "action": "ClickRect",
+        "specificRect": [1110, 467, 65, 20],
+        "maxTimes": 2,
+        "next": ["DepotRetrySwipeAfterItemDetails", "#self", "Stop"]
+    },
+    "DepotRetrySwipeAfterItemDetails": {
+        "baseTask": "DepotMaterialTabClicked",
+        "template": "DepotMaterialTabClicked.png",
+        "maxTimes": 1,
+        "next": ["DepotSlowlySwipeToTheRight"]
+    }
+}
