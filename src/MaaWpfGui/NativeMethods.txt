@@ -8,6 +8,11 @@ ID3D12Device
 S_FALSE
 DisplayConfigGetDeviceInfo
 DISPLAYCONFIG_ADAPTER_NAME
+GUID_DEVCLASS_DISPLAY
+CM_GETIDLIST_FILTER_CLASS
+CM_GETIDLIST_FILTER_PRESENT
+CM_Get_Device_ID_List_Size
+CM_Get_Device_ID_List
 CM_Get_Device_Interface_Property
 CM_Get_DevNode_Property
 CM_Locate_DevNode
